@@ -100,9 +100,14 @@ Running limits on the reference laptop: 60 frames per second while dragging part
 
 ### Opening screen
 
-A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then the lessons page for a new visitor, or the last thing a returning person had open. **[Call]** No sign-up and no welcome page to click through.
+A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then one question, "Who is using Banao?", asked the first time the simulator opens in a new tab: **[You]**
 
-**The first minute for a new visitor [Call]**
+- **Student** or **Beginner** opens the lessons page.
+- **Advanced** opens the workbench directly.
+
+It takes one click, and the Workshop and Advanced switch changes it at any time. After that, the same tab opens what the person last had open. **[Call]** No sign-up.
+
+**The first minute for a student or beginner [Call]**
 
 1. The lessons page opens and points at lesson 1.
 2. Lesson 1 starts with a short warm-up before its own steps: a finished blinking-LED circuit, its code, and the page pointing at **Run**. It works immediately, before the compiler arrives.
@@ -285,7 +290,7 @@ One jumper wire runs through the product. It runs down the lesson steps, and its
 
 ### Logo
 
-The name "Banao" is being redrawn as original vector letters: a capital B, with all letters on one baseline. The same name appears on the board drawings. **[You]** The Arduino logo is never used.
+A blue tile holding a "B" made from a jumper wire and two breadboard holes, beside the name "Banao" in original vector letters: a capital B, with all letters on one baseline. **[You]** The tile alone is the browser tab icon. The board drawings carry the logo in one colour. The Arduino logo is never used.
 
 ### Colours
 
