@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banao mockup</title>
+<!-- Throwaway mockup: judges the look only. Nothing is compiled or simulated. The real site will host its own fonts. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;750&display=swap">
+<style>
+:root{
+  --desk:#F3E8D3;--panel:#FFFAF0;--canvas:#FBF5E9;--sunken:#E9DCC3;--ink:#141A2C;--ink2:#4A5063;--edge:#D3C19F;--control:#847353;
+  --action:#2A4BA0;--action-d:#1E3880;--tint:#DDE5F7;--focus:#B0127B;--ok:#0B655C;--ok-t:#D5ECE5;--live:#0E8077;
+  --warn:#7A4600;--warn-t:#FCE7B8;--bad:#AE231C;--bad-t:#FBE0D9;
+  --ui:"Atkinson Hyperlegible Next","Segoe UI",sans-serif;--mono:"Atkinson Hyperlegible Mono",Consolas,monospace;
+  --left:264px;--right:400px;--top:48px;--bar:44px;--tray:200px}
+@media (min-width:1700px){:root{--left:320px;--right:520px;--top:52px;--bar:48px;--tray:260px}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font:400 15px/1.5 var(--ui);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px var(--panel)}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.btn{height:36px;padding:0 14px;border:1px solid var(--control);border-radius:6px;background:var(--panel);font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--tint);border-color:var(--action)}
+.btn.main{background:var(--action);border-color:var(--action);color:var(--panel)}
+.btn.main:hover{background:var(--action-d)}
+.btn.stop{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.btn.small{height:30px;padding:0 10px;font-size:14px}
+
+#app{position:relative;height:calc(100% - 38px);display:grid;grid-template:var(--top) minmax(0,1fr) auto / var(--left) minmax(0,1fr) var(--right);
+  grid-template-areas:"top top top" "left stage code" "foot foot foot"}
+header{grid-area:top;display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;border-bottom:1px solid var(--edge);background:var(--desk)}
+.word{font-size:22px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:1px}
+.word svg{height:24px;width:auto;display:block}
+.seg{display:flex;background:var(--sunken);border-radius:6px;padding:3px}
+.seg button{border:0;background:none;height:30px;padding:0 12px;border-radius:4px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgb(20 26 44/.25)}
+.title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.saved{font-size:14px;color:var(--ink2);white-space:nowrap}
+
+aside{grid-area:left;background:var(--panel);border-right:1px solid var(--edge);overflow:auto;padding:16px}
+aside h2{font-size:20px;line-height:1.25;font-weight:750;margin-bottom:14px}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps li{position:relative;padding:0 0 18px 38px;color:var(--ink2)}
+.steps li::before{content:"";position:absolute;left:9px;top:12px;bottom:-12px;width:7px;background:var(--sunken);border-radius:4px}
+.steps li:last-child::before{display:none}
+.steps li.done::before{background:var(--action);box-shadow:0 0 0 1.5px var(--ink)}
+.steps .plug{position:absolute;left:0;top:1px;width:25px;height:24px;border-radius:6px;background:var(--panel);border:1.5px solid var(--control);display:grid;place-items:center;font-size:13px;font-weight:600;z-index:1}
+.steps li.done .plug{background:var(--ok);border-color:var(--ink);color:#fff}
+.steps li.now .plug{background:var(--action);border-color:var(--ink);color:#fff}
+.steps h3{font-size:16px;font-weight:600}
+.steps li.now{color:var(--ink)}
+.steps li.now h3{font-weight:750}
+.body{font-size:16px;margin-top:4px}
+.body p+p{margin-top:8px}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choices .btn{text-align:left}
+.pass{background:var(--ok-t);color:var(--ok);padding:12px 14px;border-radius:6px;margin-top:10px;font-weight:600}
+.hint{background:var(--sunken);padding:12px 14px;border-radius:6px;margin-top:8px}
+.search{width:100%;height:36px;border:1px solid var(--control);border-radius:6px;background:#fff;padding:0 10px;margin-bottom:12px}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.parts button{border:1px solid transparent;background:var(--canvas);border-radius:6px;padding:12px 8px 10px;font-size:14px;display:grid;justify-items:center;gap:4px;line-height:1.25}
+.parts button:hover{border-color:var(--action);background:var(--tint)}
+.parts svg{height:52px;width:100%}
+.later{color:var(--ink2);margin:16px 0 8px;font-size:14px}
+
+main{grid-area:stage;position:relative;background:var(--canvas);overflow:hidden}
+#c2{width:100%;height:100%;display:block;touch-action:none}
+#c3{position:absolute;inset:56px 16px 16px;display:grid;place-items:center}
+#c3 img{grid-area:1/1;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain}
+.over{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}
+.over>*{pointer-events:auto}
+.over .seg{box-shadow:0 0 0 1px var(--edge)}
+.chip{background:var(--panel);border:1px solid var(--edge);border-radius:6px;height:36px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+.zoom .btn{width:36px;padding:0}
+.zoom .btn:last-child{width:auto;padding:0 12px}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--panel);font-size:14px;padding:8px 12px;border-radius:6px;pointer-events:none;white-space:nowrap}
+.tag.bad{background:var(--bad)}
+.tag button{pointer-events:auto;margin-left:8px;height:28px;border:0;border-radius:4px;background:var(--panel);color:var(--ink);font-weight:600;padding:0 8px}
+.note3{position:absolute;bottom:12px;left:16px;font-size:14px;color:var(--ink2)}
+
+section.code{grid-area:code;background:var(--panel);border-left:1px solid var(--edge);display:grid;grid-template-rows:auto 40px minmax(0,2fr) auto 40px auto minmax(0,1fr)}
+.runbar{grid-row:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;background:var(--desk);border-bottom:1px solid var(--edge)}
+.runbar #run{min-width:84px}
+#src{grid-row:3}#err{grid-row:4}
+#reads{grid-row:6;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--edge)}
+#reads div{padding:8px 14px;font-size:14px;color:var(--ink2);line-height:1.3}
+#reads div+div{border-left:1px solid var(--edge)}
+#reads b{display:block;font:600 22px/1.3 var(--mono);color:var(--ink)}
+#reads i{display:inline-block;width:16px;height:7px;border-radius:4px;background:#FBDC79;border:1.5px solid var(--ink);margin-right:6px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-bottom:1px solid var(--edge);font-weight:600}
+.bar small{font-size:14px;font-weight:400;color:var(--ink2)}
+.bar+*{min-height:0}
+.serialbar{border-top:1px solid var(--edge);grid-row:5}
+#serial{grid-row:7}
+pre{margin:0;padding:12px 0;font:400 14px/1.55 var(--mono);overflow:auto}
+pre div{padding-right:12px;white-space:pre;border-left:3px solid transparent}
+pre i{display:inline-block;width:36px;padding-right:12px;text-align:right;font-style:normal;color:#5E6472;user-select:none}
+pre .on{background:var(--tint);border-left-color:var(--action)}
+pre .err{background:var(--bad-t);border-left-color:var(--bad)}
+.k{color:#2A4BA0;font-weight:600}.f{color:#9A3F12}.n{color:#0B655C}.m{color:#5E6472}
+.error{background:var(--bad-t);color:var(--bad);padding:12px 16px}
+.error b{display:block}
+.error details{color:var(--ink);font:400 13px/1.5 var(--mono);margin-top:4px}
+#serial{padding:12px 16px;font:400 14px/1.55 var(--mono);overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:12px}
+#log{overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#graph{width:100%;height:100%;min-height:60px;background:var(--canvas);border-radius:6px}
+.empty{color:var(--ink2);font:400 15px/1.5 var(--ui);grid-column:1/-1}
+
+footer{grid-area:foot;background:var(--desk);border-top:1px solid var(--edge)}
+.run{height:var(--bar);display:flex;align-items:center;gap:10px;padding:0 12px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--control)}
+.live .dot{background:var(--live)}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;min-width:130px}
+.slow{background:var(--warn-t);color:var(--warn);border-radius:6px;padding:6px 12px;line-height:1.25;font-size:14px;font-weight:600}
+.run .gap{flex:1}
+.tray{height:var(--tray);border-top:1px solid var(--edge);background:var(--panel);display:grid;grid-template:100% / minmax(0,1fr) 230px 230px;overflow:hidden}
+.inst{padding:10px 16px 12px;border-right:1px solid var(--edge);min-width:0;min-height:0;display:flex;flex-direction:column}
+.inst:last-child{border:0}
+.inst h3{font-size:15px;font-weight:750;display:flex;justify-content:space-between}
+.inst h3 span{font-weight:400;color:var(--ink2);font-size:14px}
+#scope{width:100%;flex:1;min-height:0;display:block;background:var(--ink);border-radius:6px;margin-top:4px}
+.read{font:600 30px/1.2 var(--mono);margin-top:12px}
+.inst p{font-size:14px;color:var(--ink2)}
+
+#guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+#load{position:fixed;inset:0;background:var(--desk);z-index:20;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .24s ease-out}
+#load.out{opacity:0}
+#load .word svg{height:70px}
+#phone .word svg{height:34px}
+#load svg.wire{width:min(620px,80vw);overflow:visible}
+#load p{font-size:18px;text-align:center}#load p+p{font-size:15px;color:var(--ink2)}
+#phone{position:fixed;inset:0;background:rgb(20 26 44/.6);z-index:19;display:grid;place-items:center}
+#phone div{width:320px;height:580px;border-radius:28px;background:var(--desk);border:6px solid var(--ink);display:grid;align-content:center;justify-items:center;gap:18px;padding:28px;text-align:center}
+#phone p{font-size:20px;font-weight:750;line-height:1.3}#phone p+p{font-size:16px;font-weight:400}
+
+nav.demo{height:38px;background:var(--ink);color:var(--panel);display:flex;align-items:center;gap:6px;padding:0 12px;font-size:14px;overflow:auto;white-space:nowrap}
+nav.demo b{margin-right:6px}
+nav.demo button{background:none;border:1px solid #6d748a;color:inherit;border-radius:4px;height:28px;padding:0 10px}
+nav.demo button:hover{background:#2B3040}
+.pin{fill:transparent;cursor:pointer}
+.pin:hover{fill:rgb(42 75 160/.25);stroke:var(--action);stroke-width:1.5}
+.want{fill:none;stroke:var(--action);stroke-width:2;pointer-events:none}
+.knobhit{fill:transparent;cursor:grab}
+#c2 :focus{outline:none;box-shadow:none}
+#c2 :focus-visible{stroke:var(--focus);stroke-width:3}
+#guide .ring{fill:none;stroke:var(--action);stroke-width:3;animation:ring 1.4s ease-in-out infinite}
+@keyframes ring{50%{stroke-width:7}}
+.point,#tip{position:absolute;z-index:6;pointer-events:none;background:var(--action);color:var(--panel);font-weight:600;font-size:15px;line-height:1.25;padding:8px 12px;border-radius:6px;white-space:nowrap;border:1.5px solid var(--ink)}
+.point::after{content:"";position:absolute;width:10px;height:10px;background:inherit;border:solid var(--ink);border-width:0 1.5px 1.5px 0}
+.point.above::after{left:calc(50% - 5px);bottom:-6.5px;transform:rotate(45deg)}
+.point.below::after{left:calc(50% - 5px);top:-6.5px;transform:rotate(225deg)}
+.point.left::after{right:-6.5px;top:calc(50% - 5px);transform:rotate(-45deg)}
+#tip{position:fixed;background:var(--ink);z-index:12}
+.crumb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;color:var(--ink2);font-size:14px}
+#lessons{grid-area:2/1/4/4;z-index:3;background:var(--desk);overflow:auto;padding:28px max(24px,calc(50% - 600px)) 40px}
+#lessons h2{font-size:28px;line-height:1.2;font-weight:750}
+#lessons h2+p{font-size:16px;color:var(--ink2);margin:4px 0 40px}
+#lessons h2:not(:first-child){margin-top:36px;font-size:22px}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
+.lcard{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;background:var(--panel);border:1.5px solid var(--edge);border-radius:6px;padding:24px 16px 14px;min-height:112px}
+.lcard:hover{border-color:var(--action)}
+.lcard .num{position:absolute;left:14px;top:-15px;width:30px;height:29px;border-radius:6px;border:1.5px solid var(--control);background:var(--panel);display:grid;place-items:center;font-weight:750}
+.lcard::before{content:"";position:absolute;left:44px;right:-36px;top:-4px;height:7px;background:var(--sunken);border-radius:4px}
+.lcard:nth-child(3n)::before,.lcard:last-child::before{right:0}
+.lcard b{display:block;font-size:17px;line-height:1.25}
+.lcard small{display:block;font-size:15px;line-height:1.35;color:var(--ink2);margin-top:3px}
+.lcard .th{display:flex;gap:4px}.lcard .th svg{width:46px;height:58px}
+.lcard.open{border-color:var(--action);background:#fff}
+.lcard.open .num{background:var(--action);border-color:var(--ink);color:#fff}
+.lcard.open .go{color:var(--action);font-weight:750}
+.chal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px}
+.chal button{text-align:left;background:none;border:1.5px dashed var(--control);border-radius:6px;padding:12px 14px;line-height:1.3}
+.chal button:hover{background:var(--panel)}
+.chal small{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:1240px){.saved{display:none}:root{--right:340px;--left:240px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="word" id="logo" aria-label="Banao"></h1>
+    <div class="seg" role="group" aria-label="Mode"><button id="mW" aria-pressed="true">Workshop</button><button id="mA" aria-pressed="false">Advanced</button></div>
+    <div class="title" id="title">Lesson 3: Turn a knob</div>
+    <span class="saved">Saved in this browser, not exported</span>
+    <button class="btn" data-say="Opens a .banao file someone has shared with you.">Open</button>
+    <button class="btn" data-say="Saves everything as one .banao file.">Export</button>
+  </header>
+  <aside id="left"></aside>
+  <main id="stage">
+    <svg id="c2" aria-label="Circuit"></svg>
+    <div id="c3" hidden><img id="i0" src="blender/scene.png" alt="3D view of the board and breadboard" onerror="this.parentNode.innerHTML='<p>The 3D picture is still being made in Blender.</p><img id=i1 hidden>';document.getElementById('note3').textContent=''"><img id="i1" src="blender/scene-on.png" alt=""></div>
+    <div class="over">
+      <div class="seg" role="group" aria-label="View"><button id="v2" aria-pressed="true">Wiring</button><button id="v3" aria-pressed="false">3D view</button></div>
+      
+      </div>
+    <div class="zoom"><button class="btn" id="zo" aria-label="Zoom out">&minus;</button><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zf">Fit</button></div>
+    <div class="tag" id="tag" hidden></div>
+    <div class="note3" id="note3" hidden>A Blender still picture. In the real 3D view you can turn and zoom it.</div>
+  </main>
+  <section class="code" aria-label="Code">
+    <div class="runbar" id="rb"><button class="btn main" id="run">Run</button><button class="btn" id="reset">Reset</button><div class="status" role="status"><span class="dot"></span><span id="stat">Ready</span></div><span class="slow" id="slow" hidden>Big circuit: running slower than real life</span></div>
+    <div class="bar">Code <small id="comp">Compiler ready</small></div>
+    <pre id="src" tabindex="0"></pre>
+    <div class="error" id="err" hidden><b>Line 10 is missing a semicolon at the end.</b>Every instruction ends with ; so the board knows where it stops.<details><summary>Show the compiler message</summary>error: expected ',' or ';' before 'analogWrite'</details></div>
+    <div class="bar serialbar">Serial monitor <small>9600 baud</small></div>
+    <div id="reads" hidden><div id="r1"><i></i><span id="rl"></span><b id="rv"></b></div><div id="r2">Number the code prints<b id="rn"></b></div></div>
+    <div id="serial"></div>
+  </section>
+  <footer id="foot">
+    <div class="run"><button class="btn small" id="inst" aria-expanded="false">Instruments</button><button class="btn small" id="prob">No problems</button></div>
+    <div class="tray" id="tray" hidden>
+      <div class="inst"><h3>Oscilloscope <span>Pin 9, 2 V per square, 1 ms per square</span></h3><svg id="scope" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+      <div class="inst"><h3>Multimeter <span>Volts</span></h3><div class="read" id="dmm">0.00 V</div><p>Between A0 and ground</p></div>
+      <div class="inst"><h3>Power supply <span>Output on</span></h3><div class="read">5.00 V</div><p id="amp">0.046 A of 0.500 A limit</p></div>
+    </div>
+  </footer>
+  <div id="lessons" hidden></div>
+  <svg id="guide" aria-hidden="true"></svg>
+  <div class="point" id="point" hidden></div>
+</div>
+<nav class="demo" aria-label="Mockup screens"><b>Mockup, jump to:</b><button data-go="load">Loading</button><button data-go="list">All lessons</button><button data-go="lesson">Lesson start</button><button data-go="run">Running</button><button data-go="error">Code error</button><button data-go="burn">Damaged LED</button><button data-go="slow">Slow circuit</button><button data-go="adv">Advanced</button><button data-go="phone">Phone</button><b style="margin-left:14px">Logo:</b><button data-logo="a">1 Socket</button><button data-logo="b">2 Wire</button><button data-logo="c">3 Badge</button></nav>
+<div id="tip" role="status" hidden></div>
+<div id="phone" hidden><div><span class="word" id="phonelogo" aria-label="Banao"></span><p>This site works only on desktop</p><p>Open it on a laptop or computer to build circuits.</p><button class="btn main" data-say="Link copied.">Copy link</button></div></div>
+<div id="load" hidden><span class="word" id="loadlogo" aria-hidden="true"></span>
+  <svg class="wire" viewBox="0 0 620 60" id="lw"></svg><div role="status"><p id="lt">Wiring up the simulator...</p><p id="lb"></p></div></div>
+
+<script src="logo.js"></script>
+<script src="parts.js"></script>
+<script>
+const P=window.BanaoParts,$=i=>document.getElementById(i)
+const W={red:'#BA3627',black:'#2B3040',yellow:'#FBDC79',green:'#21886E'}
+const S={mode:'W',view:2,step:0,running:false,t0:0,knob:.3,wire:null,pick:false,mouse:null,zoom:1,burn:false,error:false,slow:false,hints:0,log:[],guess:'',list:false,turned:false}
+const U=[25,20],B=[0,300]                                        // board and breadboard positions
+const up=n=>[U[0]+P.uno.pins[n][0],U[1]+P.uno.pins[n][1]],hole=n=>{const h=P.breadboard.hole(n);return[B[0]+h[0],B[1]+h[1]]}
+const at=(part,pin,h,flip)=>{const a=P[part].pins[pin],b=hole(h);return flip?`translate(${b[0]+a[0]} ${b[1]+a[1]}) rotate(180)`:`translate(${b[0]-a[0]} ${b[1]-a[1]})`}
+const names=k=>Object.keys(P[k].pins)
+function path(pts,r=9){let d=`M${pts[0]}`;for(let i=1;i<pts.length-1;i++){const[a,b,c]=[pts[i-1],pts[i],pts[i+1]],l=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])||1
+  const k=Math.min(r,l(a,b)/2,l(b,c)/2),m=(p)=>[b[0]+(p[0]-b[0])*k/l(p,b),b[1]+(p[1]-b[1])*k/l(p,b)];d+=`L${m(a)}Q${b} ${m(c)}`}return d+`L${pts.at(-1)}`}
+const wire=(c,pts)=>{const d=path(pts),e=[pts[0],pts.at(-1)].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${W[c]}" stroke="#141A2C" stroke-width="1.5"/>`).join('')
+  return`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#141A2C" stroke-width="6.6"/><path d="${d}" stroke="${W[c]}" stroke-width="3.8"/>${c=='black'?`<path d="${d}" stroke="#7d8498" stroke-width=".9"/>`:''}</g>${e}`}
+const lane=(a,y,b)=>[a,[a[0],y],[b[0],y],b]
+const MID='j6'
+let VB
+function scene(){
+  const top=U[1]+P.uno.h,right=U[0]+P.uno.w
+  const [pa,pm]=names('potentiometer'),[r1,r2]=names('resistor'),lp=names('led'),A=lp.find(n=>/^a/i.test(n))||lp[0],K=lp.find(n=>n!=A)
+  const rs=Math.round(Math.abs(P.resistor.pins[r2][0]-P.resistor.pins[r1][0])/10),c0=15,cL=c0+rs
+  const ps=Math.round(Math.abs(P.potentiometer.pins[pm][0]-P.potentiometer.pins[pa][0])/10),g={v:6-ps,g:6+ps}
+  const five=up('5V'),g1=up('GND.1'),g2=up('GND.2'),nine=up('9')
+  const fixed=wire('red',lane(five,top+14,hole('j'+g.v)))+wire('black',lane(g1,top+26,hole('j'+g.g)))+wire('black',lane(g2,top+38,hole('j'+(cL-1))))
+    +wire('green',[nine,[nine[0],U[1]-14],[right+16,U[1]-14],[right+16,top+52],[hole('j'+c0)[0],top+52],hole('j'+c0)])
+  const kn=P.potentiometer.knob,kp=P.potentiometer.pins[pm],kh=hole('i6'),kc=[kh[0]+kp[0]-kn[0],kh[1]+kp[1]-kn[1]];S.kc=kc
+  const lh=hole('g'+cL);S.ledAt=[lh[0]-5,lh[1]+P.led.h*.55]
+  VB=[-22,-10,Math.max(P.breadboard.w,right+30)+44,B[1]+P.breadboard.h+24]
+  $('c2').innerHTML=`<defs>${P.defs||''}</defs><g id="world"><g transform="translate(${U})">${P.uno.svg}</g><g transform="translate(${B})">${P.breadboard.svg}</g>
+   <g id="pot" transform="${at('potentiometer',pm,'i6',1)}">${P.potentiometer.svg}</g><g id="res" transform="${at('resistor',r1,'h'+c0)}">${P.resistor.svg}</g><g id="link" style="display:none">${wire('green',[hole('h'+c0),hole('h'+cL)])}</g>
+   <g id="led" transform="${at('led',K,'g'+(cL-1),1)}">${P.led.svg}</g><g id="burn"></g>${fixed}<g id="user"></g><g id="hot"></g>
+   <circle class="knobhit" id="kh" cx="${kc[0]}" cy="${kc[1]}" r="24" tabindex="0" role="slider" aria-label="Potentiometer knob" aria-valuemin="0" aria-valuemax="100"/></g>`
+  const hot=$('hot');for(const n of['A0','A1','A2','A3','A4','A5']){const p=up(n);hot.insertAdjacentHTML('beforeend',`<circle class="pin" data-pin="${n}" cx="${p[0]}" cy="${p[1]}" r="6.5" tabindex="0" role="button" aria-label="Pin ${n}"/>`)}
+  const p=hole(MID);hot.insertAdjacentHTML('beforeend',`<circle class="pin" data-hole="1" cx="${p[0]}" cy="${p[1]}" r="6.5" tabindex="0" role="button" aria-label="Hole j6, the knob's middle leg"/>`)
+  fit()}
+function fit(){const[x,y,w,h]=VB,z=S.zoom,ow=w/z,oh=h/z;$('c2').setAttribute('viewBox',`${x+(w-ow)/2} ${y+(h-oh)/2-52/z} ${ow} ${oh+52/z}`)}
+const toPage=(p)=>{const m=$('c2').getScreenCTM();return[p[0]*m.a+m.e,p[1]*m.d+m.f]}
+const toSvg=e=>{const m=$('c2').getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]}
+
+const works=()=>S.wire=='A0'&&!S.burn
+const lit=()=>S.running&&works()?S.knob:0
+const val=()=>S.wire=='A0'?Math.round(S.knob*1023):380+Math.round(Math.sin(Date.now()/130)*60+Math.random()*30)
+const STEPS=[
+ ['Predict',()=>`<p>When you turn the knob to the right, what will the LED do?</p><div class="choices">${['Get brighter','Get dimmer','Blink'].map(x=>`<button class="btn" data-guess="${x}">${x}</button>`).join('')}</div>`],
+ ['Build',()=>`<p>One wire is missing. Connect <b>A0</b> on the board to the knob's <b>middle leg</b>.</p><p>${S.pick?'Now click the ringed hole.':'Click A0, then click the ringed hole.'}</p><div class="choices"><button class="btn" id="doit">Connect it for me</button></div>`],
+ ['Run',()=>S.error?`<p>The code has a small mistake, so it cannot run yet.</p><p>Look at <b>line 10</b>. It needs a <b>;</b> at the end.</p>`:S.running?`<p>Turn the knob and watch the LED. You said it would <b>${(S.guess||'Get brighter').toLowerCase()}</b>. Were you right?</p>${S.turned?'<div class="choices"><button class="btn main" data-next>I checked it</button></div>':''}`:`<p>Click <b>Run</b>. It is the blue button above the code.</p>`],
+ ['Measure',()=>{const ok=Math.abs(S.knob*5-2.5)<.12;return`<p>Turn the knob until the voltage says <b>2.5 V</b>. It is shown under Serial monitor. Which number is next to it?</p>${ok?`<div class="pass">2.5 V is half of 5 V, so the number is half of 1023.</div><div class="choices"><button class="btn main" data-next>Next: find the fault</button></div>`:''}`}],
+ ['Fix',()=>S.wire=='A0'?`<div class="pass">Fixed. The code reads A0, so the wire has to be on A0.</div><div class="choices"><button class="btn main" data-next>Next: challenge</button></div>`:`<p>We changed one thing. The LED no longer follows the knob. Find out why.</p>${['Look at the yellow wire.','Which pin does line 1 of the code read?','The wire is on A1, but the code reads A0. Click the end of the wire to move it.'].slice(Math.max(0,S.hints-1),S.hints).map(h=>`<div class="hint">${h}</div>`).join('')}${S.hints<3?`<div class="choices"><button class="btn" id="hint">${S.hints?'Another hint':'Give me a hint'}</button></div>`:''}`],
+ ['Challenge',()=>`<p>Make the LED stay off until the knob passes halfway. No steps this time.</p><div class="hint">The mockup ends here. The real lesson checks your answer.</div>`]]
+function left(){
+  if(S.mode=='A'){const list=['uno','breadboard','led','rgbled','resistor','button','potentiometer','ldr','buzzer','hcsr04','dht11','ir','servo'],nm={uno:'Uno-compatible board',breadboard:'Breadboard'}
+    $('left').innerHTML=`<h2>Parts</h2><input class="search" id="q" placeholder="Find a part" aria-label="Find a part"><div class="parts">${list.filter(k=>P[k]).map(k=>`<button data-name="${(nm[k]||P[k].name).toLowerCase()}" data-say="${nm[k]||P[k].name}: it would now follow your pointer."><svg viewBox="-4 -4 ${P[k].w+8} ${P[k].h+8}" aria-hidden="true">${P[k].svg}</svg>${nm[k]||P[k].name}</button>`).join('')}</div><p class="later">Coming in stage 2: MOSFET, motor, relay, transistor, diode, capacitor, inductor, op-amp, 9 V battery</p>`
+    $('q').oninput=e=>document.querySelectorAll('.parts button').forEach(b=>b.hidden=!b.dataset.name.includes(e.target.value.toLowerCase()));return}
+  $('left').innerHTML=`<div class="crumb">Lesson 3 of 9<button class="btn small" data-go="list">All lessons</button></div><h2>Turn a knob</h2><ol class="steps">${STEPS.map(([n,f],i)=>`<li class="${i<S.step?'done':i==S.step?'now':''}"><span class="plug">${i<S.step?'✓':i+1}</span><h3>${n}</h3>${i==S.step?`<div class="body">${f()}</div>`:''}</li>`).join('')}</ol>`}
+const kw=(s)=>{const i=s.indexOf('//'),c=i<0?'':s.slice(i),a=i<0?s:s.slice(0,i)
+  return a.replace(/\b(const|int|void)\b|\b(pinMode|begin|analogRead|analogWrite|println|delay|setup|loop)\b|\b(\d+)\b/g,(m,k,f)=>`<span class="${k?'k':f?'f':'n'}">${m}</span>`)+(c?`<span class="m">${c}</span>`:'')}
+function code(){const L=['const int KNOB = A0;','const int LED = 9;','','void setup() {','  pinMode(LED, OUTPUT);','  Serial.begin(9600);','}','','void loop() {','  int value = analogRead(KNOB)'+(S.error?'':';'),'  analogWrite(LED, value / 4);','  Serial.println(value);','  delay(50);','}']
+  $('src').innerHTML=L.map((l,i)=>`<div data-l="${i+1}" class="${S.error&&i==9?'err':''}"><i>${i+1}</i>${kw(l)}</div>`).join('')}
+function logo(k){for(const i of["logo","loadlogo","phonelogo"])$(i).innerHTML=BanaoLogos[k].color
+  document.querySelectorAll("[data-logo]").forEach(b=>b.style.background=b.dataset.logo==k?"#2A4BA0":"");localStorage.logo=k
+  document.querySelectorAll(".bp-name").forEach(g=>g.innerHTML=boardName(k))}
+const boardName=k=>BanaoLogos[k].mono.replace("<svg",'<svg x="137" y="80" width="70" height="17" color="#FFFAF0"')
+const LESSONS=[['First light','Make an LED turn on and blink',['led','resistor']],['Push button','Switch an LED on with a button',['button','led']],['Turn a knob','Make an LED brighter and dimmer',['potentiometer','led']],['Automatic night light','Turn a light on when it gets dark',['ldr','led']],['Mix colours','Make new colours from red, green and blue',['rgbled']],['Temperature and humidity','Measure the air around you',['dht11']],['Distance alarm','Beep when something comes close',['hcsr04','buzzer']],['Move a servo','Turn a motor arm with a knob',['servo']],['Smart room monitor','Put your sensors together',['dht11','ldr']]]
+const CHAL=[['The Guard Dog','Beep when someone comes near'],['Room Watch','Warn when two things happen at once'],['Light Hunt','A speed game for two players'],['Smart Doorbell','Ring, then stop by itself'],['Lucky Button','Win or lose by chance']]
+function lessons(){$('lessons').hidden=!S.list;if(!S.list||$('lessons').innerHTML)return
+  $('lessons').innerHTML=`<h2>Pick a lesson</h2><p>Start at 1 and follow the wire. Only lesson 3 opens in this mockup.</p><div class="lgrid">${LESSONS.map(([n,d,p],i)=>`<button class="lcard ${i==2?'open':''}" data-lesson="${i+1}"><span class="num">${i+1}</span><span><b>${n}</b><small>${d}</small>${i==2?'<small class="go">Open lesson</small>':''}</span><span class="th" aria-hidden="true">${p.map(k=>`<svg viewBox="-4 -4 ${P[k].w+8} ${P[k].h+8}">${P[k].svg}</svg>`).join('')}</span></button>`).join('')}</div><h2>Challenges</h2><div class="chal">${CHAL.map(([n,d])=>`<button data-say="Challenges open after the lessons. Not in this mockup yet."><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}
+
+// What the student should look at right now: a pin on the board (pt) or a button on the page (el)
+const q1=s=>document.querySelector(s)
+function aim(){
+  if(S.list)return{el:q1('[data-lesson="3"]'),t:'Open this one',side:'above'}
+  if(S.mode!='W')return null
+  if(S.error)return{el:q1('#src .err'),t:'Add ; at the end of this line',side:'left'}
+  const nx=q1('.steps .now [data-next]');if(nx)return{el:nx}
+  if(S.step==0)return{el:q1('.steps .choices')}
+  if(S.step==2&&!S.running)return{el:$('run'),t:'Click Run',side:'left'}
+  if(S.step>4)return null
+  if(S.view==3)return{el:$('v2'),t:'Click Wiring to go back',side:'below'}
+  if(S.step==1)return S.pick?{pt:hole(MID),t:'Now click this hole',side:'above'}:{pt:up('A0'),t:'Click A0 here',side:'below'}
+  if(S.step==2)return{pt:S.kc,r:25,t:'Hold the knob and turn it',side:'below'}
+  if(S.step==3)return{pt:S.kc,r:25,t:'Turn it to 2.5 V',side:'below',also:$('r1')}
+  if(!S.wire)return{pt:up('A0'),t:'Now click A0',side:'below'}
+  if(S.hints==1)return{pt:[(up(S.wire)[0]+hole(MID)[0])/2,U[1]+P.uno.h+44],t:'This yellow wire',side:'below'}
+  if(S.hints==2)return{el:q1('#src [data-l="1"]'),t:'Look at line 1',side:'left'}
+  if(S.hints==3)return{pt:up(S.wire),t:'Click this end of the wire',side:'below'}
+  return null}
+function guide(){const g=$('guide'),b=$('point');g.innerHTML='';b.hidden=true;if(!$('load').hidden||!$('phone').hidden)return
+  const a=aim();if(!a||!(a.el||a.pt))return
+  const o=$('app').getBoundingClientRect(),box=e=>{const c=e.getBoundingClientRect();const k=e.dataset.lesson?18:0;return[c.left-o.left,c.top-o.top-k,c.width,c.height+k]}
+  const ring=e=>{const[x,y,w,h]=box(e);return`<rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="8" fill="none" stroke="#FFFAF0" stroke-width="8"/><rect class="ring" x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="8"/>`}
+  let cx,cy,hw,hh,out=a.also?ring(a.also):''
+  if(a.el){const[x,y,w,h]=box(a.el);cx=x+w/2;cy=y+h/2;hw=w/2+5;hh=h/2+5;out+=ring(a.el)}
+  else{const p=toPage(a.pt),k=$('c2').getScreenCTM().a;cx=p[0]-o.left;cy=p[1]-o.top;hw=hh=Math.max(12,(a.r||0)*k)
+    out+=`<circle cx="${cx}" cy="${cy}" r="${hw}" fill="none" stroke="#FFFAF0" stroke-width="8"/><circle class="ring" cx="${cx}" cy="${cy}" r="${hw}"/>`}
+  if(a.t){b.hidden=false;b.textContent=a.t;b.className='point '+a.side;const w=b.offsetWidth,h=b.offsetHeight
+    const bx=a.side=='left'?cx-hw-w-10:cx-w/2,by=a.side=='left'?cy-h/2:a.side=='above'?cy-hh-h-10:cy+hh+10
+    b.style.left=bx+'px';b.style.top=by+'px'
+    const plug=!S.list&&q1('.steps .now .plug')
+    if(plug){const[px,py,pw,ph]=box(plug),li=box(q1('.steps .now')),x1=px+pw/2,y1=py+ph-2,yb=Math.min(li[1]+li[3]-6,o.height-90),edge=box($('left'))[0]+box($('left'))[2]
+      const d=`M${x1} ${y1}V${yb-14}Q${x1} ${yb} ${x1+14} ${yb}H${edge-1}`,lane=box($('stage'))[1]+56
+      const cxe=box(q1('section.code'))[0]-30,d2=a.side=='left'&&by>lane+30?`M${edge+7} ${yb}C${edge+60} ${yb} ${edge+10} ${lane} ${edge+80} ${lane}H${cxe-14}Q${cxe} ${lane} ${cxe} ${lane+14}V${by-7}`
+        :a.side=='left'?`M${edge+7} ${yb}C${edge+60} ${yb} ${edge+10} ${lane} ${edge+80} ${lane}H${bx-50}C${bx-20} ${lane} ${bx-30} ${cy} ${bx-6} ${cy}`
+        :a.el?`M${edge+7} ${yb}C${edge+40} ${yb} ${bx+20} ${by+h+60} ${bx+30} ${by+h+6}`
+        :`M${edge+7} ${yb}C${edge+80} ${yb} ${cx-110} ${cy+20} ${cx-hw-5} ${cy+3}`
+      out=`<g fill="none" stroke-linecap="round"><path d="${d2}" stroke="#FFFAF0" stroke-width="8" opacity=".9"/><path d="${d2}" stroke="#2A4BA0" stroke-width="3.6" stroke-dasharray=".1 8"/><path d="${d}" stroke="#141A2C" stroke-width="6"/><path d="${d}" stroke="#2A4BA0" stroke-width="3.4"/></g>`+out}}
+  g.innerHTML=out}
+function live(){
+  const kn=P.potentiometer.knob,k=document.querySelector('#pot .knob');if(k)k.setAttribute('transform',`rotate(${-135+S.knob*270-180} ${kn[0]} ${kn[1]})`)
+  $('kh').setAttribute('aria-valuenow',Math.round(S.knob*100));$('res').style.display=S.burn?'none':'';$('link').style.display=S.burn?'':'none'
+  const b=lit(),gl=document.querySelector('#led .led-glow');if(gl)gl.style.opacity=b;const le=document.querySelector('#led .led-lens');if(le)le.style.filter=S.burn?'grayscale(1) brightness(.45)':`brightness(${1+b*.35}) saturate(${1+b*.4})`
+  $('i1').style.opacity=b;const v=(S.knob*5).toFixed(2)
+  $('reads').hidden=!(S.running&&S.wire);$('rl').textContent=`Voltage at pin ${S.wire||'A0'}`;$('rv').textContent=v+' V'
+  $('dmm').textContent=(S.wire=='A0'?v:'0.00')+' V'
+  $('burn').innerHTML=S.burn?`<g transform="translate(${S.ledAt})" fill="none" stroke="#141A2C" stroke-width="2" stroke-linecap="round"><path d="M-7-7 7 7M7-7-7 7" stroke="#AE231C" stroke-width="4"/></g>`:''
+  scope()}
+function scope(){if($('tray').hidden)return;let g='';for(let i=1;i<10;i++)g+=`M${i*60} 0V150`;for(let i=1;i<5;i++)g+=`M0 ${i*30}H600`
+  const on=S.running&&works(),T=122,d=S.knob;let p='';if(on){for(let x=-30;x<600;x+=T)p+=`${p?'L':'M'}${x} 120V45H${x+T*d}V120H${x+T}`}else p='M0 120H600'
+  $('scope').innerHTML=`<path d="${g}" stroke="#3b4258" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"/><path d="${p}" stroke="#FBDC79" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke"/>`}
+function user(){const m=hole(MID),top=U[1]+P.uno.h;$('user').innerHTML=S.wire?wire('yellow',lane(up(S.wire),top+44,m)):S.pick&&S.mouse?wire('yellow',[up('A0'),S.mouse]):''
+}
+function serial(){$('rn').textContent=S.log.at(-1)??'';if(!S.log.length){$('serial').innerHTML='<div class="empty">Click Run. The numbers your code prints will show up here.</div>';return}
+  const L=S.log.slice(-60);$('serial').innerHTML=`<div id="log">${S.log.slice(-7).map(v=>`<span>${v}</span>`).join('')}</div><svg id="graph" viewBox="0 0 60 100" preserveAspectRatio="none" role="img" aria-label="Graph of recent values"><polyline points="${L.map((v,i)=>`${i} ${95-v/1023*90}`).join(' ')}" fill="none" stroke="#2A4BA0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+function tag(){const t=$('tag');if(S.burn&&S.view==2){const p=toPage(S.ledAt),o=$('stage').getBoundingClientRect();t.className='tag bad';t.innerHTML='LED burned out: it has no resistor<button id="rep">Replace part</button>';t.style.left=Math.min(p[0]-o.left,o.width-190)+'px';t.style.top=p[1]-o.top+70+'px';t.hidden=false}else t.hidden=true}
+function draw(){
+  if(!S.running)$('stat').textContent='Ready'
+  $('mW').setAttribute('aria-pressed',S.mode=='W');$('mA').setAttribute('aria-pressed',S.mode=='A');$('title').textContent=S.list?'All lessons':S.mode=='W'?'Lesson 3: Turn a knob':'Untitled project'
+  $('c2').style.display=S.view==2?'':'none';$('c3').hidden=$('note3').hidden=S.view==2;$('v2').setAttribute('aria-pressed',S.view==2);$('v3').setAttribute('aria-pressed',S.view==3)
+  document.querySelector('.zoom').hidden=S.view==3
+  const r=$('run');r.textContent=S.running?'Stop':'Run';r.className='btn '+(S.running?'stop':'main');$('rb').classList.toggle('live',S.running);$('slow').hidden=!S.slow;$('err').hidden=!S.error
+  $('prob').textContent=S.burn?'1 wiring problem':S.error?'1 code problem':'No problems'
+  lessons();left();code();user();live();serial();tag();guide()}
+function next(){S.step++;S.hints=0;S.turned=false;if(S.step==4)S.wire='A1';draw()}
+function run(on){if(on&&S.error){draw();return}S.running=on;S.t0=Date.now();if(on)S.log=[];draw()}
+// Messages appear beside the thing that was clicked
+function say(m,el){const t=$('tip'),c=el.getBoundingClientRect();t.textContent=m;t.hidden=false;const w=t.offsetWidth,h=t.offsetHeight,y=c.top-h-10;t.style.left=Math.max(8,Math.min(innerWidth-w-8,c.left+c.width/2-w/2))+'px';t.style.top=(y<8?c.bottom+10:y)+'px';clearTimeout(say.t);say.t=setTimeout(()=>t.hidden=true,2800)}
+function connect(pin){S.wire=pin;S.pick=false;S.mouse=null;if(S.step==1&&pin=='A0')S.step=2;draw()}
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b
+  if(b=q('[data-logo]'))logo(b.dataset.logo);else if(b=q('[data-guess]')){S.guess=b.dataset.guess;S.step=1;draw()}else if(q('#doit'))connect('A0');else if(q('[data-next]'))next();else if(q('#hint')){S.hints++;draw()}
+  else if(q('#rep')){S.burn=false;draw()}else if(b=q('[data-go]'))go(b.dataset.go);else if(b=q('[data-say]')){q('#phone')?b.textContent='Link copied':say(b.dataset.say,b)}else if(b=q('[data-lesson]'))b.dataset.lesson=='3'?go('lesson'):say('This lesson is not in the mockup yet. Lesson 3 is ready to try.',b)
+  else if(e.target.id=='phone'){$('phone').hidden=true;guide()}
+  else if(b=q('.pin'))pinClick(b)})
+function pinClick(b){const pin=b.dataset.pin
+  if(S.step==1&&!S.wire){if(b.dataset.hole)S.pick?connect('A0'):say('Click A0 on the board first',b);else if(pin=='A0'){S.pick=true;draw()}else say(`That is ${pin}. A0 has the blue ring.`,b)}
+  else if(S.step==4&&S.wire!='A0'){if(pin&&pin==S.wire){S.wire=null;draw()}else if(pin&&!S.wire)connect(pin);else say('Click the end of the yellow wire to pick it up',b)}
+  else say(pin?`${pin}: reads a voltage as a number`:"Hole j6: joined to the knob's middle leg",b)}
+let drag=false
+$('c2').addEventListener('pointermove',e=>{if(drag){const p=toSvg(e);let a=Math.atan2(p[0]-S.kc[0],S.kc[1]-p[1])*180/Math.PI;S.knob=Math.max(0,Math.min(1,(a+135)/270));live();if(S.step==3||(S.step==2&&S.running&&!S.turned)){S.turned=true;left();guide()}}else if(S.pick){S.mouse=toSvg(e);user()}})
+document.addEventListener('pointerdown',e=>{if(e.target.id=='kh'){drag=true;$('c2').style.cursor='grabbing'}})
+document.addEventListener('pointerup',()=>{drag=false;$('c2').style.cursor=''})
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){S.pick=false;$('phone').hidden=true;draw()}
+  if(e.target.id=='kh'&&/^Arrow/.test(e.key)){e.preventDefault();S.knob=Math.max(0,Math.min(1,S.knob+(/Up|Right/.test(e.key)?.02:-.02)));live();if(S.step==3||(S.step==2&&S.running&&!S.turned)){S.turned=true;left();guide()}}
+  if((e.key=='Enter'||e.key==' ')&&e.target.classList?.contains('pin')){e.preventDefault();pinClick(e.target)}
+  if(e.key=='Enter'&&e.ctrlKey)run(!S.running)})
+$('run').onclick=()=>run(!S.running);$('reset').onclick=()=>run(S.running)
+$('mW').onclick=()=>go('list');$('mA').onclick=()=>go('adv')
+$('v2').onclick=()=>{S.view=2;draw()};$('v3').onclick=()=>{S.view=3;draw()}
+$('inst').onclick=()=>{$('tray').hidden=!$('tray').hidden;$('inst').setAttribute('aria-expanded',!$('tray').hidden);draw()}
+$('zi').onclick=()=>{S.zoom=Math.min(3,S.zoom*1.25);fit();draw()};$('zo').onclick=()=>{S.zoom=Math.max(.6,S.zoom/1.25);fit();draw()};$('zf').onclick=()=>{S.zoom=1;fit();draw()}
+$('prob').onclick=e=>{const b=S.burn?$('rep'):S.error?$('err'):null;b?say('The problem is here',b):say('Everything looks fine',e.target)}
+function go(x){$('tip').hidden=true;Object.assign(S,{running:false,burn:false,error:false,slow:false,pick:false,hints:0,log:[],view:2,mode:'W',step:0,wire:null,turned:false,list:x=='list'||x=='load'});$('tray').hidden=true;$('phone').hidden=x!='phone'
+  if(x=='run'||x=='slow'){S.step=2;S.wire='A0';S.knob=.72;S.slow=x=='slow';run(true)}
+  if(x=='error'){S.step=2;S.wire='A0';S.error=true}
+  if(x=='burn'){S.mode='A';S.wire='A0';S.burn=true}
+  if(x=='adv'){S.mode='A';S.step=5;S.wire='A0';S.knob=.45;$('tray').hidden=false;run(true)}
+  $('inst').setAttribute('aria-expanded',!$('tray').hidden);draw();if(x=='load')load()}
+// The last shape in logos a and b is the pin or lamp: it lights up when loading ends
+const bulb=c=>{if((localStorage.logo||"a")!="c")$('loadlogo').firstElementChild.lastElementChild.setAttribute('fill',c)}
+function load(){const L=$('load'),T=4200,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;L.hidden=false;L.classList.remove('out');bulb('#D3C19F');$('lt').textContent='Wiring up the simulator...';guide()
+  const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/T)),x=40+k*516,sag=still?0:Math.sin(k*Math.PI)*16,d=`M8 30C${x*.35} ${30+sag} ${x*.7} ${30+sag} ${x-14} 30`
+    $('lw').innerHTML=`<path d="M8 30H556" stroke="#D3C19F" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><g fill="none" stroke-linecap="round"><path d="${d}" stroke="#141A2C" stroke-width="11"/><path d="${d}" stroke="#2A4BA0" stroke-width="7"/></g>
+    <rect x="566" y="8" width="46" height="44" rx="6" fill="#2B3040" stroke="#141A2C" stroke-width="2"/><rect x="566" y="24" width="16" height="12" fill="#0b0f1b"/><g transform="translate(${x-16} 30)"><path d="M26-2.5h20v5H26z" fill="#D8D2C4" stroke="#141A2C" stroke-width="1.5"/><rect y="-11" width="28" height="22" rx="4" fill="#2B3040" stroke="#141A2C" stroke-width="2"/></g>`
+    $('lb').textContent=`Loading parts, ${(k*2.4).toFixed(1)} of 2.4 MB`
+    if(k<1)requestAnimationFrame(f);else{bulb('#BA3627');$('lt').textContent='Ready';setTimeout(()=>{L.classList.add('out');setTimeout(()=>{L.hidden=true;draw()},240)},450)}};requestAnimationFrame(f)}
+// Live preview, on this PC only: reload when a file changes, and come back to the same place
+if(location.hostname=="localhost"){let was;setInterval(async()=>{try{const t=(await Promise.all(["index.html","parts.js","logo.js"].map(f=>fetch(f).then(r=>r.ok?r.text():"")))).join("");if(was&&t!=was){sessionStorage.live=JSON.stringify({...S,mouse:null,tray:!$("tray").hidden});location.reload()}was=t}catch{}},800)}
+let n=0;setInterval(()=>{if(!S.running)return;const s=Math.floor((Date.now()-S.t0)/1000);$('stat').textContent=`Running ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`
+  S.log.push(val());if(S.log.length>200)S.log.shift();serial();n++;document.querySelectorAll('#src .on').forEach(x=>x.classList.remove('on'));document.querySelector(`#src [data-l="${10+n%4}"]`)?.classList.add('on')
+  if(S.wire!='A0'){const gl=document.querySelector('#led .led-glow');if(gl)gl.style.opacity=.2+Math.random()*.2}},180)
+addEventListener('hashchange',()=>go(location.hash.slice(1)))
+addEventListener('resize',()=>{tag();guide()})
+document.addEventListener('scroll',()=>guide(),true)
+if(P){scene();draw();logo(localStorage.logo||"a");document.fonts?.ready.then(()=>guide());if(matchMedia('(max-width:700px) and (hover:none)').matches)$('phone').hidden=false;else if(sessionStorage.live){const v=JSON.parse(sessionStorage.live);delete sessionStorage.live;$('tray').hidden=!v.tray;delete v.tray;delete v.kc;delete v.ledAt;Object.assign(S,v);draw()}else if(location.hash)go(location.hash.slice(1));else load()}
+else document.body.innerHTML='<p style="padding:40px">parts.js is missing</p>'
+</script>
+</body>
+</html>
