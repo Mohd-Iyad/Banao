@@ -18,6 +18,8 @@ export interface Board {
   reset(): void
   /** Run until this cycle (it may pass it by one instruction) */
   runUntil(cycle: number): void
+  /** End the current runUntil early. Can be called from inside a BoardHost callback, for example to time an echo exactly. */
+  stop(): void
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
