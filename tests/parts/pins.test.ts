@@ -1,0 +1,76 @@
+import { expect, test } from 'vitest'
+import { PARTS } from '../../src/parts'
+import { legsAt } from '../../src/model/geometry'
+import { buildNets } from '../../src/model/nets'
+import { emptyProject, type Project, type Pt } from '../../src/model/types'
+import { UNO, UNO_PINS } from '../../src/parts/uno-layout'
+
+const to = (n: number, pre = '', from = 1) => Array.from({ length: n - from + 1 }, (_, i) => pre + (i + from))
+const PLAN: Record<string, string[]> = {
+  uno: [...to(13, '', 0), ...to(5, 'A', 0), '5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'GND.3', 'AREF', 'IOREF', 'RESET'],
+  breadboard: [...[...'abcdefghij'].flatMap(r => to(30, r)), ...['tp', 'tn', 'bn', 'bp'].flatMap(r => to(25, r))],
+  led: ['A', 'K'], rgbled: ['R', 'K', 'G', 'B'], resistor: ['1', '2'], capacitor: ['1', '2'], inductor: ['1', '2'], diode: ['A', 'K'], ecap: ['+', '-'],
+  button: ['1a', '1b', '2a', '2b'], potentiometer: ['VCC', 'SIG', 'GND'], ldr: ['VCC', 'GND', 'DO', 'AO'], ir: ['VCC', 'GND', 'OUT'],
+  buzzer: ['+', '-'], servo: ['GND', 'V+', 'SIG'], hcsr04: ['VCC', 'TRIG', 'ECHO', 'GND'], dht11: ['VCC', 'DATA', 'GND'],
+  battery9v: ['+', '-'], motor: ['+', '-'], supply: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['G', 'D', 'S'], pmos: ['G', 'D', 'S'],
+  opamp: ['1OUT', '1IN-', '1IN+', 'V-', '2IN+', '2IN-', '2OUT', 'V+'], relay: ['VCC', 'GND', 'IN', 'COM', 'NO', 'NC'],
+}
+const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
+const table = (): Project => ({ ...emptyProject(), parts: [{ id: 'bb', type: 'breadboard', at: [0, 0], rot: 0 }] })
+
+test('every type and pin id in the plan exists exactly once', () => {
+  expect(Object.keys(PARTS).sort()).toEqual(Object.keys(PLAN).sort())
+  for (const d of all) expect(d.pins.map(p => p.id).sort(), d.type).toEqual([...PLAN[d.type]].sort())
+})
+
+test('pins, anchors and grab areas are inside the drawing, and no two pins share a place', () => {
+  for (const d of all) {
+    const inside = ([x, y]: Pt) => x >= 0 && y >= 0 && x <= d.size[0] && y <= d.size[1]
+    for (const p of d.pins) expect(inside(p.at), `${d.type} ${p.id}`).toBe(true)
+    for (const g of d.grab ?? []) { expect(inside(g.at)).toBe(true); expect(d.controls.map(c => c.id)).toContain(g.control) }
+    expect(new Set(d.pins.map(p => p.at.join())).size, d.type).toBe(d.pins.length)
+    if (d.mount !== 'base') expect(d.anchor, d.type).toEqual(d.pins[0].at)
+  }
+})
+
+test('legs are whole holes apart', () => {
+  for (const d of all.filter(d => d.mount !== 'base')) for (const p of d.pins) for (const i of [0, 1])
+    expect(Number.isInteger(p.at[i] - d.anchor[i]), `${d.type} ${p.id}`).toBe(true)
+})
+
+// A sensible place for each, and the holes the legs should fill there
+const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
+  led: ['a10', { A: 'a10', K: 'a11' }], rgbled: ['a10', { R: 'a10', K: 'a11', G: 'a12', B: 'a13' }],
+  button: ['f10', { '1a': 'f10', '1b': 'e10', '2a': 'f12', '2b': 'e12' }], potentiometer: ['a10', { GND: 'a10', SIG: 'a12', VCC: 'a14' }],
+  ldr: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], ir: ['a5', { VCC: 'a5', GND: 'a6', OUT: 'a7' }],
+  hcsr04: ['a10', { VCC: 'a10', TRIG: 'a11', ECHO: 'a12', GND: 'a13' }], dht11: ['a5', { VCC: 'a5', DATA: 'a6', GND: 'a7' }],
+  buzzer: ['a5', { '+': 'a5', '-': 'a8' }], ecap: ['a5', { '+': 'a5', '-': 'a6' }],
+  npn: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], pnp: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], nmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }], pmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }],
+  opamp: ['e10', { '1OUT': 'e10', '1IN-': 'e11', '1IN+': 'e12', 'V-': 'e13', '2IN+': 'f13', '2IN-': 'f12', '2OUT': 'f11', 'V+': 'f10' }],
+}
+test('legs land in the expected holes', () => {
+  expect(Object.keys(PLACES).sort()).toEqual(all.filter(d => d.mount === 'legs').map(d => d.type).sort())
+  for (const [type, [first, holes]] of Object.entries(PLACES))
+    expect(legsAt(table(), PARTS, type, holeAt(first), 0), type).toEqual(Object.fromEntries(Object.entries(holes).map(([p, h]) => [p, `bb:${h}`])))
+})
+
+test('breadboard columns, lines and part insides are joined correctly', () => {
+  const p = table()
+  p.parts.push({ id: 'b', type: 'button', leads: legsAt(p, PARTS, 'button', holeAt('f10'), 0)! }, { id: 'uno', type: 'uno', at: [40, 0] })
+  const n = buildNets(p, PARTS)
+  const yes = [['a1', 'e1'], ['f30', 'j30'], ['tp1', 'tp25'], ['tn1', 'tn25'], ['bn1', 'bn25'], ['bp1', 'bp25'], ['a10', 'j10'], ['a12', 'j12']]
+  const no = [['e1', 'f1'], ['a1', 'a2'], ['tp1', 'tn1'], ['tp1', 'bp1'], ['tn1', 'bn1'], ['a10', 'a12'], ['a11', 'j11'], ['bp1', 'a1']]
+  for (const [a, b] of yes) expect(n.joined(`bb:${a}`, `bb:${b}`), a + b).toBe(true)
+  for (const [a, b] of no) expect(n.joined(`bb:${a}`, `bb:${b}`), a + b).toBe(false)
+  expect(n.joined('uno:GND.1', 'uno:GND.3')).toBe(true)
+  expect(n.joined('uno:GND.1', 'uno:5V')).toBe(false)
+  expect(new Set(bread.pins.filter(q => q.hole).map(q => n.of(`bb:${q.id}`))).size).toBe(60 + 4 - 2)
+})
+
+test('the board matches the agreed layout', () => {
+  expect(UNO.size).toEqual([270, 210])
+  expect(UNO.lights).toEqual({ L: { x: 109, y: 43, w: 10, h: 6 }, TX: { x: 109, y: 55, w: 10, h: 6 }, RX: { x: 109, y: 67, w: 10, h: 6 }, ON: { x: 221, y: 43, w: 10, h: 6 } })
+  expect([UNO.reset, UNO.usb, UNO.usbChip, UNO.regulator, UNO.crystal, UNO.mainChip, UNO.progHeader, UNO.power, UNO.logo].map(b => [b.x, b.y, b.w, b.h])).toEqual(
+    [[16, 9, 19, 19], [0, 36, 58, 44], [75, 46, 19, 24], [58, 90, 30, 23], [101, 118, 13, 32], [124, 119, 124, 38], [231, 80, 21, 31], [0, 142, 50, 38], [135, 80, 74, 16]])
+  expect(UNO_PINS['13']).toEqual([114, 10]); expect(UNO_PINS['0']).toEqual([250, 10]); expect(UNO_PINS.A5).toEqual([250, 200])
+})

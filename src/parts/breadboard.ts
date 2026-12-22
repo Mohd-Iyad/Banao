@@ -1,0 +1,49 @@
+import type { PartDef, PinDef } from './def'
+import { BREAD, HOLE, INK, MINUS, PLUS, SOFT } from './palette'
+import { path, rect, text } from './svg'
+
+/** Rows of holes, top to bottom, and their height in hole spacings. Rows e and f are 3 apart, across the middle gap. */
+export const ROWS = { j: 6, i: 7, h: 8, g: 9, f: 10, e: 13, d: 14, c: 15, b: 16, a: 17 } as const
+export const RAILS = { tp: 2, tn: 3, bn: 20, bp: 21 } as const
+export const COLS = 30, RAIL_HOLES = 25
+/** Holes are under each other: column n is at n + 1. The rails skip every sixth place. */
+export const colX = (n: number) => n + 1
+export const railX = (n: number) => n + 1 + Math.floor((n - 1) / 5)
+
+const count = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+const rows = Object.entries(ROWS), rails = Object.entries(RAILS)
+const holes: PinDef[] = rows.flatMap(([r, y]) => count(COLS).map(n => ({
+  id: r + n, name: `Hole ${r}${n}`, help: `Joined to the other holes in column ${n}, rows ${'fghij'.includes(r) ? 'f to j' : 'a to e'}.`, at: [colX(n), y] as [number, number], role: 'passive' as const, hole: true,
+})))
+const railHoles: PinDef[] = rails.flatMap(([r, y]) => count(RAIL_HOLES).map(n => {
+  const plus = r[1] === 'p', where = r[0] === 't' ? 'Top' : 'Bottom'
+  return {
+    id: r + n, name: `${where} ${plus ? '+' : '-'} line, hole ${n}`, help: `All the holes along this ${plus ? 'red' : 'blue'} line are joined. Use it for ${plus ? 'power (+)' : 'ground (-)'}.`,
+    at: [railX(n), y] as [number, number], role: 'passive' as const, hole: true,
+  }
+}))
+
+const squares = (half: number) => [...holes, ...railHoles].map(({ at: [x, y] }) => `M${x * 10 - half} ${y * 10 - half}h${half * 2}v${half * 2}h${-half * 2}z`).join('')
+function drawBreadboard() {
+  const W = 330, H = 230, line = (y: number, colour: string) => rect(16, y, 298, 1.6, .8, colour)
+  const sign = (x: number, y: number, plus: boolean) => path(`M${x - 2.6} ${y}h5.2` + (plus ? `M${x} ${y - 2.6}v5.2` : ''), null, plus ? PLUS : MINUS, 1.6)
+  return rect(.75, .75, W - 1.5, H - 1.5, 7, BREAD[0], INK) +
+    path('M2 221v1a5.6 5.6 0 0 0 5.6 5.6h314.8a5.6 5.6 0 0 0 5.6 -5.6v-1a5.6 5.6 0 0 1 -5.6 3h-314.8a5.6 5.6 0 0 1 -5.6 -3z', BREAD[2]) + rect(8, 2.6, W - 16, 1.8, .9, BREAD[1]) +
+    rect(1.5, 110, W - 3, 10, 0, BREAD[2]) + rect(1.5, 110, W - 3, 2.6, 0, '#C4B28E') + rect(1.5, 43.2, W - 3, 1, 0, BREAD[2]) + rect(1.5, 186.6, W - 3, 1, 0, BREAD[2]) +
+    line(11.2, PLUS) + line(37.4, MINUS) + line(191.2, MINUS) + line(217.2, PLUS) +
+    [9, W - 9].map(x => rails.map(([r, y]) => sign(x, y * 10, r[1] === 'p')).join('') + rows.map(([r, y]) => text(x, y * 10 + 2.4, r, { size: 8, fill: SOFT })).join('')).join('') +
+    path(squares(3), '#CDBD9B') + path(squares(2.2), HOLE) +
+    count(COLS).filter(n => n === 1 || n % 5 === 0).map(n => text(colX(n) * 10, 53, n, { fill: SOFT }) + text(colX(n) * 10, 182.4, n, { fill: SOFT })).join('')
+}
+
+export const breadboard: PartDef = {
+  type: 'breadboard', name: 'Breadboard', group: 'Boards', words: ['bread board', 'holes', 'prototype', 'plug', 'half'],
+  help: 'A board full of holes that joins parts without glue or solder. The five holes in each short column are joined inside.',
+  size: [33, 23], anchor: [0, 0], mount: 'base', pins: [...holes, ...railHoles],
+  joined: [
+    ...count(COLS).flatMap(n => ['abcde', 'fghij'].map(h => [...h].map(r => r + n))),
+    ...rails.map(([r]) => count(RAIL_HOLES).map(n => r + n)),
+  ],
+  props: [], controls: [], stateKeys: [],
+  draw: drawBreadboard,
+}
