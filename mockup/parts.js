@@ -148,6 +148,8 @@
 
     // status lights: dim body always there, lit layer on top
     s += rect(109, 43, 10, 6, 1.2, '#C9A25A', INK, 1) + rect(221, 43, 10, 6, 1.2, '#7FA08F', INK, 1);
+    // data lights, under L as on real Uno-size boards
+    ['TX', 'RX'].forEach(function (n, i) { s += rect(109, 55 + i * 12, 10, 6, 1.2, '#C9A25A', INK, 1) + text(123, 60.8 + i * 12, n, { anchor: 'start', size: 8 }); });
     s += group('led13', '<circle cx="114" cy="46" r="13" fill="currentColor" mask="url(#bp-glow-mask)"/>' + rect(109, 43, 10, 6, 1.2, '#FFE28A', INK, 1), ' opacity="0" color="#FFC53D" pointer-events="none"');
     s += group('ledon', '<circle cx="226" cy="46" r="13" fill="currentColor" mask="url(#bp-glow-mask)"/>' + rect(221, 43, 10, 6, 1.2, '#A8F5C4', INK, 1), ' opacity="0" color="#5BE38F" pointer-events="none"');
 
