@@ -1,14 +1,16 @@
 # Banao: design
 
 Date: 23 December 2026
-Status: revision 2, with the owner's changes of 23 December; waiting for approval
-"Banao" is the folder name, used here as a working title.
+Status: revision 3, with the owner's changes of 23 December. The overall look is approved from a clickable mockup **[You]**; the full design is still waiting for approval
+The product is called "Banao". The owner uses the name for the repository, the logo and the board. **[You]**
 
 Decisions are marked **[You]** when the club owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
 
 ## 1. Intent
 
 Banao is an online electronics simulator for many uses: the AITM IoT club's workshops, students learning alone, and visitors who want to try electronics. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino; ESP32 and IoT come in a future update. **[You]** It must be very easy to use and understand. **[You]**
+
+**Who it is for.** Workshop users are students from 5th to 10th grade who do not know computers well. **[You]** Every screen, message and lesson is written and laid out for them first. Advanced mode can offer more, but uses the same plain words.
 
 It started from https://learn-arduino-red.vercel.app/ and the request "this but more advanced and detailed". That site is a set of guided demos: the code is read-only, the wiring is fixed, and pressing Run completes a lesson. Banao keeps its clarity and light weight, but students write real code, wire real circuits and make real mistakes.
 
@@ -52,7 +54,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 - **Browsers [Call]:** current Chrome, Edge and Firefox.
 - **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from the club. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
 - **Cost [Call]:** free static hosting, with no server of our own. Because of that, an instructor can also serve a copy from a laptop on the room's own network.
-- **Logos and copyrighted material: never. [You]** See "Original work only" below.
+- **Other companies' logos and copyrighted material: never. [You]** See "Original work only" below.
 - **Accessibility [Call]:** full keyboard operation of lessons, code and wiring; visible focus; reduced-motion support; WCAG AA contrast; colour is never the only signal.
 
 ### Original work only
@@ -61,10 +63,10 @@ This is a firm rule with no exceptions. **[You]**
 
 - **The Arduino logo never appears anywhere:** not on the board models, 2D drawings, icons, loading screen, lessons, website, screenshots or promotion. The same goes for every other company's logo, including chip and sensor makers.
 - **Everything people see is made for Banao:** models, drawings, icons, illustrations, sounds and lesson text. Nothing is traced or copied from the reference site, product photos, datasheet pictures, other simulators or downloaded models.
-- **Real parts are measured, not copied.** Sizes and pin positions are facts we can use. Our boards show pin labels and Banao's own plain markings.
+- **Real parts are measured, not copied.** Sizes and pin positions are facts we can use. Our boards show pin labels, the Banao name and Banao's own plain markings.
 - **The word "Arduino" is used only to describe compatibility,** such as "works with Arduino code", and never in the product name or as branding. The board is called "Uno-compatible board". The site states that Banao is independent and not endorsed by Arduino.
 - **Open-source software and fonts** are the only outside material. They are used only when their licence allows it and are credited on a Credits page.
-- **It is checked:** every image, model, sound and font is listed with who made it and its licence. The build fails if a file is not listed, and each model and screen is looked at for logos before release.
+- **It is checked:** every image, model, sound and font is listed with who made it and its licence. The build fails if a file is not listed, and each model and screen is looked at for other companies' logos before release.
 
 ### Loading and weight
 
@@ -80,7 +82,7 @@ The earlier 1 MB limit is dropped because it is too small for a flexible simulat
 
 - 5 MB is a ceiling, not a target. The build fails above it.
 - The loading screen shows real progress. If loading finishes sooner, the simulator opens sooner; there is no artificial wait. **[Call]**
-- If someone runs edited code before the compiler arrives, a small "Getting the compiler ready" progress message appears and the code runs by itself when it is ready. Everything else stays usable.
+- If someone runs edited code before the compiler arrives, a small "Getting the compiler ready" progress message appears beside **Run** and the code runs by itself when it is ready. Everything else stays usable.
 
 Running limits on the reference laptop: 60 frames per second while dragging parts, 30 or more in 3D; under 300 MB of memory for an Arduino project before the compiler loads. **[Call]**
 
@@ -98,13 +100,19 @@ Running limits on the reference laptop: 60 frames per second while dragging part
 
 ### Opening screen
 
-A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then the simulator, or the last thing the person had open. No sign-up and no landing page to click through.
+A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then the lessons page for a new visitor, or the last thing a returning person had open. **[Call]** No sign-up and no welcome page to click through.
 
 **The first minute for a new visitor [Call]**
 
-1. A finished blinking-LED circuit, its code, and one clear **Run** button. It works immediately, before the compiler arrives.
-2. A small note beside `delay(1000)`: "Try 200". It can be dismissed.
-3. Three choices: **Start lesson 1**, **Browse examples**, **Start empty**. No forced tour.
+1. The lessons page opens and points at lesson 1.
+2. Lesson 1 starts with a short warm-up before its own steps: a finished blinking-LED circuit, its code, and the page pointing at **Run**. It works immediately, before the compiler arrives.
+3. A small note beside `delay(1000)`: "Try 200". It can be dismissed. No forced tour.
+
+Examples and an empty workspace are in Advanced mode.
+
+### Lessons page [Call]
+
+Workshop mode opens on one page listing the nine lessons and the five challenges: The Guard Dog, Room Watch, Light Hunt, Smart Doorbell and Lucky Button. Each has a name and one line saying what it does. An **All lessons** button inside every lesson and challenge leads back here.
 
 ### Shared layout
 
@@ -112,24 +120,40 @@ A loading screen with a friendly message such as "Wiring up the simulator..." an
 +----------------------------------------------------------------+
 | Banao   [Workshop | Advanced]    Lesson 3: Turn a knob  Export |
 +-------------+--------------------------------+-----------------+
-| Steps       |  [2D wiring | 3D view]         | Code            |
-|  or         |                                |                 |
-| Parts       |   board, breadboard, wires     |                 |
+| All lessons |  [2D wiring | 3D view]         | Run Reset Ready |
+| Steps       |                                |-----------------|
+|  or         |   board, breadboard, wires     | Code            |
+| Parts       |                                |                 |
 | drawer      |                                |-----------------|
 |             |                                | Serial monitor  |
+|             |                    [-] [+] Fit | 2.5 V  |  512   |
 +-------------+--------------------------------+-----------------+
-|  Run  Stop  Reset   speed 1.0x   instruments / problems        |
+|  Instruments                                       No problems |
 +----------------------------------------------------------------+
 ```
 
 Both modes use the same circuit, code and tools. A student can choose "Open in workbench" from any lesson to get a free copy.
+
+**Related things stay together. [You]** How **[Call]**:
+
+- **Run**, **Reset** and the running status sit at the top of the code column, directly above the code. **Run** becomes **Stop** while running, and the status shows the time and speed.
+- The voltage at the pin and the number the code prints sit side by side under the Serial monitor heading.
+- Zoom buttons sit in the bottom-right of the wiring area.
+- Messages appear beside the thing that was clicked.
+- Instruments and the list of problems stay in the bottom bar.
+
+### Pointing at things
+
+When an instruction names something, the page visibly points at that exact button, pin or hole. Students must never have to search the page. **[You]**
+
+How **[Call]**: the Guide Wire (section 6) runs from the current step to the target, with a ring round it and a short label beside it, such as "Click Run". This covers page buttons as well as pins and holes. If the target is hidden, it is brought into view first. In Fix and Challenge steps the page points only at what the instruction or hint names, so it never gives the fault away early.
 
 ### Workshop mode
 
 Every lesson follows one pattern:
 
 1. **Predict** what will happen.
-2. **Build** the circuit, with help that fades as lessons progress.
+2. **Build** the circuit, with fewer instructions as lessons progress. Any instruction that is given still points at its target.
 3. **Run** the code and see code line, pin, wire and part respond together.
 4. **Measure** something with the basic meter or the serial graph. The oscilloscope joins in stage 2.
 5. **Fix** a seeded fault in the wiring, the code or both.
@@ -159,9 +183,9 @@ Every lesson follows one pattern:
 | MOSFET gate floating or not fully switched on | Wiring rule; calculated from the gate voltage | 2 |
 | No common ground between two supplies | Wiring rule | 2 |
 
-A damaged part visibly fails and stops working until replaced. In a lesson's Fix and Challenge steps, the message gives the symptom and hints lead to the cause. In the workbench, it explains the mistake plainly, such as "This LED has no resistor". Wiring problems are listed separately from code errors. If the engine cannot solve a circuit, it says so and pauses. It never shows a made-up number.
+A damaged part visibly fails and stops working until replaced. In a lesson's Fix and Challenge steps, the message gives the symptom and hints lead to the cause. In the workbench, it explains the mistake plainly, such as "This LED has no resistor". The message appears beside the part. The problems list in the bottom bar keeps wiring problems separate from code errors. If the engine cannot solve a circuit, it says so and pauses. It never shows a made-up number.
 
-When simulation is slower than real life, the speed is shown, for example "0.5x".
+When simulation is slower than real life, the running status shows the speed, for example "Running at 0.5x speed".
 
 ### Placing and wiring [Call]
 
@@ -174,6 +198,8 @@ When simulation is slower than real life, the speed is shown, for example "0.5x"
 - **Move a plugged-in part:** all legs move together. Breadboard wires stay put, and any connection about to break is highlighted before the part is dropped.
 - **Hover:** shows the pin's name and purpose, and lights up everything connected to it.
 - **Loose legs** show an open ring, so "looks connected but isn't" is always visible.
+
+Keyboard shortcuts are optional. Lessons never depend on them, and everything a lesson needs can be done by clicking something visible.
 
 | Action | Keys |
 |---|---|
@@ -191,7 +217,7 @@ Everything works without a mouse: Tab moves between parts, `G` picks one up, arr
 
 ### Using a running circuit [Call]
 
-While running, clicking operates parts. Changing the wiring asks to stop first. Every control is on the part itself and also in an Inputs panel.
+While running, clicking operates parts. Changing the wiring asks to stop first, with a message beside the thing clicked. Every control is on the part itself and also in an Inputs panel.
 
 | Part | Control |
 |---|---|
@@ -204,7 +230,7 @@ While running, clicking operates parts. Changing the wiring asks to stop first. 
 
 ### Saving, exporting and opening
 
-- Work saves automatically in the browser a second after each change, with recent versions kept. The status reads "Saved in this browser, not exported". **[Call]**
+- Work saves automatically in the browser a second after each change, with recent versions kept. The save status reads "Saved in this browser, not exported". **[Call]**
 - **Export** saves the whole project as one `.banao` file: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
 - Nothing is uploaded or stored online. **[You]**
 - Opening a file never destroys current work: it moves to "My projects". **[Call]**
@@ -242,7 +268,7 @@ Readable JSON text. Positions use breadboard holes where a part is plugged in, a
 
 ## 6. Visual style [Call]
 
-The base is the reference site's warm cream, navy ink and blue board. **[You]** The layout, details, models and identity are our own.
+The base is the reference site's warm cream, navy ink and blue board. **[You]** The layout, details, models and identity are our own. The owner has seen this look in a clickable mockup and loves it overall. **[You]**
 
 ### What we improve
 
@@ -250,12 +276,16 @@ The base is the reference site's warm cream, navy ink and blue board. **[You]** 
 |---|---|
 | Whole page scales like a poster, so a bigger screen only gives bigger text | Panels resize, so a bigger screen shows more circuit and more code |
 | Some text is small or too faint | Every text colour passes the WCAG AA contrast standard |
-| Decorative circuit lines look like real wires | **A line is only ever a wire or a border** |
+| Decorative circuit lines look like real wires | **A line is only ever a wire, the Guide Wire or a border** |
 | Capital letters throughout | Normal sentence case |
 
 ### Identity: the Guide Wire
 
-One jumper wire runs through the product. It runs down the lesson steps, and its plug clicks in as each step passes. It reaches from the current step, or a selected problem, to the exact pin it means. It is also the loading bar.
+One jumper wire runs through the product. It runs down the lesson steps, and its plug clicks in as each step passes. It reaches from the current step, or a selected problem, to the exact button, pin or hole it means, ending in a ring and a short label. It is also the loading bar.
+
+### Logo
+
+The name "Banao" is being redrawn as original vector letters: a capital B, with all letters on one baseline. The same name appears on the board drawings. **[You]** The Arduino logo is never used.
 
 ### Colours
 
@@ -291,19 +321,19 @@ Calculated text contrast is at least 5.1 to 1 on every surface (AA needs 4.5). W
 | Code and serial | 400 | 520 |
 | Bottom bar | 44, opens to 200 | 48, opens to 260 |
 
-When space runs out, the serial monitor becomes a tab, then the drawer becomes icons, then the code panel hides. The canvas shrinks last. While wiring on small screens, the area near the pointer is magnified.
+When space runs out, the serial monitor becomes a tab, then the drawer becomes icons, then the code hides. **Run**, **Reset**, the running status and the current lesson step always stay visible. The canvas shrinks last. While wiring on small screens, the area near the pointer is magnified.
 
 ### Key states
 
 | State | What people see |
 |---|---|
 | Ready / running | Blue **Run** / dark **Stop** with the running time and the active code line tinted |
-| Slower than real life | Amber label, "Running at 0.4x speed" |
+| Slower than real life | Amber running status, "Running at 0.4x speed" |
 | Wrong place for a part | Dashed outline and a reason, "This hole is already used" |
 | Damaged part | Scorch mark and "LED burned out", with **Replace part** |
 | Code error | Highlighted line and a plain sentence first; compiler text on request |
 | Lesson passed | The plug clicks in, with the next lesson offered; no pop-up |
-| Empty workbench | "Drag a board here", **Start with Blink**, **Open a file** |
+| Empty workbench | "Drag a board here", **Start with Blink**, **Browse examples**, **Open a file** |
 
 ### Loading screen
 
@@ -319,11 +349,11 @@ When space runs out, the serial monitor becomes a tab, then the drawer becomes i
 - The wire grows with the real download. When it reaches the socket, a small LED lights and the simulator opens.
 - After 10 seconds on a slow connection, it offers to start without 3D.
 - If something fails, it says what and offers **Try again**.
-- Compiler progress then shows quietly in the code panel.
+- Compiler progress then shows quietly in the running status, above the code.
 
 ### Motion
 
-Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle. People who prefer reduced motion get still versions.
+Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle except a slow, gentle pulse on the ring that shows a student where to click. People who prefer reduced motion get still versions.
 
 ## 7. How it works
 
@@ -351,11 +381,11 @@ Units and their boundaries:
 3. **Circuit engine.** Our own small solver. It takes connections and part values and returns voltages and currents. It sits behind an interface so it can be replaced.
 4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler.
 5. **Parts.** Each part is one package: electrical behaviour, ratings, 2D picture, 3D model, pin positions, properties and help text. Adding a part never changes the core.
-6. **Lessons.** Data files, not code: text, starting circuit, starting program, checks, seeded faults and hints. A club member can write one without touching the simulator.
+6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, checks, seeded faults and hints. A club member can write one without touching the simulator.
 
 **Timing.** The board's clock leads. A pin change is a timestamped event; the engine takes small steps after a change and longer ones between. A pin read moves the circuit to that exact moment first, and an input crossing its switching voltage between steps is located and reported at the right time. avr8js supports pausing on analog reads. Sensors such as HC-SR04 and DHT11, the servo and the buzzer are digital parts timed in microseconds, handled as events rather than by the circuit solver. When a circuit is too fast for real time, simulation slows down and shows it. It does not silently average a signal that an oscilloscope is watching.
 
-**Offline.** Files are versioned and cached on the device, including the compiler. A "Prepare for workshop" button downloads what a chosen set of lessons needs, so students can do it before the session. Browsers may clear saved files and shared PCs may reset, so the button asks the browser to keep the files, confirms what is actually stored on that machine, and downloads anything missing.
+**Offline.** Files are versioned and cached on the device, including the compiler. A "Prepare for workshop" button downloads what a chosen set of lessons needs, so an instructor or helper can do it on each PC before the session. Browsers may clear saved files and shared PCs may reset, so the button asks the browser to keep the files, confirms what is actually stored on that machine, and downloads anything missing.
 
 ### Technology [Call]
 
@@ -385,7 +415,7 @@ Units and their boundaries:
 
 Lesson material starts from the club's own work: the nine experiments in `AITM IoT club/Arduino 101 2026/Work Guides/Arduino_101_Complete_Build_Guide-2.pdf`, the five challenge cards beside it, and the predictions and troubleshooting tips in `AITM IoT club/docs/Arduino_Playground_Guide.html`. **[Call]**
 
-**Stage 1 lessons**, using parts in the Arduino 101 kit so students can repeat them on real hardware, except where marked. The owner asked for the potentiometer, RGB LED and servo in this stage. **[You]** These lessons are general-purpose; workshop versions can be tuned later because lessons are data files.
+**Stage 1 lessons**, using parts in the Arduino 101 kit so students can repeat them on real hardware, except where marked. The owner asked for the potentiometer, RGB LED and servo in this stage. **[You]** These lessons are general-purpose, and their text is rewritten in short, plain sentences that a 5th grader can follow. Workshop versions can be tuned later because lessons are data files.
 
 | Lesson | From the guide | Seeded fault, for example |
 |---|---|---|
@@ -425,14 +455,14 @@ Each stage is usable by itself and gets its own implementation plan.
 | Timed parts on the Uno: HC-SR04, DHT11, servo, `tone()` | Distance within 1 cm, correct temperature, servo within 2 degrees, tone within 1%. **Stage 1 cannot start until this passes** |
 | Compiler download on campus Wi-Fi with as many devices as the club can gather | Ready within 5 minutes for a full class, by measurement or scaled from it. If not, use the room copy or preparation beforehand |
 | Circuit engine: 490 Hz PWM, MOSFET, motor with and without diode, plus a filter into an analog pin, and 20 deliberately broken versions | Real time with the board running; steady voltages within 5% or 20 mV of ngspice, whichever is larger; spike height within 20% of ngspice using the same part values; no freezes or invalid numbers |
-| Wiring editor: place a part, plug it in, wire it, move it among other wires, undo | Of five people who have never used it, at least four wire an LED and resistor within 3 minutes and rearrange it, without help and without a connection changing unnoticed |
+| Wiring editor: place a part, plug it in, wire it, move it among other wires, undo | Of five students from 5th to 10th grade who have never used it, at least four wire an LED and resistor within 3 minutes and rearrange it, without help and without a connection changing unnoticed |
 | Blender: Uno, LED and servo in both outline methods | Owner approves the look; budgets and frame rate met |
 
 If the circuit engine fails, reconsider CircuitJS1 (GPL). That would not block stage 1, whose circuits need only steady-state solving (including LEDs) plus the timed digital parts tested above.
 
 There is no deadline. **[You]** Stages finish when they pass their checks.
 
-**Stage 1: Arduino simulator.** Loading screen, 2D wiring, 3D view, code, serial monitor and graph, basic meter, faults, export and open, offline use, phone notice, the nine lessons and five challenges above, and a free workbench. Parts: Uno, breadboard, wire, LED, RGB LED, resistor, button, potentiometer, light sensor module, buzzer, HC-SR04, DHT11, IR module, servo.
+**Stage 1: Arduino simulator.** Loading screen, lessons page, pointing, 2D wiring, 3D view, code, serial monitor and graph, basic meter, faults, export and open, offline use, phone notice, the nine lessons and five challenges above, and a free workbench. Parts: Uno, breadboard, wire, LED, RGB LED, resistor, button, potentiometer, light sensor module, buzzer, HC-SR04, DHT11, IR module, servo.
 
 **Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
@@ -446,10 +476,10 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 - Every lesson is tested automatically: the model answer passes, each seeded fault fails, and the starting circuit does not pass by accident.
 - Randomly wired circuits must never freeze the engine or produce invalid numbers.
 - Exporting and reopening a project gives an identical project. Damaged and hostile files are rejected safely.
-- Every image, model, sound and font has a listed author and licence, and no logo appears on any model or screen.
+- Every image, model, sound and font has a listed author and licence, and no other company's logo appears on any model or screen.
 - Weight and model budgets are checked on every build.
 - A sample of lessons per stage is built on real hardware and compared.
-- Before a stage is called finished, it is tried on the reference laptop, on campus Wi-Fi, and with a small group of students.
+- Before a stage is called finished, it is tried on the reference laptop, on campus Wi-Fi, and with a small group of students from 5th to 10th grade.
 
 ## 12. Risks
 
