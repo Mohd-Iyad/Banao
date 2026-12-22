@@ -1,0 +1,478 @@
+# Banao: design
+
+Date: 23 December 2026
+Status: revision 2, with the owner's changes of 23 December; waiting for approval
+"Banao" is the folder name, used here as a working title.
+
+Decisions are marked **[You]** when the club owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
+
+## 1. Intent
+
+Banao is an online electronics simulator for many uses: the AITM IoT club's workshops, students learning alone, and visitors who want to try electronics. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino; ESP32 and IoT come in a future update. **[You]** It must be very easy to use and understand. **[You]**
+
+It started from https://learn-arduino-red.vercel.app/ and the request "this but more advanced and detailed". That site is a set of guided demos: the code is read-only, the wiring is fixed, and pressing Run completes a lesson. Banao keeps its clarity and light weight, but students write real code, wire real circuits and make real mistakes.
+
+**Why it matters to the club.** Feedback from 56 students at the Arduino 101 workshop praised building circuits and the challenge task. It criticised lost time, faulty parts, unready PCs and slow Wi-Fi, and some students wanted harder challenges. A simulator that opens quickly and needs no installation addresses these directly. (This link is an inference from the feedback, not a stated request.)
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals**
+
+1. Very light in the browser, with most of what a heavy simulator offers. **This is the main priority. [You]**
+2. One simulator with two modes: Workshop (guided lessons and seeded faults) and Advanced (a free workbench). **[You]**
+3. Students edit and run real Arduino C++. **[Call]**
+4. Arduino first. ESP32 and IoT are a future update. **[You]**
+5. Advanced mode includes MOSFETs, resistors, an oscilloscope, a power supply and similar. **[You]**
+6. Precise 2D wiring, with 3D for exploring. **[You]**
+7. Component models made in Blender, in the light style of the reference site. **[You]**
+8. People can export their work as a file, and anyone can open it in Banao. **[You]**
+9. The look starts from the reference site's palette and style, then improves on it without copying it. **[You]**
+
+**Non-goals for now [Call]**
+
+- Accounts, marks, or tracking of individual students
+- Wiring in the 3D view
+- ESP32, ESP8266 and IoT features (see section 15)
+- Any backend, database or online storage of projects
+- Function generator, logic analyser, imported SPICE models, AC analysis, RF
+- An AI tutor, real-time collaboration, VR/AR
+
+**Anti-goals: it has failed if**
+
+- it becomes slow or heavy, even with more features;
+- it shows a confident but wrong reading;
+- code works here but fails on a real board for a reason we hid;
+- it tells students the answer instead of helping them find the fault;
+- it copies the reference site's models, artwork, code or lesson text.
+
+## 3. Constraints
+
+- **Class size [Call]:** up to 60 students or 15 teams at once, on slow campus Wi-Fi.
+- **Devices:** desktop and laptop only. Phones see a notice reading "This site works only on desktop", and none of the simulator is downloaded. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
+- **Browsers [Call]:** current Chrome, Edge and Firefox.
+- **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from the club. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
+- **Cost [Call]:** free static hosting, with no server of our own. Because of that, an instructor can also serve a copy from a laptop on the room's own network.
+- **Logos and copyrighted material: never. [You]** See "Original work only" below.
+- **Accessibility [Call]:** full keyboard operation of lessons, code and wiring; visible focus; reduced-motion support; WCAG AA contrast; colour is never the only signal.
+
+### Original work only
+
+This is a firm rule with no exceptions. **[You]**
+
+- **The Arduino logo never appears anywhere:** not on the board models, 2D drawings, icons, loading screen, lessons, website, screenshots or promotion. The same goes for every other company's logo, including chip and sensor makers.
+- **Everything people see is made for Banao:** models, drawings, icons, illustrations, sounds and lesson text. Nothing is traced or copied from the reference site, product photos, datasheet pictures, other simulators or downloaded models.
+- **Real parts are measured, not copied.** Sizes and pin positions are facts we can use. Our boards show pin labels and Banao's own plain markings.
+- **The word "Arduino" is used only to describe compatibility,** such as "works with Arduino code", and never in the product name or as branding. The board is called "Uno-compatible board". The site states that Banao is independent and not endorsed by Arduino.
+- **Open-source software and fonts** are the only outside material. They are used only when their licence allows it and are credited on a Credits page.
+- **It is checked:** every image, model, sound and font is listed with who made it and its licence. The build fails if a file is not listed, and each model and screen is looked at for logos before release.
+
+### Loading and weight
+
+The earlier 1 MB limit is dropped because it is too small for a flexible simulator. **[You]** Light weight still matters: the limit is now time, and every file must earn its place.
+
+| Moment | What happens | Limit (compressed) |
+|---|---|---|
+| First visit | Loading screen while the simulator, stage 1 parts and models download | 5 MB; 5 to 10 seconds on good Wi-Fi (10 Mbps or more) **[You: time]** |
+| Straight after opening | The 6.1 MB Arduino compiler **always** downloads in the background **[You]** | 6.5 MB |
+| Later visits | Loaded from the device | Under 3 seconds on the reference laptop |
+| Opening Advanced mode (stage 2) | Instruments and extra parts | 1 MB |
+| Each model | | 15 KB small part, 40 KB module, 80 KB board |
+
+- 5 MB is a ceiling, not a target. The build fails above it.
+- The loading screen shows real progress. If loading finishes sooner, the simulator opens sooner; there is no artificial wait. **[Call]**
+- If someone runs edited code before the compiler arrives, a small "Getting the compiler ready" progress message appears and the code runs by itself when it is ready. Everything else stays usable.
+
+Running limits on the reference laptop: 60 frames per second while dragging parts, 30 or more in 3D; under 300 MB of memory for an Arduino project before the compiler loads. **[Call]**
+
+## 4. Approaches considered
+
+| | A. Our own light simulator | B. Build on Velxio | C. Imitate Arduino commands |
+|---|---|---|---|
+| Idea | Own interface and circuit engine, small open-source chip emulators | Adapt an existing AGPL simulator | Run sketches against a pretend Arduino library |
+| For | Light and realistic | Many features exist today | Lightest |
+| Against | Most work | Uses an engine of about 20 MB; restyling and slimming; modified source must be offered to users | Code may pass here and fail on hardware |
+
+**Chosen: A**, because only A is both light and realistic. The owner moved on to the build folder after A was recommended and did not name a letter, so approving this document confirms the choice.
+
+## 5. What students see
+
+### Opening screen
+
+A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then the simulator, or the last thing the person had open. No sign-up and no landing page to click through.
+
+**The first minute for a new visitor [Call]**
+
+1. A finished blinking-LED circuit, its code, and one clear **Run** button. It works immediately, before the compiler arrives.
+2. A small note beside `delay(1000)`: "Try 200". It can be dismissed.
+3. Three choices: **Start lesson 1**, **Browse examples**, **Start empty**. No forced tour.
+
+### Shared layout
+
+```
++----------------------------------------------------------------+
+| Banao   [Workshop | Advanced]    Lesson 3: Turn a knob  Export |
++-------------+--------------------------------+-----------------+
+| Steps       |  [2D wiring | 3D view]         | Code            |
+|  or         |                                |                 |
+| Parts       |   board, breadboard, wires     |                 |
+| drawer      |                                |-----------------|
+|             |                                | Serial monitor  |
++-------------+--------------------------------+-----------------+
+|  Run  Stop  Reset   speed 1.0x   instruments / problems        |
++----------------------------------------------------------------+
+```
+
+Both modes use the same circuit, code and tools. A student can choose "Open in workbench" from any lesson to get a free copy.
+
+### Workshop mode
+
+Every lesson follows one pattern:
+
+1. **Predict** what will happen.
+2. **Build** the circuit, with help that fades as lessons progress.
+3. **Run** the code and see code line, pin, wire and part respond together.
+4. **Measure** something with the basic meter or the serial graph. The oscilloscope joins in stage 2.
+5. **Fix** a seeded fault in the wiring, the code or both.
+6. **Challenge**: meet a goal without step-by-step help.
+
+- A lesson is complete when the circuit and program meet its checks, not when Run is pressed.
+- Checks look at behaviour, such as "the LED turns on when A0 is above 2.5 V". Any correct solution passes.
+- Hints come in three steps: where to look, what to measure, then what is wrong. Hints never edit the student's work.
+- The first three steps, and wiring faults, work without the compiler. Editing code needs it. It always downloads in the background once the simulator opens, while the student predicts and builds. If it is not ready in time, the student sees progress and can carry on wiring.
+- Current flow is shown after the student has predicted, not constantly.
+
+### Advanced mode
+
+- A searchable parts drawer and an empty workspace.
+- **Power supply:** set voltage and current limit, output switch, live readings, constant-voltage/constant-current light.
+- **Multimeter:** volts, amps, ohms and continuity, with realistic input resistance and a fuse on the current range. Stage 1 has a basic version: voltage between two points and current through a part.
+- **Oscilloscope:** two channels and a ground clip; volts and time per division; position; AC/DC coupling; edge trigger with level; auto, normal and single; run/stop; cursors.
+- **Schematic:** drawn automatically from the wiring and read-only at first.
+
+### Faults
+
+| Fault | How it is found | From stage |
+|---|---|---|
+| Too much current or voltage; short circuit | Calculated and compared with the part's ratings | 1 |
+| Floating input, unpowered part, reversed LED, wrong breadboard row, sensor pins swapped | Wiring rules | 1 |
+| Too much power; missing flyback diode on a motor or relay | Calculated, plus a wiring rule for the diode | 2 |
+| MOSFET gate floating or not fully switched on | Wiring rule; calculated from the gate voltage | 2 |
+| No common ground between two supplies | Wiring rule | 2 |
+
+A damaged part visibly fails and stops working until replaced. In a lesson's Fix and Challenge steps, the message gives the symptom and hints lead to the cause. In the workbench, it explains the mistake plainly, such as "This LED has no resistor". Wiring problems are listed separately from code errors. If the engine cannot solve a circuit, it says so and pauses. It never shows a made-up number.
+
+When simulation is slower than real life, the speed is shown, for example "0.5x".
+
+### Placing and wiring [Call]
+
+**Rule:** make it hard to be wrong by accident, but possible to be wrong on purpose. Only physically impossible things are blocked, such as two legs in one hole. Electrical mistakes are allowed and explained.
+
+- **Add a part:** click it and it follows the pointer, or drag it in. Every part is searchable.
+- **Snap:** holes glow as a part approaches. Legs always land in holes, never between them.
+- **Wire:** there is no wire tool to find. Click a pin or hole, click empty space to bend, click the end. Esc cancels.
+- **Wire colours:** ground is black, 5 V is red, 3.3 V is orange, signals take the least-used other colour. A manual choice sticks.
+- **Move a plugged-in part:** all legs move together. Breadboard wires stay put, and any connection about to break is highlighted before the part is dropped.
+- **Hover:** shows the pin's name and purpose, and lights up everything connected to it.
+- **Loose legs** show an open ring, so "looks connected but isn't" is always visible.
+
+| Action | Keys |
+|---|---|
+| Find a part | `A` |
+| Rotate | `R` |
+| Select several | Shift+click, drag a box, Ctrl+A |
+| Undo / redo | Ctrl+Z / Ctrl+Y |
+| Copy, cut, paste, duplicate | Ctrl+C, X, V, D |
+| Delete | Delete |
+| Move around / zoom / fit | Space+drag / Ctrl+wheel / `F` |
+| Run or stop | Ctrl+Enter |
+| Export / open | Ctrl+S / Ctrl+O |
+
+Everything works without a mouse: Tab moves between parts, `G` picks one up, arrows move it, Enter drops it, and `W` opens "From / To" boxes that accept `uno 13` or `a10`. Letter keys act only when the canvas has focus.
+
+### Using a running circuit [Call]
+
+While running, clicking operates parts. Changing the wiring asks to stop first. Every control is on the part itself and also in an Inputs panel.
+
+| Part | Control |
+|---|---|
+| Button | Hold it, or Shift+click to keep it pressed |
+| Potentiometer | Drag the knob |
+| Light sensor | Dark-to-bright slider; separate trigger level for its digital output |
+| HC-SR04 | Drag an object from 2 to 400 cm, or "nothing in range" |
+| DHT11 | Temperature 0 to 50 °C, humidity 20 to 90% |
+| IR module | "Object present" switch |
+
+### Saving, exporting and opening
+
+- Work saves automatically in the browser a second after each change, with recent versions kept. The status reads "Saved in this browser, not exported". **[Call]**
+- **Export** saves the whole project as one `.banao` file: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
+- Nothing is uploaded or stored online. **[You]**
+- Opening a file never destroys current work: it moves to "My projects". **[Call]**
+- A file never runs by itself; the person presses Run. **[Call]**
+- Instructors prepare an exercise by building it, adding a written goal and exporting it. Automatic checks and seeded faults belong to lesson files only.
+
+### The `.banao` file format
+
+Readable JSON text. Positions use breadboard holes where a part is plugged in, and hole spacings (2.54 mm) elsewhere.
+
+```json
+{
+  "format": "banao", "formatVersion": 1,
+  "meta": { "title": "Blink", "author": "Asha", "notes": "" },
+  "parts": [
+    { "id": "uno", "type": "uno-compatible", "at": [0, 0], "rot": 0 },
+    { "id": "bb1", "type": "breadboard-half", "at": [32, 0], "rot": 0 },
+    { "id": "r1", "type": "resistor", "leads": { "1": "bb1:c5", "2": "bb1:c10" }, "props": { "ohms": 220 } },
+    { "id": "led1", "type": "led", "leads": { "A": "bb1:d10", "K": "bb1:d11" }, "props": { "color": "red" } }
+  ],
+  "wires": [
+    { "id": "w1", "from": "uno:13", "to": "bb1:a5", "color": "yellow", "bends": [[28, -2]] },
+    { "id": "w2", "from": "uno:GND.1", "to": "bb1:a11", "color": "black", "bends": [] }
+  ],
+  "code": [{ "name": "sketch.ino", "text": "void setup() {} void loop() {}" }],
+  "view": { "mode": "2d", "center": [30, 8], "zoom": 1 }
+}
+```
+
+- **Connections are worked out from holes and wires, never stored,** so a file cannot show one circuit and simulate another.
+- **Old files keep opening** through tested upgrades. Files from a newer Banao open read-only where possible.
+- **Unknown parts** appear as labelled placeholders and are kept when the file is exported again.
+- **Starting limits:** 2 MB per file, 200 parts, 1,000 wires, 20 code files.
+- **Files are treated as untrusted:** checked completely before replacing anything, shown only as text, and never able to run page scripts or load web addresses. Errors say where the problem is.
+
+## 6. Visual style [Call]
+
+The base is the reference site's warm cream, navy ink and blue board. **[You]** The layout, details, models and identity are our own.
+
+### What we improve
+
+| Reference site | Banao |
+|---|---|
+| Whole page scales like a poster, so a bigger screen only gives bigger text | Panels resize, so a bigger screen shows more circuit and more code |
+| Some text is small or too faint | Every text colour passes the WCAG AA contrast standard |
+| Decorative circuit lines look like real wires | **A line is only ever a wire or a border** |
+| Capital letters throughout | Normal sentence case |
+
+### Identity: the Guide Wire
+
+One jumper wire runs through the product. It runs down the lesson steps, and its plug clicks in as each step passes. It reaches from the current step, or a selected problem, to the exact pin it means. It is also the loading bar.
+
+### Colours
+
+| Role | Colour |
+|---|---|
+| Background / panels / canvas / wells | `#F3E8D3` / `#FFFAF0` / `#FBF5E9` / `#E9DCC3` |
+| Main text / secondary text | `#141A2C` / `#4A5063` |
+| Dividers / control borders | `#D3C19F` / `#847353` |
+| Main action and selection (hover; tint) | `#2A4BA0` (`#1E3880`; `#DDE5F7`) |
+| Keyboard focus only | `#B0127B` |
+| Success / running mark | `#0B655C` on `#D5ECE5` / `#0E8077` |
+| Warning | `#7A4600` on `#FCE7B8` |
+| Danger: errors and damage only | `#AE231C` on `#FBE0D9` |
+| Information | `#1D5A86` on `#DCEAF3` |
+| Models: board / edge / plastic / metal / breadboard | `#4566B5` / `#D9B98A` / `#2B3040` / `#D8D2C4` / `#F4EAD6` |
+| Wires: black, red, orange, yellow | `#2B3040`, `#BA3627`, `#E57800`, `#FBDC79` |
+| Wires: green, blue, violet, white | `#21886E`, `#7FACFE`, `#8865A0`, `#FFFFFF` |
+
+Calculated text contrast is at least 5.1 to 1 on every surface (AA needs 4.5). Wires have a dark outline and were chosen to stay distinct in colour-blind simulations; hovering also names both ends. Light theme only at first, with colours named by role so a dark theme can follow.
+
+### Type and spacing
+
+- **Atkinson Hyperlegible Next** for the interface and **Atkinson Hyperlegible Mono** for code: free, small, and designed so that 0 and O, or 1 and l, are easy to tell apart. The font files must include the ohm and micro signs.
+- Lesson text 16 px, controls 15, code 14, pin labels 13 and never smaller.
+- Spacing in steps of 4, 8, 12, 16, 24 and 32. Controls are 36 px high. Shadows only on floating items.
+
+### Layout sizes
+
+| | 1366 x 768 laptop | 1920 x 1080 |
+|---|---|---|
+| Left drawer | 264 | 320 |
+| Circuit canvas | about 702 wide | about 1080 wide |
+| Code and serial | 400 | 520 |
+| Bottom bar | 44, opens to 200 | 48, opens to 260 |
+
+When space runs out, the serial monitor becomes a tab, then the drawer becomes icons, then the code panel hides. The canvas shrinks last. While wiring on small screens, the area near the pointer is magnified.
+
+### Key states
+
+| State | What people see |
+|---|---|
+| Ready / running | Blue **Run** / dark **Stop** with the running time and the active code line tinted |
+| Slower than real life | Amber label, "Running at 0.4x speed" |
+| Wrong place for a part | Dashed outline and a reason, "This hole is already used" |
+| Damaged part | Scorch mark and "LED burned out", with **Replace part** |
+| Code error | Highlighted line and a plain sentence first; compiler text on request |
+| Lesson passed | The plug clicks in, with the next lesson offered; no pop-up |
+| Empty workbench | "Drag a board here", **Start with Blink**, **Open a file** |
+
+### Loading screen
+
+```
+                         Banao
+
+        [plug]=================-----------[socket]
+
+              Wiring up the simulator...
+              Loading parts, 1.2 of 2.4 MB      (example)
+```
+
+- The wire grows with the real download. When it reaches the socket, a small LED lights and the simulator opens.
+- After 10 seconds on a slow connection, it offers to start without 3D.
+- If something fails, it says what and offers **Try again**.
+- Compiler progress then shows quietly in the code panel.
+
+### Motion
+
+Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle. People who prefer reduced motion get still versions.
+
+## 7. How it works
+
+```
+ Lesson or project
+        |
+   Circuit model  <---- 2D editor, 3D view, schematic
+   (parts, pins, nets, code)
+        |
+   Simulation worker
+   +-----------------+      pin levels, voltages      +----------------+
+   |  Board adapter  | <----------------------------> | Circuit engine |
+   |  AVR (Uno)      |                                | + fault checks |
+   +-----------------+                                +----------------+
+        ^                                                     |
+   compiled program                                  readings to instruments
+        |
+   Compiler: ready-made / in the browser
+```
+
+Units and their boundaries:
+
+1. **Circuit model.** One plain-data description of parts, pins, connections, properties and code, with a version number. Each view stores only its own layout. Nothing else is the source of truth.
+2. **Board adapter.** One interface for every board: load a program, run until a time, report timestamped pin changes, exchange serial data, and **ask for an input at an exact time**. When a program reads an analog or digital pin, the board pauses, the circuit catches up to that moment, and the board receives the value. The simulator never needs to know which board it has, which is what lets ESP32 be added later.
+3. **Circuit engine.** Our own small solver. It takes connections and part values and returns voltages and currents. It sits behind an interface so it can be replaced.
+4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler.
+5. **Parts.** Each part is one package: electrical behaviour, ratings, 2D picture, 3D model, pin positions, properties and help text. Adding a part never changes the core.
+6. **Lessons.** Data files, not code: text, starting circuit, starting program, checks, seeded faults and hints. A club member can write one without touching the simulator.
+
+**Timing.** The board's clock leads. A pin change is a timestamped event; the engine takes small steps after a change and longer ones between. A pin read moves the circuit to that exact moment first, and an input crossing its switching voltage between steps is located and reported at the right time. avr8js supports pausing on analog reads. Sensors such as HC-SR04 and DHT11, the servo and the buzzer are digital parts timed in microseconds, handled as events rather than by the circuit solver. When a circuit is too fast for real time, simulation slows down and shows it. It does not silently average a signal that an oscilloscope is watching.
+
+**Offline.** Files are versioned and cached on the device, including the compiler. A "Prepare for workshop" button downloads what a chosen set of lessons needs, so students can do it before the session. Browsers may clear saved files and shared PCs may reset, so the button asks the browser to keep the files, confirms what is actually stored on that machine, and downloads anything missing.
+
+### Technology [Call]
+
+| Need | Choice | Reason |
+|---|---|---|
+| Language and build | TypeScript, Vite | Matches the club's existing site |
+| Interface | Preact | Same style as the club's React code at a fraction of the size |
+| 2D editor | SVG | Sharp, light, accessible |
+| 3D | Three.js, used directly | Small and widely understood |
+| Code editor | CodeMirror 6 | Much lighter than Monaco |
+| Uno chip | avr8js (MIT) | Mature and about 14 KB |
+| Arduino compiler | avr-gcc-wasm (GPL-3.0), pinned and self-hosted | Tested; see below |
+
+**Compiler test, 23 December 2026, on the owner's 16-thread laptop with files served locally:** Blink took 0.47 s the first time, then typically 0.14 s. A sketch using Servo, DHT and LiquidCrystal took 0.44 s, then 0.29 s. A missing semicolon gave the correct error in 0.09 s. Sixty edits in a row had no failures or slowdown. Not yet tested: a typical student laptop, campus Wi-Fi, or running the result in avr8js.
+
+## 8. Component models
+
+- **Source:** Blender Python scripts, so sizes are exact and every model can be rebuilt. Irregular shapes may be finished by hand. **[Call]** Blender 4.2 is installed and works, though it no longer receives updates; moving to 5.2 is the owner's decision and is not required to start.
+- **Style:** simple shapes, plain colours, a small shared palette on a warm light background, dark outlines, fixed-angle camera. It should have the reference site's feel with our own shapes, colours and details. Three flat tones per colour, no textures, no gloss except LED lenses. Exact colours are in section 6.
+- **Outlines:** two methods are compared in stage 0: drawn by the browser over the whole scene (what the reference site appears to do), or included as a thin shell around each model. The one that looks right and holds 30 frames per second on the reference laptop wins.
+- **Triangles, including any outline shell:** 800 small part, 2,500 module, 6,000 board, 60,000 whole scene.
+- **Contract:** real-world scale; pins on the 2.54 mm grid except where the real board differs; every terminal is a named point such as `pin_D13`; moving or glowing pieces are named `state_...`; part ID and contract version are stored in the file.
+- **2D pictures** are produced from the same script, so both views match.
+- **Dimensions** come from datasheets or measuring the club's parts. No third-party meshes are copied.
+
+## 9. Lessons and parts
+
+Lesson material starts from the club's own work: the nine experiments in `AITM IoT club/Arduino 101 2026/Work Guides/Arduino_101_Complete_Build_Guide-2.pdf`, the five challenge cards beside it, and the predictions and troubleshooting tips in `AITM IoT club/docs/Arduino_Playground_Guide.html`. **[Call]**
+
+**Stage 1 lessons**, using parts in the Arduino 101 kit so students can repeat them on real hardware, except where marked. The owner asked for the potentiometer, RGB LED and servo in this stage. **[You]** These lessons are general-purpose; workshop versions can be tuned later because lessons are data files.
+
+| Lesson | From the guide | Seeded fault, for example |
+|---|---|---|
+| 1. First light | Experiments 1 and 2 | LED reversed |
+| 2. Push button | Experiment 3 | Pull-down resistor missing, so the input floats |
+| 3. Turn a knob | New: potentiometer (not in kit) | Outer and middle legs swapped |
+| 4. Automatic night light | Experiment 4 | Threshold comparison the wrong way round |
+| 5. Mix colours | New: RGB LED (not in kit) | Common leg wired to the wrong rail |
+| 6. Temperature and humidity | Experiment 5 | Data wire on a different pin from the code |
+| 7. Distance alarm | Experiments 6 and 7 | Trigger and echo swapped |
+| 8. Move a servo | New: servo and potentiometer (servo not in kit) | Signal wire on the wrong pin |
+| 9. Smart room monitor | Experiment 9 | One wiring fault and one code fault together |
+
+The five challenge cards become the challenges, using their printed success criteria as the automatic checks. The IR module (experiment 8) is used in the "Guard Dog" challenge. The kit's light sensor is a module with both analog and digital outputs, and is modelled as such.
+
+Progression across all stages:
+
+1. Voltage, current, breadboard, LED
+2. Buttons, pull-up and pull-down resistors, serial, analog input
+3. PWM, RGB LED, servo, digital sensors, thresholds, sound, combining sensors
+4. `millis()`, debouncing, state machines
+5. UART and SPI in depth, reading signals
+6. Interrupts, timers, EEPROM
+7. Motors, relays, external power, MOSFETs, flyback, filters, using an oscilloscope
+8. I2C and displays
+9. Projects that include an unseen fault
+
+## 10. Stages
+
+Each stage is usable by itself and gets its own implementation plan.
+
+**Stage 0: tests that decide the design.** Throwaway code.
+
+| Test | Pass |
+|---|---|
+| Run compiled sketches in avr8js on the reference laptop | Real time; edited code runs within 2 s once the compiler is loaded |
+| Timed parts on the Uno: HC-SR04, DHT11, servo, `tone()` | Distance within 1 cm, correct temperature, servo within 2 degrees, tone within 1%. **Stage 1 cannot start until this passes** |
+| Compiler download on campus Wi-Fi with as many devices as the club can gather | Ready within 5 minutes for a full class, by measurement or scaled from it. If not, use the room copy or preparation beforehand |
+| Circuit engine: 490 Hz PWM, MOSFET, motor with and without diode, plus a filter into an analog pin, and 20 deliberately broken versions | Real time with the board running; steady voltages within 5% or 20 mV of ngspice, whichever is larger; spike height within 20% of ngspice using the same part values; no freezes or invalid numbers |
+| Wiring editor: place a part, plug it in, wire it, move it among other wires, undo | Of five people who have never used it, at least four wire an LED and resistor within 3 minutes and rearrange it, without help and without a connection changing unnoticed |
+| Blender: Uno, LED and servo in both outline methods | Owner approves the look; budgets and frame rate met |
+
+If the circuit engine fails, reconsider CircuitJS1 (GPL). That would not block stage 1, whose circuits need only steady-state solving (including LEDs) plus the timed digital parts tested above.
+
+There is no deadline. **[You]** Stages finish when they pass their checks.
+
+**Stage 1: Arduino simulator.** Loading screen, 2D wiring, 3D view, code, serial monitor and graph, basic meter, faults, export and open, offline use, phone notice, the nine lessons and five challenges above, and a free workbench. Parts: Uno, breadboard, wire, LED, RGB LED, resistor, button, potentiometer, light sensor module, buzzer, HC-SR04, DHT11, IR module, servo.
+
+**Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
+
+**Stage 3: Growth.** Levels 5, 6, 8 and 9, displays, motor driver, motion and soil sensors, more Arduino boards, and the postponed instruments.
+
+**Future update: ESP32 and IoT.** See section 15.
+
+## 11. Quality checks
+
+- Circuit engine results are compared automatically with ngspice for a growing set of circuits. ngspice is a development tool only and is never sent to students.
+- Every lesson is tested automatically: the model answer passes, each seeded fault fails, and the starting circuit does not pass by accident.
+- Randomly wired circuits must never freeze the engine or produce invalid numbers.
+- Exporting and reopening a project gives an identical project. Damaged and hostile files are rejected safely.
+- Every image, model, sound and font has a listed author and licence, and no logo appears on any model or screen.
+- Weight and model budgets are checked on every build.
+- A sample of lessons per stage is built on real hardware and compared.
+- Before a stage is called finished, it is tried on the reference laptop, on campus Wi-Fi, and with a small group of students.
+
+## 12. Risks
+
+| Risk | Response |
+|---|---|
+| Circuit engine freezes or misleads | Stage 0 test, ngspice comparison, "cannot solve" message |
+| Arduino compiler project is weeks old | Pin and self-host a copy with checksums; similar projects exist as replacements |
+| First compiler download for 60 students on slow Wi-Fi | Background download during the lesson; prepare beforehand; a copy served inside the room |
+| Growing scope | Stages; parts and lessons are added without changing the core |
+
+## 13. Licensing
+
+The Arduino compiler is GPL-3.0, so its source must be made available with the site. The owner is happy to publish Banao's source code. **[You]** The whole project will use GPL-3.0, which is the simplest way to comply. **[Call]** The code goes public no later than the site does, and every library, font or asset added must be compatible with GPL-3.0. This is not legal advice.
+
+## 14. Left to the builder
+
+File layout, state management, solver mathematics, exact visual details within the style above, test tools, and the wording of lessons, subject to the owner's review.
+
+## 15. Future update: ESP32 and IoT
+
+Not part of the current work. **[You]** The club uses the ESP32 DevKit. **[You]** Kept here so the research is not lost:
+
+- The board interface in section 7 is the only preparation made now.
+- `esp32sim` (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and one common coding style ran at about 0.4 times real speed in its own tests.
+- Editing ESP32 code would probably need a compile server, which the current design deliberately avoids. That choice is reopened then.
+- No working ESP8266 emulator was found.
