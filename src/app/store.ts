@@ -1,0 +1,49 @@
+// Everything the page shows comes from these signals. Change the circuit or code only through edit(), so undo always works.
+import { batch, computed, signal } from '@preact/signals'
+import type { CodeProblem, CompilerState } from '../compiler/types'
+import { buildNets } from '../model/nets'
+import { emptyProject, type Project } from '../model/types'
+import { PARTS } from '../parts'
+import type { Fault, Frame, ScopeSettings, Speed } from '../sim/protocol'
+
+export type Screen = 'load' | 'hello' | 'lessons' | 'lesson' | 'bench' | 'credits' | 'real'
+export const screen = signal<Screen>('load')
+export const lessonId = signal<string | null>(null)
+export const mode = computed<'workshop' | 'advanced'>(() => screen.value === 'bench' ? 'advanced' : 'workshop')
+
+export const project = signal<Project>(emptyProject())
+export const nets = computed(() => buildNets(project.value, PARTS))
+export const code = computed(() => project.value.code[0]?.text ?? '')
+export const view = signal<'2d' | '3d'>('2d')
+/** Ids of selected parts and wires */
+export const selected = signal<string[]>([])
+
+export type RunState = 'stopped' | 'compiling' | 'running'
+export const run = signal<RunState>('stopped')
+export const speed = signal<Speed>(1)
+export const frame = signal<Frame | null>(null)
+/** All serial text since Run, newest last, at most 20,000 characters */
+export const serialText = signal('')
+export const faults = signal<Fault[]>([])
+export const problems = signal<CodeProblem[]>([])
+export const compiler = signal<CompilerState>({ phase: 'idle' })
+/** Values people have set on controls, "pot1.turn" -> 0.4. Kept when the circuit stops. */
+export const controls = signal<Record<string, number | boolean>>({})
+export const scope = signal<ScopeSettings>({ on: false, a: null, b: null, ground: null, secPerDiv: 0.001, coupling: ['dc', 'dc'], trigger: { channel: 0, level: 2.5, edge: 'rise', mode: 'auto' } })
+export const saved = signal<'saved' | 'saving' | 'failed' | 'new'>('new')
+export const instrumentsOpen = signal(false)
+
+const past = signal<Project[]>([]), future = signal<Project[]>([])
+export const canUndo = computed(() => past.value.length > 0), canRedo = computed(() => future.value.length > 0)
+let lastKey = '', lastTime = 0
+/** Change the project. Edits with the same `key` within a second count as one step for undo (typing, dragging). */
+export function edit(change: (p: Project) => Project, key = '') {
+  const before = project.value, after = change(before); if (after === before) return
+  const now = Date.now(), same = key !== '' && key === lastKey && now - lastTime < 1000; lastKey = key; lastTime = now
+  batch(() => { if (!same) past.value = [...past.value.slice(-199), before]; future.value = []; project.value = after })
+}
+export const setCode = (text: string) => edit(p => text === (p.code[0]?.text ?? '') ? p : { ...p, code: [{ name: p.code[0]?.name ?? 'sketch.ino', text }, ...p.code.slice(1)] }, 'code')
+export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); project.value = p; lastKey = '' }) }
+export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); project.value = p; lastKey = '' }) }
+/** Show another project. Undo history starts again. */
+export function openProject(p: Project) { batch(() => { project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }

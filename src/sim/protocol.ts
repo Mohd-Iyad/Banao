@@ -1,0 +1,84 @@
+// Messages between the page and the simulation worker, and the small API the page uses.
+import type { Program } from '../compiler/types'
+import type { Project, Ref } from '../model/types'
+import type { PartState } from '../parts/def'
+import type { Check } from '../lessons/types'
+
+export type Speed = 1 | 0.1 | 0.01 | 'line'
+
+export interface Fault {
+  /** Stable while the fault lasts */
+  id: string
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg'
+  /** part = damage or danger, warn = probably a mistake */
+  level: 'part' | 'warn'
+  /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
+  symptom: string
+  /** The cause and what to do: "It has no resistor, so 60 mA went through it. Add a 220 ohm resistor." */
+  explain: string
+  at: { part?: string; ref?: Ref; wire?: string }
+}
+
+export interface PinState { mode: 'input' | 'pullup' | 'output'; high: boolean; /** share of time high over the last frame, 0 to 1 */ duty: number }
+
+/** Sent about 30 times a second while running */
+export interface Frame {
+  /** Simulated seconds since start */
+  t: number
+  /** Real speed achieved compared with real life, 1 = real time */
+  speed: number
+  /** Student code line running now, or null */
+  line: number | null
+  /** Lines passed since the last frame, in order, at most 40 */
+  trail: number[]
+  pins: Record<string, PinState>
+  parts: Record<string, PartState>
+  /** Volts (average over the frame) by group number from buildNets(project) */
+  volts: number[]
+  /** Amps from `from` to `to`, by wire id (average over the frame) */
+  wires: Record<string, number>
+  /** Amps through a part (its main current), by part id */
+  amps: Record<string, number>
+  /** New serial text since the last frame */
+  serial: string
+  faults: Fault[]
+  scope?: ScopeTrace
+}
+
+export interface ScopeSettings {
+  on: boolean
+  a: Ref | null
+  b: Ref | null
+  ground: Ref | null
+  secPerDiv: number
+  coupling: ['dc' | 'ac', 'dc' | 'ac']
+  trigger: { channel: 0 | 1; level: number; edge: 'rise' | 'fall'; mode: 'auto' | 'normal' | 'single' }
+}
+/** 10 divisions wide. lo/hi are the lowest and highest volts in each of `n` columns, so narrow spikes are never lost. */
+export interface ScopeTrace { n: number; lo: Float32Array[]; hi: Float32Array[]; triggered: boolean; held: boolean }
+
+export type Measure = { kind: 'ohms' | 'continuity'; a: Ref; b: Ref }
+export type MeasureResult = { ok: true; ohms: number } | { ok: false; why: string }
+
+export interface SimApi {
+  /** Start from the beginning. Without a program the board just sits there powered. */
+  run(project: Project, program: Program | null): void
+  stop(): void
+  /** Press the board's reset button */
+  restart(): void
+  speed(s: Speed): void
+  /** With speed 'line': go on to the next code line */
+  nextLine(): void
+  control(part: string, control: string, value: number | boolean): void
+  serial(text: string): void
+  replacePart(part: string): void
+  scope(s: ScopeSettings): void
+  /** Meter used as an ammeter: put it between two pins (null takes it out). Reading comes back in frame.amps['meter']. */
+  ammeter(between: [Ref, Ref] | null): void
+  /** Resistance with the power off. Only while stopped. */
+  measure(project: Project, m: Measure): Promise<MeasureResult>
+  /** Run a hidden copy of the circuit as fast as possible and look at what it does */
+  check(project: Project, program: Program | null, check: Check): Promise<{ ok: true } | { ok: false; message: string }>
+  /** Wiring mistakes that can be seen without running */
+  inspect(project: Project): Promise<Fault[]>
+}

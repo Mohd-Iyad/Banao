@@ -3,3 +3,5 @@ dist/
 .impeccable/
 *.blend1
 .env*
+
+.scratch/

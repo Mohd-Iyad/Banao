@@ -1,0 +1,12 @@
+:root {
+  --desk: #F3E8D3; --panel: #FFFAF0; --canvas: #FBF5E9; --sunken: #E9DCC3;
+  --ink: #141A2C; --ink2: #4A5063; --edge: #D3C19F; --control: #847353;
+  --action: #2A4BA0; --action-d: #1E3880; --tint: #DDE5F7; --focus: #1E3880;
+  --ok: #0B655C; --ok-t: #D5ECE5; --live: #0E8077;
+  --warn: #7A4600; --warn-t: #FCE7B8; --bad: #AE231C; --bad-t: #FBE0D9; --info: #1D5A86; --info-t: #DCEAF3;
+  --board: #4566B5; --board-edge: #D9B98A; --plastic: #2B3040; --metal: #D8D2C4; --bread: #F4EAD6;
+  --w-black: #2B3040; --w-red: #BA3627; --w-orange: #E57800; --w-yellow: #FBDC79; --w-green: #21886E; --w-blue: #7FACFE; --w-violet: #8865A0; --w-white: #FFFFFF;
+  --ui: "Atkinson Hyperlegible Next", "Segoe UI", sans-serif; --mono: "Atkinson Hyperlegible Mono", Consolas, monospace;
+  --left: 350px; --right: 400px; --top: 48px; --bar: 44px; --tray: 220px;
+}
+@media (min-width: 1700px) { :root { --left: 370px; --right: 520px; --top: 52px; --bar: 48px; --tray: 260px } }

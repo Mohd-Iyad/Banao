@@ -1,0 +1,18 @@
+export interface CodeProblem {
+  /** 1-based line in the student's code */
+  line: number
+  /** Plain words: "Line 10 is missing a semicolon at the end." */
+  title: string
+  /** Why, or what to do. "Did you mean analogWrite? Capital letters matter." */
+  help: string
+  /** What the compiler really said */
+  raw: string
+  /** A safe one-click repair, if there is one: replace this line with this text */
+  fix?: { label: string; line: number; text: string }
+}
+/** [first byte address, line], sorted by address. Addresses outside the student's code map to line 0. */
+export type LineMap = [address: number, line: number][]
+export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number }
+export type CompileResult = { ok: true; program: Program } | { ok: false; problems: CodeProblem[] }
+/** 'loading' has bytes so far; 'failed' can be tried again */
+export type CompilerState = { phase: 'idle' | 'ready' } | { phase: 'loading'; loaded: number; total: number } | { phase: 'failed'; why: string }

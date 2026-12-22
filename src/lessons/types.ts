@@ -1,0 +1,57 @@
+// Lessons are data. A club member can write one without touching the simulator.
+import type { Project, Ref } from '../model/types'
+
+/** Something to look for. Used live ("until") and in hidden checks. Numbers are averages over the last 100 ms. */
+export type Expect =
+  | { part: string; key: string; above?: number; below?: number; is?: string | boolean }
+  | { ref: Ref; above?: number; below?: number }
+  | { control: string; above?: number; below?: number; is?: boolean }
+  /** Serial text since the last `set` (or since Run, when live) matches this pattern */
+  | { said: string; not?: boolean }
+  /** How often a part's state went from low to high since the last `set` */
+  | { blinks: string; atLeast?: number; atMost?: number }
+  | { joined: [Ref, Ref]; not?: boolean }
+  | { all: Expect[] }
+  | { any: Expect[] }
+
+export type CheckStep = { set: Record<string, number | boolean> } | { wait: number } | { expect: Expect; else: string }
+/** `else` is said to the student when the expectation fails: what they would notice, never the answer. */
+export type Check = CheckStep[]
+
+/** What the page points at */
+export type Target =
+  | { el: 'run' | 'serial' | 'volts' | 'code' | 'speed' | 'instruments' | 'problems' | 'view' | 'parts' }
+  | { ref: Ref } | { refs: Ref[] } | { part: string } | { wire: string }
+  /** Code lines from the first match to the second (or just the first) */
+  | { line: string; to?: string }
+export interface Point { at: Target; say: string }
+
+export interface Hint { say: string; point?: Point }
+export type Step =
+  | { kind: 'predict'; ask: string; choices: string[]; answer: number; why: string; look: Point[] }
+  /** Each task is one wire or part to add. It is done as soon as `need` is true. */
+  | { kind: 'build'; intro: string; tasks: { say: string; need: Expect; from: Point; to?: Point; wire?: [Ref, Ref]; part?: { type: string; id: string; props?: Record<string, number | string>; leads: Record<string, Ref> } }[] }
+  | { kind: 'run'; say: string; then: string; until: Expect; point: Point; pass: string }
+  | { kind: 'measure'; say: string; until: Expect; point: Point; also?: Target; pass: string }
+  | { kind: 'read'; parts: { at: { line: string; to?: string }; label: string; say: string[] }[]; quiz: { ask: string; choices: string[]; answer: number; right: string; wrong: string; point?: Point } }
+  /** `broken` replaces the circuit and/or code when the step starts. The student has to find out why. */
+  | { kind: 'fix'; broken: { project?: Project; code?: string }; say: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code?: string } }
+  | { kind: 'change'; edits: { say: string; example?: string; point: Point; checks: Check; pass: string; answer: string }[] }
+  | { kind: 'challenge'; say: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code: string } }
+
+export interface Lesson {
+  id: string
+  kind: 'lesson' | 'challenge'
+  /** 1 to 9 for the lessons of stage 1, then up */
+  n: number
+  title: string
+  /** One line: what it does */
+  about: string
+  /** Part types shown on its card */
+  shows: string[]
+  /** Code words this lesson teaches, for checking that nothing is asked before it is taught */
+  teaches: string[]
+  /** Circuit at the start, without what the student builds. Its code is the lesson's code. */
+  start: Project
+  steps: Step[]
+}

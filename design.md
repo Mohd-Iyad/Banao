@@ -1,7 +1,7 @@
 # Banao: design
 
 Date: 23 December 2026
-Status: revision 3, with the owner's changes of 23 December. The overall look is approved from a clickable mockup **[You]**; the full design is still waiting for approval
+Status: revision 4. On 23 December the owner asked for the design to be audited and the whole simulator built without waiting for more input **[You]**. The audit is in section 16
 The product is called "Banao". The owner uses the name for the repository, the logo and the board. **[You]**
 
 Decisions are marked **[You]** when the club owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
@@ -119,13 +119,15 @@ Examples and an empty workspace are in Advanced mode.
 
 Workshop mode opens on one page listing the nine lessons and the five challenges: The Guard Dog, Room Watch, Light Hunt, Smart Doorbell and Lucky Button. Each has a name and one line saying what it does. An **All lessons** button inside every lesson and challenge leads back here.
 
+One blue wire joins the nine lessons in order, plugging out of each card and into the next. The next lesson has a thick, even outline. There is a clear gap between the lessons and the challenges. **[You]** A finished lesson shows a green circle with a tick. Ticks last for that tab only: a new tab is a new session and starts with none. **[You]**
+
 ### Shared layout
 
 ```
 +----------------------------------------------------------------+
 | Banao   [Workshop | Advanced]    Lesson 3: Turn a knob  Export |
 +-------------+--------------------------------+-----------------+
-| All lessons |  [2D wiring | 3D view]         | Run Reset Ready |
+| All lessons |  [2D wiring | 3D view]         | Run Restart  1x |
 | Steps       |                                |-----------------|
 |  or         |   board, breadboard, wires     | Code            |
 | Parts       |                                |                 |
@@ -141,11 +143,20 @@ Both modes use the same circuit, code and tools. A student can choose "Open in w
 
 **Related things stay together. [You]** How **[Call]**:
 
-- **Run**, **Reset** and the running status sit at the top of the code column, directly above the code. **Run** becomes **Stop** while running, and the status shows the time and speed.
+- **Run**, **Restart**, the speed and the running status sit at the top of the code column, directly above the code. **Run** becomes **Stop** while running, and the status shows the time and speed.
 - The voltage at the pin and the number the code prints sit side by side under the Serial monitor heading.
 - Zoom buttons sit in the bottom-right of the wiring area.
-- Messages appear beside the thing that was clicked.
+- Messages appear beside the thing that was clicked. Code errors appear beside their line.
 - Instruments and the list of problems stay in the bottom bar.
+
+**The 3D view matches the wiring view.** It shows every part in the same place and the same way round. **[You]** It opens looking from the same side. **[Call]** The board is the same board in both: every light (ON, L, TX, RX), button, chip and socket sits in the same position, because both views are drawn from one list of positions. The wiring view is flat and from above; the 3D view is from the side. **[You]** The 3D view always shows the circuit as it is now: a wire that is not connected yet is not there, a moved wire moves, and the knob turns. **[You]**
+
+### Code box [Call]
+
+- Clicking in it always shows a cursor, ready to type. Any focus outline goes round all four sides.
+- Editing while the circuit is running stops it, and the page points at **Run**.
+- Errors appear only after **Run** is clicked, beside the line and in plain words. Wrong capitals get a suggestion, such as "Did you mean analogWrite?"
+- In lessons, **Reset code** puts the lesson's code back, and undo brings the student's code back. It is separate from **Restart**, which restarts the board.
 
 ### Pointing at things
 
@@ -155,19 +166,23 @@ How **[Call]**: the Guide Wire (section 6) runs from the current step to the tar
 
 ### Workshop mode
 
-Every lesson follows one pattern:
+**Teach before challenging. [You]** A lesson teaches the basic code, and what each part of it does, before it challenges the student. A challenge may only need things that lesson, or an earlier one, has taught.
+
+Every lesson follows one pattern of eight steps **[Call]**:
 
 1. **Predict** what will happen.
 2. **Build** the circuit, with fewer instructions as lessons progress. Any instruction that is given still points at its target.
 3. **Run** the code and see code line, pin, wire and part respond together.
 4. **Measure** something with the basic meter or the serial graph. The oscilloscope joins in stage 2.
-5. **Fix** a seeded fault in the wiring, the code or both.
-6. **Challenge**: meet a goal without step-by-step help.
+5. **Read the code**: each line is explained in plain words while the page points at it, then one quick question.
+6. **Fix** a seeded fault in the wiring, the code or both.
+7. **Change the code**: a small guided edit, then one new idea, shown with an example that is not the challenge's answer.
+8. **Challenge**: meet a goal without step-by-step help. It is checked by behaviour and has three hints.
 
 - A lesson is complete when the circuit and program meet its checks, not when Run is pressed.
 - Checks look at behaviour, such as "the LED turns on when A0 is above 2.5 V". Any correct solution passes.
-- Hints come in three steps: where to look, what to measure, then what is wrong. Hints never edit the student's work.
-- The first three steps, and wiring faults, work without the compiler. Editing code needs it. It always downloads in the background once the simulator opens, while the student predicts and builds. If it is not ready in time, the student sees progress and can carry on wiring.
+- Hints come in three steps: where to look, what to measure, then what is wrong or missing. Hints never edit the student's work.
+- The first five steps, and wiring faults in Fix, work without the compiler because the lesson's code is unedited. Code faults in Fix, Change the code and Challenge need it. It always downloads in the background once the simulator opens, while the student does the first steps. If it is not ready in time, the student sees progress and can carry on wiring.
 - Current flow is shown after the student has predicted, not constantly.
 
 ### Advanced mode
@@ -271,6 +286,15 @@ Readable JSON text. Positions use breadboard holes where a part is plugged in, a
 - **Starting limits:** 2 MB per file, 200 parts, 1,000 wires, 20 code files.
 - **Files are treated as untrusted:** checked completely before replacing anything, shown only as text, and never able to run page scripts or load web addresses. Errors say where the problem is.
 
+### What makes Banao different [Call]
+
+The owner wants it to stand out from other online simulators. **[You]** Four things do that, and each one serves a goal in section 2:
+
+1. **It points at the exact thing.** The Guide Wire joins every instruction, hint and problem to the button, pin, hole or code line it means.
+2. **Slow motion.** A speed switch beside **Run** (1x, 1/10, 1/100, and one line at a time) lets a student watch the code line, the pin, the wire and the part change together. Moving dots on the wires show which way current flows and how much.
+3. **Hide a fault.** In the workbench, one click hides a random, fixable mistake in a working circuit, so friends can challenge each other to find it. Asking for the answer is always possible.
+4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file.
+
 ## 6. Visual style [Call]
 
 The base is the reference site's warm cream, navy ink and blue board. **[You]** The layout, details, models and identity are our own. The owner has seen this look in a clickable mockup and loves it overall. **[You]**
@@ -300,7 +324,7 @@ A blue tile holding a "B" made from a jumper wire and two breadboard holes, besi
 | Main text / secondary text | `#141A2C` / `#4A5063` |
 | Dividers / control borders | `#D3C19F` / `#847353` |
 | Main action and selection (hover; tint) | `#2A4BA0` (`#1E3880`; `#DDE5F7`) |
-| Keyboard focus only | `#B0127B` |
+| Keyboard focus only: a full ring with a cream gap | `#1E3880` |
 | Success / running mark | `#0B655C` on `#D5ECE5` / `#0E8077` |
 | Warning | `#7A4600` on `#FCE7B8` |
 | Danger: errors and damage only | `#AE231C` on `#FBE0D9` |
@@ -326,7 +350,7 @@ Calculated text contrast is at least 5.1 to 1 on every surface (AA needs 4.5). W
 | Code and serial | 400 | 520 |
 | Bottom bar | 44, opens to 200 | 48, opens to 260 |
 
-When space runs out, the serial monitor becomes a tab, then the drawer becomes icons, then the code hides. **Run**, **Reset**, the running status and the current lesson step always stay visible. The canvas shrinks last. While wiring on small screens, the area near the pointer is magnified.
+When space runs out, the serial monitor becomes a tab, then the drawer becomes icons, then the code hides. **Run**, **Restart**, the running status and the current lesson step always stay visible. The canvas shrinks last. While wiring on small screens, the area near the pointer is magnified.
 
 ### Key states
 
@@ -336,7 +360,7 @@ When space runs out, the serial monitor becomes a tab, then the drawer becomes i
 | Slower than real life | Amber running status, "Running at 0.4x speed" |
 | Wrong place for a part | Dashed outline and a reason, "This hole is already used" |
 | Damaged part | Scorch mark and "LED burned out", with **Replace part** |
-| Code error | Highlighted line and a plain sentence first; compiler text on request |
+| Code error, after **Run** is clicked | Highlighted line with a plain sentence beside it; compiler text on request |
 | Lesson passed | The plug clicks in, with the next lesson offered; no pop-up |
 | Empty workbench | "Drag a board here", **Start with Blink**, **Browse examples**, **Open a file** |
 
@@ -381,12 +405,12 @@ Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle e
 
 Units and their boundaries:
 
-1. **Circuit model.** One plain-data description of parts, pins, connections, properties and code, with a version number. Each view stores only its own layout. Nothing else is the source of truth.
+1. **Circuit model.** One plain-data description of parts, pins, connections, properties and code, with a version number. The wiring and 3D views share the same part positions and rotations; only the schematic has its own layout. Nothing else is the source of truth.
 2. **Board adapter.** One interface for every board: load a program, run until a time, report timestamped pin changes, exchange serial data, and **ask for an input at an exact time**. When a program reads an analog or digital pin, the board pauses, the circuit catches up to that moment, and the board receives the value. The simulator never needs to know which board it has, which is what lets ESP32 be added later.
 3. **Circuit engine.** Our own small solver. It takes connections and part values and returns voltages and currents. It sits behind an interface so it can be replaced.
 4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler.
 5. **Parts.** Each part is one package: electrical behaviour, ratings, 2D picture, 3D model, pin positions, properties and help text. Adding a part never changes the core.
-6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, checks, seeded faults and hints. A club member can write one without touching the simulator.
+6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, an explanation of each code line, the quick question, the guided edit and example, checks, seeded faults and hints. A club member can write one without touching the simulator.
 
 **Timing.** The board's clock leads. A pin change is a timestamped event; the engine takes small steps after a change and longer ones between. A pin read moves the circuit to that exact moment first, and an input crossing its switching voltage between steps is located and reported at the right time. avr8js supports pausing on analog reads. Sensors such as HC-SR04 and DHT11, the servo and the buzzer are digital parts timed in microseconds, handled as events rather than by the circuit solver. When a circuit is too fast for real time, simulation slows down and shows it. It does not silently average a signal that an oscilloscope is watching.
 
@@ -422,17 +446,29 @@ Lesson material starts from the club's own work: the nine experiments in `AITM I
 
 **Stage 1 lessons**, using parts in the Arduino 101 kit so students can repeat them on real hardware, except where marked. The owner asked for the potentiometer, RGB LED and servo in this stage. **[You]** These lessons are general-purpose, and their text is rewritten in short, plain sentences that a 5th grader can follow. Workshop versions can be tuned later because lessons are data files.
 
-| Lesson | From the guide | Seeded fault, for example |
+| Lesson | From the guide | Code taught **[Call]** | Seeded fault, for example |
+|---|---|---|---|
+| 1. First light | Experiments 1 and 2 | `setup()` and `loop()`; switching a pin with `pinMode()`, `digitalWrite()` and `delay()` | LED reversed |
+| 2. Push button | Experiment 3 | Keeping a `digitalRead()` in a variable; `Serial.println()` | Pull-down resistor missing, so the input floats |
+| 3. Turn a knob | New: potentiometer (not in kit) | `analogRead()` and `analogWrite()`; `if` and `else` | Outer and middle legs swapped |
+| 4. Automatic night light | Experiment 4 | A named threshold; comparing with `<` and `>` | Threshold comparison the wrong way round |
+| 5. Mix colours | New: RGB LED (not in kit) | Writing your own function; `random()` with `randomSeed()` | Common leg wired to the wrong rail |
+| 6. Temperature and humidity | Experiment 5 | Using a library and its decimal numbers; `&&` (and) and `\|\|` (or) | Data wire on a different pin from the code |
+| 7. Distance alarm | Experiments 6 and 7 | Timing an echo with `pulseIn()`; `tone()` and `noTone()` | Trigger and echo swapped |
+| 8. Move a servo | New: servo and potentiometer (servo not in kit) | `map()`; repeating and waiting with `while` | Signal wire on the wrong pin |
+| 9. Smart room monitor | Experiment 9 | Joining several sensors in one program; labels with `Serial.print()` | One wiring fault and one code fault together |
+
+Experiment 3's code uses `if`, which lesson 3 teaches, so lesson 2 uses a simpler version in which the LED copies the button.
+
+The challenges need only code from these lessons **[Call]**:
+
+| Challenge | Main code needed | Ready after lesson |
 |---|---|---|
-| 1. First light | Experiments 1 and 2 | LED reversed |
-| 2. Push button | Experiment 3 | Pull-down resistor missing, so the input floats |
-| 3. Turn a knob | New: potentiometer (not in kit) | Outer and middle legs swapped |
-| 4. Automatic night light | Experiment 4 | Threshold comparison the wrong way round |
-| 5. Mix colours | New: RGB LED (not in kit) | Common leg wired to the wrong rail |
-| 6. Temperature and humidity | Experiment 5 | Data wire on a different pin from the code |
-| 7. Distance alarm | Experiments 6 and 7 | Trigger and echo swapped |
-| 8. Move a servo | New: servo and potentiometer (servo not in kit) | Signal wire on the wrong pin |
-| 9. Smart room monitor | Experiment 9 | One wiring fault and one code fault together |
+| The Guard Dog | Sensor reading, `if` / `else`, `tone()` | 7 |
+| Room Watch | Light and DHT11 readings, `&&` | 6; 7 to use the buzzer |
+| Light Hunt | `random()` inside `delay()`, then `while` to wait for the first press | 8 |
+| Smart Doorbell | Button, `tone()`, `delay()`, `noTone()` | 7 |
+| Lucky Button | Button, `random()`, `if` / `else`, `tone()` | 7 |
 
 The five challenge cards become the challenges, using their printed success criteria as the automatic checks. The IR module (experiment 8) is used in the "Guard Dog" challenge. The kit's light sensor is a module with both analog and digital outputs, and is modelled as such.
 
@@ -440,7 +476,7 @@ Progression across all stages:
 
 1. Voltage, current, breadboard, LED
 2. Buttons, pull-up and pull-down resistors, serial, analog input
-3. PWM, RGB LED, servo, digital sensors, thresholds, sound, combining sensors
+3. PWM, RGB LED, servo, digital sensors, thresholds, sound, random numbers, `while` loops, combining sensors
 4. `millis()`, debouncing, state machines
 5. UART and SPI in depth, reading signals
 6. Interrupts, timers, EEPROM
@@ -478,7 +514,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 ## 11. Quality checks
 
 - Circuit engine results are compared automatically with ngspice for a growing set of circuits. ngspice is a development tool only and is never sent to students.
-- Every lesson is tested automatically: the model answer passes, each seeded fault fails, and the starting circuit does not pass by accident.
+- Every lesson is tested automatically: the model answer passes, each seeded fault fails, and the starting circuit does not pass by accident. Each challenge's model answer uses only code already taught.
 - Randomly wired circuits must never freeze the engine or produce invalid numbers.
 - Exporting and reopening a project gives an identical project. Damaged and hostile files are rejected safely.
 - Every image, model, sound and font has a listed author and licence, and no other company's logo appears on any model or screen.
@@ -511,3 +547,20 @@ Not part of the current work. **[You]** The club uses the ESP32 DevKit. **[You]*
 - `esp32sim` (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and one common coding style ran at about 0.4 times real speed in its own tests.
 - Editing ESP32 code would probably need a compile server, which the current design deliberately avoids. That choice is reopened then.
 - No working ESP8266 emulator was found.
+
+## 16. Audit before building, 23 December 2026
+
+Checked against the design rules in section 6, ease of use for students from grade 5 to 10, and the goals in section 2.
+
+| Found | Decision **[Call]** |
+|---|---|
+| Nothing in the plan was clearly better than other simulators except the pointing | Added "What makes Banao different" in section 5 |
+| The purple focus line looked like a fault to the owner | Focus is now a dark blue ring on all four sides with a cream gap |
+| Eight steps can feel long to a 10-year-old | Every step is one short action; the step list shows progress; "Skip this step" is always available and never blocks the next step, but a skipped Challenge gives no tick |
+| Lesson 1's separate warm-up is an extra thing to understand | It becomes lesson 1's Predict step: the circuit is already built and runs first time |
+| Ticks last for one tab, but work is saved in the browser. On a shared PC the next student could meet the last student's work | A new tab always starts clean. Saved work is only under **My projects**, with a **Clear** button |
+| Magnifying the canvas near the pointer adds clutter | Dropped. Holes attract the pointer instead, and the hole that will be used is always highlighted |
+| Two different "Reset" buttons are easy to mix up | **Restart** restarts the board; **Reset code** brings the lesson's code back |
+| "490 Hz PWM" is wrong for pins 5 and 6, which run at 980 Hz | Both are tested |
+| The design needs real students, a club laptop and campus Wi-Fi to pass stage 0 | Building goes ahead; those three checks stay open and are listed as not done until the club does them |
+| ngspice comparison needs a separate download | Circuits are checked against known formulas first; ngspice is added when the owner agrees to install it |
