@@ -7,7 +7,7 @@ Cycles renders plain data (material id, object id, normal, depth, sun shadow, oc
 numpy turns that into flat three-tone colour with ink outlines, like a browser post pass would.
 Axes: x = board length, y = board width, z = up. Origin = front-left corner of the board.
 """
-import argparse, math, os, sys, tempfile, time
+import argparse, math, os, re, sys, tempfile, time
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -65,6 +65,20 @@ material("knob", "#4566B5"); material("pointer", "#FFFAF0", flat=True)
 material("resbody", "#D9B98A"); material("brown", "#74492A"); material("gold", "#C2922E")
 material("lens", "#D2402F", gloss=True)
 material("button", "#BA3627"); material("smdled", "#FCE7B8"); material("chipmark", "#847F86", flat=True)
+
+# Banao badge logo (blue B tile and name): x offset, path data. 488 x 100 units, y down.
+LOGO_W, LOGO_H = 488, 100
+LOGO = [
+    (0, "M20 0H80A20 20 0 0 1 100 20V80A20 20 0 0 1 80 100H20A20 20 0 0 1 0 80V20A20 20 0 0 1 20 0ZM22 16H56A20 20 0 0 1 72 48A20 20 0 0 1 60 84H22A2 2 0 0 1 20 82V74A2 2 0 0 1 22 72H60A8 8 0 0 0 60 56H22A2 2 0 0 1 20 54V46A2 2 0 0 1 22 44H56A8 8 0 0 0 56 28H22A2 2 0 0 1 20 26V18A2 2 0 0 1 22 16ZM20 31.5H29V40.5H20ZM20 59.5H29V68.5H20Z"),
+    (126, "M6 0H36C52 0 63 10 63 26C63 35 59 42 53 46C62 50 69 59 69 71C69 88 57 100 40 100H6A6 6 0 0 1 0 94V6A6 6 0 0 1 6 0ZM19 17V40H34C40.5 40 44 35.500 44 28.500S40.500 17 34 17ZM19 57V83H39C46 83 50 77.500 50 70S46 57 39 57Z"),
+    (203, "M28 30C11 30 0 44 0 65S11 100 28 100S53 86 53 65S44 30 28 30ZM31 47C39 47 43 54 43 65S39 83 31 83S19 76 19 65S23 47 31 47Z"),
+    (203, "M48 30H57A5 5 0 0 1 62 35V95A5 5 0 0 1 57 100H48A5 5 0 0 1 43 95V35A5 5 0 0 1 48 30Z"),
+    (279, "M5 30H14A5 5 0 0 1 19 35V95A5 5 0 0 1 14 100H5A5 5 0 0 1 0 95V35A5 5 0 0 1 5 30Z"),
+    (279, "M12 52C17 37 26 30 37 30C51 30 59 39 59 54V95A5 5 0 0 1 54 100H45A5 5 0 0 1 40 95V58C40 51 37 47 30.500 47C23 47 19 52 19 60H12Z"),
+    (349, "M28 30C11 30 0 44 0 65S11 100 28 100S53 86 53 65S44 30 28 30ZM31 47C39 47 43 54 43 65S39 83 31 83S19 76 19 65S23 47 31 47Z"),
+    (349, "M48 30H57A5 5 0 0 1 62 35V95A5 5 0 0 1 57 100H48A5 5 0 0 1 43 95V35A5 5 0 0 1 48 30Z"),
+    (422, "M33 30C12.500 30 0 44 0 65S12.500 100 33 100S66 86 66 65S53.500 30 33 30ZM33 47C42 47 47 54 47 65S42 83 33 83S19 76 19 65S24 47 33 47Z"),
+]
 
 # ---------------------------------------------------------------- mesh helpers
 _next_id = [1]
@@ -240,6 +254,79 @@ def label(txt, x, y, z, size, mat, oid, rot=0, ax="CENTER", ay="CENTER", bold=0.
     return finish(me, "label " + txt, oid, [mat])
 
 
+def svg_loops(d, steps=8):
+    """Closed outlines from SVG path data. Handles absolute M H V L C S A Z with circular arcs."""
+    tok = re.findall(r"[A-Za-z]|-?\d*\.?\d+", d)
+    loops, cur, i, cmd, c2 = [], None, 0, "", None
+    def take(k):
+        nonlocal i
+        i += k
+        return [float(t) for t in tok[i-k:i]]
+    while i < len(tok):
+        if tok[i].isalpha():
+            cmd = tok[i]; i += 1
+            if cmd == "Z":
+                loops.append(cur)
+                continue
+        x, y = cur[-1] if cur and cmd != "M" else (0, 0)
+        last, c2 = c2, None
+        if cmd == "M":
+            cur = [tuple(take(2))]; cmd = "L"
+        elif cmd == "L":
+            cur.append(tuple(take(2)))
+        elif cmd == "H":
+            cur.append((take(1)[0], y))
+        elif cmd == "V":
+            cur.append((x, take(1)[0]))
+        elif cmd in "CS":
+            a = take(2) if cmd == "C" else ([2*x - last[0], 2*y - last[1]] if last else [x, y])
+            b, e = take(2), take(2)
+            c2 = b
+            for k in range(1, steps + 1):
+                t = k / steps
+                cur.append(tuple((1-t)**3*o + 3*t*(1-t)**2*p + 3*t*t*(1-t)*q + t**3*r
+                                 for o, p, q, r in zip((x, y), a, b, e)))
+        elif cmd == "A":
+            r, _, _, large, sweep, ex, ey = take(7)
+            mx, my, hx, hy = (x+ex)/2, (y+ey)/2, (ex-x)/2, (ey-y)/2
+            h = math.hypot(hx, hy); r = max(r, h)
+            f = math.sqrt(max(0, r*r - h*h)) / h * (-1 if large != sweep else 1)
+            ox, oy = mx + hy*f, my - hx*f
+            a0, a1 = math.atan2(y-oy, x-ox), math.atan2(ey-oy, ex-ox)
+            if sweep and a1 < a0:
+                a1 += 2*math.pi
+            if not sweep and a1 > a0:
+                a1 -= 2*math.pi
+            cur += [(ox + r*math.cos(a0 + (a1-a0)*k/steps), oy + r*math.sin(a0 + (a1-a0)*k/steps))
+                    for k in range(1, steps + 1)]
+        else:
+            raise ValueError("unsupported path command " + cmd)
+    out = []
+    for lp in loops:      # drop repeated points, they upset the fill
+        lp = [q for k, q in enumerate(lp) if math.dist(q, lp[k-1]) > 1e-3]
+        out.append(lp)
+    return out
+
+
+def logo(x, y, z, length, mat, oid):
+    """The badge as flat silkscreen, centred on x, y. Cut-outs are real holes."""
+    k = length / LOGO_W
+    for n, (off, d) in enumerate(LOGO):
+        cu = bpy.data.curves.new("logo", "CURVE")
+        cu.dimensions, cu.fill_mode = "2D", "FRONT"
+        for lp in svg_loops(d):
+            sp = cu.splines.new("POLY")
+            sp.points.add(len(lp) - 1)
+            for pt, (u, v) in zip(sp.points, lp):
+                pt.co = ((u + off - LOGO_W/2)*k, (LOGO_H/2 - v)*k, 0, 1)
+            sp.use_cyclic_u = True
+        me = to_mesh(cu, "logo")
+        if me.polygons and me.polygons[0].normal.z < 0:
+            me.flip_normals()
+        me.transform(Matrix.Translation((x, y, z + .04 + n*.003)))     # overlapping strokes must not share a plane
+        finish(me, "logo", oid, [mat])
+
+
 def decal(pts, z, mat, oid):
     b = B("mark", oid); b.face([(x, y, z + 0.035) for x, y in pts], mat); return b.done()
 
@@ -385,7 +472,7 @@ for x, y, r, m in ((12.4, 31, 1, "resbody"), (14.8+13.8, 31.6, 1, "resbody"), (1
 for x, y, t in ((33.4, 40.2, "L"), (37.4, 40.2, "TX"), (41.4, 40.2, "RX"), (58.4, 32.0, "ON")):
     passive(x, y, 0, "smdled")
     label(t, x, y - 2.1, TOP, 1.8, "silk", pcb, 0, bold=.02)
-label("Banao", 40.2, 31.6, TOP, 6.2, "silk", pcb, 0, bold=.02)
+logo(40.2, 31.6, TOP, 16, "silk", pcb)
 
 # ---------------------------------------------------------------- half-size breadboard
 count("board")
