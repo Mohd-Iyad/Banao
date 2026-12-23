@@ -44,6 +44,6 @@ export function LessonsPage() {
       <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
     {motors.length > 0 && <><h2>Motors and power</h2><p>For when the first lessons feel easy. {count(motors) > 0 && `${count(motors)} of ${motors.length} complete.`}</p><Cards of={motors} /></>}
-    <footer class="fine"><MadeBy />Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></footer>
+    <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><MadeBy /></footer>
   </main>
 }

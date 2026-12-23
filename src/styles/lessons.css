@@ -51,7 +51,7 @@
 .partpic { display: grid; width: 92px; height: 72px; place-items: center; margin-top: 8px; background: var(--canvas); border-radius: 6px }
 .partpic svg { width: 76px; height: 58px }
 
-.lessons { background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 32px }
+.lessons { background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 14px }
 .lessons h2 { font-size: 28px; line-height: 1.2; font-weight: 700 }
 .lessons h2 + p { font-size: 16px; color: var(--ink2); margin: 4px 0 26px }
 .lessons h2:not(:first-child) { margin-top: 60px; font-size: 22px }
@@ -88,7 +88,8 @@
 .chal small { font-size: 14px; color: var(--ink2); margin-top: 2px }
 .chal .okay { display: flex; align-items: center; gap: 6px; margin-top: 6px }
 .chal .okay svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ok); color: #fff }
-.fine { margin-top: 56px; font-size: 14px; color: var(--ink2) }
+/* The last line of the page: credits on the left, developer on the right */
+.fine { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-top: 56px; font-size: 14px; color: var(--ink2) }
 @media (max-width: 1000px) { .chal { grid-template-columns: repeat(3, minmax(0, 1fr)) } .lcard .th svg:nth-child(2) { display: none } }
 
 .credits { max-width: 860px; margin: 0 auto; padding: 24px 24px 48px; font-size: 16px }
