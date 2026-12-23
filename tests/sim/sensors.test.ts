@@ -40,6 +40,6 @@ describe('light and infrared sensors', () => {
   })
   it('pulls OUT low when something is near', () => {
     const w = createWorld(circuit({ uno: 'uno', i: 'ir' }, ['uno:5V - i:VCC', 'uno:GND.1 - i:GND', 'i:OUT - uno:2']), program('copy'))
-    expect(after(w, 0.2).pins['2'].high).toBe(true); w.control('i', 'near', true); const f = after(w, 0.2); expect(f.pins['2'].high).toBe(false); expect(f.parts.i.on).toBe(true); expect(f.faults).toEqual([])
+    const far = after(w, 0.2); expect(far.pins['2'].high).toBe(true); expect(lines(far.serial).at(-1)).toBe(1); w.control('i', 'near', true); const f = after(w, 0.2); expect(f.pins['2'].high).toBe(false); expect(lines(f.serial).at(-1)).toBe(0); expect(f.parts.i.on).toBe(true); expect(f.faults).toEqual([])
   })
 })

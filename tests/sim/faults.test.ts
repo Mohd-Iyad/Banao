@@ -37,8 +37,11 @@ describe('while running', () => {
     const g = after(createWorld(p(['b:- - uno:GND.1']), program('on9')), 0.5); expect(kinds(g)).toEqual([]); expect(g.parts.l.bright).toBeGreaterThan(0.5)
   })
   it('sees a MOSFET that is not fully on', () => {
-    const p = (model: string) => circuit({ uno: 'uno', s: 'supply', m: ['resistor', { ohms: 1 }], q: ['nmos', { model }], r1: ['resistor', { ohms: 10000 }] }, ['uno:9 - q:G', 'q:G - r1:1', 'r1:2 - uno:GND.1', 'q:S - uno:GND.1', 's:- - uno:GND.2', 's:+ - m:1', 'm:2 - q:D'])
-    const c = { 's.on': true, 's.volts': 9, 's.limit': 3 }; expect(kinds(after(createWorld(p('standard'), program('on9'), { controls: c }), 0.3))).toContain('gate'); expect(kinds(after(createWorld(p('logic'), program('on9'), { controls: c }), 1.2))).not.toContain('gate')
+    const many = Array.from({ length: 40 }, (_, i) => `r${i + 2}`)
+    const p = (model: string) => circuit({ uno: 'uno', s: 'supply', q: ['nmos', { model }], r1: ['resistor', { ohms: 10000 }], ...Object.fromEntries(many.map(r => [r, ['resistor', { ohms: 150 }] as [string, { ohms: number }]])) },
+      ['uno:9 - q:G', 'q:G - r1:1', 'r1:2 - uno:GND.1', 'q:S - uno:GND.1', 's:- - uno:GND.2', ...many.flatMap(r => [`s:+ - ${r}:1`, `${r}:2 - q:D`])])
+    const go = (model: string) => kinds(after(createWorld(p(model), program('on9'), { controls: { 's.on': true, 's.volts': 9, 's.limit': 3 } }), 2.5))
+    expect(go('standard')).toContain('gate'); expect(go('logic')).not.toContain('gate')
   })
   it('explains a pin that was never made an output', () => {
     const f = after(createWorld(circuit({ uno: 'uno', r: 'resistor', l: 'led' }, ['uno:8 - r:1', 'r:2 - l:A', 'l:K - uno:GND.1']), program('blink9')), 1); expect(kinds(f)).toEqual(['floating']); expect(f.faults[0].explain).toContain('pinMode(8, OUTPUT);')
@@ -60,6 +63,19 @@ describe('looking at the wiring', () => {
     expect(look({ uno: 'uno', l: 'led', r: 'resistor', s: 'hcsr04', m: 'motor', q: 'nmos', b: 'battery9v' }, [])).toEqual([])
     expect(look({ uno: 'uno', b: 'button', r: 'resistor' }, ['uno:5V - b:1a', 'b:2a - uno:2', 'b:2a - r:1', 'r:2 - uno:GND.1'])).toEqual([])
     expect(look({ uno: 'uno', r: 'resistor', l: 'led' }, ['uno:5V - r:1', 'r:2 - l:A', 'l:K - uno:9'])).toEqual([])
+  })
+  it('says nothing about a group of parts with no path to a board, battery or supply', () => {
+    const parts = { uno: 'uno', bb: 'breadboard', r: 'resistor', l: 'led', r2: 'resistor', l2: 'led', s: 'hcsr04' }
+    const p = circuit(parts, ['uno:9 - r:1', 'r:2 - l:A', 'l:K - uno:GND.1', 'bb:a20 - s:VCC'])
+    p.parts.find(x => x.id === 'r2')!.leads = { 1: 'bb:a10', 2: 'bb:a14' }; p.parts.find(x => x.id === 'l2')!.leads = { A: 'bb:b14', K: 'bb:b15' }
+    expect(inspect(p, PARTS)).toEqual([]); expect(kinds(after(createWorld(p, program('on9')), 0.5))).toEqual([])
+    expect(look({ r: 'resistor', l: 'led' }, ['r:2 - l:A'])).toEqual([])
+  })
+  it('warns when a group is wired at one end only', () => {
+    const p = circuit({ uno: 'uno', bb: 'breadboard', r: 'resistor', l: 'led' }, ['uno:9 - bb:c10'])
+    p.parts.find(x => x.id === 'r')!.leads = { 1: 'bb:a10', 2: 'bb:a14' }; p.parts.find(x => x.id === 'l')!.leads = { A: 'bb:b14', K: 'bb:b15' }
+    expect(inspect(p, PARTS).map(f => [f.kind, f.at.ref])).toEqual([['loose-leg', 'l:K']])
+    expect(look({ b: 'battery9v', r: 'resistor', l: 'led' }, ['b:+ - r:1', 'r:2 - l:A']).map(f => f.at.ref)).toContain('l:K')
   })
   it('finds each mistake and points at it', () => {
     const one = (parts: Parameters<typeof circuit>[0], wires: string[]) => { const f = look(parts, wires); expect(f.map(x => x.kind)).toHaveLength(1); return [f[0].kind, f[0].at.ref ?? f[0].at.part] }

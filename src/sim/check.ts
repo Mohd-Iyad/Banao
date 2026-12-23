@@ -9,7 +9,7 @@ import { HZ, World } from './world'
 /** One look at the circuit, in simulated seconds */
 const LOOK = 0.01
 /** Longest check in simulated seconds, and in real milliseconds */
-const LONGEST = 120, PATIENCE = 30_000
+const LONGEST = 120, PATIENCE = 120_000
 
 export function check(project: Project, program: Program | null, steps: Check): { ok: true } | { ok: false; message: string } {
   const w = new World(project, program, { seed: 7 }), watch = createWatch(), started = performance.now(); let said = '', late = false

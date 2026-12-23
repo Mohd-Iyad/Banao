@@ -106,9 +106,9 @@ export class Circuit {
       source: (pos, neg, volts, ohms, limit) => self.add<Source>('source', e.source(node(pos), node(neg), volts, ohms, limit), node(pos), node(neg), id, name(pos), name(neg), d => -d.amps),
       diode: (a, k, o) => self.add<Diode>('diode', e.diode(node(a), node(k), o), node(a), node(k), id, name(a), name(k), d => d.amps),
       capacitor: (a, b, farads) => probe
-        ? self.add<Capacitor>('capacitor', { a: 0, b: 0, farads, volts: 0 }, node(a), node(b), id, name(a), name(b), () => 0)
-        : self.add<Capacitor>('capacitor', e.capacitor(node(a), node(b), farads), node(a), node(b), id, name(a), name(b), d => (d as Capacitor & { amps?: number }).amps ?? 0),
-      inductor: (a, b, henries, ohms) => self.add<Inductor>('inductor', e.inductor(node(a), node(b), henries, ohms), node(a), node(b), id, name(a), name(b), d => d.amps),
+        ? self.add<Capacitor>('capacitor', { a: 0, b: 0, farads, volts: 0, amps: 0 }, node(a), node(b), id, name(a), name(b), () => 0)
+        : self.add<Capacitor>('capacitor', e.capacitor(node(a), node(b), farads), node(a), node(b), id, name(a), name(b), d => d.amps),
+      inductor: (a, b, henries, ohms) => self.add<Inductor>('inductor', e.inductor(node(a), node(b), henries, ohms), node(a), node(b), id, name(a), name(b), d => d.amps + d.leak),
       bjt: (c, b, em, o) => {
         const dev = e.bjt(node(c), node(b), node(em), o)
         self.add<Bjt>('base', dev, node(b), node(em), id, name(b), name(em), d => d.ib)

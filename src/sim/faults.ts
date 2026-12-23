@@ -67,12 +67,20 @@ const THROUGH: Record<string, [string, string][]> = {
 }
 const SIGNAL = (pin: string) => /^(A?\d+)$/.test(pin)
 
+/** Parts linked, wire by wire and part by part, to a board, battery or supply. The others are only lying on the table, so nothing is wrong with them yet. */
+export function inCircuit(p: Project, defs: Defs, nets: Nets = buildNets(p, defs)): Set<string> {
+  const byId = new Map(p.parts.filter(x => defs[x.type] && x.type !== 'breadboard').map(x => [x.id, x])), legs = nets.groups.map(g => g.map(r => splitRef(r)[0]).filter(id => byId.has(id)))
+  const todo = [...byId.values()].filter(x => ['uno', 'battery9v', 'supply'].includes(x.type)), found = new Set(todo.map(x => x.id))
+  while (todo.length) { const x = todo.pop()!; for (const q of defs[x.type].pins) for (const id of legs[nets.of(ref(x.id, q.id))]) if (!found.has(id)) { found.add(id); todo.push(byId.get(id)!) } }
+  return found
+}
+
 export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs)): Fault[] {
   const out: Fault[] = [], parts = p.parts.filter(x => defs[x.type]), byId = new Map(parts.map(x => [x.id, x]))
   const at = (x: Part, pin: string) => nets.of(ref(x.id, pin))
   const legs = nets.groups.map(g => g.map(splitRef).map(([id, pin]) => ({ part: byId.get(id)!, pin })).filter(l => l.part.type !== 'breadboard'))
   const used = (x: Part, pin: string) => legs[at(x, pin)].some(l => l.part !== x)
-  const live = (x: Part) => defs[x.type].pins.some(q => used(x, q.id))
+  const linked = inCircuit(p, defs, nets), live = (x: Part) => linked.has(x.id) && defs[x.type].pins.some(q => used(x, q.id))
   const add = (kind: Fault['kind'], level: Fault['level'], x: Part, pin: string | undefined, symptom: string, explain: string, wire?: string) => {
     const id = faultId(kind, x, pin); if (out.some(f => f.id === id)) return
     out.push({ id, kind, level, symptom, explain, at: { part: x.id, ...(pin ? { ref: ref(x.id, pin) } : {}), ...(wire ? { wire } : {}) } })

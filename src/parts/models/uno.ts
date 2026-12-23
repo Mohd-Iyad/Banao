@@ -99,7 +99,7 @@ export function uno(): Model {
           kit.trouble({ kind: 'too-much-voltage', level: 'part', pin: p.id, symptom: `${name} is getting a voltage it cannot take.`, explain: extra > 0 ? 'More than 5 V is going into it. A pin can only take 0 to 5 V.' : 'Less than 0 V is going into it. A pin can only take 0 to 5 V.' })
           if (hurt.add(Math.abs(extra) > 0.03 ? 1 : 0, dt) > 0.8) return die(`${extra > 0 ? 'More than 5 V' : 'Less than 0 V'} went into pin ${p.id}.`)
         }
-        if (model.running && p.drive.mode === 'input' && p.id !== '0' && kit.floating(p.id)) {
+        if (model.running && !held && p.drive.mode === 'input' && p.id !== '0' && kit.floating(p.id)) {
           const near = kit.neighbours(p.id)
           if (!near.some(t => SENSORS.includes(t))) kit.trouble(near.includes('button') || !near.some(t => LOADS.includes(t))
             ? { kind: 'floating', level: 'warn', pin: p.id, symptom: `${name} reads random values.`, explain: near.includes('button') ? `Nothing holds it at 0 V while the button is up. Add a 10 kΩ resistor from pin ${p.id} to GND.` : 'Nothing holds it at a steady voltage. Check that every wire of this part is connected.' }

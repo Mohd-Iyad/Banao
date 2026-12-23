@@ -10,7 +10,7 @@ import type { Trouble } from '../parts/models/types'
 import { createUno } from './board/uno'
 import type { Board, PinDrive } from './board/types'
 import { Circuit, makeModels } from './electric'
-import { Troubles, cannotSolve, inspect } from './faults'
+import { Troubles, cannotSolve, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
 import { Lines } from './lines'
 import type { Fault, Frame, PinState, ScopeSettings } from './protocol'
@@ -48,7 +48,7 @@ export class World {
   private quick = false; private others = false
   private meter: { between: [Ref, Ref]; without: string | null } | null = null
   private controls: Record<string, number | boolean>
-  private troubles = new Troubles(); private wiring: Fault[]
+  private troubles = new Troubles(); private wiring: Fault[]; private linked: Set<string>
   private flow
   private lines: Lines | null; private follow = 0; private lookAt = 0; private newLine = false; private from = 0
   private bytes: number[] = []; private heard = false; private text = new TextDecoder()
@@ -59,7 +59,7 @@ export class World {
 
   constructor(readonly project: Project, program: Program | null, private options: WorldOptions = {}) {
     this.nets = buildNets(project, PARTS); this.controls = { ...options.controls }
-    this.wiring = inspect(project, PARTS, this.nets); this.flow = wireFlow(project, PARTS)
+    this.wiring = inspect(project, PARTS, this.nets); this.linked = inCircuit(project, PARTS, this.nets); this.flow = wireFlow(project, PARTS)
     this.models = makeModels(project, PARTS)
     this.unoPart = project.parts.find(x => x.type === 'uno') ?? null
     this.uno = this.unoPart && this.models.get(this.unoPart.id) as UnoModel
@@ -70,7 +70,8 @@ export class World {
     if (!this.settle()) return
     if (this.uno && program) {
       this.board = createUno({ onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() } })
-      this.idleLevels(); this.board.load(program.bytes); this.levels()
+      this.idleLevels(); for (const id of PINS) this.board.setLevel(id, this.uno.pin(id).level)
+      this.board.load(program.bytes)
       if (this.dead) { this.awake = false; this.wakeAt = Infinity }
     }
   }
@@ -86,7 +87,7 @@ export class World {
     this.circuit = new Circuit(p, PARTS, p === this.project ? this.nets : buildNets(p, PARTS), {
       get us() { return self.at / US }, after: (us, what) => this.after(us, what),
       control: (part, id) => +(this.controls[`${part}.${id}`] ?? defaultOf(partOf(this.project, part)!, id)),
-      trouble: (part, t) => this.troubles.add(partOf(this.project, part)!, t, this.t),
+      trouble: (part, t) => { if (this.linked.has(part)) this.troubles.add(partOf(this.project, part)!, t, this.t) },
     }, this.models, { meter: meter?.between })
     if (charges) this.circuit.setCharges(charges)
     this.others = this.circuit.placed.some(x => x.model.react && x.model !== this.uno)

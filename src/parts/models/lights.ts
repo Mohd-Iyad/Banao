@@ -4,7 +4,7 @@ import type { Branch, Kit, MakeModel } from './types'
 import { amps, clamp, slow } from './say'
 
 /** Full brightness on screen: about what a 220 ohm resistor gives from 5 V */
-const BRIGHT_AMPS = 0.0125
+const BRIGHT_AMPS = 0.0135
 /** An LED dies when its slow average current passes this. 60 mA does it in about a second. */
 const BURN_AMPS = 0.035, HOT_AMPS = 0.028
 

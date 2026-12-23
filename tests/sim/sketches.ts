@@ -18,5 +18,7 @@ export const SKETCHES: Record<string, string> = {
   alarm: `void setup() { pinMode(9, OUTPUT); pinMode(10, INPUT); }\nvoid loop() {\n  digitalWrite(9, LOW); delayMicroseconds(2); digitalWrite(9, HIGH); delayMicroseconds(10); digitalWrite(9, LOW);\n  long cm = pulseIn(10, HIGH, 30000) / 58;\n  if (cm > 0 && cm < 60) tone(8, 1000); else noTone(8);\n  delay(60);\n}\n`,
   charge: `void setup() { Serial.begin(115200); pinMode(2, INPUT); pinMode(9, OUTPUT); delay(100); unsigned long t = micros(); digitalWrite(9, HIGH); while (digitalRead(2) == LOW); Serial.println(micros() - t); }\nvoid loop() {}\n`,
   lines: `int n = 0;\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(9, HIGH);\n  delay(5);\n  digitalWrite(9, LOW);\n  delay(5);\n  n = n + 1;\n}\n`,
+  echo: `void setup() { Serial.begin(9600); }\nvoid loop() { if (Serial.available()) Serial.write(Serial.read()); }\n`,
+  blink13: `void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); delay(1000); digitalWrite(13, LOW); delay(1000); }\n`,
   forever: `void setup() { Serial.begin(9600); }\nvoid loop() { while (true) { Serial.print("x"); } }\n`,
 }

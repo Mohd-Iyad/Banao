@@ -60,7 +60,7 @@ export const opamp: MakeModel = () => {
       a = (['1', '2'] as const).filter(i => k.used(`${i}OUT`)).map(i => {
         // An input with nothing on it is held by the chip's own leak
         for (const p of [`${i}IN+`, `${i}IN-`]) if (!k.used(p) && !k.joined(p, `${i}OUT`)) k.resistor(p, 'V-', 1e8)
-        const x = k.opamp(`${i}IN+`, `${i}IN-`, `${i}OUT`, 'V+', 'V-', OPAMP.LM358.gain); (x.dev as OpAmp & { headroom?: number }).headroom = OPAMP.LM358.headroom; return x
+        const x = k.opamp(`${i}IN+`, `${i}IN-`, `${i}OUT`, 'V+', 'V-', OPAMP.LM358.gain); x.dev.headroom = OPAMP.LM358.headroom; return x
       })
       k.resistor('V+', 'V-', 7000)
     },
