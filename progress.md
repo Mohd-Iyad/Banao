@@ -18,7 +18,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 | Parts | 60, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 44 |
 | Type check and build | Pass, on version 0.4.3 |
-| Tests | All 3,246 pass on version 0.4.3. Two have time limits and needed a second run on their own, because the computer was busy |
+| Tests | All 3,882 pass on version 0.5.0, some of them in a second run after a fix. The compiler test in a real browser ran out of time while the computer was busy, and passed on its own |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
