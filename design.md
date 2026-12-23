@@ -35,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- Real internet for the ESP boards: web pages, MQTT, cloud services, Bluetooth (see section 15)
+- MQTT, web sockets and built-in Bluetooth for the ESP boards. Web pages were built in version 0.6.0 (see section 15)
 - Any backend, database or online storage of projects
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
@@ -513,7 +513,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 
 **Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
-**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. Then a joystick, a display with four digits, a clock module, a card reader with two cards and a tilt sensor, with their libraries, and FastLED and AccelStepper. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Version 0.5.0 added lessons 19 to 25, the Nano-compatible and Mega-compatible boards, a rotary encoder, DHT22, touch, sound, flame and rain sensors, a shift register, an SD card, a signal generator and a logic analyser. The Mega model may have 7000 triangles, because of its many pins.
+**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. Then a joystick, a display with four digits, a clock module, a card reader with two cards and a tilt sensor, with their libraries, and FastLED and AccelStepper. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Version 0.5.0 added lessons 19 to 25, the Nano-compatible and Mega-compatible boards, a rotary encoder, DHT22, touch, sound, flame and rain sensors, a shift register, an SD card, a signal generator and a logic analyser. The Mega model may have 7000 triangles, because of its many pins. Version 0.6.0 let ESP sketches open web pages and serve their own, made the 32K pin of the clock tick, kept the files on the SD card after Stop, let 36 servos work on the Mega, and added two examples.
 
 ## 11. Quality checks
 
@@ -560,16 +560,21 @@ The owner asked for both boards in revision 5. **[You]** The club uses the ESP32
 
 **Known differences.** Each is also in the README.
 
-- Practice Wi-Fi only: one network, `Banao-WiFi`, which can be joined and gives an address. No web pages, web server or MQTT.
+- One practice network, `Banao-WiFi`, which can be joined and gives an address.
+- `HTTPClient` opens pages of the real internet through the browser, so the browser's rules count: http and https only, no cookies, and only sites that allow other pages to read them (CORS). It reads the first 12,000 bytes, at most one request a second. The live site changes http to https. Hidden checks have no internet, so GET gives -1.
+- `WebServer` shows the sketch's own page in Instruments, on the tab "Web page". The address 192.168.1.50 works only inside Banao.
+- No MQTT, web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, access point or OTA.
 - No built-in Bluetooth (the separate module works), touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns when one of them waits. They are never interrupted and never run at the same time.
 - Slower than a real ESP, with less room for the program.
 - `double` has 32 bits.
 - `analogRead` is a straight line with one range; a real ESP32 is less exact near both ends.
 
+**Web pages and safety [Call].** Banao still has no server of its own: the student's browser asks the site directly. The page that a sketch serves runs in a closed frame (a sandboxed iframe), so it cannot reach Banao or saved work. Its links, forms, `fetch` and `XMLHttpRequest` go to the sketch. The tab only appears when the code uses a web server.
+
 **Lessons.** Lesson 17 introduces the ESP32 and lesson 18 its Wi-Fi.
 
-**Out of scope for now [Call]:** the features in the first two lines above, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
+**Out of scope for now [Call]:** the missing network features, built-in Bluetooth, touch pins, deep sleep and file storage named above, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

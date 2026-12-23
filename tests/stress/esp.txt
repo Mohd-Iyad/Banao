@@ -49,14 +49,14 @@ void blink(void*p){ for(;;){ Serial.println("task"); vTaskDelay(200/portTICK_PER
 void setup(){ Serial.begin(115200); xTaskCreate(blink,"b",2048,NULL,1,NULL); }
 void loop(){ delay(1000); }
 === webserver | esp32 | 4
-! not in Banao: WebServer
+> up
 #include <WiFi.h>
 #include <WebServer.h>
 WebServer server(80); void root(){ server.send(200,"text/html","<h1>Hi</h1>"); }
 void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); server.on("/",root); server.begin(); Serial.println("up"); }
 void loop(){ server.handleClient(); }
 === http-get | esp32 | 4
-! not in Banao: HTTPClient
+> -1
 #include <WiFi.h>
 #include <HTTPClient.h>
 void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); HTTPClient h; h.begin("http://example.com"); int c=h.GET(); Serial.println(c); h.end(); }

@@ -6,7 +6,7 @@ import { lineText } from '../app/lineText'
 import type { Project } from '../model/types'
 import { PARTS } from '../parts'
 import { sim } from '../sim/client'
-import { withTask } from './build'
+import { putBack, withTask, wrongWire } from './build'
 import * as E from './engine'
 import type { ExpectContext } from './expect'
 import { test } from './expect'
@@ -31,6 +31,15 @@ const live = (): ExpectContext => ({
 
 export const step = computed<Step | null>(() => { const l = lesson.value, s = at.value; return l && s ? l.steps[s.step] : null })
 export const tasks = computed(() => { const st = step.value; return st?.kind === 'build' ? E.tasksDone(st, live()) : [] })
+/** A wire of the student that blocks the one to make now */
+export const wrong = computed(() => { const l = lesson.value, st = step.value; return l && st ? wrongWire(l, project.value, st, tasks.value.indexOf(false)) : null })
+/** The circuit with everything that belongs to the lesson, if something of it was taken away */
+export const whole = computed(() => { const l = lesson.value, s = at.value; return l && s && !s.ended ? putBack(l, project.value, s.step, s.passed, tasks.value, t => test(t.need, live())) : null })
+export function dropWrong() { const w = wrong.peek(); if (w) { stopRun(); edit(p => ({ ...p, wires: p.wires.filter(x => x.id !== w.id) })) } }
+export function restore() { const p = whole.peek(); if (p) { stopRun(); edit(() => p) } }
+/** False while somebody is typing: "Click Run" would come too early */
+const settled = signal(true)
+const PAUSE = 1500
 /** The project as it was when the step began or last ran */
 const seen = signal<Project | null>(null)
 export const changed = computed(() => { const p = project.value, q = seen.value; return !!q && (p.parts !== q.parts || p.wires !== q.wires || p.code[0]?.text !== q.code[0]?.text) })
@@ -38,7 +47,9 @@ export const changed = computed(() => { const p = project.value, q = seen.value;
 export const mistake = computed(() => problems.value.find(p => !p.soft))
 export const aim = computed<E.Aim>(() => {
   const l = lesson.value, s = at.value; if (!l || !s) return { points: [], marks: [] }
-  return E.aim(l, s, { running: run.value === 'running', changed: changed.value, done: tasks.value, problem: mistake.value ? lineText(mistake.value.line) : null })
+  if (wrong.value) return { points: [], marks: [], ring: 'choices', also: { wire: wrong.value.id } }
+  if (whole.value && run.value === 'stopped') return { points: [], marks: [], ring: 'choices' }
+  return E.aim(l, s, { running: run.value === 'running', changed: changed.value && settled.value, done: tasks.value, problem: mistake.value ? lineText(mistake.value.line) : null })
 })
 
 /** Goes up when an answer is tested, or when a test no longer matters */
@@ -111,7 +122,7 @@ async function check() {
 
 /** Everything a lesson watches while the app is open */
 export function watchLessons() {
-  let n = started.peek()?.n ?? 0, shown: string | null = null
+  let n = started.peek()?.n ?? 0, shown: string | null = null, text = project.peek().code[0]?.text, pause: ReturnType<typeof setTimeout> | undefined
   const stops = [
     effect(() => { const f = frame.value; if (f) watch.add(f); else watch.clear() }),
     effect(() => { // steps that pass by themselves
@@ -121,6 +132,7 @@ export function watchLessons() {
       if (done) at.value = E.pass(lesson.peek()!, s)
     }),
     effect(() => { const go = started.value; if (go && go.n !== n) { n = go.n; seen.value = go.project; pointed.value = null; if (at.peek()) void check() } }),
+    effect(() => { const now = project.value.code[0]?.text; if (now === text) return; text = now; settled.value = false; clearTimeout(pause); pause = setTimeout(() => { settled.value = true }, PAUSE) }),
     effect(() => { const s = at.value, l = lesson.value; if (l && s && E.finished(l, s) && !doneIds.peek().includes(l.id)) doneIds.value = [...doneIds.peek(), l.id] }),
     effect(() => { project.value; if (run.value !== 'running') cancelCheck() }),
     effect(() => { // a circuit that is not finished has loose ends: only damage is worth telling

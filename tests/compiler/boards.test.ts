@@ -28,7 +28,7 @@ const BAD: Bad[] = [
   { name: 'Uno pin on the ESP32', board: 'esp32', code: sketch('const int LED = 9;', 'pinMode(LED, OUTPUT);'), line: 1, title: /no pin 9\./ },
   { name: 'pin number in a call', board: 'esp8266', code: sketch('', 'pinMode(9, OUTPUT);'), line: 3, title: /ESP8266 board has no pin 9/, help: /D1/ },
   { name: 'analog pin of the Uno', board: 'esp8266', code: sketch('', 'analogRead(A3);'), line: 3, title: /no pin A3/ },
-  { name: 'no such thing yet', board: 'esp32', code: sketch('#include <WebServer.h>'), line: 1, title: /cannot do WebServer yet/ },
+  { name: 'no such thing yet', board: 'esp32', code: sketch('#include <PubSubClient.h>'), line: 1, title: /cannot do PubSubClient yet/ },
   { name: 'a list that cannot fit', board: 'uno', code: sketch('int big[40000];', 'big[0] = 1;'), line: 1, title: /the list big is too big/, help: /2048 bytes/ },
 ]
 describe('mistakes about boards', () => {

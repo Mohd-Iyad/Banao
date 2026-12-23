@@ -152,7 +152,7 @@ export const luckyButton: Lesson = {
         set({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(0.25), see(fits, 'The second round did not work like the first one. A win is 1000 and a loss is 200.'), wait(0.9),
         // Many short presses, all counted together: nine more after this one
         ...Array.from({ length: 9 }, () => [also({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(0.25), see({ any: [fits, calm] }, 'The sound did not fit the LED. A win is 1000 and a loss is 200.'), wait(0.85)]).flat(),
-        see({ blinks: 'led1', atLeast: 1 }, 'The player lost every time. A win should be possible.'), see({ blinks: 'led2', atLeast: 1 }, 'The player won every time. A loss should be possible.'),
+        see({ blinks: 'led1', atLeast: 1 }, 'The green LED never came on, so nobody can win. Some presses should win.'), see({ blinks: 'led2', atLeast: 1 }, 'The red LED never came on, so nobody can lose. Say what happens when the player loses.'),
       ],
       hints: hints(
         { say: 'The question `if (luck == 1)` says what happens for yes. Which word says what happens for no?', point: at('The question is here', { line: 'luck == 1' }) },

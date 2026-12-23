@@ -15,7 +15,7 @@ import { problemBoxes, showProblems } from './problemBoxes'
 import { runningTint, showRunning } from './runningTint'
 import type { Lit } from './runningLine'
 import { naming, ownNames, suggest } from './suggest'
-import { blank, difference, findLines, overBrace, spareBrace } from './text'
+import { blank, difference, findLines, overBrace, spareBrace, withoutNumbers } from './text'
 import { hasHelp, setHelp, wordHelp } from './wordHelp'
 
 const fromStore = Annotation.define<boolean>()
@@ -110,9 +110,14 @@ export function createEditor(parent: HTMLElement, speak: (text: string) => void)
     EditorView.domEventHandlers({
       keydown: (e, v) => { if (!['Escape', 'Tab', 'Shift'].includes(e.key)) v.setTabFocusMode(false); return false },
       blur: (_, v) => { v.setTabFocusMode(false); return false },
-      beforeinput: (e, v) => { if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return false; e.preventDefault(); return (e.inputType === 'historyUndo' ? undoHere : redoHere)(v) },
+      beforeinput: (e, v) => {
+        // Several lines at once, as some keyboards and voice typing send them: the browser would put them in piece by piece
+        if (e.inputType === 'insertText' && e.data?.includes('\n')) { e.preventDefault(); v.dispatch(v.state.replaceSelection(e.data), { userEvent: 'input.paste', scrollIntoView: true }); return true }
+        if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return false; e.preventDefault(); return (e.inputType === 'historyUndo' ? undoHere : redoHere)(v)
+      },
       wheel: () => { touched = performance.now(); return false }, pointerdown: () => { touched = performance.now(); return false },
     }),
+    EditorView.clipboardInputFilter.of(withoutNumbers),
     EditorView.updateListener.of(u => {
       if (u.geometryChanged || u.viewportChanged) tellGuide()
       if (!u.docChanged) return

@@ -69,6 +69,8 @@ export interface Kit {
   readonly clock: number
   /** Do something at a later moment, exact to the clock cycle */
   after(us: number, what: () => void): void
+  /** What stays after Stop. Made new for another circuit, and in hidden checks. */
+  keep<T>(name: string, make: () => T): T
   /** Call on every tick while the trouble lasts */
   trouble(t: Trouble): void
 }

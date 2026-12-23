@@ -20,8 +20,8 @@ const words = (b: number[]) => new TextDecoder().decode(Uint8Array.from(b))
 const sizeOf = (n: number) => n < 10_000 ? String(n) : `${Math.round(n / 1000)}K`
 
 /** The files, and what the orders do with them. Works without a circuit. */
-export function createDisk() {
-  const files = new Map<string, Entry>(), open = new Map<number, Open>(); let short = true, count = 0, long: string | null = null
+export function createDisk(files = new Map<string, Entry>()) {
+  const open = new Map<number, Open>(); let short = true, count = Math.max(0, ...[...files.values()].map(f => f.saved)), long: string | null = null
   const key = (path: string) => path.split('/').filter(Boolean).join('/').toUpperCase()
   const parent = (k: string) => k.includes('/') ? files.get(k.slice(0, k.lastIndexOf('/')))?.folder === true : k !== ''
   const named = (path: string) => { const bad = short && path.split('/').filter(Boolean).find(n => !SHORT.test(n)); if (bad) long = bad; return !bad }
@@ -91,7 +91,7 @@ const UNSAVED_S = 4
 export const sdcard: MakeModel = () => {
   let kit: Kit, out: Branch<Source>, load: Branch<Resistor>, bits = 0, got = 0, give = 0, msg: number[] = [], reply: number[] | null = null, waiting = 0, list = ''
   const power = powered({ name: 'SD card', min: 4.5, max: 5.5, signals: ['MISO', 'MOSI', 'SCK', 'CS'] }), pin = (p: string) => input(p, 'VCC'), cs = pin('CS'), sck = pin('SCK'), mosi = pin('MOSI')
-  const disk = createDisk(), inside = () => !!kit.control('card'), live = () => power.ok(kit) && inside()
+  let disk = createDisk(), found = false; const inside = () => !!kit.control('card'), live = () => power.ok(kit) && inside()
   function byte() {
     if (!reply) { msg.push(got); const need = LENGTH[msg[0]]; if (!need) { msg = []; give = 0; return } if (msg.length >= need(msg)) { reply = [READY, ...disk.answer(msg)]; list = disk.list() } }
     give = reply?.shift() ?? 0
@@ -99,7 +99,8 @@ export const sdcard: MakeModel = () => {
   list = disk.list()
   return {
     build(k) {
-      kit = k; load = k.resistor('VCC', 'GND', 330); k.resistor('CS', 'VCC', 100_000); for (const p of ['SCK', 'MOSI']) k.resistor(p, 'GND', 100_000)
+      kit = k; if (!found) { found = true; disk = createDisk(k.keep('files', () => new Map<string, Entry>())); list = disk.list() }
+      load = k.resistor('VCC', 'GND', 330); k.resistor('CS', 'VCC', 100_000); for (const p of ['SCK', 'MOSI']) k.resistor(p, 'GND', 100_000)
       out = k.source('MISO', 'GND', 0, 100); out.dev.on = false; k.resistor('MISO', 'GND', 100_000)
     },
     control() { if (!inside()) disk.closeAll() },

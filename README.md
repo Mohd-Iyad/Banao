@@ -6,7 +6,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
 - **Boards:** an Uno-compatible board, a Nano-compatible board, a Mega-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
 - **Parts:** lights, displays, buttons, a keypad, a joystick, a turning knob with clicks, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module and more.
-- **Examples:** 35 finished circuits to open, run and change.
+- **Examples:** 46 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a Banao file, a PDF, a Word document or Arduino code.
@@ -71,7 +71,10 @@ What follows the real boards:
 
 What is different:
 
-- **Wi-Fi is only for practice.** The network is called `Banao-WiFi`, and any password works. A sketch can join it and read its address. It cannot open web pages, be a web server or use MQTT.
+- **The Wi-Fi network is a practice one.** It is called `Banao-WiFi`, and any password works.
+- **Web pages of the real internet** open with `HTTPClient` (`ESP8266HTTPClient` on the ESP8266): GET, POST, PUT and headers. The browser fetches the page, so its rules count. Only http and https work, no cookies are sent, and the site must allow other pages to read it (CORS). A sketch gets the first 12,000 bytes, and can ask at most once a second. On the live site, http addresses are changed to https. In hidden checks there is no internet, so GET gives -1.
+- **A sketch can serve its own web page** with `WebServer` (`ESP8266WebServer` on the ESP8266). It shows in Instruments, on the tab "Web page", which only appears when the code uses it. Links, forms, `fetch` and `XMLHttpRequest` in the page go to the sketch. The page runs in a closed frame. Its address, 192.168.1.50, works only inside Banao, not on a phone or in another browser tab.
+- Still missing on the network: MQTT (PubSubClient), web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, an access point and updates over the air (OTA).
 - There is no built-in Bluetooth (the Bluetooth module works), and no touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns: another task runs only when one waits, for example with `delay` or `vTaskDelay`. On a real ESP32, two can run at the same time.
 - It is slower than a real ESP, so long calculations take more time.
@@ -104,20 +107,20 @@ On the Uno, `sleep_mode()` does not stop the board yet. It also slows down when 
 | Time, cards and tilt | RTClib, MFRC522, SD, MPU6050, Adafruit_MPU6050 |
 | Data | ArduinoJson, EEPROM |
 | Only on the Uno, Nano and Mega | TimerOne |
-| Only on the ESP boards | WiFi, Ticker, Preferences, `Serial2` (ESP32) |
+| Only on the ESP boards | WiFi, HTTPClient (ESP8266HTTPClient), WebServer (ESP8266WebServer), Ticker, Preferences, `Serial2` (ESP32) |
 
 Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library, such as PubSubClient, gets a message that names it.
 
 What is different from the real ones:
 
 - `SoftwareSerial`, and `Serial1` and `Serial2` of the ESP32, cannot listen while they send. One board cannot test them by talking to itself.
-- On the Mega, Servo, Wire and DHT are small versions written for Banao, because the original ones here are built for the Uno's chip. Servo uses timer 5, so pins 44 to 46 cannot dim while a servo is attached, and up to 12 servos work. Wire can only lead, not answer as a second board.
+- On the Mega, Servo, Wire and DHT are small versions written for Banao, because the original ones here are built for the Uno's chip. Servo uses timer 5, so pins 44 to 46 cannot dim while a servo is attached, and up to 36 servos work. Wire can only lead, not answer as a second board.
 - On the Mega, `SoftwareSerial` can listen only on pins 10 to 15, 50 to 53 and A8 to A15, as on the real board.
 - Banao's U8g2 is a small version: it is for the SSD1306 screen on SDA and SCL, all its letters have one shape in the size the font's name says, and it has no fonts with small pictures.
 - `LedControl` works with one dot display, not with several in a row.
-- The clock starts with the time of the computer. `rtc.adjust` works until the next start. Its alarms and the pin SQW work. The pin 32K stays HIGH, because so many ticks would slow everything down.
+- The clock starts with the time of the computer. `rtc.adjust` works until the next start. Its alarms and the pin SQW work. The pin 32K ticks 32768 times a second when a wire is on it. The simulation then runs at about 2.6 times real speed at most, against 6.5 times without that wire.
 - The card reader has one card and one tag. What a sketch writes on them is gone at the next start. The MinimalInterrupt example of its library waits forever in `setup`: take out the `do … while (!bNewInt)` loop.
-- Files on the SD card are gone after Stop.
+- Files on the SD card stay after Stop. They are gone when another circuit is opened or the page is closed.
 - The pin INT of the tilt sensor tells of new readings and of motion, not of free fall. Its own tilt calculations (DMP) are missing.
 - FastLED can drive lights such as WS2812B on one wire, not those with a clock wire.
 - The Bluetooth module comes with its own phone on the table. It is not joined to a real phone.

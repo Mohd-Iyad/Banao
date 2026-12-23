@@ -18,6 +18,8 @@ export interface BoardHost {
   readVolts(pin: string, cycle: number): number
   onSerial(byte: number, cycle: number): void
   bus?: Bus
+  /** An ESP board asks for a page of the internet (1), or answers somebody who opened its own page (2) */
+  onNet?(what: 1 | 2, bytes: Uint8Array): void
   /** The program asks something of a pin that it cannot do */
   onCannot?(pin: string, why: Cannot): void
 }
@@ -36,6 +38,8 @@ export interface Board {
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
+  /** ESP boards: the page that was asked for (1), or a visitor for the board's own page (2) */
+  netIn?(what: 1 | 2, bytes: Uint8Array): void
   /**
    * The pins that an instrument looks at, and the pins with a wire. The serial port and the two-wire bus work with whole bytes;
    * the bits on their pins are only made when they matter: for the serial port with either, for the bus while somebody looks.

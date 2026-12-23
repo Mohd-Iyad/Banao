@@ -16,6 +16,10 @@ const PERIOD = 0xe0, HIGH_FOR = 0xe4, LASTS = 0xe8, PULSE = 0xec
 const FLAG = 0xed, ALLOW = 0xee, VECTOR = 0x32
 /** Alarms arrive like changes of pins 40 to 47, which do not exist. 0 is off, 1 is once, 2 is again and again. */
 const ALARM = 0xef, FIRST_ALARM = 40, ALARMS = 8
+/** Web pages: words go out, an order (1 open a page, 2 answer a visitor, 3 forget the page), how the page is doing (0 none, 1 waiting, 2 here), is there a visitor, the page, the visitor */
+const NET_OUT = 0xf0, NET_DO = 0xf1, NET_PAGE = 0xf2, NET_VISIT = 0xf3, NET_READ = 0xf4, NET_READ_VISIT = 0xf5
+/** Longest answer of the board, and most visitors that wait */
+const MOST_OUT = 60_000, MOST_VISITS = 8
 /** What EEPROM and Preferences keep when the board is reset */
 const LASTING_BYTES = 4096
 const CHANGE = 1, FALLING = 2, RISING = 3
@@ -23,7 +27,7 @@ const MODES = ['input', 'output', 'pullup', 'pulldown'] as const
 type Timer = () => void
 
 interface Pin { id: string; n: number; mode: typeof MODES[number]; high: boolean; volts?: number; level: boolean; listen: number; /** Clock events of the repeating pulse */ job: { next: Timer | null; end: Timer | null } | null }
-interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; wire: [number, number]; /** An input pin sees a new level */ changed(p: Pin): void; /** Other pins are looked at */ look(): void; drive(p: Pin): PinDrive }
+interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; wire: [number, number]; /** An input pin sees a new level */ changed(p: Pin): void; net(what: 1 | 2, bytes: Uint8Array): void; /** Other pins are looked at */ look(): void; drive(p: Pin): PinDrive }
 export interface Esp extends Board { /** Pin ids the program uses for the two-wire bus */ readonly wire: [sda: string, scl: string]; stop(): void }
 
 export function createEsp(type: EspBoard, host: BoardHost): Esp {
@@ -93,7 +97,17 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
       alarms[i] = ring; cpu.addClockEvent(ring, wait)
     })
     hook(RESTART, () => restart()); hook(SDA, n => { wire[0] = n }); hook(SCL, n => { wire[1] = n })
+    let netOut: number[] = [], state = 0, page: Uint8Array | null = null, read = 0; const visits: { bytes: Uint8Array; at: number }[] = []
+    hook(NET_OUT, v => { if (netOut.length < MOST_OUT) netOut.push(v) })
+    hook(NET_DO, what => {
+      const bytes = Uint8Array.from(netOut); netOut = []
+      if (what === 1) { page = null; read = 0; state = host.onNet ? 1 : 0; host.onNet?.(1, bytes) } else if (what === 2) host.onNet?.(2, bytes); else { state = 0; page = null }
+    })
+    readHooks[NET_PAGE] = () => state; readHooks[NET_VISIT] = () => +!!visits.length
+    readHooks[NET_READ] = () => page?.[read++] ?? 0
+    readHooks[NET_READ_VISIT] = () => { const v = visits[0], b = v?.bytes[v.at++] ?? 0; if (v && v.at >= v.bytes.length) visits.shift(); return b }
     return {
+      net(what, bytes) { if (what === 1) { if (state === 1) { page = bytes; read = 0; state = 2 } } else if (visits.length < MOST_VISITS) visits.push({ bytes, at: 0 }) },
       cpu, core: createCore(cpu), usart, pins, wire, drive,
       look() { if (!twoWire) for (const n of wire) if (over.has(n)) put(n, null); rest() },
       changed(p) { if (p.listen === CHANGE || p.listen === (p.level ? RISING : FALLING)) tellChange(p.n) },
@@ -118,6 +132,7 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
       const p = chip.pins[numberOf(id)]; if (!p) return; p.level = high; chip.changed(p)
     },
     serialIn(bytes) { chip.usart.receive(bytes) },
+    netIn(what, bytes) { chip.net(what, bytes) },
     show(looked, wired) { const id = names.get(sender)!, b = looked.has(id) || wired.has(id), t = chip.wire.some(n => looked.has(names.get(n) ?? '')); if (b === bits && t === twoWire) return; bits = b; twoWire = t; chip.look() },
   }
 }

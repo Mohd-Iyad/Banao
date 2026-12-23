@@ -10,12 +10,16 @@ const RULES: Rule[] = [
   { on: ['esp8266'], find: /#\s*include\s*[<"](ESP32Servo\.h)[>"]/, say: 'ESP32Servo.h is for the ESP32.', help: 'On an ESP8266, use Servo.h.', to: 'Servo.h' },
   { on: ['esp8266'], find: /#\s*include\s*[<"](WiFi\.h)[>"]/, say: 'WiFi.h is for the ESP32.', help: 'On an ESP8266, use ESP8266WiFi.h.', to: 'ESP8266WiFi.h' },
   { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266WiFi\.h)[>"]/, say: 'ESP8266WiFi.h is for the ESP8266.', help: 'On an ESP32, use WiFi.h.', to: 'WiFi.h' },
+  { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266HTTPClient\.h)[>"]/, say: 'ESP8266HTTPClient.h is for the ESP8266.', help: 'On an ESP32, use HTTPClient.h.', to: 'HTTPClient.h' },
+  { on: ['esp8266'], find: /#\s*include\s*[<"](HTTPClient\.h)[>"]/, say: 'HTTPClient.h is for the ESP32.', help: 'On an ESP8266, use ESP8266HTTPClient.h.', to: 'ESP8266HTTPClient.h' },
+  { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266WebServer\.h)[>"]/, say: 'ESP8266WebServer.h is for the ESP8266.', help: 'On an ESP32, use WebServer.h, and the name WebServer.', to: 'WebServer.h' },
+  { on: ['esp8266'], find: /#\s*include\s*[<"](WebServer\.h)[>"]/, say: 'WebServer.h is for the ESP32.', help: 'On an ESP8266, use ESP8266WebServer.h, and the name ESP8266WebServer.', to: 'ESP8266WebServer.h' },
   { on: ['esp32'], find: /\b(ledcSetup|ledcAttachPin)\s*\(/, say: 'This is the old way to dim on an ESP32.', help: 'New versions use ledcAttach(pin, 5000, 8); once, and then ledcWrite(pin, value); Or use analogWrite(pin, value);' },
   { on: ['esp32', 'esp8266'], find: /#\s*include\s*[<"](TimerOne\.h)[>"]/, say: 'TimerOne.h does not work on this board.', help: 'On this board, use Ticker.h. For example: Ticker beat; and then beat.attach(0.5, tick);' },
   { on: ['esp8266'], find: /\b(ledc\w+|dacWrite)\s*\(/, say: 'Only the ESP32 can do this.', help: 'On an ESP8266, use analogWrite(pin, value);' },
 ]
 /** Things a real ESP can do and Banao cannot yet */
-const NOT_HERE = /\b(HTTPClient|HTTPUpdate|ArduinoOTA|WebSocketsServer|AsyncWebServer|configTime|getLocalTime|esp_now_\w+|esp_sleep\w*|softAP|ulTaskNotifyTake|xTaskNotify\w*|xEventGroup\w*|timerRead|timerWrite|ESP\.(?!restart|getFreeHeap)\w+|WebServer|ESP8266WebServer|WiFiClient\w*|WiFiServer|PubSubClient|BluetoothSerial|BLEDevice|esp_deep_sleep\w*|touchRead|SPIFFS|LittleFS|Serial1)\b/
+const NOT_HERE = /\b(HTTPUpdate|ArduinoOTA|WebSocketsServer|AsyncWebServer|configTime|getLocalTime|esp_now_\w+|esp_sleep\w*|softAP|ulTaskNotifyTake|xTaskNotify\w*|xEventGroup\w*|timerRead|timerWrite|ESP\.(?!restart|getFreeHeap)\w+|WiFiServer|PubSubClient|BluetoothSerial|BLEDevice|esp_deep_sleep\w*|touchRead|SPIFFS|LittleFS|Serial1)\b/
 
 /** The ESP32 has all its serial ports in Banao */
 const NOT_ON_32 = new RegExp(NOT_HERE.source.replace('|Serial1', ''))
@@ -72,7 +76,7 @@ export function espMistakes(whole: string, board: EspBoard): CodeProblem[] {
     const line = i + 1, bare = text.replace(/\/\/.*$/, ''); if (!real.has(line)) return
     for (const r of RULES) { const m = r.on.includes(board) && r.find.exec(bare); if (m) out.push({ line, title: `Line ${line}: ${r.say}`, help: r.help, raw: `not for ${NAME[board]}: ${m[1]}`, ...(r.to ? { fix: { label: `Change it to ${r.to}`, line, text: text.replace(m[1], r.to) } } : {}) }) }
     const no = (board === 'esp32' ? NOT_ON_32 : NOT_HERE).exec(bare.replace(/"[^"]*"/g, x => /^\s*#/.test(bare) ? x : '""'))
-    if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, tasks, timers, Serial, WiFi.begin, and the libraries for sensors, screens, lights and motors.`, raw: `not in Banao: ${no[1]}` })
+    if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, tasks, timers, Serial, WiFi, HTTPClient, a web server, and the libraries for sensors, screens, lights and motors.`, raw: `not in Banao: ${no[1]}` })
   })
   for (const p of strangePins(s, board)) if (!out.some(q => q.line === p.line)) out.push(p)
   return out.sort((a, b) => a.line - b.line)

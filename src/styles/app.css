@@ -66,7 +66,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .status.bad .dot { background: var(--bad); border-radius: 2px }
 .status.busy .dot { width: 14px; height: 14px; margin: -2px; border: 3px solid var(--edge); border-top-color: var(--action); background: none; animation: turn .8s linear infinite }
 @keyframes turn { to { transform: rotate(1turn) } }
-.speed { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 14px; color: var(--ink2) }
+.speed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 14px; color: var(--ink2) }
 .speed .btn { margin-left: auto; padding: 0 8px }
 .speed .seg button { padding-inline: 6px }
 
@@ -227,7 +227,8 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
   .work { overflow-y: auto }
   .work.lesson { grid-template: minmax(150px, 36%) auto minmax(260px, 1fr) auto / minmax(0, 1fr); grid-template-areas: "left" "code" "stage" "foot" }
   .work.lesson .left { border-right: 0; border-bottom: 1px solid var(--edge) }
-  .work.bench { grid-template-rows: auto minmax(260px, 1fr) auto }
+  /* All of the code row stays: the page scrolls if the window is too low */
+  .work.bench { grid-template-rows: max-content minmax(260px, 1fr) max-content }
 }
 @media (max-width: 640px) {
   .foot .version { display: none }

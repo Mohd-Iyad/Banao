@@ -41,7 +41,7 @@ export default function Credits() {
     <Part title="Made for Banao"><List of={OURS}><li><h3>3D models</h3><p>All {Object.keys(MODELS).length} are made by Banao's own scripts</p><p>By {makers().map(([by]) => by).join(' and ')}. GPL-3.0-only.</p>
       <details><summary>Who made which model</summary>{makers().map(([by, names]) => <p key={by}><b>{by}:</b> {names.join(', ')}</p>)}</details></li></List></Part>
     <Part title="The page"><List of={PAGE} /></Part>
-    <Part title="The ESP boards"><p>Banao has no real ESP chip inside. Your ESP code is built for a stand-in chip that has the pins, the 3.3 V and the numbers of the real one. It is slower, and its Wi-Fi is only for practice: it joins, but it cannot open web pages.</p>
+    <Part title="The ESP boards"><p>Banao has no real ESP chip inside. Your ESP code is built for a stand-in chip that has the pins, the 3.3 V and the numbers of the real one. It is slower. It joins a practice Wi-Fi, and your browser opens the web pages for it, so it can only read sites that allow this.</p>
       <p>Banao is independent and not endorsed by Espressif. The names ESP32 and ESP8266 are only used to say which boards the code fits.</p></Part>
     <Part title="The board and its code"><List of={BOARD} />
       <p><a href="compiler/README.md" target="_blank" rel="noopener noreferrer">More about the compiler and its licences<span class="sr">, opens in a new tab</span></a></p></Part>

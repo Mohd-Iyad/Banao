@@ -38,16 +38,18 @@ const pinName = (r: Ref) => {
   const [id, pin] = splitRef(r), def = PARTS[project.value.parts.find(p => p.id === id)?.type ?? ''], p = def?.pins.find(x => x.id === pin)
   return !def || !p ? pin : p.hole ? `Hole ${pin}` : isBoard(def.type) ? p.name : `${def.name}: ${p.name}`
 }
+const low = (s: string) => s.replace(/^Hole/, 'hole')
 const PartTile = ({ type }: { type: string }) => <span class="partpic"><PartPic type={type} /></span>
 
 function Build({ st }: { st: Extract<Step, { kind: 'build' }> }) {
-  const done = C.tasks.value, now = done.indexOf(false), late = useLate(`${st.intro}${now}`)
+  const done = C.tasks.value, now = done.indexOf(false), wrong = C.wrong.value, late = useLate(`${st.intro}${now}`)
   return <><Text>{st.intro}</Text>
     <ol class="tasks">{st.tasks.map((t, i) => <li key={i} class={done[i] ? 'did' : i === now ? 'cur' : ''}>
       <span class="box">{done[i] && <Tick />}</span>
       <div><Rich>{t.say}</Rich>{done[i] && <span class="sr"> Done</span>}
         {i === now && t.part && <PartTile type={t.part.type} />}
         {i === now && t.wire && <span class="ends"><span>{pinName(t.wire[0])}</span><i /><span>{pinName(t.wire[1])}</span></span>}
+        {i === now && wrong && <div class="no" role="status" data-choices><p>The wire from <b>{low(pinName(wrong.from))}</b> to <b>{low(pinName(wrong.to))}</b> is in the wrong place. Remove it and try again.</p><button type="button" class="btn small" onClick={C.dropWrong}>Remove this wire</button></div>}
         {i === now && late && <button type="button" class="btn small" onClick={() => C.doTask(i)}>Do it for me</button>}</div>
     </li>)}</ol></>
 }
@@ -83,9 +85,12 @@ function Read({ st, s, l }: { st: Extract<Step, { kind: 'read' }>; s: LessonStat
 }
 
 function Body({ l, s }: { l: Lesson; s: LessonState }) {
+  const p = C.mistake.value, lost = C.whole.value
+  if (lost && !s.ok) return <div class="no" role="status" data-choices><p>Something that belongs to this circuit is missing, so the lesson cannot work.</p><button type="button" class="btn small" onClick={C.restore}>Put it back</button></div>
+  return <>{p && !s.ok && <div class="no" role="status"><p>The code has a small mistake, so it cannot run yet.</p><p>Look at line {p.line}. {p.title}</p><p>Or click <b>Reset code</b> to start again.</p></div>}<Now l={l} s={p ? { ...s, no: null } : s} /></>
+}
+function Now({ l, s }: { l: Lesson; s: LessonState }) {
   const st = l.steps[s.step], running = run.value === 'running'
-  const p = C.mistake.value
-  if (p && !s.ok) return <><p>The code has a small mistake, so it cannot run yet.</p><p>Look at <b>line {p.line}</b>. {p.title}</p></>
   if (st.kind === 'predict') return <><Text>{st.ask}</Text><Choices of={st} s={s} />
     {s.ok && <>{s.picked === st.answer ? <Pass>{`You are right. ${st.why}`}</Pass> : <div class="learn" role="status"><Text>{`Good try. ${st.why}`}</Text></div>}<Next>{nextName(l, s)}</Next></>}</>
   if (st.kind === 'build') return <><Build st={st} />{s.ok && <><Pass>The circuit is ready.</Pass><Next>{nextName(l, s)}</Next></>}</>
@@ -98,8 +103,9 @@ function Body({ l, s }: { l: Lesson; s: LessonState }) {
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
   if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} s={s} />}</>
-  return <><Text>{st.say}</Text>{st.kind === 'challenge' && <Pieces of={st.pieces} where={st.where} />}<p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} />
-    {st.kind === 'challenge' && s.hints >= 3 && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}</>
+  return <><Text>{st.say}</Text><p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} />
+    {st.kind === 'challenge' && s.hints >= 3 && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}
+    {st.kind === 'challenge' && <Pieces of={st.pieces} where={st.where} />}</>
 }
 
 /** After the last step: what to open next, right here */
@@ -113,7 +119,12 @@ function End({ l, s }: { l: Lesson; s: LessonState }) {
 
 export function LessonPanel() {
   const l = lesson.value, s = at.value, now = useRef<HTMLLIElement>(null)
-  useEffect(() => { now.current?.scrollIntoView({ block: 'nearest' }) }, [s?.step, s?.ok, s?.hints, s?.no])
+  const bad = C.mistake.value, lost = C.whole.value, wrong = C.wrong.value
+  useEffect(() => { now.current?.scrollIntoView({ block: 'nearest' }) }, [s?.step, s?.ok])
+  // News can be lower than the panel shows: bring it into sight, with the button below it
+  const news = (what: string) => { const all = now.current?.querySelectorAll(what), e = all?.[all.length - 1]; e?.nextElementSibling?.scrollIntoView({ block: 'nearest' }); e?.scrollIntoView({ block: 'nearest' }) }
+  useEffect(() => { if (s?.hints) news('.hint') }, [s?.hints])
+  useEffect(() => { if (s?.no || bad || lost || wrong) news('.no') }, [s?.no, bad, lost, wrong])
   if (!l || !s) return null
   const kind = group(l), mates = lessons.value.filter(x => group(x) === kind).sort((a, b) => a.n - b.n), place = `${mates.indexOf(l) + 1} of ${mates.length}`
   return <><div class="crumb">{kind === 'challenges' ? GROUP_NAMES[kind] : `${GROUP_NAMES[kind]} ${place}`}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>

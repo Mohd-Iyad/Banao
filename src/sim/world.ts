@@ -30,7 +30,7 @@ const WAKE = 65 * 1000 * US
 /** At full speed the running line is looked for after the program does something: at most this often, for this many instructions */
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
-export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number }
+export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
 interface Later { at: number; do: () => void }
 
 export class World {
@@ -76,7 +76,7 @@ export class World {
     if (this.uno && program) {
       const host: BoardHost = {
         onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() },
-        onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(),
+        onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(), onNet: options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))),
       }
       this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host, isAvr(this.spec.type) ? this.spec.type : 'uno')
       this.idleLevels(); for (const id of this.spec.pins) this.board.setLevel(id, this.uno.pin(id).level)
@@ -94,7 +94,7 @@ export class World {
     const { meter } = this, p = meter?.without ? { ...this.project, wires: this.project.wires.filter(w => w.id !== meter.without) } : this.project
     const self = this
     this.circuit = new Circuit(p, PARTS, p === this.project ? this.nets : buildNets(p, PARTS), {
-      get us() { return self.at / US }, clock: this.clock, after: (us, what) => this.after(us, what),
+      get us() { return self.at / US }, clock: this.clock, keep: this.options.keep, after: (us, what) => this.after(us, what),
       control: (part, id) => +(this.controls[`${part}.${id}`] ?? defaultOf(partOf(this.project, part)!, id)),
       trouble: (part, t) => { if (this.linked.has(part)) this.troubles.add(partOf(this.project, part)!, t, this.t) },
     }, this.models, { meter: meter?.between })
@@ -243,6 +243,7 @@ export class World {
   /** What the code asked of a pin that the pin cannot do */
   private cannot = new Map<string, Cannot>()
   private cannots() {
+    if (this.t - this.noPage < 3) this.troubles.add(this.unoPart!, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then it can still work on a real board.' }, this.t)
     for (const [pin, why] of this.cannot) this.troubles.add(this.unoPart!, {
       kind: 'wrong-pin', level: 'warn', pin, ...(why === 'output' ? { symptom: `Pin ${pin} cannot switch anything.`, explain: `Pin ${pin} of this board can only listen. Move the wire to another pin, like 4 or 5, and change the number in the code.` }
         : why === 'analog' ? { symptom: `Pin ${pin} cannot measure.`, explain: `analogRead does not work on pin ${pin}. Use ${this.spec.type === 'esp8266' ? 'A0' : 'pin 32, 33, 34 or 35'} instead.` }
@@ -293,6 +294,14 @@ export class World {
     const i = name.indexOf('.'), part = partOf(this.project, name.slice(0, i)); return part && defaultOf(part, name.slice(i + 1))
   }
   serial(text: string) { this.heard = true; this.board?.serialIn(new TextEncoder().encode(text)) }
+  /** The page that the board asked for: the number of the answer, how long it is, and its words */
+  page(code: number, body: Uint8Array) {
+    if (code < 0 && this.unoPart) this.noPage = this.t
+    this.board?.netIn?.(1, Uint8Array.from([code & 255, code >> 8 & 255, body.length & 255, body.length >> 8, ...body]))
+  }
+  /** Somebody opens a page of the board */
+  visit(text: string) { const b = new TextEncoder().encode(text); this.board?.netIn?.(2, Uint8Array.from([b.length & 255, b.length >> 8, ...b])) }
+  private noPage = -Infinity
   /** The reset button on the board */
   reset() { this.board?.reset() }
   replacePart(id: string) { this.models.get(id)?.repair?.(); this.troubles.forget(id); this.circuit.dirty = true }
@@ -342,7 +351,9 @@ export class World {
   faults(): Fault[] {
     if (this.stuck) return [...this.wiring.filter(f => f.kind === 'short'), cannotSolve()]
     const now = this.troubles.list(this.t), ids = new Set(this.wiring.map(f => f.id))
-    return [...now.filter(f => !ids.has(f.id)), ...this.wiring].sort((a, b) => +(b.kind === 'burned') - +(a.kind === 'burned') || +(b.level === 'part') - +(a.level === 'part'))
+    // With the supply shorted, pins that do nothing are only a result of it
+    const short = this.wiring.some(f => f.kind === 'short')
+    return [...now.filter(f => !ids.has(f.id) && !(short && f.kind === 'floating')), ...this.wiring].sort((a, b) => +(b.kind === 'burned') - +(a.kind === 'burned') || +(b.level === 'part') - +(a.level === 'part'))
   }
 
   /** Everything the page shows, averaged since the last call */

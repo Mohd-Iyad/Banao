@@ -1,7 +1,7 @@
 import type { ComponentType } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { nudge } from '../app/bridge'
-import { instrumentsOpen, mode } from '../app/store'
+import { code, instrumentsOpen, mode } from '../app/store'
 import './instruments.css'
 import { Inputs } from './Inputs'
 import { startMeter } from './meter'
@@ -10,7 +10,7 @@ import { HIDDEN, summary } from './problems'
 import { Problems } from './ProblemsTab'
 import { watchPicking } from './probe'
 import { startSteady } from './steady'
-import { tab, type Tab, tall } from './tabs'
+import { servesPages, tab, type Tab, tall } from './tabs'
 
 const got = new Map<string, ComponentType>()
 /** The big instruments are only downloaded when somebody opens them */
@@ -25,12 +25,13 @@ const Supply = () => <Later name="Power supply" load={() => import('./Supply').t
 const Generator = () => <Later name="Signal generator" load={() => import('./Generator').then(m => m.Generator)} />
 const Logic = () => <Later name="Logic analyser" load={() => import('./logic/Logic').then(m => m.Logic)} />
 const Scope = () => <Later name="Oscilloscope" load={() => import('./scope/Scope').then(m => m.Scope)} />
+const Web = () => <Later name="Web page" load={() => import('./WebPage').then(m => m.WebPage)} />
 const Drawing = () => <Later name="Schematic" load={() => import('./Schematic').then(m => m.Schematic)} />
 
 interface Props { advanced?: boolean; /** In a lesson's Fix and Challenge steps: say what is wrong, but not why */ hideCauses?: boolean }
 /** The bottom bar. Its tray opens below the circuit and never covers it. */
 export default function InstrumentsBar({ advanced = mode.value === 'advanced', hideCauses = false }: Props) {
-  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['generator', 'Signal generator'], ['scope', 'Oscilloscope'], ['logic', 'Logic analyser'], ['schematic', 'Schematic']] as [Tab, string][] : [])]
+  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['generator', 'Signal generator'], ['scope', 'Oscilloscope'], ['logic', 'Logic analyser'], ['schematic', 'Schematic']] as [Tab, string][] : []), ...(servesPages(code.value) ? [['web', 'Web page']] as [Tab, string][] : [])]
   const now = tab.value === 'problems' || tabs.some(([t]) => t === tab.value) ? tab.value : 'meter', big = now in tall.value, high = !!tall.value[now], last = useRef<Tab>('meter'), row = useRef<HTMLDivElement>(null), n = summary.value
   useEffect(() => { const stops = [startSteady(), startMeter(), watchPicking()]; return () => stops.forEach(f => f()) }, [])
   useEffect(() => { if (now !== tab.peek()) tab.value = now; if (now !== 'problems') last.current = now }, [now])
@@ -48,7 +49,7 @@ export default function InstrumentsBar({ advanced = mode.value === 'advanced', h
         {big && <button type="button" class="btn small in-size" onClick={() => { tall.value = { ...tall.value, [now]: !high } }}>{high ? 'Smaller' : 'Bigger'}</button>}</>}
     </div>
     {open && <div class={`in-tray${high ? ' tall' : ''}`} id="in-tray" role={now === 'problems' ? 'region' : 'tabpanel'} aria-labelledby={`in-tab-${now}`}>
-      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'generator' ? <Generator /> : now === 'logic' ? <Logic /> : now === 'scope' ? <Scope /> : <Drawing />}
+      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'generator' ? <Generator /> : now === 'logic' ? <Logic /> : now === 'web' ? <Web /> : now === 'scope' ? <Scope /> : <Drawing />}
     </div>}
   </div>
 }

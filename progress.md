@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.5.0.
+Last updated: 24 December 2026, version 0.6.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,18 +12,18 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.5.0 |
+| Version | 0.6.0 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 60, counting the boards and the breadboard. Each has a drawing and a 3D model |
-| Example circuits | 44 |
+| Example circuits | 46 |
 | Type check and build | Pass, on version 0.4.3 |
-| Tests | All 3,882 pass on version 0.5.0, some of them in a second run after a fix. The compiler test in a real browser ran out of time while the computer was busy, and passed on its own |
+| Tests | All of them pass on version 0.6.0, some in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
 
-Updated at every step. Last change: 24 December 2026, 00:55.
+Updated at every step. Last change: 24 December 2026, 01:53.
 
 | What | Who | State |
 |---|---|---|
@@ -39,6 +39,8 @@ Updated at every step. Last change: 24 December 2026, 00:55.
 | Ready-made programs for the example circuits | Claude, for Mohammed Iyad | Done in 0.5.0 |
 | Clock alarms, and the pins SQW, IRQ and INT | Claude helper | Done in 0.5.0 |
 | Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Done in 0.5.0 |
+| Web pages for the ESP boards: opening them and serving them | Claude, for Mohammed Iyad | Done in 0.6.0 |
+| The 32K pin, files on the SD card after Stop, 36 servos on the Mega | Claude, for Mohammed Iyad | Done in 0.6.0 |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
 
@@ -82,7 +84,7 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Two screens, number display, motor driver, slide switch, and motion, soil, gas and LM35 sensors
 - [x] Keypad, remote control, 16-pin screen, colour lights, dot display, stepper motor and Bluetooth module
 - [x] Joystick, 4-digit number display, clock module, card reader with a card and a tag, and tilt sensor
-- [x] ESP32 and ESP8266 on a stand-in chip, with practice Wi-Fi only. The limits are in design.md section 15
+- [x] ESP32 and ESP8266 on a stand-in chip, with a practice Wi-Fi network. The limits are in design.md section 15
 - [x] Libraries: Servo, DHT, Wire, EEPROM, NewPing, Bounce2, ezButton, LiquidCrystal_I2C, Adafruit_SSD1306, U8g2 and U8x8
 - [x] Libraries: Keypad, Stepper, IRremote, Adafruit_NeoPixel, LedControl, LiquidCrystal, SoftwareSerial, SPI, ArduinoJson, and Serial2 on the ESP32
 - [x] Libraries: RTClib, TM1637Display, MFRC522, MPU6050, Adafruit_MPU6050, FastLED and AccelStepper
@@ -90,7 +92,11 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Rotary encoder, DHT22, touch, sound, flame and rain sensors, 74HC595, SD card and signal generator
 - [x] Logic analyser that reads Serial, I2C and SPI
 - [x] Libraries: Encoder, SD and TimerOne
-- [x] Clock alarms, and the pins SQW, IRQ and INT. The pin 32K stays HIGH: so many ticks would slow everything down
+- [x] Clock alarms, and the pins SQW, IRQ and INT. The pin 32K ticks 32768 times a second when a wire is on it
+- [x] ESP sketches open web pages of the real internet with HTTPClient
+- [x] ESP sketches serve their own web page with WebServer, shown in Instruments, tab "Web page"
+- [x] Files on the SD card stay after Stop, until another circuit is opened or the page is closed
+- [x] Up to 36 servos on the Mega
 
 ### What makes Banao different (section 5)
 
@@ -197,14 +203,14 @@ The commit message says "11 new parts". That is 9 parts plus the 2 boards.
 - On ESP boards `int` has 32 bits, as on the real chip. Since 3453f01, sums with small numbers also count in 32 bits [src/compiler/boards.ts]
 - ESP functions: analogRead 0-4095, analogReadMilliVolts, ledc functions, dacWrite, printf, tone, pin interrupts, ESP.restart and more [src/compiler/headers/esp.ts]
 - Servo / ESP32Servo, DHT11 / DHT22 and Wire for the ESP boards [src/compiler/headers/esp.ts]
-- Practice Wi-Fi: a pretend network "Banao-WiFi" that accepts any password and joins after about 2 seconds. It does not use the real internet [src/compiler/headers/esp.ts]
+- Practice Wi-Fi: a pretend network "Banao-WiFi" that accepts any password and joins after about 2 seconds. It did not use the real internet then. Since 0.6.0 sketches can open web pages [src/compiler/headers/esp.ts]
 - LCD library LiquidCrystal_I2C for all boards [src/compiler/headers/lcd.ts]
 - OLED libraries Adafruit_GFX and Adafruit_SSD1306 for all boards [src/compiler/headers/oled.ts]
 - EEPROM and NewPing for all boards (3453f01) [src/compiler/headers/more.ts]
 - Short versions of std string, vector, array, map, function, unique_ptr and common list functions for ESP code (3453f01) [src/compiler/headers/std.ts]
 - FreeRTOS tasks that take turns, queues, locks, ESP32 hardware timers, Ticker and Preferences (3453f01) [src/compiler/headers/tasks.ts]
 - Friendly messages for ESP mistakes: wrong Servo or Wi-Fi library (one-click fix), old ledc functions, pins the board does not have [src/compiler/esp.ts]
-- Clear messages for things Banao cannot do: web requests, web server, MQTT, Bluetooth, deep sleep, touch pins, files, Serial2, internet time [src/compiler/esp.ts]
+- Clear messages for things Banao cannot do: web requests, web server, MQTT, Bluetooth, deep sleep, touch pins, files, Serial2, internet time. Web requests and a web server work since 0.6.0 [src/compiler/esp.ts]
 - The Uno now explains ESP-only code, for example "this board has no Wi-Fi" [src/compiler/explain.ts]
 - 10 more ready-built programs, so the new examples start without waiting [public/programs]
 - Compiler time limit raised from 20 to 60 seconds (3453f01) [src/compiler/queue.ts]
@@ -343,10 +349,12 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Log of changes
 
-All on 23 December 2026. Newest first.
+All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Bug hunt for 0.6.0 | Three testers used the finished build as a beginner, an advanced user and a troublemaker. Fixed 23 problems. Lessons: hints and answers below the edge of the panel, no way out of a wire in the wrong hole, the wire message over the hole to click, help that vanished after a typing mistake, no way back after deleting a wire of the lesson, a cut off voltage, labels over the part to click, an untrue message in Lucky Button, a circuit that did not fit at 1024 pixels, and "Click Run" while still typing [src/lessons, src/guide]. Web page tab: `#` links, Open while building, the page lost after a look at another tab, Line by line, wrong advice for code of the other board [src/instruments/WebPage.tsx, src/compiler/explain.ts]. App: code out of reach at 200% zoom, Line by line too wide, messages over Run, Back wiped Undo, pasted line numbers, a frozen editor, a silent Serial monitor without Serial.begin, and extra warnings during a short circuit |
+| 24 December | Mohammed Iyad | Version 0.6.0 | ESP sketches open web pages of the real internet with HTTPClient, and serve their own page with WebServer, shown in Instruments, tab "Web page" [src/compiler/headers/net.ts, src/instruments/WebPage.tsx]. The 32K pin of the clock ticks when a wire is on it. Files on the SD card stay after Stop. Up to 36 servos on the Mega, before it was 12. Two examples: "Web page switch" and "Weather from the internet" |
 | 24 December | Mohammed Iyad | Compared with ngspice | 46 circuits give the same voltages as ngspice. Lessons 1, 7 and 15 work in Chrome. Nothing in the app had to change |
 | 21:19 | Mohammed Iyad | Version 0.5.0 | Lessons 19 to 25 [src/lessons/data]. Nano-compatible and Mega-compatible boards [src/sim/board, src/parts/avr-boards.ts]. Nine parts, with drawings, 3D models and libraries. Signal generator and logic analyser [src/instruments]. Clock alarms and the pins SQW, INT and IRQ. Ready-made programs for the Uno examples. List of makers and licences, and a build that checks it and the size [src/app/credits.ts, tools/check-build.ts]. 3D models of parts that no lesson uses load after the page works. Fixed: lesson 12 had no oscilloscope, a warning mark covered the wires to repair, the "Click the pin" message was squeezed on narrow windows, lessons 15 and 17 pointed at a pin instead of the knob, a right answer in lesson 15 could be judged wrong, and Hide a fault gave a misleading message for circuits that wait for typed text. New words in the footer. Sallu-k's work up to 54554f4 is included |
 | 20:35 | Mohammed Iyad | Version 0.4.3 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |

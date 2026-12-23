@@ -59,9 +59,12 @@ const pack = (n: number) => Math.floor(n / 10) << 4 | n % 10, unpack = (b: numbe
 
 /** Between two changes of the wave on SQW, in millionths of a second: 1, 1024, 4096 and 8192 waves in a second */
 const HALF_WAVE = [500_000, 1e6 / 2048, 1e6 / 8192, 1e6 / 16384]
+/** Between two changes on 32K */
+const FAST = 1e6 / 65536
 const CONTROL = 0x0e, STATUS = 0x0f, PULLED = 50
 /** Clock with its own battery (DS3231). The places 0 to 6 are the same in the older DS1307. */
 export const rtc: MakeModel = () => {
+  let fast: Branch<Resistor> | null = null, ticks = 0
   let sqw: Branch<Resistor> | null = null, beats = 0, waves = 0, low = false
   let kit: Kit, base: number | null = null, half = false, dayShift = 0, fresh: Map<number, number> | null = null
   const power = powered({ name: 'clock', min: 3, max: 5.5, signals: ['SDA', 'SCL'] }), other = new Uint8Array(0x13); other[CONTROL] = 0x1c; other[STATUS] = 8
@@ -104,18 +107,26 @@ export const rtc: MakeModel = () => {
     // The slow one goes down when a second starts
     kit.after(c & 0x18 ? 1 : (following() - exact()) * 1000, () => flip(0))
   }
+  /** 32K: 32768 waves in a second. Only with a wire on it and while the program wants it, because each change is worked out. */
+  function hurry() {
+    const mine = ++ticks, when = (n: number) => Math.round(n * FAST * 16) / 16, set = (ohms: number) => { if (fast && fast.dev.ohms !== ohms) { fast.dev.ohms = ohms; kit.touch() } }
+    set(OPEN); if (!fast || !(other[STATUS] & 8)) return
+    const flip = (n: number) => { if (mine !== ticks) return; set(n % 2 === 0 && power.ok(kit) ? PULLED : OPEN); kit.after(when(n + 1) - when(n), () => flip(n + 1)) }
+    kit.after(1, () => flip(0))
+  }
   function write(at: number, v: number) {
     const was = other[at]
     // A program can only put the marks of the alarms out, not on
     if (at === STATUS) other[at] = v & 8 | was & v & 0x83; else other[at] = at === CONTROL ? v & 0xdf : v
     if (at === CONTROL && (was ^ v) & 0x1c) wave()
+    if (at === STATUS && (was ^ v) & 8) hurry()
     if (at >= CONTROL) kit.after(1, drive)
   }
   let shot: number[] = []
   return {
     build(k) {
       kit = k; time(); k.resistor('VCC', 'SDA', 4700); k.resistor('VCC', 'SCL', 4700); k.resistor('VCC', 'GND', 1500); if (!beats) beat()
-      if (k.used('32K')) k.resistor('VCC', '32K', 4700)
+      if (k.used('32K')) { const first = !fast; k.resistor('VCC', '32K', 4700); fast = k.resistor('32K', 'GND', fast?.dev.ohms ?? OPEN); if (first) hurry() }
       if (k.used('SQW')) { k.resistor('VCC', 'SQW', 4700); sqw = k.resistor('SQW', 'GND', sqw?.dev.ohms ?? OPEN) }
     },
     bus: {

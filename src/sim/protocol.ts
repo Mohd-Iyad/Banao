@@ -9,7 +9,7 @@ export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -66,6 +66,8 @@ export interface LogicChunk { from: number; to: number; fresh: boolean; start: b
 export type Measure = { kind: 'ohms' | 'continuity'; a: Ref; b: Ref }
 export type MeasureResult = { ok: true; ohms: number } | { ok: false; why: string }
 
+/** What the board answers to somebody who opens its page. `to`: go to this page instead. */
+export interface WebReply { code: number; type: string; to: string | null; body: string }
 export interface SimApi {
   /** Start from the beginning. Without a program the board just sits there powered. */
   run(project: Project, program: Program | null): void
@@ -77,6 +79,8 @@ export interface SimApi {
   nextLine(): void
   control(part: string, control: string, value: number | boolean): void
   serial(text: string): void
+  /** Open a page of an ESP board. Null if it does not answer. */
+  visit(method: string, path: string, body?: string): Promise<WebReply | null>
   replacePart(part: string): void
   scope(s: ScopeSettings): void
   logic(s: LogicSettings): void

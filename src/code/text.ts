@@ -32,3 +32,10 @@ export function overBrace(text: string, pos: number): { from: number; to: number
   let open = 0; for (const c of code) if (c === '{') open++; else if (c === '}') open--
   return open === 0 ? { from, to: stop, after: from + gap[0].length + 1 } : null
 }
+
+/** Code copied from a page with line numbers in front: the same code without them. Other text stays as it is. */
+export function withoutNumbers(text: string): string {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n'), found = lines.map(l => /^[ \t]*(\d+)[.:|)]?(?: |\t|$)/.exec(l)), full = found.flatMap((m, i) => lines[i].trim() ? [{ m, i }] : [])
+  if (full.length < 3 || full.some(({ m, i }) => !m || +m[1] - i !== +(full[0].m?.[1] ?? 0) - full[0].i) || full.every(({ m, i }) => lines[i].trim() === m![0].trim())) return text
+  return lines.map((l, i) => found[i] ? l.slice(found[i]![0].length) : l).join('\n')
+}

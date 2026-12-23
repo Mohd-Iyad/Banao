@@ -41,7 +41,7 @@ export const CARD_OUT = 15
 const side = (id: string, y: number, name: string, help: string, role: PinDef['role']): PinDef => ({ id, name, help, at: [1, y], role })
 export const sdcard: PartDef = {
   type: 'sdcard', name: 'SD card', group: 'Inputs', words: ['sd', 'micro sd', 'memory', 'file', 'files', 'save', 'log', 'logger', 'store', 'data', 'spi', 'write'],
-  help: 'Keeps files with text or numbers. The paper shows which files are on the card. Stop empties the card again.',
+  help: 'Keeps files with text or numbers. The paper shows which files are on the card. They stay after Stop, until you open another circuit or close the page.',
   size: [28, 15], anchor: [0, 0], mount: 'base',
   pins: [
     side('GND', 5, 'GND (ground)', 'Connect it to GND on the board.', 'ground'), side('VCC', 6, 'VCC (power)', 'Power for the card. It needs 5 volts: 5V, or VIN on an ESP board.', 'power'),

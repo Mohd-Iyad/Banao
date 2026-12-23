@@ -242,7 +242,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
         const p = shown.peek(), part = 'part' in t && partOf(p, t.part), b = part && drawnBox(p, part) || boxFor(t); if (!b) return null; if ('ref' in t) return round(middle(b), markSize(k))
         const w = (b.x1 - b.x0) * k, h = (b.y1 - b.y0) * k; return { ...page(middle(b)), r: Math.max(w, h) / 2, box: { ...page([b.x0, b.y0]), w, h } }
       },
-      reveal(ts) { const b = joinBoxes(ts.map(boxFor).filter(x => x !== null)); if (b) reveal({ x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }) },
+      reveal(ts, look) { const b = joinBoxes(ts.map(boxFor).filter(x => x !== null)); if (b) reveal({ x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }, look ? 5 : 9) },
     }
     return () => { canvasBridge.value = null }
   }, [])

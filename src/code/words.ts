@@ -227,6 +227,12 @@ const ESP: Word[] = [
   w('WiFi.status', 'are we online yet?', 'Tells how the joining goes, and WL_CONNECTED means it worked.', 'while (WiFi.status() != WL_CONNECTED) { }'),
   w('WiFi.localIP', 'the address of the board', 'Gives the address that the network gave to the board.', 'Serial.println(WiFi.localIP());'),
   w('WiFi.disconnect', 'leave the network', 'Leaves the network and turns the radio off.', 'WiFi.disconnect();'),
+  w('HTTPClient', 'opens a web page', 'Opens a page of the internet, if the site lets other pages read it.', 'HTTPClient http;'),
+  w('http.GET', 'ask for the page', 'Asks for the page and gives a number: 200 means it worked, and a number below 0 means there was no answer.', 'int code = http.GET();'),
+  w('http.getString', 'the text of the page', 'Gives the text that the page answered with.', 'String text = http.getString();'),
+  w('server.on', 'what to do for a page', 'Says which part of the code answers when somebody opens this page of your board.', 'server.on("/", showPage);'),
+  w('server.handleClient', 'answer visitors', 'Answers if somebody opened a page of your board, so it belongs in loop.', 'server.handleClient();'),
+  w('server.send', 'send the page', 'Sends the answer: 200 means all is well, then the kind of text, then the page.', 'server.send(200, "text/html", "<h1>Hello</h1>");'),
   w('WL_CONNECTED', 'the network answered', 'This is what WiFi.status() gives when the board is on the network.', 'if (WiFi.status() == WL_CONNECTED) { }'),
 ]
 const ESP32: Word[] = [

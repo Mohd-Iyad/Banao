@@ -10,7 +10,9 @@ export type Job =
   | { do: 'measure'; project: Project; measure: Measure; controls: Controls }
   | { do: 'inspect'; project: Project }
 export type ToWorker =
-  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number }
+  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number; /** Another number is another circuit: what was kept is forgotten */ table: number }
+  /** Somebody opens a page of the board */
+  | { do: 'visit'; text: string }
   | { do: 'stop' } | { do: 'restart' } | { do: 'next' }
   /** The page has shown a frame and is ready for another */
   | { do: 'shown' }
@@ -23,4 +25,4 @@ export type ToWorker =
   | { do: 'meter'; between: [Ref, Ref] | null }
   | { do: 'hidden'; hidden: boolean }
   | { do: 'job'; id: number; job: Job }
-export type FromWorker = { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }
+export type FromWorker = { page: string; run: number } | { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }

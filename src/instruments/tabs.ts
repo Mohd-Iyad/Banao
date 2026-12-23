@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals'
-export type Tab = 'meter' | 'inputs' | 'problems' | 'supply' | 'generator' | 'scope' | 'logic' | 'schematic'
+export type Tab = 'meter' | 'inputs' | 'problems' | 'supply' | 'generator' | 'scope' | 'logic' | 'schematic' | 'web'
 export const tab = signal<Tab>('meter')
 /** More room for the oscilloscope and the schematic */
-export const tall = signal<Partial<Record<Tab, boolean>>>({ scope: false, logic: true, schematic: true })
+export const tall = signal<Partial<Record<Tab, boolean>>>({ scope: false, logic: true, schematic: true, web: true })
+/** Does this code answer with web pages of its own? */
+export const servesPages = (text: string) => /\b(ESP8266)?WebServer\s+\w+/.test(text)

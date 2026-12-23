@@ -25,6 +25,7 @@ export class Path {
 export interface Host {
   readonly us: number
   readonly clock: number
+  readonly keep?: Map<string, unknown>
   after(us: number, what: () => void): void
   control(part: string, id: string): number
   trouble(part: string, t: Trouble): void
@@ -129,6 +130,7 @@ export class Circuit {
       touch: () => { self.dirty = true },
       get us() { return host.us },
       clock: host.clock,
+      keep: <T>(name: string, make: () => T): T => { const k = `${id}.${name}`; if (host.keep?.has(k)) return host.keep.get(k) as T; const v = make(); host.keep?.set(k, v); return v },
       after: (us, what) => host.after(us, what),
       trouble: t => host.trouble(id, t),
     }

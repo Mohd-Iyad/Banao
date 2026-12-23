@@ -34,14 +34,16 @@ const focusTitle = () => requestAnimationFrame(() => document.querySelector<HTML
 let inHistory = false
 function show(s: Screen) {
   screen.value = s
-  if (!inHistory) history.pushState({ screen: s, lesson: lessonId.peek() }, '')
+  // The same place again is no step back in the history
+  const now = history.state as { screen?: Screen; lesson?: string | null } | null, lesson = lessonId.peek()
+  if (!inHistory && (now?.screen !== s || (now.lesson ?? null) !== lesson)) history.pushState({ screen: s, lesson }, '')
   focusTitle()
 }
 export function goLessons() { put(); closeLesson(); show('lessons') }
 export function goLesson(id: string) { put(); if (openLesson(id, kept[id])) show('lesson') }
 export function goBench(copy?: Project) {
   put(); closeLesson()
-  if (copy) { openProject(copy); bench.value = copy } else openProject(bench.peek() ?? emptyProject())
+  if (copy) { openProject(copy); bench.value = copy } else if (!bench.peek() || project.peek() !== bench.peek()) openProject(bench.peek() ?? emptyProject()) // the circuit that is open keeps its Undo
   show('bench')
 }
 export function goHome() { put(); closeLesson(); show('hello') }

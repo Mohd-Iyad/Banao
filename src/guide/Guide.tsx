@@ -35,6 +35,9 @@ const atTop = (t: Target) => {
   const [id, pin] = splitRef(t.ref), def = PARTS[project.value.parts.find(p => p.id === id)?.type ?? ''], y = def?.pins.find(p => p.id === pin)?.at[1]; return y !== undefined && y < def!.size[1] / 2
 }
 
+/** Small parts, like an LED: a label must not lie on the part that the words are about */
+const small = () => project.value.parts.length > 12 ? [] : project.value.parts.filter(p => PARTS[p.type]?.mount !== 'base').map(p => canvasBridge.value?.find({ part: p.id })?.box).filter(b => !!b)
+
 interface Found { ring: Ring; sides: Side[]; say: string; /** better not covered by the label */ keep?: Box[] }
 function find(p: Point): Found | null {
   const t = p.at
@@ -44,7 +47,7 @@ function find(p: Point): Found | null {
   const stage = el('.stage'), c = spots(t).map(s => canvasBridge.value?.find(s)).filter(x => !!x); if (!c.length || !stage) return null
   const x = Math.min(...c.map(s => s.box.x)), y = Math.min(...c.map(s => s.box.y)), w = Math.max(...c.map(s => s.box.x + s.box.w)) - x, h = Math.max(...c.map(s => s.box.y + s.box.h)) - y
   if (x + w / 2 < stage.x || y + h / 2 < stage.y || x + w / 2 > stage.x + stage.w || y + h / 2 > stage.y + stage.h) return null
-  return { ring: { box: within(grow({ x, y, w, h }, 3), stage), spots: spots(t) }, keep: c.flatMap(s => s.way ?? []), say: p.say, sides: 'wire' in t && h > w ? ['right', 'left', 'below', 'above'] : atTop(t) ? ['above', 'below', 'right', 'left'] : ['below', 'above', 'right', 'left'] }
+  return { ring: { box: within(grow({ x, y, w, h }, 3), stage), spots: spots(t) }, keep: [...c.flatMap(s => s.way ?? []), ...'ref' in t ? small() : []], say: p.say, sides: 'wire' in t && h > w ? ['right', 'left', 'below', 'above'] : atTop(t) ? ['above', 'below', 'right', 'left'] : ['below', 'above', 'right', 'left'] }
 }
 
 function draw(a: Aim): Drawing | null {
@@ -80,7 +83,7 @@ export function Guide() {
 
   useEffect(() => { // bring the new target into sight, then draw while things settle
     const all = [...now.current.points, ...now.current.marks].map(p => p.at), wires = all.flatMap(spots), line = all.find(t => 'line' in t)
-    if (wires.length && view.value === '2d') canvasBridge.value?.reveal(wires)
+    if (wires.length && view.value === '2d') canvasBridge.value?.reveal(wires, !now.current.points.length)
     if (line && 'line' in line) codeBridge.value?.reveal(line.line, line.to)
     if (all.some(t => 'el' in t && t.el === 'volts')) document.querySelector('[data-guide="volts"]')?.scrollIntoView({ block: 'nearest' })
     again(); const late = [60, 200, 450, 900].map(ms => setTimeout(again, ms)); return () => late.forEach(clearTimeout)

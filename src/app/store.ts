@@ -57,4 +57,6 @@ export const setCode = (text: string) => edit(p => text === (p.code[0]?.text ?? 
 export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); project.value = p; lastKey = '' }) }
 export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); project.value = p; lastKey = '' }) }
 /** Show another project. Undo history starts again. */
-export function openProject(p: Project) { batch(() => { project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }
+/** Goes up when another circuit comes on the table */
+export const table = signal(0)
+export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }

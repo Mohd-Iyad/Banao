@@ -551,6 +551,89 @@ void loop() {
 `, [resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17', 'green')], [[e('GND.2'), h('tn9'), 'black'], [h('tn15'), h('j17')], [e('4'), h('j13'), 'yellow']]),
 }
 
+const webSwitch: Example = {
+  id: 'web-switch', about: 'The ESP32 makes its own web page, with two buttons for an LED.', tryThis: 'When it has joined, open Instruments, Web page, and click Open. Then click On.',
+  project: esp('esp32', 'Web page switch', `#include <WiFi.h>
+#include <WebServer.h>
+
+const int LED = 4;
+WebServer server(80);
+
+void showPage() {
+  String page = "<h1>My LED</h1>";
+  page += "<p><a href='/on'>On</a></p>";
+  page += "<p><a href='/off'>Off</a></p>";
+  server.send(200, "text/html", page);
+}
+
+void turnOn() {
+  digitalWrite(LED, HIGH);
+  showPage();
+}
+
+void turnOff() {
+  digitalWrite(LED, LOW);
+  showPage();
+}
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  WiFi.begin("Banao-WiFi", "password");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  server.on("/", showPage);
+  server.on("/on", turnOn);
+  server.on("/off", turnOff);
+  server.begin();
+  Serial.print("Open my page: http://");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  server.handleClient();
+}
+`, [resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17')], [[e('GND.2'), h('tn9'), 'black'], [h('tn15'), h('j17')], [e('4'), h('j13'), 'yellow']]),
+}
+
+const webWeather: Example = {
+  id: 'web-weather', about: 'The ESP32 asks the internet how warm it is outside, and lights the LED above 25 degrees.', tryThis: 'Change the two numbers in the address to the place where you live.',
+  project: esp('esp32', 'Weather from the internet', `#include <WiFi.h>
+#include <HTTPClient.h>
+
+const int LED = 4;
+String page = "https://api.open-meteo.com/v1/forecast?latitude=28.6&longitude=77.2&current=temperature_2m";
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  WiFi.begin("Banao-WiFi", "password");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+}
+
+void loop() {
+  HTTPClient http;
+  http.begin(page);
+  int code = http.GET();
+  if (code == 200) {
+    String text = http.getString();
+    // The number stands after the last "temperature_2m":
+    int place = text.lastIndexOf("temperature_2m\\":");
+    float warm = text.substring(place + 16).toFloat();
+    Serial.println(warm);
+    digitalWrite(LED, warm > 25 ? HIGH : LOW);
+  } else {
+    Serial.println("No answer from the internet");
+  }
+  http.end();
+  delay(30000);
+}
+`, [resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17')], [[e('GND.2'), h('tn9'), 'black'], [h('tn15'), h('j17')], [e('4'), h('j13'), 'yellow']]),
+}
+
 const espNight: Example = {
   id: 'esp8266-night-light', about: 'An ESP8266 makes the lamp brighter when the room gets darker.', tryThis: 'Move the light slider from bright to dark.',
   project: esp('esp8266', 'ESP8266 night light', `const int SENSOR = A0;
@@ -604,6 +687,6 @@ void loop() {
     [e('GND.1'), 'lcd1:GND', 'black'], [e('VIN'), 'lcd1:VCC', 'red'], [e('21'), 'lcd1:SDA', 'blue'], [e('22'), 'lcd1:SCL', 'green']]),
 }
 
-export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, espBlink, wifi, espNight, weather]
+export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, espBlink, wifi, webSwitch, webWeather, espNight, weather]
 /** The programs for the Uno, for tools/precompile.ts */
 export const EXAMPLE_SKETCHES = EXAMPLES.filter(e => boardType(e.project) === 'uno').map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))

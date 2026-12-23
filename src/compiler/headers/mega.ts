@@ -50,17 +50,21 @@ const SERVO = `#pragma once
 #define MAX_PULSE_WIDTH 2400
 #define DEFAULT_PULSE_WIDTH 1500
 #define REFRESH_INTERVAL 20000
-#define MAX_SERVOS 12
+#define MAX_SERVOS 36
 #define INVALID_SERVO 255
-/** Timer 5 counts half microseconds and starts and ends each pulse, one servo after the other. So pins 44, 45 and 46 cannot dim while a servo is attached. */
+/** Timer 5 counts half microseconds and never stops. Its three alarms each look after 12 servos, one after the other. So pins 44, 45 and 46 cannot dim while a servo is attached, as with the original. */
 struct BzArm { volatile uint8_t *port; uint8_t bit; bool on; volatile unsigned int half; };
-static BzArm bzArms[MAX_SERVOS]; static uint8_t bzArmCount; static volatile int8_t bzArmNow = -1; static bool bzArmsRun;
-ISR(TIMER5_COMPA_vect) {
-  if (bzArmNow < 0) TCNT5 = 0; else if (bzArms[bzArmNow].on) *bzArms[bzArmNow].port &= ~bzArms[bzArmNow].bit;
-  bzArmNow++;
-  if (bzArmNow < bzArmCount) { OCR5A = TCNT5 + bzArms[bzArmNow].half; if (bzArms[bzArmNow].on) *bzArms[bzArmNow].port |= bzArms[bzArmNow].bit; }
-  else { unsigned int now = TCNT5; OCR5A = now + 8 < REFRESH_INTERVAL * 2U ? REFRESH_INTERVAL * 2U : now + 8; bzArmNow = -1; }
+static BzArm bzArms[MAX_SERVOS]; static uint8_t bzArmCount; static volatile int8_t bzArmNow[3] = {-1, -1, -1}; static unsigned int bzArmFrom[3];
+static inline unsigned int bzArmStep(uint8_t g) {
+  int8_t n = bzArmNow[g]; BzArm *a = bzArms + g * 12; uint8_t most = bzArmCount > g * 12 + 12 ? 12 : bzArmCount - g * 12;
+  if (n < 0) bzArmFrom[g] = TCNT5; else if (a[n].on) *a[n].port &= ~a[n].bit;
+  bzArmNow[g] = ++n;
+  if (n < most) { unsigned int t = TCNT5 + a[n].half; if (a[n].on) *a[n].port |= a[n].bit; return t; }
+  bzArmNow[g] = -1; unsigned int now = TCNT5; return now - bzArmFrom[g] + 16 < REFRESH_INTERVAL * 2U ? bzArmFrom[g] + REFRESH_INTERVAL * 2U : now + 16;
 }
+ISR(TIMER5_COMPA_vect) { OCR5A = bzArmStep(0); }
+ISR(TIMER5_COMPB_vect) { OCR5B = bzArmStep(1); }
+ISR(TIMER5_COMPC_vect) { OCR5C = bzArmStep(2); }
 class Servo {
   uint8_t me; int low, high;
 public:
@@ -69,12 +73,13 @@ public:
   uint8_t attach(int pin, int least, int most) {
     if (me == INVALID_SERVO) return me; pinMode(pin, OUTPUT); low = least; high = most;
     uint8_t s = SREG; cli(); bzArms[me].port = portOutputRegister(digitalPinToPort(pin)); bzArms[me].bit = digitalPinToBitMask(pin); bzArms[me].on = true;
-    if (!bzArmsRun) { bzArmsRun = true; TCCR5A = 0; TCCR5B = _BV(CS51); TCNT5 = 0; OCR5A = 100; TIFR5 = _BV(OCF5A); TIMSK5 = _BV(OCIE5A); }
+    uint8_t g = me / 12; if (!TIMSK5) { TCCR5A = 0; TCCR5B = _BV(CS51); }
+    if (!(TIMSK5 & _BV(OCIE5A + g))) { bzArmNow[g] = -1; (&OCR5A)[g] = TCNT5 + 100 + g * 900; TIFR5 = _BV(OCF5A + g); TIMSK5 |= _BV(OCIE5A + g); }
     SREG = s; return me;
   }
   void detach() {
-    if (me == INVALID_SERVO) return; bzArms[me].on = false; for (uint8_t i = 0; i < bzArmCount; i++) if (bzArms[i].on) return;
-    TIMSK5 = 0; bzArmsRun = false; bzArmNow = -1;
+    if (me == INVALID_SERVO) return; uint8_t g = me / 12, s = SREG; cli(); if (bzArms[me].on) *bzArms[me].port &= ~bzArms[me].bit; bzArms[me].on = false; bool any = false; for (uint8_t i = g * 12; i < g * 12 + 12; i++) any |= bzArms[i].on;
+    if (!any) TIMSK5 &= ~_BV(OCIE5A + g); SREG = s;
   }
   void write(int v) { if (v < MIN_PULSE_WIDTH) v = map(constrain(v, 0, 180), 0, 180, low, high); writeMicroseconds(v); }
   void writeMicroseconds(int us) { if (me == INVALID_SERVO) return; us = constrain(us, low, high); uint8_t s = SREG; cli(); bzArms[me].half = us * 2; SREG = s; }

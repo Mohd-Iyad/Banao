@@ -4,6 +4,18 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.6.0', date: '24 December 2026', news: [
+    'ESP32 and ESP8266 code can open web pages from the real internet',
+    'ESP32 and ESP8266 code can make its own web page: see it in Instruments, on the tab "Web page"',
+    'Two new examples: "Web page switch" and "Weather from the internet"',
+    'Files on the SD card stay after Stop, until you open another circuit or close the page',
+    'The 32K pin of the clock ticks when a wire is on it',
+    'Up to 36 servos work on the Mega-compatible board',
+    'Lessons show a wire that is in the wrong hole, and can put back what was removed from the circuit',
+    'Undo and Redo in lessons, and hints that always come into sight',
+    'Line numbers copied with code are left out when you paste it',
+    'Messages no longer cover the Run button',
+  ] },
   { n: '0.5.0', date: '23 December 2026', news: [
     'Seven new lessons, 19 to 25: Serial, shift registers, interrupts, timers, memory, and two projects where you find the fault like a detective',
     'Two new boards: Nano-compatible and Mega-compatible',

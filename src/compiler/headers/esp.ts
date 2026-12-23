@@ -1,5 +1,6 @@
 // What ESP code can use on Banao's stand-in chip. Written for Banao: the names are the ones the ESP cores use, the code is ours.
 // The chip has a few extra registers (src/sim/board/esp.ts) for its pins; the addresses must match the ones there.
+import { netHeaders } from './net.ts'
 import type { EspBoard } from '../boards.ts'
 import { PORTS, usesPorts } from './modules.ts'
 import { STD, STD_NAMES } from './std.ts'
@@ -310,7 +311,7 @@ struct BzIp : IPAddress {
   BzIp(uint8_t a, uint8_t b, uint8_t c, uint8_t d) : IPAddress(a, b, c, d) {}
   String toString() { return String((*this)[0]) + "." + String((*this)[1]) + "." + String((*this)[2]) + "." + String((*this)[3]); }
 };
-/** Banao's practice network. It joins after about two seconds, like a real one, and nothing leaves the page. */
+/** Banao's practice network. It joins after about two seconds, like a real one. Its address is only for Banao. */
 class BzWiFi {
   String name; unsigned long since; bool on;
   bool found() { return name == "Banao-WiFi"; }
@@ -331,6 +332,8 @@ public:
 };
 static BzWiFi WiFi;
 `
+/** On a real board, too, the Wi-Fi file brings its client with it */
+const CLIENT_TOO = '#include <WiFiClient.h>\n'
 
 /** Does this code use FreeRTOS? */
 export const usesTasks = (code: string) => /\b(xTask|vTask|xQueue|xSemaphore|taskYIELD)/.test(code)
@@ -341,6 +344,7 @@ export function espHeaders(board: EspBoard, code: string): Record<string, string
     'banao_esp.h': (/attachInterrupt|\bEncoder\.h|Ticker|timerBegin|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (board === 'esp32' && usesPorts(code) ? PORTS : ''),
     ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
     'DHT.h': DHT, 'Wire.h': WIRE,
-    ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI }),
+    ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI + CLIENT_TOO } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI + CLIENT_TOO }),
+    ...(/HTTPClient|WebServer|WiFiClient/.test(code) ? netHeaders(board) : { 'WiFiClient.h': '#pragma once\n' }),
   }
 }

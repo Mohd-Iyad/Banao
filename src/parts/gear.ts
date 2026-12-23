@@ -66,7 +66,7 @@ export const rtc: PartDef = {
   help: 'Knows the date and the time, even when the board has no power, because it has its own battery. Here it starts with the time of your computer.',
   size: [19, 13], anchor: [0, 0], mount: 'base',
   pins: [
-    side('32K', 4, '32K (fast ticks)', 'On a real clock it ticks 32768 times a second. Here it stays HIGH, because so many ticks would slow everything down. You can leave it empty.', 'signal'), side('SQW', 5, 'SQW (alarm)', 'Goes LOW when an alarm goes off, or ticks from 1 to 8192 times a second, as the code asks. For an alarm, connect it to a pin that can interrupt, like 2 on an Uno.', 'signal'),
+    side('32K', 4, '32K (fast ticks)', 'Ticks 32768 times a second. With a wire on it Banao has to work harder, so leave it empty if you do not need it.', 'signal'), side('SQW', 5, 'SQW (alarm)', 'Goes LOW when an alarm goes off, or ticks from 1 to 8192 times a second, as the code asks. For an alarm, connect it to a pin that can interrupt, like 2 on an Uno.', 'signal'),
     side('SCL', 6, 'SCL (clock)', 'Keeps time for the data. ' + SCL, 'signal'), side('SDA', 7, 'SDA (data)', 'The time comes out here. ' + SDA, 'signal'),
     side('VCC', 8, 'VCC (power)', 'Power for the clock. It works with 3.3 volts and with 5 volts.', 'power'), side('GND', 9, 'GND (ground)', ground, 'ground'),
   ],

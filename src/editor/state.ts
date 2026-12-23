@@ -97,11 +97,11 @@ export function resized(w: number, h: number) {
   if (whole && !inView(all!)) { fit(); own = { cam: c, w: s.w, h: s.h, now: cam.peek() } }
 }
 /** Moves the view only when some of this cannot be seen */
-export function reveal(b: Box) {
+export function reveal(b: Box, least = 9) {
   const c = cam.peek(), { w, h } = size.peek(), l = b.x0 * c.k + c.x, r = b.x1 * c.k + c.x, t = b.y0 * c.k + c.y, u = b.y1 * c.k + c.y
-  if (l >= 8 && t >= EDGE.top - 8 && r <= w - 8 && u <= h - EDGE.bottom + 8 && c.k >= 9) return
+  if (l >= 8 && t >= EDGE.top - 8 && r <= w - 8 && u <= h - EDGE.bottom + 8 && c.k >= least) return
   fitted = false
-  if (r - l > w - EDGE.side * 2 || u - t > h - EDGE.top - EDGE.bottom || c.k < 9) return show(b, Math.max(12, c.k))
+  if (r - l > w - EDGE.side * 2 || u - t > h - EDGE.top - EDGE.bottom || c.k < least) return show(b, Math.max(12, c.k))
   const dx = l < EDGE.side ? EDGE.side - l : r > w - EDGE.side ? w - EDGE.side - r : 0, dy = t < EDGE.top ? EDGE.top - t : u > h - EDGE.bottom ? h - EDGE.bottom - u : 0
   cam.value = { ...c, x: c.x + dx, y: c.y + dy }
 }

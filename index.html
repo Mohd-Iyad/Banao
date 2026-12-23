@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+  <!-- The page of an ESP board is shown in a frame. That frame may not open any other site. -->
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
 <script>
 // Banao finds its files next to this page, so the address has to end in a slash
 if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash)

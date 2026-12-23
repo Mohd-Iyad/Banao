@@ -54,7 +54,7 @@ export const wifi: Lesson = {
     },
     {
       kind: 'build',
-      intro: 'Banao has its own **practice Wi-Fi**, with the name Banao-WiFi. It is not real, and nothing leaves this page. A real ESP32 uses the same code to join the Wi-Fi at your home.',
+      intro: 'Banao has its own **practice Wi-Fi**, with the name Banao-WiFi. It is not a real network, and this lesson sends nothing to the internet. A real ESP32 uses the same code to join the Wi-Fi at your home.',
       tasks,
     },
     {

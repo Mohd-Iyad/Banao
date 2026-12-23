@@ -7,11 +7,12 @@ import { fromFile, toFile, TOO_BIG } from './file'
 import { current, readOnly, saveNow, saveProblem, showFile, snapshot } from './store'
 
 type Spot = Element | { x: number; y: number }
-/** Says something under a button in the top bar, or at a point. Beside the button it would cover it. */
+/** Says something about a button in the top bar, or at a point */
 export const tell: typeof say = (text, at, action) => {
-  const r = at instanceof Element ? at.getBoundingClientRect() : null
-  say(text, r ? { x: r.left + r.width / 2, y: r.bottom + 2 } : at, action)
-  // Under the top bar it lies over Run and Restart, so it goes by itself. With a question it stays.
+  const r = at instanceof Element ? at.getBoundingClientRect() : null, stage = r && document.querySelector('.stage')?.getBoundingClientRect()
+  // Over the circuit, because under its button it would cover Run and Restart
+  say(text, stage?.width ? { x: stage.left + stage.width / 2, y: stage.top + 52 } : r ? { x: r.left + r.width / 2, y: r.bottom + 2 } : at, action)
+  // It goes by itself. With a question it stays.
   const mine = tip.peek(); if (!action) setTimeout(() => { if (tip.peek() === mine) tip.value = null }, 5000)
 }
 

@@ -6,10 +6,12 @@ import { inspect } from './faults'
 import type { FromWorker, Job, ToWorker } from './messages'
 import { measure } from './ohms'
 import { type Pace, createPace } from './pace'
+import { fetchPage } from './net'
 import { World } from './world'
 
 let world: World | null = null, pace: Pace | null = null, run = 0, timer: ReturnType<typeof setTimeout> | undefined
 const post = (m: FromWorker) => postMessage(m)
+const keep = new Map<string, unknown>(); let table = -1, asked = 0
 /** Comes back sooner than setTimeout, which waits at least 4 ms */
 const soon = new MessageChannel(); let queued = false
 soon.port1.onmessage = () => { queued = false; go() }
@@ -26,7 +28,11 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
   if (m.do === 'run') {
     run = m.id
     try {
-      const id = m.id; world = new World(m.project, m.program, { controls: m.controls, seed: m.seed })
+      const id = m.id; if (m.table !== table) { keep.clear(); table = m.table }
+      const mine = world = new World(m.project, m.program, {
+        controls: m.controls, seed: m.seed, keep,
+        net(what, text) { if (what === 2) post({ page: text, run: id }); else { const n = ++asked, still = () => world === mine && n === asked; void fetchPage(text, self.location.protocol === 'https:', still).then(r => { if (still()) mine.page(r.code, r.body) }) } },
+      })
       if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic)
       pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
     } catch (e) { pace = world = null; post({ failed: String(e), run }) }
@@ -40,6 +46,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     case 'shown': pace.shown(); return
     case 'speed': pace.speed(m.speed); break
     case 'control': world.control(m.part, m.control, m.value); break
+    case 'visit': world.visit(m.text); break
     case 'serial': world.serial(m.text); break
     case 'replace': world.replacePart(m.part); break
     case 'scope': world.watchWith(m.scope); break

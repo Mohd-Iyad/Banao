@@ -20,6 +20,7 @@ export type Hidden = { ok: true; broken: Project; mistake: Mistake; original: Or
 export const GOAL = 'Something is wrong with this circuit. Can you find it?'
 export const SAY = {
   first: 'Get your circuit working first, then hide a fault in it.',
+  web: 'This circuit waits for a web page, so there is nothing to compare. Try a circuit that works by itself, or with buttons and sensors.',
   typed: 'This circuit waits for typed text, so there is nothing to compare. Try a circuit that works by itself, or with buttons and sensors.',
   none: 'No good hiding place was found in this circuit. Try another level, or add another part.',
 }
@@ -42,6 +43,7 @@ function* inOrder(p: Project, level: Level, seed: number): Generator<Mistake> {
 
 /** Runs the original. The reason if there is nothing to hide a fault in yet. */
 export async function studyOriginal(p: Project, controls: Controls, t: Tools): Promise<{ ok: true; original: Original } | { ok: false; why: string }> {
+  if (/\b(HTTPClient|(ESP8266)?WebServer)\s+\w+/.test(p.code[0]?.text ?? '')) return { ok: false, why: SAY.web }
   const no = { ok: false, why: SAY.first } as const, board = !!boardOf(p), program = board ? await t.compile(p.code[0]?.text ?? '', boardType(p)) : null
   if (!p.parts.length || board && !program) return no
   const phases = script(p, controls), one = await t.record(p, program, phases, 1); if (one.danger || one.troubles.length) return no

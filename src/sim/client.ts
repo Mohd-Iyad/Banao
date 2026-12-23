@@ -4,11 +4,15 @@ import * as store from '../app/store'
 import type { Project, Ref } from '../model/types'
 import { cannotSolve } from './faults'
 import type { FromWorker, Job, ToWorker } from './messages'
-import type { Fault, Frame, LogicSettings, ScopeSettings, SimApi, Speed } from './protocol'
+import { readReply } from './net'
+import type { Fault, Frame, LogicSettings, ScopeSettings, SimApi, Speed, WebReply } from './protocol'
 
 const SERIAL_MAX = 20_000
 let runner: Worker | null = null, helper: Worker | null = null, checking: { worker: Worker; fail(e: Error): void } | null = null, run = 0, jobs = 0
 let speed: Speed = 1, scope: ScopeSettings | null = null, logic: LogicSettings | null = null, meter: [Ref, Ref] | null = null
+/** How long a visitor waits for the board */
+const VISIT_MS = 8000
+const visits = new Map<number, (r: WebReply | null) => void>(); let visitors = 0
 const waiting = new Map<number, { done(x: unknown): void; fail(e: Error): void }>()
 
 const start = (listen: (m: FromWorker) => void) => { const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => listen(e.data as FromWorker); return w }
@@ -19,6 +23,7 @@ const broke = () => batch(() => { run++; store.run.value = 'stopped'; store.faul
 function hear(m: FromWorker) {
   if (!('run' in m) || m.run !== run) return
   if ('failed' in m) return broke()
+  if ('page' in m) { const r = readReply(m.page); visits.get(r.id)?.(r); return }
   live().postMessage({ do: 'shown' } satisfies ToWorker)
   show(m.frame)
 }
@@ -51,7 +56,7 @@ function checkAlone<T>(job: Job): Promise<T> {
 export const sim: SimApi = {
   run(project, program) {
     run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.faults.value = []; store.run.value = 'running' })
-    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, logic, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6) })
+    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, logic, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
   },
   // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
   stop() { tell({ do: 'stop' }); run++; store.run.value = 'stopped' },
@@ -64,6 +69,13 @@ export const sim: SimApi = {
     tell({ do: 'control', part, control, value })
   },
   serial(text) { tell({ do: 'serial', text }) },
+  visit(method, path, body = '') {
+    const id = ++visitors
+    return new Promise(done => {
+      const end = (r: WebReply | null) => { clearTimeout(late); visits.delete(id); done(r) }, late = setTimeout(end, VISIT_MS, null)
+      visits.set(id, end); tell({ do: 'visit', text: [id, method, path.replace(/\s/g, '%20'), body].join('\n') })
+    })
+  },
   replacePart(part) {
     tell({ do: 'replace', part }); const f = store.frame.peek()
     batch(() => { if (f?.parts[part]?.broken) store.frame.value = { ...f, parts: { ...f.parts, [part]: { ...f.parts[part], broken: false } } }; store.faults.value = store.faults.peek().filter(x => x.at.part !== part || x.kind !== 'burned') })

@@ -2,7 +2,7 @@
 import { effect, signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { tip } from '../app/bridge'
+import { lit, tip } from '../app/bridge'
 import { edit, project, run, selected, shownFaults } from '../app/store'
 import type { Fault } from '../sim/protocol'
 import { type Part, type Pt, type Ref, partOf } from '../model/types'
@@ -155,7 +155,7 @@ export function Hint() {
   const h = hand.value, want = h ? null : probing.value?.want; let text = want ? `Click the pin or hole for ${want[0] === 'l' ? '' : 'the '}${TIPS[want].name.replace(/^./, c => want === 'a' || want === 'b' ? c : c.toLowerCase())}.` : ''
   if (h?.kind === 'wire' && !h.held) text = h.move ? 'Click the pin or hole where this end should go.' : 'Click the pin or hole where the wire should end. Click an empty place to bend it.'
   else if (h?.kind === 'carry' && !h.held) { const one = h.ids.length === 1 ? lower(partName(h.base, PARTS, h.ids[0]).replace(/ \d+$/, '')) : 'parts'; text = h.keys ? 'Arrow keys move it. Enter drops it.' : `Click where the ${one} should go.` }
-  return text ? <div class="ed-hint"><span>{text}</span><button type="button" class="ed-btn" onClick={() => { cancel(); stopPicking() }}>Cancel <kbd>Esc</kbd></button></div> : null
+  return text ? <div class="ed-hint">{lit.value.length ? null : <span>{text}</span>}<button type="button" class="ed-btn" onClick={() => { cancel(); stopPicking() }}>Cancel <kbd>Esc</kbd></button></div> : null
 }
 export function Empty({ children }: { children?: ComponentChildren }) {
   return project.value.parts.length || hand.value && hand.value.kind === 'carry' && !hand.value.outside ? null : <div class="ed-empty"><div><p>Drag a board here</p>{children && <div class="ed-ui">{children}</div>}</div></div>

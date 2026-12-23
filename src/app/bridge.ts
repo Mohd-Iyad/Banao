@@ -10,7 +10,8 @@ export interface CanvasBridge {
   /** Middle and radius on the screen (page pixels) of a pin, hole, part or wire, and the box round what is drawn there. For a wire: the middle of it, taller than wide where it goes up or down. Null if it is not there. */
   find(t: Spot): { x: number; y: number; r: number; box: ScreenBox; /** the pieces of a wire, so that its label does not cover it */ way?: ScreenBox[] } | null
   /** Move or zoom the view so all of these can be seen */
-  reveal(t: Spot[]): void
+  /** `look`: only to look at, not to click, so it may be smaller */
+  reveal(t: Spot[], look?: boolean): void
 }
 export interface CodeBridge {
   /** Box on the screen of the code lines matching these patterns, cut to the visible area */

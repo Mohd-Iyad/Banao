@@ -31,6 +31,7 @@
 .pass { background: var(--ok-t); color: var(--ok) }
 .learn { background: var(--info-t); color: var(--info) }
 .no { background: var(--warn-t); color: var(--warn) }
+.no p { margin: 0 0 6px } .no p:last-child { margin: 0 }
 .hint { background: var(--sunken); padding: 12px 14px; border-radius: 6px; margin-top: 8px }
 .hint > b:first-child { display: block; font-size: 14px; color: var(--ink2) }
 .body .eg { margin: 6px 0 0; padding: 8px 9px; background: var(--canvas); border: 1.5px solid var(--edge); border-radius: 6px; font: 400 13px/1.5 var(--mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto }
@@ -139,3 +140,5 @@
 .credits summary { cursor: pointer; width: max-content; font-size: 15px }
 .credits pre { margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; font: 400 13px/1.5 var(--mono); white-space: pre-wrap }
 @media (max-width: 600px) { .upnext { padding: 18px; margin-bottom: 28px } .upnext .pics { display: none } }
+
+.steps .choices { scroll-margin-bottom: 14px }
