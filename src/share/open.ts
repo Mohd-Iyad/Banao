@@ -2,6 +2,8 @@
 import { lessons, plan } from '../lessons/state'
 import { goLessons, who } from '../app/place'
 import { openText, tell } from '../save/actions'
+import { why } from '../live/ask'
+import { leave, openClass } from '../live/student'
 import { readHash, unpack } from './link'
 
 const CUT = 'This link does not work. Part of it may be missing. Ask for the link again, and copy all of it.'
@@ -12,7 +14,11 @@ export async function openLink(): Promise<void> {
   const at = { x: innerWidth / 2, y: 90 }
   if (shared.kind === 'plan') {
     if (!shared.plan.ids.length) return tell(CUT, at)
-    plan.value = shared.plan; who.value = 'workshop'; return goLessons()
+    leave(); plan.value = shared.plan; who.value = 'workshop'; return goLessons()
+  }
+  if (shared.kind === 'class') {
+    const error = await openClass(shared.id); if (error) return tell(why(error), at)
+    who.value = 'workshop'; return goLessons()
   }
   let text: string
   try { text = await unpack(shared.packed) } catch { return tell(CUT, at) }

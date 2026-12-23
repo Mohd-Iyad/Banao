@@ -9,3 +9,4 @@ __pycache__/
 
 # The codes for the organiser page, in plain text. Never commit them.
 organiser-codes.csv
+dist-server/

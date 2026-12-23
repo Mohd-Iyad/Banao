@@ -44,7 +44,7 @@ Updated at every step. Last change: 24 December 2026, 03:20.
 | Share links, organiser page with plan and answers, certificate | Claude, for Mohammed Iyad | Done in 0.8.0 |
 | Block coding | Claude helper | Done in 0.8.0 |
 | 555 timer, five logic gate chips, Zener diode, 7805 and LM317 | Claude helper | Done in 0.8.0 |
-| Live classes: one link for the group, and the organiser sees where each student is | Claude, for Mohammed Iyad | Agreed on 24 December. Comes after 0.8.0. It needs a small online database, and so an account that the owner makes |
+| Live classes: one link for the group, and the organiser sees where each student is | Claude, for Mohammed Iyad | Built and tried with one organiser and four students in Edge, with a practice database. It shows on the live site as soon as the owner connects a database |
 | The 32K pin, files on the SD card after Stop, 36 servos on the Mega | Claude, for Mohammed Iyad | Done in 0.6.0 |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
@@ -114,7 +114,8 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 ### Blocks, links and groups (section 5)
 
 - [x] Block coding on the workbench, with the real code beside it [src/blocks, tests/blocks]
-- [ ] Live classes, with the progress of each student. They need a small online database
+- [x] Live classes: joining, progress, asking for help, changed plans [server/, src/live, tests/live]
+- [ ] The database connected on the live site, and a live class with real students
 - [x] Share: one link that holds the circuit and its code [src/share]
 - [x] Organiser page: choose lessons, one link, plan, answers, blank certificate [src/organise]
 - [x] The organiser page opens with a code, for ten hours in that tab. `npm run codes` makes and stops codes [src/organise/access.ts, tools/codes.ts]

@@ -5,7 +5,9 @@ import { type Group, group, GROUP_NAMES, lessons as all, plan } from '../lessons
 import Prepare from '../save/Prepare'
 import { LinkBox } from '../share/LinkBox'
 import { type Plan, planLink } from '../share/link'
-import { allowed, endsAt, lock, watchSession } from './access'
+import { ask, type Klass, why } from '../live/ask'
+import { Board } from '../live/Board'
+import { allowed, endsAt, lock, token, watchSession } from './access'
 import { Gate } from './Gate'
 import { clock } from '../save/words'
 import { dateOf, loadDraft, long, minutes, saveDraft, schedule, SETS, timeOf, total } from './plan'
@@ -29,7 +31,13 @@ function Planner() {
   const change = (c: Partial<Plan>) => { const next = { ...p, ...c }; next.ids = list.filter(l => next.ids.includes(l.id)).map(l => l.id); setP(next); saveDraft(next) }
   const pick = (ids: string[], on: boolean) => change({ ids: on ? [...p.ids, ...ids] : p.ids.filter(x => !ids.includes(x)) })
   useEffect(() => { top.current?.closest('.page')?.scrollTo(0, 0) }, [sheet])
-  const link = planLink(p)
+  const link = planLink(p), key = token(), [classes, setClasses] = useState<Klass[]>([]), [shown, setShown] = useState<string | null>(null), [no, setNo] = useState(''), [busy, setBusy] = useState(false)
+  useEffect(() => { if (key) void ask('classes', { token: key }).then(r => { if (r.ok) setClasses(r.classes); else if (r.error === 'closed') lock() }) }, [])
+  const put = (k: Klass) => setClasses(all => [...all.filter(c => c.id !== k.id), k]), failed = (error: string) => { if (error === 'closed') lock(); else setNo(why(error)) }
+  const start = async () => { setBusy(true); setNo(''); const r = await ask('create', { token: key, plan: p }); setBusy(false); if (r.ok) { put(r); setShown(r.id) } else failed(r.error) }
+  const update = async (id: string) => { setBusy(true); setNo(''); const r = await ask('change', { token: key, id, plan: p }); setBusy(false); if (r.ok) put({ id, plan: r.plan, ends: r.ends }); else failed(r.error) }
+  const board = classes.find(c => c.id === shown)
+  if (board && key) return <Board of={board} token={key} back={() => setShown(null)} closed={lock} ended={() => { setShown(null); setClasses(all => all.filter(c => c.id !== board.id)) }} />
   if (sheet) return <div ref={top}><Sheet kind={sheet} p={p} lessons={chosen} link={link} back={() => setSheet(null)} /></div>
   const try_ = () => { plan.value = p; who.value = 'workshop'; goLessons() }
   const when = (date: string, time: string) => change({ when: date + (time && `T${time}`) })
@@ -51,8 +59,14 @@ function Planner() {
         <label class="org-field"><b>Place</b><input value={p.where} maxLength={80} placeholder="For example: Computer room 2" onInput={e => change({ where: e.currentTarget.value })} /></label>
         <p class="org-sum" role="status">{chosen.length ? <><b>{chosen.length} chosen, about {long(total(slots))}</b><span>With a welcome, short breaks and an end. Beginners often need longer.</span></> : <><b>Nothing chosen yet</b><span>Tick lessons on the left, or start with a ready-made set.</span></>}</p>
         <h3>3. Give it to your group</h3>
-        {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">Students who open it see only these lessons, in this order. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
+        {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">{key ? 'With this link students work by themselves, and you do not see them. ' : ''}Students who open it see only these lessons, in this order. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
           : <p class="org-say">The link appears here when you have chosen a lesson.</p>}
+        {key && <div class="org-live"><h4>Live class</h4>
+          {classes.map(c => { const now = JSON.stringify(c.plan) === JSON.stringify(p); return <div key={c.id}><p><b>{c.plan.title || 'Class without a name'}</b> is open. {now ? 'Your students have these lessons.' : 'Its lessons differ from your choice here.'}</p>
+            <button type="button" class="btn main" onClick={() => setShown(c.id)}>See the students</button>{!now && chosen.length > 0 && <button type="button" class="btn" disabled={busy} onClick={() => update(c.id)}>Send my changes</button>}</div> })}
+          {!classes.length && <p>See where each student is and who needs help. A live class has its own link, and your changes reach everybody.</p>}
+          <button type="button" class={`btn${classes.length ? '' : ' main'}`} disabled={busy || !chosen.length} onClick={start}>{classes.length ? 'Start another class' : 'Start a live class'}</button>
+          {no && <p class="live-no" role="alert">{no}</p>}</div>}
         <h3>4. Print</h3>
         <div class="org-print">{([['plan', 'Plan for the day'], ['answers', 'Answers for helpers'], ['certificates', 'Blank certificate']] as const).map(([k, name]) => <button type="button" class="btn" key={k} disabled={!chosen.length} onClick={() => setSheet(k)}>{name}</button>)}</div>
         <h3>5. Slow internet?</h3>

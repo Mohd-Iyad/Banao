@@ -3,7 +3,7 @@ import { LIMITS } from '../model/types'
 
 /** A workshop that an organiser put together. `when` is a date, a time or both (2027-01-30T10:00), `where` is free text. */
 export interface Plan { title: string; ids: string[]; when: string; where: string }
-export type Shared = { kind: 'project'; packed: string } | { kind: 'plan'; plan: Plan }
+export type Shared = { kind: 'project'; packed: string } | { kind: 'plan'; plan: Plan } | { kind: 'class'; id: string }
 
 /** Longer links work in a browser, but some chat and mail programs cut them */
 export const LONG = 6000
@@ -44,8 +44,9 @@ export function planLink(p: Plan, at = page()): string {
 const line = (v: string | null, most: number) => (v ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, most)
 /** What a link asks for. Null if it is an ordinary address. `known`: the lessons this Banao has. */
 export function readHash(hash: string, known: string[]): Shared | null {
-  const q = new URLSearchParams(hash.replace(/^#/, '')), packed = q.get('p'), ids = q.get('w')
+  const q = new URLSearchParams(hash.replace(/^#/, '')), packed = q.get('p'), ids = q.get('w'), live = q.get('c')
   if (packed !== null) return { kind: 'project', packed }
+  if (live !== null) return { kind: 'class', id: live.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) }
   if (ids === null) return null
   return { kind: 'plan', plan: { title: line(q.get('t'), MAX.title), when: /^(\d{4}-\d\d-\d\d)?(T\d\d:\d\d)?$/.test(q.get('d') ?? '') ? q.get('d') ?? '' : '', where: line(q.get('at'), MAX.field), ids: [...new Set(ids.split('.'))].filter(id => known.includes(id)).slice(0, MAX.ids) } }
 }

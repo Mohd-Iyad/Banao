@@ -5,7 +5,7 @@
 //   npm run codes                                shows all of them
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomInt } from 'node:crypto'
-import { type Entry, fingerprint, LENGTH, LETTERS, pretty, tidy } from '../src/organise/access.ts'
+import { type Entry, fingerprint, LENGTH, LETTERS, pretty, tidy } from '../src/organise/codes.ts'
 
 const LIST = new URL('../src/organise/codes.json', import.meta.url), MINE = new URL('../organiser-codes.csv', import.meta.url)
 const read = (): Entry[] => JSON.parse(readFileSync(LIST, 'utf8')), write = (l: Entry[]) => writeFileSync(LIST, JSON.stringify(l, null, 2) + '\n')

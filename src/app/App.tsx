@@ -9,6 +9,7 @@ import { toggleRun, watchCode } from './actions'
 import { Loading } from './Loading'
 import { loadAll } from './load'
 import { Piece } from './pieces'
+import { watchClass } from '../live/student'
 import { watchLinks } from '../share/open'
 import { begin } from './place'
 import { screen } from './store'
@@ -23,7 +24,7 @@ export function App() {
   const start = () => setOpen(was => { if (!was) { begin(); watchLinks(); setTimeout(() => setCurtain(false), FADE); setTimeout(preloadCompiler, FADE) } return true })
   useEffect(() => { loadAll().then(start, () => {}) }, [])
   useEffect(() => {
-    const stops = [watchCode(), watchLessons()]
+    const stops = [watchCode(), watchLessons(), watchClass()]
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.repeat || screen.peek() !== 'lesson' && screen.peek() !== 'bench') return
       e.preventDefault(); e.stopPropagation(); toggleRun()

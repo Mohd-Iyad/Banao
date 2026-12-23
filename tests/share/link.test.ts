@@ -34,4 +34,7 @@ describe('a link to a workshop', () => {
     expect(readHash('#w=first-light.nope.first-light.__proto__&t=a%0Ab%00&d=tomorrow&at=' + 'x'.repeat(500), IDS)).toEqual({ kind: 'plan', plan: { title: 'a b', ids: ['first-light'], when: '', where: 'x'.repeat(80) } })
   })
   it('an ordinary address asks for nothing', () => { for (const h of ['', '#', '#top', '#x=1']) expect(readHash(h, IDS)).toBeNull() })
+  it('reads the link of a live class, however it was typed', () => {
+    expect(readHash('#c=K7P2QM', [])).toEqual({ kind: 'class', id: 'K7P2QM' }); expect(readHash('#c=k7p-2qm', [])).toEqual({ kind: 'class', id: 'K7P2QM' }); expect(readHash('#c=<b>', [])).toEqual({ kind: 'class', id: 'B' })
+  })
 })

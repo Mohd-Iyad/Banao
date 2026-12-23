@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { defineConfig, runnerImport } from 'vite'
+import { defineConfig, type Plugin, runnerImport } from 'vite'
 import preact from '@preact/preset-vite'
 import { checkBuild } from './tools/check-build.ts'
 import { offlineFiles } from './tools/offline-files.ts'
@@ -16,11 +16,23 @@ async function laterFiles() {
   return [...readdirSync(new URL('public/models/', import.meta.url)).filter(f => !early.has(f.replace('.glb', ''))).map(f => `models/${f}`), ...blocks]
 }
 
+/** On this computer the server of live classes runs inside Vite, with a stand-in for the database */
+const classes: Plugin = { name: 'banao-classes', async configureServer(s) {
+  const load = async <T>(file: string) => (await runnerImport<T>(file, { configFile: false, root: import.meta.dirname, logLevel: 'error' })).module
+  let ready: Promise<(r: Request) => Promise<Response>> | null = null
+  const start = async () => { const [{ serve }, { memory }] = await Promise.all([load<typeof import('./server/api.ts')>('./server/api.ts'), load<typeof import('./server/memory.ts')>('./server/memory.ts')]), db = memory(); return (r: Request) => serve(r, db) }
+  s.middlewares.use('/api/banao', async (req, res) => {
+    const parts: Buffer[] = []; for await (const p of req) parts.push(p as Buffer)
+    const answer = await (await (ready ??= start()))(new Request(`http://${req.headers.host}/api/banao`, { method: req.method, headers: req.headers as Record<string, string>, ...(req.method === 'POST' && { body: Buffer.concat(parts) }) }))
+    res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text())
+  })
+} }
+
 export default defineConfig({
   base: './',
   // The owner's live preview (port 4793) can run beside another server for this project
   cacheDir: process.argv.includes('4793') ? 'node_modules/.vite-preview' : 'node_modules/.vite',
-  plugins: [{ name: 'banao-out', configResolved(c) { outDir = resolve(c.root, c.build.outDir) } }, preact(), offlineFiles(laterFiles), check.page],
+  plugins: [{ name: 'banao-out', configResolved(c) { outDir = resolve(c.root, c.build.outDir) } }, preact(), classes, offlineFiles(laterFiles), check.page],
   worker: { format: 'es', plugins: () => [check.worker] },
   server: { host: '127.0.0.1', watch: { ignored: ['**/mockup/**', '**/public/compiler/**'] } },
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },

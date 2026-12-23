@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { goHome } from '../app/place'
 import { enter, HOURS, LENGTH, tidy } from './access'
 
-const SAY = { no: 'This code is not right. Check every letter, or ask for a new one.', over: 'This code has ended. Ask for a new one.', broken: 'This browser could not check the code. Update the browser, or try another one.' }
+const SAY = { no: 'This code is not right. Check every letter, or ask for a new one.', over: 'This code has ended. Ask for a new one.', wait: 'Too many tries. Wait ten minutes and try again.', broken: 'This browser could not check the code. Update the browser, or try another one.' }
 export function Gate() {
   const [code, setCode] = useState(''), [state, setState] = useState<'ask' | 'busy' | keyof typeof SAY>('ask'), input = useRef<HTMLInputElement>(null)
   useEffect(() => { input.current?.focus({ preventScroll: true }) }, [])

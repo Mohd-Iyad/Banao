@@ -9,6 +9,7 @@ import { PARTS } from '../parts'
 import * as C from './controller'
 import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
 import { at, checking, earned, group, GROUP_NAMES, lesson, lessons, nextLesson } from './state'
+import { Hand } from '../live/Join'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
 
@@ -137,5 +138,5 @@ export function LessonPanel() {
         <h3>{!cur && i <= s.reached ? <button type="button" class="stepname" onClick={() => C.goTo(i)}>{name}</button> : name}{ok && <span class="sr"> (done)</span>}</h3>
         {cur && <div class="body">{s.ended ? <End l={l} s={s} /> : <Body l={l} s={s} />}
           {!s.ok && !s.ended && <button type="button" class="link skip" onClick={C.skip}>Skip this step</button>}</div>}
-      </li> })}</ol></>
+      </li> })}</ol><Hand /></>
 }

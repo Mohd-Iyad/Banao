@@ -11,7 +11,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Examples:** 51 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
-There is no account and no server. The compiler runs in the browser too, and work is saved on the device, shared as a link that holds the whole project, or exported as a Banao file, a PDF, a Word document or Arduino code.
+There is no account, and no server for circuits or code. The compiler runs in the browser too, and work is saved on the device, shared as a link that holds the whole project, or exported as a Banao file, a PDF, a Word document or Arduino code.
 
 ## Start it
 
@@ -33,10 +33,21 @@ Then open http://localhost:4793.
 | `npm test` | Runs all tests. Many use the real compiler, so this takes some minutes |
 | `npx vitest run tests/code` | Runs the tests of one folder |
 | `npm run codes -- 5 "Science fair"` | Makes five codes that open the organiser page. They are written to `organiser-codes.csv`, which stays on your computer. `npm run codes -- stop ABCDE-23456` ends one. Publish the site afterwards |
+| `npm run server` | Packs the small server of live classes into one file |
 | `node tools/precompile.ts` | Compiles the programs of the lessons and examples in advance. Run it after changing the code in one of them |
 | `node tools/blender/build.mjs` | Makes the 3D parts again. Add part names to make only those, such as `led esp32` |
 
 The 3D parts need [Blender](https://www.blender.org). The script looks for Blender 5.3 in its usual Windows folder. For another place or version, put the full path of the program in the environment variable `BLENDER`. The finished models are in `public/models`, so most changes do not need Blender.
+
+## Live classes
+
+An organiser can open a live class and see where each student is, and who asks for help. This is the only part of Banao that needs a server. It is one small file beside the site, `/api/banao`, with a free Upstash Redis database.
+
+- **What it keeps:** the first name a student types, their lesson, step and ticks. Never code, circuits, mail addresses or passwords. All of it is deleted when the organiser ends the class, and by itself a few days after the workshop.
+- **Who can open one:** only somebody with an organiser code. The server checks it, so changing the page in the browser does not help. A right code lasts ten hours.
+- **To set it up on Vercel:** put the packed file at `api/banao.mjs`, connect an Upstash Redis database in the Storage tab of the project, and publish again. The key of the database is a setting there and never stands in a repository.
+- Without the server everything else works, and the live class does not show.
+- `npm run dev` has a practice server with a database that forgets.
 
 ## How it is put together
 

@@ -5,6 +5,8 @@ import { goCertificate, goCredits, goLesson, goOrganise } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { doneIds, earned, type Group, group, GROUP_NAMES, lessons, nextLesson, plan, planned } from './state'
 import { allowed } from '../organise/access'
+import { Join, Seated } from '../live/Join'
+import { leave, seat } from '../live/student'
 import type { Lesson } from './types'
 import { type Card, wirePaths } from './wire'
 
@@ -38,7 +40,7 @@ export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
-  const mine = planned.value, own = count(mine), got = earned.value
+  const joining = seat.value && !seat.value.me && !seat.value.over, mine = planned.value, own = count(mine), got = earned.value
   const certificate = got && <section class="upnext won"><div><h2>{got.title ? `You finished ${got.title}` : 'You finished the first lessons'}</h2><p>Every lesson has a tick. Your certificate is ready.</p>
     <button type="button" class="btn main" onClick={goCertificate}>Get your certificate</button></div><span class="pics" aria-hidden="true"><PartPic type="led" /></span></section>
   const rest = <>
@@ -56,11 +58,11 @@ export function LessonsPage() {
   </>
   return <main class="lessons" ref={page}>
     {certificate}
-    {mine.length > 0 ? <><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'You can go on with the other lessons.'}</p></div>
+    {mine.length > 0 ? <><Seated /><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'You can go on with the other lessons.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
       {allowed.value ? <button type="button" class="btn" onClick={() => { plan.value = null; goOrganise() }}>Back to planning</button>
-        : own === mine.length && <button type="button" class="btn" onClick={() => { plan.value = null }}>Show all lessons</button>}</div>
-      <Cards of={mine} count /></> : rest}
+        : own === mine.length && <button type="button" class="btn" onClick={() => { leave(); plan.value = null }}>Show all lessons</button>}</div>
+      {joining ? <Join /> : <Cards of={mine} count />}</> : rest}
     {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop</button></section>}
     <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   </main>

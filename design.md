@@ -36,7 +36,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
 - Web sockets and built-in Bluetooth for the ESP boards. Web pages were built in version 0.6.0 and MQTT messages in 0.7.0 (see section 15)
-- Any backend, database or online storage of projects
+- Any online storage of projects. Since 0.8.0 there is one small server, only for live classes **[You]**
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
 
@@ -176,6 +176,16 @@ The footer has the licence on the left, the version in the middle and the develo
 - The page opens from the home page. Choose lessons or a ready-made set, then copy one link. Students who open it see only those lessons, in order.
 - It prints a plan with times, all the answers for helpers, and a certificate to write names on. The times are estimates.
 - When all lessons of the workshop (or the nine first lessons) have a tick, students can print a certificate. The name is typed there and is never stored or sent. Anyone can make one, so it is a keepsake and not a proof. **[Call]**
+
+### Live classes [You]
+
+- The organiser starts a live class from the planner and sends its link. Students type a first name and join. They need no code.
+- The organiser sees each student's lesson, step and ticks, who asked for help, and who has been on one step for five minutes or more. Those who need help stand first. The page renews itself every five seconds.
+- A changed plan reaches every student by itself, within a minute.
+- In a lesson a student can click "Ask your teacher".
+- The server checks the organiser code, so nobody can open or watch a live class without one. The planner page itself is open source, so a programmer could still show it to themselves; it only prints plans. **[Call]**
+- Children use this, so it keeps as little as possible: a first name, the lesson, the step and the ticks, deleted when the class ends or a few days after the workshop. **[Call]**
+- Upstash Redis was chosen because the site already runs on Vercel and a free database can be connected there. **[Call]**
 
 ### Pointing at things
 
