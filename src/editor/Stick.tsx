@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { Box } from './shape'
 import { cam, size } from './state'
 
-interface Item { el: HTMLElement; box: () => Box | null; side: 'above' | 'below'; gap: number; rank: number }
+interface Item { el: HTMLElement; box: () => Box | null; side: 'above' | 'below'; gap: number; rank: number; avoid?: () => Box[] }
 const items = new Set<Item>(), changed = signal(0), bump = () => { changed.value = changed.peek() + 1 }
 interface Spot { x: number; y: number; w: number; h: number }
 const hits = (a: Spot, b: Spot) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 4 && b.y < a.y + a.h + 4
@@ -13,6 +13,14 @@ const hits = (a: Spot, b: Spot) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 &&
 function place(i: Item, taken: Spot[], c: { x: number; y: number; k: number }, s: { w: number; h: number }): Spot | null {
   const b = i.box(); if (!b) return null
   const w = i.el.offsetWidth, h = i.el.offsetHeight, x = Math.max(8, Math.min(s.w - w - 8, (b.x0 + b.x1) / 2 * c.k + c.x - w / 2))
+  if (i.avoid) {
+    // The side that hides least of the circuit
+    const l = b.x0 * c.k + c.x, r = b.x1 * c.k + c.x, t = b.y0 * c.k + c.y, u = b.y1 * c.k + c.y, mid = (t + u) / 2 - h / 2, parts = i.avoid()
+    const spots: Spot[] = [{ x, y: t - i.gap - h, w, h }, { x: r + i.gap, y: mid, w, h }, { x: l - i.gap - w, y: mid, w, h }, { x, y: u + i.gap, w, h }]
+    const hidden = (a: Spot) => parts.reduce((sum, p) => { const ow = Math.min(a.x + w, p.x1 * c.k + c.x) - Math.max(a.x, p.x0 * c.k + c.x), oh = Math.min(a.y + h, p.y1 * c.k + c.y) - Math.max(a.y, p.y0 * c.k + c.y); return ow > 0 && oh > 0 ? sum + ow * oh : sum }, 0)
+    const best = spots.filter(a => a.x >= 8 && a.y >= 8 && a.x + w <= s.w - 8 && a.y + h <= s.h - 52 && !taken.some(o => hits(a, o))).map((a, n) => ({ a, cost: hidden(a) + n })).sort((p, q) => p.cost - q.cost)[0]
+    if (best) return best.a
+  }
   const go = (side: 'above' | 'below'): Spot | null => {
     const at: Spot = { x, y: side === 'above' ? b.y0 * c.k + c.y - i.gap - h : b.y1 * c.k + c.y + i.gap, w, h }
     for (let n = 0; n < 8; n++) { const o = taken.find(t => hits(at, t)); if (!o) break; at.y = side === 'above' ? o.y - h - 6 : o.y + o.h + 6 }
@@ -30,8 +38,8 @@ effect(() => {
   }
 })
 /** rank: lower ones choose their place first. Without one it may lie over the others. */
-export function Stick({ box, side, gap = 12, rank = 9, cls, children, ...more }: { box: () => Box | null; side: 'above' | 'below'; gap?: number; rank?: number; cls: string; children: ComponentChildren; [k: string]: unknown }) {
+export function Stick({ box, side, gap = 12, rank = 9, avoid, cls, children, ...more }: { avoid?: () => Box[]; box: () => Box | null; side: 'above' | 'below'; gap?: number; rank?: number; cls: string; children: ComponentChildren; [k: string]: unknown }) {
   const el = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => { const i: Item = { el: el.current!, box, side, gap, rank }; items.add(i); untracked(bump); return () => { items.delete(i) } })
+  useLayoutEffect(() => { const i: Item = { el: el.current!, box, side, gap, rank, avoid }; items.add(i); untracked(bump); return () => { items.delete(i) } })
   return <div ref={el} class={`ed-float ${cls}`} {...more}>{children}</div>
 }

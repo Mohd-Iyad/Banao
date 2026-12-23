@@ -255,14 +255,23 @@ export function paste(p: Project, clip: Clip): { ok: true; project: Project; ids
 /** Room for wires between things that stand on the table */
 const GAP = 6
 /** The free place nearest to where these parts are now. With `plugged`, legs must end up in holes. */
-export function findRoom(p: Project, defs: Defs, ids: string[], plugged: boolean, reach = 45): Pt | null {
+export function findRoom(p: Project, defs: Defs, ids: string[], plugged: boolean, reach = plugged ? 28 : 45): Pt | null {
   const steps: Pt[] = []
   for (let x = -reach; x <= reach; x++) for (let y = -reach; y <= reach; y++) steps.push([x, y])
   steps.sort((a, b) => dist(a, [0, 0]) - dist(b, [0, 0]) || b[1] - a[1] || b[0] - a[0])
   const set = new Set(ids), bases = p.parts.filter(x => set.has(x.id) && isBase(defs, x)).map(x => boxOf(p, defs, x)), others = p.parts.filter(x => !set.has(x.id) && isBase(defs, x)).map(x => boxOf(p, defs, x))
   const crowded = ([x, y]: Pt) => bases.some(b => others.some(o => overlap({ x0: b.x0 + x - GAP, x1: b.x1 + x + GAP, y0: b.y0 + y - GAP, y1: b.y1 + y + GAP }, o)))
-  for (const by of steps) { if (crowded(by)) continue; const m = moveParts(p, defs, ids, by); if (!m.blocked && (!plugged || m.lands.length)) return by }
-  return null
+  // Best is a place where the legs join nothing by accident; the long power lines and two legs in one group come last
+  const busy = new Set([...taken(p, id => set.has(id)).keys()].flatMap(r => groupOf(p, defs, r)))
+  const grade = (lands: Ref[]) => { const g = lands.map(r => groupOf(p, defs, r)); return g.some(x => x.length > 5) || new Set(g.map(x => x[0])).size < Math.min(2, g.length) ? 2 : lands.some(r => busy.has(r)) ? 1 : 0 }
+  let second: Pt | null = null, best = 3
+  for (const by of steps) {
+    if (crowded(by)) continue
+    const m = moveParts(p, defs, ids, by); if (m.blocked || plugged && !m.lands.length) continue
+    const g = plugged ? grade(m.lands) : 0; if (!g) return by
+    if (g < best) { best = g; second = by }
+  }
+  return second
 }
 /** A copy beside the original, plugged in if the original is */
 export function duplicate(p: Project, defs: Defs, ids: string[]): { ok: true; project: Project; ids: string[] } | { ok: false; why: string } {

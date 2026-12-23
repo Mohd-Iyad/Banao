@@ -2,9 +2,11 @@
 import { effect, signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { tip } from '../app/bridge'
 import { edit, faults, project, run, selected } from '../app/store'
 import type { Fault } from '../sim/protocol'
 import { type Part, type Pt, type Ref, partOf } from '../model/types'
+import { probing, stopPicking, TIPS } from '../instruments/probe'
 import { PARTS } from '../parts'
 import type { ControlDef, PropDef } from '../parts/def'
 import { actions, type Action, chosenParts, chosenProps, chosenWires, propText } from './actions'
@@ -21,7 +23,7 @@ const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[
 /** Name and purpose of what is under the pointer */
 export function Tag() {
   const h = hover.value, held = hand.value, p = project.value, named = marked.value
-  if (menu.value || held && held.kind !== 'wire') return null
+  if (menu.value || tip.value || held && held.kind !== 'wire') return null
   const r = held?.kind === 'wire' ? held.over : h?.kind === 'pin' ? h.ref : named.at(-1)
   if (r) {
     const [id, pin] = [r.slice(0, r.indexOf(':')), r.slice(r.indexOf(':') + 1)], q = defOf(PARTS, partOf(p, id))?.pins.find(x => x.id === pin); if (!q) return null
@@ -37,7 +39,8 @@ export function Tag() {
 }
 /** Why the thing in the hand does not fit here */
 export function Blocked() {
-  const o = outcome.value, h = hand.value; if (!o?.blocked || !h || h.kind === 'carry' && h.outside) return null
+  const o = outcome.value, h = hand.value; if (tip.value) return null
+  if (!o?.blocked || !h || h.kind === 'carry' && h.outside) return null
   const box = h.kind === 'carry' ? () => joinBoxes(o.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(o.project, PARTS, x))) : () => dot((h as { to: Pt }).to)
   return <Stick cls="ed-tag ed-stop" side="below" box={box}><b>{o.blocked}</b></Stick>
 }
@@ -57,8 +60,8 @@ function Popover() {
   // Above the bar if it fits, so that the part stays in view and the bar stays where it is
   useLayoutEffect(() => effect(() => {
     cam.value; const h = size.value.h, e = el.current, bar = e?.parentElement; if (!e || !bar) return
-    const top = new DOMMatrix(bar.style.transform).f, tall = e.offsetHeight, y = top - tall - 6 >= 8 ? -tall - 6 : top + bar.offsetHeight + 6 + tall <= h - 8 ? bar.offsetHeight + 6 : Math.max(8, h - 8 - tall) - top
-    e.style.transform = `translateY(${Math.round(y)}px)`
+    const m = new DOMMatrix(bar.style.transform), top = m.f, x = Math.min(0, size.value.w - 8 - e.offsetWidth - m.e), tall = e.offsetHeight, y = top - tall - 6 >= 8 ? -tall - 6 : top + bar.offsetHeight + 6 + tall <= h - 8 ? bar.offsetHeight + 6 : Math.max(8, h - 8 - tall) - top
+    e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`
   }))
   if (!what) return null
   const def = parts[0] && defOf(PARTS, parts[0])
@@ -107,7 +110,7 @@ export function panels(): { part: Part; list: ControlDef[] }[] {
 }
 export function Panels() {
   if (hand.value && hand.value.kind !== 'wire') return null
-  return <>{panels().map(({ part, list }) => <Stick rank={0} key={part.id} cls="ed-panel" side="above" gap={8} box={() => boxOf(shown.value, PARTS, partOf(shown.value, part.id) ?? part)} role="group" aria-label={`${partName(project.value, PARTS, part.id)} controls`}>{list.map(c => <Control key={c.id} part={part} c={c} />)}</Stick>)}</>
+  return <>{panels().map(({ part, list }) => <Stick rank={0} key={part.id} cls="ed-panel" side="above" gap={8} avoid={() => shown.value.parts.filter(x => x.id !== part.id && defOf(PARTS, x)?.mount !== 'base').map(x => boxOf(shown.value, PARTS, x))} box={() => boxOf(shown.value, PARTS, partOf(shown.value, part.id) ?? part)} role="group" aria-label={`${partName(project.value, PARTS, part.id)} controls`}>{list.map(c => <Control key={c.id} part={part} c={c} />)}</Stick>)}</>
 }
 function Control({ part, c }: { part: Part; c: ControlDef }) {
   const v = controlValue(part.id, c)
@@ -140,10 +143,10 @@ export function Zoom() {
 }
 /** What to do with the thing in the hand, and a way out that can be clicked */
 export function Hint() {
-  const h = hand.value; let text = ''
+  const h = hand.value, want = h ? null : probing.value?.want; let text = want ? `Click the pin or hole for the ${TIPS[want].name.replace(/^./, c => want === 'a' || want === 'b' ? c : c.toLowerCase())}.` : ''
   if (h?.kind === 'wire' && !h.held) text = h.move ? 'Click the pin or hole where this end should go.' : 'Click the pin or hole where the wire should end. Click an empty place to bend it.'
   else if (h?.kind === 'carry' && !h.held) { const one = h.ids.length === 1 ? lower(partName(h.base, PARTS, h.ids[0]).replace(/ \d+$/, '')) : 'parts'; text = h.keys ? 'Arrow keys move it. Enter drops it.' : `Click where the ${one} should go.` }
-  return text ? <div class="ed-hint"><span>{text}</span><button type="button" class="ed-btn" onClick={cancel}>Cancel <kbd>Esc</kbd></button></div> : null
+  return text ? <div class="ed-hint"><span>{text}</span><button type="button" class="ed-btn" onClick={() => { cancel(); stopPicking() }}>Cancel <kbd>Esc</kbd></button></div> : null
 }
 export function Empty({ children }: { children?: ComponentChildren }) {
   return project.value.parts.length || hand.value && hand.value.kind === 'carry' && !hand.value.outside ? null : <div class="ed-empty"><div><p>Drag a board here</p>{children && <div class="ed-ui">{children}</div>}</div></div>

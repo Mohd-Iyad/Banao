@@ -50,7 +50,7 @@ export function startLive(layer: SVGGElement) {
       let f = flows.get(id)
       if (!f || f.d !== route.d || still.matches && Math.sign(f.speed) !== Math.sign(speed)) {
         clear(id); const g = document.createElementNS(NS, 'g'), paths: SVGPathElement[] = []
-        if (still.matches) for (const share of [0.25, 0.5, 0.75]) { const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-3 -3.4L3.6 0L-3 3.4z'); a.setAttribute('class', 'ed-arrow'); a.setAttribute('transform', arrow(route.pts, share, speed < 0)); g.append(a) }
+        if (still.matches) for (const share of [0.15, 0.4, 0.65, 0.9]) { const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 -5.4L6 0L-5 5.4z'); a.setAttribute('class', 'ed-arrow'); a.setAttribute('transform', arrow(route.pts, share, speed < 0)); g.append(a) }
         else for (const cls of ['ed-dot-out', 'ed-dot']) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', route.d); q.setAttribute('class', cls); g.append(q); paths.push(q) }
         layer.append(g); flows.set(id, f = { g, paths, d: route.d, at: f?.at ?? 0, speed })
       }

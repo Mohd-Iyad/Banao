@@ -19,7 +19,7 @@ export type Hand =
   | { kind: 'lead'; base: Project; id: string; pin: string; to: Pt }
   /** A wire being drawn, or one end of a wire being moved. `from` is the end that stays. */
   | { kind: 'wire'; from: Ref; bends: Pt[]; to: Pt; over: Ref | null; held: boolean; move?: { id: string; end: 'from' | 'to' } }
-  | { kind: 'bend'; base: Project; id: string; pts: Pt[]; i: number }
+  | { kind: 'bend'; base: Project; id: string; pts: Pt[]; i: number; /** the whole straight piece after corner i moves, along x (0) or y (1) */ piece?: 0 | 1 }
   | { kind: 'box'; a: Pt; b: Pt; also: string[] }
 
 /** Where the table is on the screen: left and top of its zero point in pixels, and pixels per hole */

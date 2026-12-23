@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { refPos } from '../../src/model/geometry'
 import { buildNets } from '../../src/model/nets'
 import { partOf } from '../../src/model/types'
-import { addPart, addWire, bend, copy, duplicate, moveLead, moveParts, moveWireEnd, paste, plugIn, remove, rotate, SAY, setProp } from '../../src/editor/ops'
+import { addPart, addWire, bend, copy, duplicate, findRoom, moveLead, moveParts, moveWireEnd, paste, plugIn, remove, rotate, SAY, setProp } from '../../src/editor/ops'
 import { bb, DEFS as D, led, make, res, uno, wire } from './fakes'
 
 const full = () => make([uno, bb, led, res], [wire('w1', 'uno:13', 'bb1:a5'), wire('w2', 'bb1:a11', 'uno:GND.1', { color: 'black' })])
@@ -106,6 +106,12 @@ describe('removing and copying', () => {
   it('puts a duplicate in free holes close by', () => {
     const r = good(duplicate(full(), D, ['led1'])), leads = partOf(r.project, 'led2')!.leads!
     expect(Object.keys(leads)).toEqual(['A', 'K']); expect(new Set([...Object.values(leads), ...Object.values(led.leads!), ...Object.values(res.leads!)]).size).toBe(6)
+  })
+  it('finds room away from power lines and other parts, also on a full board', () => {
+    const p = make([bb, { id: 'l', type: 'led', at: [12, 32], rot: 0 }]), by = findRoom(p, D, ['l'], true)!, holes = Object.values(partOf(moveParts(p, D, ['l'], by).project, 'l')!.leads!)
+    expect(holes.every(h => /:[a-j]\d/.test(h))).toBe(true)
+    const full = make([bb, { id: 'l', type: 'led', at: [12, 42], rot: 0 }], [...'abcdefghij'].flatMap((r, i) => Array.from({ length: 30 }, (_, c) => wire(`w${i}_${c}`, `bb1:${r}${c + 1}`, `bb1:${r}${c + 1}`)))), t = performance.now()
+    findRoom(full, D, ['l'], true); expect(performance.now() - t).toBeLessThan(1500)
   })
   it('sets a value without touching the rest', () => { const p = full(), q = setProp(p, 'r1', 'ohms', 1000); expect(partOf(q, 'r1')!.props).toEqual({ ohms: 1000 }); expect(partOf(q, 'led1')).toBe(partOf(p, 'led1')) })
 })

@@ -5,7 +5,9 @@ import { useMemo } from 'preact/hooks'
 import { nets, project, selected } from '../app/store'
 import { placeOf, type Place } from '../model/geometry'
 import type { Part, Pt, Ref, WireColor } from '../model/types'
+import { probes } from '../instruments/probe'
 import { PARTS } from '../parts'
+import { autoColor } from './colors'
 import { dress, forget } from './live'
 import { groupOf, defOf, legsOf, pointOf, UNKNOWN } from './shape'
 import { rounded, type Route, simple } from './route'
@@ -116,5 +118,16 @@ export function InHand() {
   if (h?.kind !== 'wire') return null
   const from = pointOf(p, PARTS, h.from), to = h.over ? pointOf(p, PARTS, h.over) ?? h.to : h.to; if (!from) return null
   const moving = h.move && p.wires.find(w => w.id === h.move!.id), pts: Pt[] = [from, ...(h.move?.end === 'from' ? [...h.bends].reverse() : h.bends), to]
-  return <g class="ed-wires ed-new"><Strand d={rounded(pts)} color={moving ? moving.color : 'white'} ends={[from, to]} />{h.over && <circle class="ed-target" cx={X(to[0])} cy={X(to[1])} r="6.5" />}</g>
+  return <g class="ed-wires ed-new"><Strand d={rounded(pts)} color={moving ? moving.color : autoColor(p, PARTS, h.from, h.over ?? h.from, nets.value)} ends={[from, to]} />{h.over && <circle class="ed-target" cx={X(to[0])} cy={X(to[1])} r="6.5" />}</g>
+}
+
+const LEAN = { red: 24, black: -24, a: 24, b: -24, ground: 150 }
+/** Tips of the meter and the oscilloscope, on the pins they touch */
+export function Probes() {
+  const p = shown.value
+  return <g class="ed-probes">{probes.value.map(t => {
+    const at = pointOf(p, PARTS, t.ref), lean = LEAN[t.want]; if (!at) return null
+    const dark = t.want === 'black' || t.want === 'ground' || t.want === 'red'
+    return <g key={t.want} transform={`translate(${X(at[0])} ${X(at[1])}) rotate(${lean})`}><path d="M0 0L-1.2 -9H1.2z" fill="var(--metal)" /><path d="M-1.8 -9H1.8L5 -15V-31a5 5 0 0 0 -10 0V-15z" fill={t.color} /><text transform={`translate(0 -23) rotate(${-lean})`} y="3.2" font-size={t.label.length > 1 ? 5 : 9} fill={dark ? 'var(--panel)' : 'var(--ink)'}>{t.label}</text></g>
+  })}</g>
 }

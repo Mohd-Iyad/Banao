@@ -6,7 +6,8 @@ import { stepBack, stepForward } from '../app/actions'
 import { canvasBridge, say } from '../app/bridge'
 import { canRedo, canUndo, project, run, selected } from '../app/store'
 import { placeOf, turn } from '../model/geometry'
-import { type Pt, partOf, splitRef } from '../model/types'
+import { type Pt, type Ref, partOf, splitRef } from '../model/types'
+import { probing, stopPicking } from '../instruments/probe'
 import { PARTS } from '../parts'
 import type { ControlDef } from '../parts/def'
 import { duplicateChosen, rotateChosen } from './actions'
@@ -17,14 +18,14 @@ import { bend } from './ops'
 import { along, simple, toLine } from './route'
 import { around, type Box, boxOf, defOf, inside, joinBoxes, middle, pointOf } from './shape'
 import { cam, cancel, commit, controlValue, copySelected, deleteSelected, drop, endWire, findPart, fit, hand, hover, mayEdit, menu, outcome, pan, pasteAt, popover, readOnly as onlyLook, resized, reveal, routes, setControl, shown, size, spoken, tell, toWorld, typing, whyNotHere, zoomAt } from './state'
-import { Chosen, ChosenWires, Focused, Halo, InHand, Joined, Landing, Loose, Parts, Wires } from './Table'
+import { Chosen, ChosenWires, Focused, Halo, InHand, Joined, Landing, Loose, Parts, Probes, Wires } from './Table'
 import { pinName } from './words'
 import './editor.css'
 
 /** Movement that still counts as a click, in pixels */
 const SLACK = 4
 type Grab = { id: string; c: ControlDef; middle: Pt; turn?: [number, number]; last: number; value: number; latch: boolean }
-interface Press { x: number; y: number; at: Pt; hit: Hit | null; moved: boolean; shift: boolean; pan: boolean; grab: Grab | null; placed: boolean }
+interface Press { x: number; y: number; at: Pt; hit: Hit | null; moved: boolean; shift: boolean; pan: boolean; grab: Grab | null; placed: boolean; /** pin for a meter tip */ touch?: Ref | null }
 const sameHit = (a: Hit | null, b: Hit | null) => a === b || !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 const partUnder = (t: EventTarget | null) => (t as Element | null)?.closest?.('[data-part]')?.getAttribute('data-part') ?? null
 const inUi = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.ed-float,.ed-zoom,.ed-hint,.ed-ui')
@@ -63,8 +64,9 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
       if (h.end) hand.value = { kind: 'wire', from: h.end === 'from' ? w.to : w.from, bends: w.bends, to: q.at, over: null, held: true, move: { id: w.id, end: h.end } }
       else {
         const way = routes.peek().get(w.id)!, pts = [way.pts[0], ...(w.bends.length ? w.bends : way.d.includes('Q') && way.pts.length > 8 ? [] : way.pts.slice(1, -1)), way.pts.at(-1)!], near = pts.findIndex((b, i) => i > 0 && i < pts.length - 1 && Math.hypot(b[0] - q.at[0], b[1] - q.at[1]) < 0.8)
-        const i = near > 0 ? near : toLine(pts, q.at).i + 1; if (near < 0) pts.splice(i, 0, q.at)
-        hand.value = { kind: 'bend', base, id: w.id, pts, i }
+        const s = toLine(pts, q.at).i, inner = near < 0 && s > 0 && s < pts.length - 2, piece = !inner ? undefined : pts[s][1] === pts[s + 1][1] ? 1 : pts[s][0] === pts[s + 1][0] ? 0 : undefined
+        const i = near > 0 ? near : piece === undefined ? s + 1 : s; if (near < 0 && piece === undefined) pts.splice(i, 0, q.at)
+        hand.value = { kind: 'bend', base, id: w.id, pts, i, piece }
       }
     } else {
       const part = partOf(base, h.id)!, def = defOf(PARTS, part), ids = selected.peek().includes(h.id) ? base.parts.filter(x => selected.peek().includes(x.id)).map(x => x.id) : [h.id]
@@ -78,7 +80,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     if (h.kind === 'carry') { if (h.keys) return; const s = size.peek(), over = document.elementFromPoint(e.clientX, e.clientY); hand.value = { ...h, by: [at[0] - h.from[0], at[1] - h.from[1]], outside: h.fresh && (l.x < 0 || l.y < 0 || l.x > s.w || l.y > s.h || !root.current!.contains(over)) } }
     else if (h.kind === 'lead') hand.value = { ...h, to: at }
     else if (h.kind === 'box') { hand.value = { ...h, b: at }; const b = around([h.a, at])!, p = project.peek(); selected.value = [...new Set([...h.also, ...p.parts.filter(x => { const m = middle(boxOf(p, PARTS, x)); return inside(b, m) }).map(x => x.id), ...p.wires.filter(w => routes.peek().get(w.id)?.pts.every(q => inside(b, q))).map(w => w.id)])] }
-    else if (h.kind === 'bend') hand.value = { ...h, pts: h.pts.map((b, i) => i === h.i ? at : b) }
+    else if (h.kind === 'bend') hand.value = { ...h, pts: h.pts.map((b, i): Pt => h.piece === undefined ? i === h.i ? at : b : i !== h.i && i !== h.i + 1 ? b : h.piece ? [b[0], at[1]] : [at[0], b[1]]) }
     else { const over = inUi(document.elementFromPoint(e.clientX, e.clientY)) ? null : pickPin(shown.peek(), PARTS, at); hand.value = { ...h, to: at, over } }
   }
   const useGrab = (g: Grab, at: Pt) => {
@@ -97,12 +99,15 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     const q: Press = press.current = { x: e.clientX, y: e.clientY, at, hit: null, moved: false, shift: e.shiftKey, pan: e.button === 1 || space.current, grab: null, placed: false }
     if (q.pan) { e.preventDefault(); root.current!.classList.add('panning'); return }
     if (h) { q.placed = true; if (h.kind === 'carry' && h.keys) return; follow(e); return }
-    const over = partUnder(e.target); q.hit = pick(project.peek(), PARTS, routes.peek(), at, over); q.grab = q.hit?.kind === 'wire' ? null : grabAt(at, over, e.shiftKey)
+    if (probing.peek()) { const ref = pickPin(project.peek(), PARTS, at); q.pan = true; q.touch = ref; return }
+    const over = partUnder(e.target); q.hit = pick(project.peek(), PARTS, routes.peek(), at, over); q.grab = q.hit?.kind === 'wire' && q.hit.end ? null : grabAt(at, over, e.shiftKey)
+    // A knob or button works even with a wire lying across it
+    if (q.grab) q.hit = { kind: 'part', id: q.grab.id }
     if (q.grab?.c.kind === 'press') setControl(q.grab.id, q.grab.c, q.grab.latch ? !controlValue(q.grab.id, q.grab.c) : true)
   }
   const move = (e: PointerEvent) => {
     spot.current = local(e); const q = press.current
-    if (!q) { if (hand.peek()) follow(e); else if (root.current!.contains(e.target as Node)) { const l = local(e), hit = inUi(e.target) ? null : pick(project.peek(), PARTS, routes.peek(), toWorld(l.x, l.y), partUnder(e.target)); if (!sameHit(hit, hover.peek())) hover.value = hit } else if (hover.peek()) hover.value = null; return }
+    if (!q) { if (hand.peek()) follow(e); else if (root.current!.contains(e.target as Node)) { const l = local(e), at = toWorld(l.x, l.y), pin = probing.peek() && pickPin(project.peek(), PARTS, at), hit: Hit | null = inUi(e.target) ? null : probing.peek() ? pin ? { kind: 'pin', ref: pin } : null : pick(project.peek(), PARTS, routes.peek(), at, partUnder(e.target)); if (!sameHit(hit, hover.peek())) hover.value = hit } else if (hover.peek()) hover.value = null; return }
     if (!q.moved && Math.hypot(e.clientX - q.x, e.clientY - q.y) <= SLACK) return
     const first = !q.moved; q.moved = true
     if (q.pan) { pan(e.clientX - q.x, e.clientY - q.y); q.x = e.clientX; q.y = e.clientY; return }
@@ -120,6 +125,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
   const up = (e: PointerEvent) => {
     const q = press.current, h = hand.peek(); press.current = null; root.current!.classList.remove('panning')
     if (!q) { if (h?.kind === 'carry' && h.held) { if (h.outside) cancel(); else if (drop()) hand.value = { ...h, held: false } } return }
+    if (q.touch !== undefined && !q.moved) return q.touch ? probing.peek()?.done(q.touch) : refuse('Click a hole or a pin', e)
     if (q.pan) return
     if (q.grab) { if (q.grab.c.kind === 'press' && !q.grab.latch) setControl(q.grab.id, q.grab.c, false); if (q.grab.c.kind === 'switch') setControl(q.grab.id, q.grab.c, !controlValue(q.grab.id, q.grab.c)); if (!q.moved && run.peek() === 'stopped') choose(q); return }
     if (h?.kind === 'carry' || h?.kind === 'lead') {
@@ -167,12 +173,12 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     if (h?.kind === 'carry') {
       const by = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Pt>)[e.key]
       if (by) return use(() => { hand.value = { ...h, keys: true, outside: false, by: [Math.round(h.by[0]) + by[0], Math.round(h.by[1]) + by[1]] }; const o = outcome.peek()!, b = joinBoxes(o.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(o.project, PARTS, x))); if (b) reveal(b); tell(o.blocked ?? (o.lands.length ? o.lands.map(r => splitRef(r)[1]).join(' and ') : 'On the table')) })
-      if (e.key === 'Enter') return use(() => { const why = drop(); if (why) { say(why, page(middle(joinBoxes(outcome.peek()!.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(outcome.peek()!.project, PARTS, x)))!))); tell(why) } else { const id = selected.peek()[0]; requestAnimationFrame(() => root.current?.querySelector<SVGGElement>(`[data-part="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })) } })
+      if (e.key === 'Enter') return use(() => { const why = drop(); if (why) { say(why, page(middle(joinBoxes(outcome.peek()!.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(outcome.peek()!.project, PARTS, x)))!))); tell(why) } else { const id = selected.peek()[0]; requestAnimationFrame(() => document.activeElement === root.current && root.current?.querySelector<SVGGElement>(`[data-part="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })) } })
     }
-    if (e.key === 'Escape') return use(() => { if (h) cancel(); else if (popover.peek() || menu.peek()) { popover.value = null; menu.value = null } else { selected.value = []; if (focused) home() } })
+    if (e.key === 'Escape') return use(() => { if (h) cancel(); else if (probing.peek()) stopPicking(); else if (popover.peek() || menu.peek()) { popover.value = null; menu.value = null } else { selected.value = []; if (focused) home() } })
     if (ctrl && !e.altKey) {
       if (k === 'a') return use(all)
-      if (k === 'z') return use(e.shiftKey ? stepForward : stepBack)
+      if (k === 'z') return use(hand.peek() ? cancel : e.shiftKey ? stepForward : stepBack)
       if (k === 'y') return use(stepForward)
       if (k === 'c') return use(copySelected)
       if (k === 'x') return use(() => { if (mayEdit(beside())) { copySelected(); deleteSelected() } })
@@ -204,13 +210,20 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     el.addEventListener('wheel', wheel, { passive: false })
     const place = effect(() => { const c = cam.value; world.current!.setAttribute('transform', `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${(c.k / 10).toFixed(4)})`) })
     const opened = effect(() => { project.value; untracked(() => { if (hand.peek()) hand.value = null; if (!canUndo.peek() && !canRedo.peek()) fit(); const p = project.peek(), ids = selected.peek().filter(id => p.parts.some(x => x.id === id) || p.wires.some(x => x.id === id)); if (ids.length !== selected.peek().length) selected.value = ids; hover.value = null }) })
-    const look = effect(() => { const h = hand.value, o = hover.value; el.dataset.hand = h ? h.kind : o?.kind === 'pin' ? 'pin' : o ? 'thing' : '' })
+    const look = effect(() => { const h = hand.value, o = hover.value; el.dataset.hand = h ? h.kind : probing.value ? 'wire' : o?.kind === 'pin' ? 'pin' : o ? 'thing' : '' })
     const live = startLive(flow.current!)
-    const tab = (e: KeyboardEvent) => { tabbed.current = e.key === 'Tab' }, lost = () => { space.current = false; el.classList.remove('space') }, esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && hand.peek() && !el.contains(e.target as Node)) cancel() }
+    const tab = (e: KeyboardEvent) => { tabbed.current = e.key === 'Tab' }, lost = () => { space.current = false; el.classList.remove('space') }, esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !el.contains(e.target as Node)) { cancel(); stopPicking() } }
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop); addEventListener('blur', lost); addEventListener('keydown', esc); addEventListener('keydown', tab, true)
     return () => { watch.disconnect(); el.removeEventListener('wheel', wheel); place(); opened(); look(); live(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); removeEventListener('blur', lost); removeEventListener('keydown', esc); removeEventListener('keydown', tab, true); hand.value = null; hover.value = null; menu.value = null; popover.value = null; typing.value = false }
   }, [readOnly])
   const stop = () => { const q = press.current; press.current = null; if (q?.grab?.c.kind === 'press') setControl(q.grab.id, q.grab.c, false); hand.value = null }
+  // Undo or Delete can remove the part that has the focus: the keyboard must keep working
+  useLayoutEffect(() => {
+    let last: Element | null = null; const el = root.current!, seen = (e: FocusEvent) => { last = e.target as Element }
+    const gone = new MutationObserver(() => { if (last && !last.isConnected) { last = null; if (document.activeElement === document.body) home() } })
+    el.addEventListener('focusin', seen); gone.observe(el, { childList: true, subtree: true })
+    return () => { el.removeEventListener('focusin', seen); gone.disconnect() }
+  }, [])
   useEffect(() => {
     const boxFor = (t: { ref: string } | { part: string } | { wire: string }): Box | null => { const p = shown.peek(); if ('ref' in t) { const at = pointOf(p, PARTS, t.ref); return at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] } } return boxOfId('part' in t ? t.part : t.wire) }
     canvasBridge.value = {
@@ -224,7 +237,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
   }, [])
 
   return <div class="ed" ref={root} tabIndex={0} role="application" aria-roledescription="circuit" aria-label="Circuit. Tab moves between parts. Press W to add a wire by typing its ends, A to find a part." onPointerDown={down} onMouseDown={e => { if (!inUi(e.target)) e.preventDefault() }} onContextMenu={context} onDblClick={double} onKeyDown={key} onKeyUp={keyUp} onFocusIn={focusIn} onFocusOut={() => setFocused(null)}>
-    <svg class="ed-svg"><g ref={world}><Parts /><g class="ed-marks"><Halo /><ChosenWires /></g><Wires /><g ref={flow} class="ed-current" /><g class="ed-marks" aria-hidden="true"><Joined /><Loose /><Landing /><Chosen /><Focused id={focused} /><InHand /></g></g></svg>
+    <svg class="ed-svg"><g ref={world}><Parts /><g class="ed-marks"><Halo /><ChosenWires /></g><Wires /><g ref={flow} class="ed-current" /><g class="ed-marks" aria-hidden="true"><Joined /><Loose /><Landing /><Chosen /><Focused id={focused} /><Probes /><InHand /></g></g></svg>
     <Empty>{children}</Empty><Faults why={explain} /><Panels /><Bar /><Tag /><Blocked /><Typing done={home} /><Hint /><Zoom /><Menu all={all} />
     <Said />
   </div>

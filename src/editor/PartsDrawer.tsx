@@ -4,10 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { project, run } from '../app/store'
 import { PARTS } from '../parts'
 import type { PartDef, PartGroup } from '../parts/def'
-import { nearestHole } from '../model/geometry'
 import type { Pt } from '../model/types'
 import { cam, findPart, hand, mayEdit, outcome, pickUp, size, tell, toWorld } from './state'
 import { findRoom } from './ops'
+import { boxOf, inside } from './shape'
 import './editor.css'
 
 const ORDER: PartGroup[] = ['Boards', 'Basic parts', 'Lights', 'Inputs', 'Sensors', 'Sound and movement', 'Power', 'Switching']
@@ -27,7 +27,7 @@ export function searchParts(defs: PartDef[], text: string): PartDef[] {
 /** Picks a part up for the arrow keys, over the nearest place where it fits */
 function byKeys(def: PartDef) {
   const { w, h } = size.peek(), middle = toWorld(w / 2, h / 2).map(Math.round) as Pt
-  const boards = project.peek().parts.filter(x => PARTS[x.type]?.pins[0]?.hole), at: Pt = def.mount !== 'base' && boards.length && !nearestHole(project.peek(), PARTS, middle) ? middleOf(boards[0].id) ?? middle : middle
+  const boards = project.peek().parts.filter(x => PARTS[x.type]?.pins[0]?.hole), at: Pt = def.mount !== 'base' && boards.length && !boards.some(b => inside(boxOf(project.peek(), PARTS, b), middle, -5)) ? middleOf(boards[0].id) ?? middle : middle
   if (!pickUp(def.type, at, { keys: true })) return
   const c = hand.peek(); if (c?.kind !== 'carry') return
   const by = findRoom(c.base, PARTS, c.ids, def.mount !== 'base' && boards.length > 0) ?? findRoom(c.base, PARTS, c.ids, false); if (by) hand.value = { ...c, by }
