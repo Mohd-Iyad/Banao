@@ -101,6 +101,6 @@ export class Stage {
   dispose() {
     const free = (o: Object3D) => { if (o instanceof Mesh) { o.geometry.dispose(); for (const m of [o.material].flat() as Material[]) m.dispose() } }
     for (const s of [this.scene, this.quadScene, this.glowScene]) { s.traverse(free); s.clear() }
-    this.cast.dispose(); this.target.depthTexture?.dispose(); this.target.dispose(); this.shadow.depthTexture?.dispose(); this.shadow.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss()
+    this.cast.dispose(); this.target.depthTexture?.dispose(); this.target.dispose(); this.shadow.depthTexture?.dispose(); this.shadow.dispose(); this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss()
   }
 }

@@ -92,4 +92,4 @@ void main() {
 export const GLOW_FRAG = `
 precision highp float;
 in vec2 vAt; in float vSeen; uniform vec3 uColor; uniform float uAmount; out vec4 result;
-void main() { float r = 1. - min(1., length(vAt)); result = vec4(mix(uColor, vec3(1.), smoothstep(.55, 1., r) * .75), uAmount * vSeen * (1. - pow(1. - r, 1.7)) * .85); }`
+void main() { float r = 1. - min(1., length(vAt)); result = vec4(mix(uColor, vec3(1.), smoothstep(.6, 1., r) * .5), uAmount * vSeen * (1. - pow(1. - r, 1.7)) * .85); }`

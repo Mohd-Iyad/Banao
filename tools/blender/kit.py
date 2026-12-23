@@ -358,10 +358,10 @@ def leg(node, path_, x, y, z, r=1.35, seg=6, col="metal"):
 
 
 def board(node, x, y, w, h, r, z0, z1, top, edge="edge", holes=()):
-    """Circuit board: coloured top, pale edge. Holes are plated rings with the table's shade inside."""
+    """Circuit board: coloured top, pale edge. Holes are plated rings with the pale table showing through."""
     it = node.item(); it.box(x, y, w, h, z0, z1, edge, top, r, 3)
     for hx, hy, hr in holes:
-        it.mark(disc(hx, hy, hr + 1.8, 16), z1, "metal"); it.mark(disc(hx, hy, hr - .4, 16), z1 + .06, "hole")
+        it.mark(disc(hx, hy, hr + 1.8, 16), z1, "metal"); it.mark(disc(hx, hy, hr - .4, 16), z1 + .06, "cream")
     return it
 
 

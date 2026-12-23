@@ -1,7 +1,7 @@
 // Keeps the work on the screen safe in this browser. Nothing is sent anywhere.
 import { effect, signal, untracked } from '@preact/signals'
 import { goBench } from '../app/place'
-import { canRedo, canUndo, edit, lessonId, project, saved, undo, view } from '../app/store'
+import { canRedo, canUndo, edit, lessonId, project, saved, view, readOnly } from '../app/store'
 import type { Project } from '../model/types'
 import * as db from './db'
 import { fromFile, toFile } from './file'
@@ -9,10 +9,7 @@ import { pictureOf } from './picture'
 
 /** Why saving does not work right now, in plain words */
 export const saveProblem = signal('')
-/** The text of a file from a newer Banao, while it is open. It can be looked at and run, not changed. */
-export const readOnly = signal<string | null>(null)
-/** Goes up when someone tries to change a read-only project */
-export const refusedChange = signal(0)
+export { readOnly, refusedChange } from '../app/store'
 /** The project on the screen, as listed in My projects. Null while there is nothing saved. */
 export const current = signal<string | null>(null)
 
@@ -88,7 +85,6 @@ function changed(p: Project) {
     slot = slotFor(p); slots.set(p, slot); readOnly.value = newer.get(p) ?? null; show(); return
   }
   const work = !before || p.parts !== before.parts || p.wires !== before.wires || p.code !== before.code || p.meta !== before.meta
-  if (readOnly.value !== null && work) { last = before; undo(); refusedChange.value++; return }
   slots.set(p, slot); if (readOnly.value !== null) newer.set(p, readOnly.value)
   if (slot.scratch || readOnly.value !== null || (!work && !slot.stored && !waiting.has(slot))) return // nothing worth keeping
   waiting.set(slot, snapshot(p)); slot.edited ||= work; show(); plan(WAIT)

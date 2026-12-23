@@ -15,7 +15,7 @@ const dot = (a: Spot, b: Spot) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 /** All the tubes as one mesh, in the renderer's axes: x, up, towards the viewer */
 export function mesh(tubes: Tube[]): Mesh {
   const position: number[] = [], normal: number[] = [], color: number[] = [], index: number[] = []
-  for (const { path, r, color: hex, dark, item, sides = 8 } of tubes) {
+  for (const { path, r, color: hex, dark, item, sides = 7 } of tubes) {
     const n = path.length, rgba = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).concat((dark ? KIND.dark : KIND.lit) << 6 | item)
     let u: Spot = [1, 0, 0]
     const start = position.length / 3
@@ -44,10 +44,10 @@ export function wirePath(a: Spot, b: Spot, bends: Pt[], lane = 0): Spot[] {
   const s: Spot = [a[0], a[1], a[2] + WIRE.sleeve], e: Spot = [b[0], b[1], b[2] + WIRE.sleeve], away = lane % 4 * .4
   if (!bends.length) {
     const far = Math.hypot(e[0] - s[0], e[1] - s[1]), rise = Math.min(6.5, 1 + far * .3) + away, top = Math.max(s[2], e[2]) + rise, lean = .16, dx = (e[0] - s[0]) * lean, dy = (e[1] - s[1]) * lean
-    return cubic(s, [s[0] + dx, s[1] + dy, top], [e[0] - dx, e[1] - dy, top], e, Math.min(26, 10 + Math.round(far / 2)))
+    return cubic(s, [s[0] + dx, s[1] + dy, top], [e[0] - dx, e[1] - dy, top], e, Math.min(20, 9 + Math.round(far / 3)))
   }
   // Through the bends at one height: rounded corners on the table, a quick rise at one end and a drop at the other
-  const top = Math.max(s[2], e[2]) + 2.2 + away, flat = rounded([[s[0], s[1]], ...bends, [e[0], e[1]]]), at = [0]
+  const top = Math.max(s[2], e[2]) + 2.2 + away, line: Pt[] = [[s[0], s[1]], ...bends, [e[0], e[1]]], flat = rounded(line.filter((p, i) => !i || Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) > .01)), at = [0]
   flat.forEach((p, i) => { if (i) at.push(at[i - 1] + Math.hypot(p[0] - flat[i - 1][0], p[1] - flat[i - 1][1])) })
   const all = at[at.length - 1], climb = Math.min(4, all / 2) || 1, ease = (d: number) => { const x = Math.min(1, d / climb); return Math.sqrt(1 - (1 - x) ** 2) }
   return flat.map((p, i) => { const up = ease(at[i]), down = ease(all - at[i]); return [p[0], p[1], at[i] < all / 2 ? s[2] + (top - s[2]) * up : e[2] + (top - e[2]) * down] })
@@ -69,7 +69,7 @@ function rounded(line: Pt[], radius = 3.2): Pt[] {
 /** A wire with a sleeve and a metal pin at both ends */
 export function wireTubes(path: Spot[], color: string, dark: boolean): Tube[] {
   const s = path[0], e = path[path.length - 1], r = WIRE.r, sleeve = (p: Spot): Tube => {
-    const h = p[2] - WIRE.sleeve; return { path: [.06, .16, .8, .98].map(q => [p[0], p[1], h + q] as Spot), r: [r + .02, r + .12, r + .12, r], color, dark, item: 1, sides: 10 }
+    const h = p[2] - WIRE.sleeve; return { path: [.06, .16, .8, .98].map(q => [p[0], p[1], h + q] as Spot), r: [r + .02, r + .12, r + .12, r], color, dark, item: 1, sides: 8 }
   }
   return [{ path, r, color, dark, item: 1 }, sleeve(s), sleeve(e)]
 }

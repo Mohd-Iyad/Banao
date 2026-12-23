@@ -112,7 +112,7 @@ def button(m, data):
         t.mark(disc(x, y, 1.3, 8), 14.4, "plastic.light")
     t.mark(disc(20, 24.4, 8.6, 20), 14.4, "ink")
     m.node("state_cap", (20, 24, 14.4)).item(smooth=50).lathe(20, 24, [(7.6, 14.5), (7.6, 22.5), (6.6, 23.5)], "yellow", 20)
-    m.extras["press"] = 6; m.pins_at(0)
+    m.pins_at(0)
 
 
 def potentiometer(m, data):

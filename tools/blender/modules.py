@@ -140,10 +140,9 @@ def supply(m, data):
         n.item().lathe(x, 30, [(14, z), (14, z+4)], "navy.dark", 24); k = n.item(); k.lathe(x, 30, [(10.5, z+4), (10.5, z+15), (9.6, z+16)], "navy", 20); k.mark(disc(x + 4.5, 34, 2.2, 10), z + 16, "navy.dark")
     lamp(m, "limiting", 145, 68, 14, 8, z, "yellow.dark"); lamp(m, "output", 92, 100, 14, 8, z, "lamp_on")
     s = n.item(); s.box(16, 94, 30, 20, z, z + 6, "metal", r=5, bevel=1)
-    for a, b_ in ((-60, 240),):
-        pts = [(31 + 5.2*math.cos(math.radians(a + (b_-a)*i/8)), 104.4 + 5.2*math.sin(math.radians(a + (b_-a)*i/8))) for i in range(9)]; inner = [(31 + (x-31)*.68, 104.4 + (y-104.4)*.68) for x, y in pts]
-        for i in range(8):
-            s.mark([pts[i], pts[i+1], inner[i+1], inner[i]], z + 6, "ink")
+    arc = [math.radians(-60 + 300*i/8) for i in range(9)]; ring = lambda r: [(31 + r*math.cos(t), 104.4 + r*math.sin(t)) for t in arc]; pts, inner = ring(5.2), ring(5.2*.68)
+    for i in range(8):
+        s.mark([pts[i], pts[i+1], inner[i+1], inner[i]], z + 6, "ink")
     s.mark(rrect(30.1, 98, 1.8, 6), z + 6.05, "ink")
     for x, c in ((140, "plastic.light"), (180, "red")):
         n.item().lathe(x, 108, [(10.5, z), (10.5, z+4)], "metal", 20); t = n.item(); t.lathe(x, 108, [(7.5, z+4), (7.5, z+13)], c, 16); t.mark(disc(x, 108, 3.4, 10), z + 13, "socket")

@@ -1,0 +1,42 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { PARTS } from '../../src/parts'
+import { LOOKS, type Puppet } from '../../src/view3d/looks'
+
+interface Node { name: string; mesh?: number; children?: number[]; translation?: number[]; extras?: { part: string; contract: number } }
+interface Gltf { nodes: Node[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[]; buffers: { uri?: string }[]; images?: unknown[]; textures?: unknown[]; asset: { copyright: string } }
+const file = (type: string) => `public/models/${type}.glb`
+const read = (type: string) => { const b = readFileSync(file(type)); return { bytes: b.length, text: b.toString('latin1'), json: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as Gltf } }
+const pieces = (g: Gltf) => new Set(g.nodes.map(n => n.name).filter(n => n.startsWith('state_')))
+
+const BOARD = { triangles: 6000, kb: 80 }, MODULE = { triangles: 2500, kb: 40 }, SMALL = { triangles: 800, kb: 15 }
+const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'relay']
+/** What must be able to move or glow */
+const MOVING: Record<string, string[]> = {
+  uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'],
+  resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], ldr: ['on'], ir: ['on'],
+}
+
+describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {
+  it('exists, is small enough and stands alone', () => {
+    expect(existsSync(file(type))).toBe(true)
+    const { bytes, text, json } = read(type), limit = type === 'uno' ? BOARD : MODULES.includes(type) ? MODULE : SMALL
+    expect(json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].indices].count / 3, 0)).toBeLessThanOrEqual(limit.triangles)
+    expect(bytes / 1024).toBeLessThanOrEqual(limit.kb)
+    expect(json.buffers.some(b => b.uri)).toBe(false); expect(json.images ?? json.textures).toBeUndefined(); expect(text).not.toMatch(/https?:|file:|arduino/i)
+    expect(json.nodes[0].extras).toMatchObject({ part: type, contract: 1 }); expect(json.asset.copyright).toMatch(/Banao.*GPL-3.0/)
+  })
+  it('has every pin where the drawing has it', () => {
+    const at = new Map(read(type).json.nodes.filter(n => n.name.startsWith('pin_')).map(n => [n.name.slice(4), n.translation!]))
+    expect(at.size).toBe(def.pins.length)
+    for (const p of def.pins) { const q = at.get(p.id)!; expect(Math.hypot(q[0] / .00254 - p.at[0], q[2] / .00254 - p.at[1]), p.id).toBeLessThan(.05) }
+  })
+  it('has the pieces that move or glow', () => {
+    const have = pieces(read(type).json), asked = new Set<string>(), ask = (n: number[] | string) => { if (typeof n === 'string') asked.add(n) }
+    for (const n of MOVING[type] ?? []) expect(have).toContain('state_' + n)
+    const puppet: Puppet = { turn: ask, sink: ask, show: ask, tint: ask, light: ask, glow: ask, strokes: () => ask('state_display') }
+    for (const on of [0, 1]) LOOKS[type]?.(puppet, Object.fromEntries(def.stateKeys.map(k => [k, k === 'broken' ? 0 : on])), Object.fromEntries(def.props.map(p => [p.id, p.default])))
+    for (const n of asked) expect(have).toContain(n)
+  })
+})
+it('has no model without a part', () => { for (const f of readdirSync('public/models')) expect(Object.keys(PARTS)).toContain(f.replace('.glb', '')) })

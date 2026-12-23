@@ -5,3 +5,4 @@ dist/
 .env*
 
 .scratch/
+__pycache__/

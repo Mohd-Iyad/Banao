@@ -76,13 +76,20 @@ async function switchBuild(reg: ServiceWorkerRegistration) {
   reg.waiting.postMessage({ ask: 'take over' })
 }
 
+/** This page may come from a newer build than the worker that runs. When that build's own worker is ready, it can start. */
+function followPage(reg: ServiceWorkerRegistration) {
+  const build = document.querySelector<HTMLMetaElement>('meta[name=banao-build]')?.content, tell = () => reg.waiting?.postMessage({ ask: 'same build', build })
+  const watch = () => reg.installing?.addEventListener('statechange', tell)
+  reg.addEventListener('updatefound', watch); watch(); tell()
+}
+
 let started = false
 /** Call once when the page starts. Only does something on the finished site. */
 export async function startOffline() {
   if (started || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
   started = true
   try {
-    const before = await navigator.serviceWorker.getRegistration(); if (before) await switchBuild(before)
+    const before = await navigator.serviceWorker.getRegistration(); if (before) { followPage(before); await switchBuild(before) }
     if (document.readyState !== 'complete') await new Promise(done => addEventListener('load', done, { once: true }))
     await register()
     const worker = (await navigator.serviceWorker.ready).active; if (!worker) return

@@ -142,7 +142,7 @@ type Trouble = 'none' | 'download' | 'lost'
 function Scene() {
   const canvas = useRef<HTMLCanvasElement>(null), viewer = useRef<Viewer | null>(null), [name, setName] = useState<Name | null>(null), [ready, setReady] = useState(false), [trouble, setTrouble] = useState<Trouble | null>(null), [round, again] = useState(0)
   useEffect(() => {
-    try { viewer.current = new Viewer(canvas.current!, { name: setName, ready: () => setReady(true), failed: () => setTrouble('download'), lost: () => setTrouble('lost') }) } catch (e) { console.warn(e); setTrouble('none') }
+    try { viewer.current = new Viewer(canvas.current!, { name: setName, ready: () => setReady(true), failed: () => setTrouble('download'), lost: () => { viewer.current?.close(); viewer.current = null; setTrouble('lost') } }) } catch (e) { console.warn(e); setTrouble('none') }
     return () => { viewer.current?.close(); viewer.current = null }
   }, [round])
   if (trouble === 'none' || trouble === 'lost') return <div class="v3-note" role="alert">

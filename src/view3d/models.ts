@@ -8,7 +8,7 @@ import type { Spot } from './camera'
 /** Metres in the files, hole spacings here */
 const HOLE = .00254
 export interface Piece { name: string; geometry: BufferGeometry; /** What it turns around */ pivot: Vector3; offset: Vector3; scale: Vector3; turn: Quaternion }
-export interface Extras { glow?: Record<string, string | number[]>; stretch?: { width: number; middle: Spot }; press?: number }
+export interface Extras { glow?: Record<string, string | number[]>; stretch?: { width: number; middle: Spot } }
 export interface Model { pieces: Piece[]; pins: Map<string, Spot>; extras: Extras; /** Highest point, in holes */ top: number }
 
 const cache = new Map<string, Promise<Model>>(), ready = new Map<string, Model>()

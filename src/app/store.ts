@@ -33,12 +33,18 @@ export const scope = signal<ScopeSettings>({ on: false, a: null, b: null, ground
 export const saved = signal<'saved' | 'saving' | 'failed' | 'new'>('new')
 export const instrumentsOpen = signal(false)
 
+/** Set while a file from a newer Banao is open: it can be looked at but not changed. Holds the file's text. */
+export const readOnly = signal<string | null>(null)
+/** Goes up each time a change was refused because of that */
+export const refusedChange = signal(0)
+
 const past = signal<Project[]>([]), future = signal<Project[]>([])
 export const canUndo = computed(() => past.value.length > 0), canRedo = computed(() => future.value.length > 0)
 let lastKey = '', lastTime = 0
 /** Change the project. Edits with the same `key` within a second count as one step for undo (typing, dragging). */
 export function edit(change: (p: Project) => Project, key = '') {
   const before = project.value, after = change(before); if (after === before) return
+  if (readOnly.value !== null) { refusedChange.value++; return }
   const now = Date.now(), same = key !== '' && key === lastKey && now - lastTime < 1000; lastKey = key; lastTime = now
   batch(() => { if (!same) past.value = [...past.value.slice(-199), before]; future.value = []; project.value = after })
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { project } from '../app/store'
 import { fileNotes, tell } from './actions'
 import type { Card, Picture, Removed, Version } from './db'
@@ -20,7 +20,7 @@ function Drawing({ picture: { parts, wires } }: { picture: Picture }) {
 
 function Rename({ name, done }: { name: string; done: (name: string | null) => void }) {
   const input = useRef<HTMLInputElement>(null)
-  useEffect(() => { input.current!.select() }, [])
+  useLayoutEffect(() => { input.current!.select() }, [])
   return (
     <form class="save-rename" onSubmit={e => { e.preventDefault(); const v = input.current!.value.trim(); done(v && v !== name ? v : null) }}
       onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null) } }}>
