@@ -20,6 +20,8 @@ const ROUNDS = 200
 const WORK = 500
 /** Iterations before it starts to look for circles */
 const CALM = 14
+/** Answers kept for circuits that switch between the same few states, such as LEDs on PWM pins */
+const KEEP = 256
 
 class Engine implements CircuitEngine {
   private nodes = 0
@@ -69,6 +71,8 @@ class Engine implements CircuitEngine {
   private ok = false
   private hNext = 1
   private smooth = false
+  private answers = new Map<number, { given: Float64Array; x: Float64Array; diodes: Float64Array }>()
+  private given = new Float64Array(0)
 
   get dynamic(): boolean { return this.caps.length + this.coils.length > 0 }
 
@@ -91,7 +95,47 @@ class Engine implements CircuitEngine {
     if (!this.dirty) return this.ok
     this.work = 0
     this.refresh()
-    return this.end(this.instant())
+    const key = this.simple ? this.lookUp() : -1
+    if (key >= 0 && this.recall(key)) return this.end(true)
+    const ok = this.instant()
+    if (ok && key >= 0) this.remember(key)
+    return this.end(ok)
+  }
+
+  // ---- Answers seen before ----
+
+  /** Resistors, sources and diodes have one answer, whatever came before. Other parts may depend on their past. */
+  private get simple(): boolean { return this.diodes.length > 0 && !this.dynamic && this.bjts.length + this.mosfets.length + this.opamps.length === 0 }
+
+  /** Everything the answer depends on, as a list and as a number */
+  private lookUp(): number {
+    const { used, plain, limited, diodes, given } = this
+    let n = 0
+    for (let i = 0; i < used.length; i++) given[n++] = used[i]
+    for (const s of plain) given[n++] = s.volts
+    for (const s of limited) { given[n++] = s.on ? 1 : 0; given[n++] = s.volts; given[n++] = s.ohms; given[n++] = s.limit! }
+    for (const d of diodes) { given[n++] = d.open ? 1 : 0; given[n++] = d.is; given[n++] = d.n; given[n++] = d.rs; given[n++] = d.vz ?? 0 }
+    const bits = new Int32Array(given.buffer)
+    let hash = 17
+    for (let i = 0; i < bits.length; i++) hash = Math.imul(hash, 31) + bits[i] | 0
+    return hash >>> 0
+  }
+  private recall(key: number): boolean {
+    const kept = this.answers.get(key), { given, diodes } = this
+    if (!kept) return false
+    for (let i = 0; i < given.length; i++) if (given[i] !== kept.given[i]) return false
+    this.y.x.set(kept.x)
+    for (const s of this.limited) { s.reset(); s.update(this.y) }
+    for (let i = 0; i < diodes.length; i++) diodes[i].restore(kept.diodes[2 * i], kept.diodes[2 * i + 1])
+    this.good.set(kept.x)
+    return true
+  }
+  private remember(key: number): void {
+    if (this.limited.some(s => s.held)) return
+    if (this.answers.size >= KEEP) this.answers.clear()
+    const diodes = new Float64Array(2 * this.diodes.length)
+    this.diodes.forEach((d, i) => { diodes[2 * i] = d.bend; diodes[2 * i + 1] = d.flow })
+    this.answers.set(key, { given: this.given.slice(), x: this.y.x.slice(), diodes })
   }
 
   step(dt: number): boolean {
@@ -151,6 +195,8 @@ class Engine implements CircuitEngine {
     this.anchor = new Float64Array(w)
     this.before = new Float64Array(w)
     this.used = new Float64Array(this.resistors.length + this.plain.length).fill(-1)
+    this.given = new Float64Array(this.used.length + this.plain.length + 4 * this.limited.length + 5 * diodes.length)
+    this.answers.clear()
     const old = this.v
     this.v = new Float64Array(this.nodes + 1)
     this.v.set(old)
@@ -167,7 +213,8 @@ class Engine implements CircuitEngine {
     if (this.rebuild) this.build()
     const { resistors, plain, used, red } = this
     const nr = resistors.length
-    let same = true
+    // With no resistor and no plain source there is nothing to compare, but the elimination is still needed
+    let same = nr + plain.length > 0
     for (let i = 0; i < nr; i++) { const g = siemens(resistors[i].ohms); if (g !== used[i]) { used[i] = g; same = false } }
     for (let i = 0; i < plain.length; i++) { const g = plain[i].on ? siemens(plain[i].ohms) : 0; if (g !== used[nr + i]) { used[nr + i] = g; same = false } }
     if (!same) {

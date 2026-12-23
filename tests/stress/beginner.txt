@@ -1,0 +1,135 @@
+=== hello | all | 0.5
+> Hello, world!
+void setup(){ Serial.begin(9600); Serial.println("Hello, world!"); }
+void loop(){}
+=== blink | all | 2.2
+> on\r\noff\r\non
+void setup(){ Serial.begin(9600); pinMode(LED_BUILTIN, OUTPUT); }
+void loop(){ digitalWrite(LED_BUILTIN, HIGH); Serial.println("on"); delay(500); digitalWrite(LED_BUILTIN, LOW); Serial.println("off"); delay(500); }
+=== fade | all | 1
+> peak 255
+int led=5, v=0, step=5, top=0;
+void setup(){ Serial.begin(9600); pinMode(led,OUTPUT); }
+void loop(){ analogWrite(led,v); v+=step; if(v>top) top=v; if(v==0||v==255) { step=-step; Serial.print("peak "); Serial.println(top);} delay(5); }
+=== if-else-chain | all | 0.5
+> F\r\nD\r\nC\r\nB\r\nA
+char grade(int s){ if(s>=90) return 'A'; else if(s>=80) return 'B'; else if(s>=70) return 'C'; else if(s>=60) return 'D'; else return 'F'; }
+void setup(){ Serial.begin(9600); int s[5]={12,65,70,89,90}; for(int i=0;i<5;i++) Serial.println(grade(s[i])); }
+void loop(){}
+=== loops | all | 0.5
+> 0 1 2 3 4 5 4 3 2 1 7 9
+void setup(){ Serial.begin(9600); for(int i=0;i<5;i++){Serial.print(i);Serial.print(' ');} int j=5; while(j>0){Serial.print(j--);Serial.print(" ");} int k=7; do { Serial.print(k); Serial.print(" "); k+=2; } while(k<10); }
+void loop(){}
+=== float-print | all | 0.5
+> 3.14 3.1416 -0.50 1000000.00 nan inf 7
+void setup(){ Serial.begin(9600); float p=3.14159265; Serial.print(p); Serial.print(' '); Serial.print(p,4); Serial.print(' '); Serial.print(-0.5); Serial.print(' '); Serial.print(1e6); Serial.print(' '); Serial.print(sqrt(-1.0)); Serial.print(' '); Serial.print(1.0/0.0); Serial.print(' '); Serial.print(7.4,0); }
+void loop(){}
+=== bases | all | 0.5
+> FF 11111111 377 255
+void setup(){ Serial.begin(9600); int v=255; Serial.print(v,HEX); Serial.print(' '); Serial.print(v,BIN); Serial.print(' '); Serial.print(v,OCT); Serial.print(' '); Serial.print(v,DEC); }
+void loop(){}
+=== negative-hex-uno | uno | 0.5
+> FFFFFFFF 65535 -1
+void setup(){ Serial.begin(9600); int v=-1; Serial.print(v,HEX); Serial.print(' '); Serial.print((unsigned int)v); Serial.print(' '); Serial.print(v); }
+void loop(){}
+=== int-overflow-uno | uno | 0.5
+> -32768 -1536 0
+void setup(){ Serial.begin(9600); volatile int a=32767; a++; Serial.print(a); Serial.print(' '); volatile int b=1000; b=b*64; Serial.print(b); Serial.print(' '); volatile byte c=255; c++; Serial.print(c); }
+void loop(){}
+=== int-32bit-esp | esp | 0.5
+> 32768 64000 2147483647 -2147483648 4294967295
+void setup(){ Serial.begin(115200); volatile int a=32767; a++; Serial.print(a); Serial.print(' '); volatile int b=1000; b=b*64; Serial.print(b); Serial.print(' '); int m=2147483647; Serial.print(m); Serial.print(' '); Serial.print((int)(-2147483647-1)); Serial.print(' '); unsigned int u=4294967295U; Serial.print(u); }
+void loop(){}
+=== sizeof-esp | esp | 0.5
+> 4 4 4 1 2 4 8
+void setup(){ Serial.begin(115200); Serial.print(sizeof(int)); Serial.print(' '); Serial.print(sizeof(long)); Serial.print(' '); Serial.print(sizeof(float)); Serial.print(' '); Serial.print(sizeof(char)); Serial.print(' '); Serial.print(sizeof(short)); Serial.print(' '); Serial.print(sizeof(unsigned int)); Serial.print(' '); Serial.print(sizeof(long long)); }
+void loop(){}
+=== byte-shift-esp | esp | 0.5
+> 65280 1048576 60000 40000
+void setup(){ Serial.begin(115200); volatile byte hi=255; int w=hi<<8; Serial.print(w); Serial.print(' '); volatile byte one=1; int x=one<<20; Serial.print(x); Serial.print(' '); volatile uint16_t a=300,b=200; int p=a*b; Serial.print(p); Serial.print(' '); volatile byte c=200; int q=c*c; Serial.print(q); }
+void loop(){}
+=== map-constrain | all | 0.5
+> 127 0 180 10 90
+void setup(){ Serial.begin(9600); Serial.print(map(512,0,1023,0,255)); Serial.print(' '); Serial.print(constrain(-5,0,10)); Serial.print(' '); Serial.print(map(1023,0,1023,0,180)); Serial.print(' '); Serial.print(constrain(99,0,10)); Serial.print(' '); Serial.print(map(50,0,100,180,0)); }
+void loop(){}
+=== math | all | 0.5
+> 12.00 1024.00 0.50 5 9 3 0.79 -3 2.72
+void setup(){ Serial.begin(9600); Serial.print(sqrt(144)); Serial.print(' '); Serial.print(pow(2,10)); Serial.print(' '); Serial.print(sin(PI/6)); Serial.print(' '); Serial.print(abs(-5)); Serial.print(' '); Serial.print(max(4,9)); Serial.print(' '); Serial.print(min(3,8)); Serial.print(' '); Serial.print(atan2(1,1)); Serial.print(' '); Serial.print((int)floor(-2.5)); Serial.print(' '); Serial.print(exp(1)); }
+void loop(){}
+=== random-range | all | 0.5
+> ok 200
+void setup(){ Serial.begin(9600); randomSeed(analogRead(A0)); int n=0; for(int i=0;i<200;i++){ long r=random(1,7); if(r>=1&&r<=6) n++; } Serial.print("ok "); Serial.println(n); }
+void loop(){}
+=== arrays-average | all | 0.5
+> 30.00
+int r[5]={10,20,30,40,50};
+void setup(){ Serial.begin(9600); long s=0; for(int i=0;i<5;i++) s+=r[i]; Serial.println(s/5.0); }
+void loop(){}
+=== array-2d | all | 0.5
+> 123\r\n456\r\n789
+const byte g[3][3]={{1,2,3},{4,5,6},{7,8,9}};
+void setup(){ Serial.begin(9600); for(int r=0;r<3;r++){ for(int c=0;c<3;c++) Serial.print(g[r][c]); Serial.println(); } }
+void loop(){}
+=== string-class | all | 1
+> 11 HELLO WORLD hello there 6 world 42 3.50 1 x=5
+void setup(){ Serial.begin(9600); String s="hello world"; Serial.print(s.length()); Serial.print(' '); String u=s; u.toUpperCase(); Serial.print(u); Serial.print(' '); String r=s; r.replace("world","there"); Serial.print(r); Serial.print(' '); Serial.print(s.indexOf('w')); Serial.print(' '); Serial.print(s.substring(6)); Serial.print(' '); Serial.print(String("42").toInt()); Serial.print(' '); Serial.print(String("3.5").toFloat()); Serial.print(' '); Serial.print(s.startsWith("hell")); Serial.print(' '); int x=5; Serial.print("x="+String(x)); }
+void loop(){}
+=== string-more | all | 1
+> a,b|c 3.142 ff true 97 hi there trim
+void setup(){ Serial.begin(9600); String s="a,b;c"; s.replace(";","|"); Serial.print(s); Serial.print(' '); Serial.print(String(3.14159,3)); Serial.print(' '); Serial.print(String(255,HEX)); Serial.print(' '); Serial.print(String("abc").equalsIgnoreCase("ABC")?"true":"false"); Serial.print(' '); Serial.print((int)s.charAt(0)); Serial.print(' '); String h="hi"; h+=' '; h+="there"; Serial.print(h); String t="  trim  "; t.trim(); Serial.print(" "+t); }
+void loop(){}
+=== switch-menu | all | 1 | serial=132x
+> one\r\nthree\r\ntwo\r\n?
+void setup(){ Serial.begin(9600); }
+void loop(){ if(Serial.available()){ char c=Serial.read(); switch(c){ case '1': Serial.println("one"); break; case '2': Serial.println("two"); break; case '3': Serial.println("three"); break; default: Serial.println("?"); } } }
+=== serial-echo-line | all | 2.5 | serial=turn on\n
+> got [turn on] 7
+void setup(){ Serial.begin(9600); }
+void loop(){ if(Serial.available()){ String s=Serial.readStringUntil('\n'); Serial.print("got ["); Serial.print(s); Serial.print("] "); Serial.println(s.length()); } }
+=== serial-parse | all | 3 | serial=12,-7,3.5\n
+> 12 -7 3.50
+void setup(){ Serial.begin(9600); }
+void loop(){ if(Serial.available()>=9){ int a=Serial.parseInt(); int b=Serial.parseInt(); float c=Serial.parseFloat(); Serial.print(a); Serial.print(' '); Serial.print(b); Serial.print(' '); Serial.println(c); } }
+=== melody | all | 2
+> done
+#define NOTE_C4 262
+#define NOTE_G3 196
+int melody[]={NOTE_C4,NOTE_G3,NOTE_G3,220,NOTE_G3,0,247,NOTE_C4}; int dur[]={4,8,8,4,4,4,4,4};
+void setup(){ Serial.begin(9600); for(int i=0;i<8;i++){ int d=400/dur[i]; tone(12,melody[i],d); delay(d*1.3); noTone(12);} Serial.println("done"); }
+void loop(){}
+=== traffic-enum | all | 3
+> RED\r\nGREEN\r\nYELLOW\r\nRED
+enum Light { RED, GREEN, YELLOW }; Light now = RED;
+void setup(){ Serial.begin(9600); pinMode(12,OUTPUT); pinMode(13,OUTPUT); pinMode(14,OUTPUT);}
+void loop(){ switch(now){ case RED: Serial.println("RED"); delay(500); now=GREEN; break; case GREEN: Serial.println("GREEN"); delay(500); now=YELLOW; break; case YELLOW: Serial.println("YELLOW"); delay(200); now=RED; break; } }
+=== knight-rider | all | 1
+> cycle
+int p[]={4,5,12,13};
+void setup(){ Serial.begin(9600); for(int i=0;i<4;i++) pinMode(p[i],OUTPUT); }
+void loop(){ for(int i=0;i<4;i++){digitalWrite(p[i],1);delay(20);digitalWrite(p[i],0);} for(int i=2;i>0;i--){digitalWrite(p[i],1);delay(20);digitalWrite(p[i],0);} Serial.println("cycle"); }
+=== debounce-millis | all | 0.5
+> steady
+const int B=4; int last=HIGH, state=HIGH; unsigned long t0=0; const unsigned long D=50; bool said=false;
+void setup(){ Serial.begin(9600); pinMode(B,INPUT_PULLUP); }
+void loop(){ int r=digitalRead(B); if(r!=last) t0=millis(); if(millis()-t0>D){ if(r!=state) state=r; if(!said&&state==HIGH&&millis()>100){said=true;Serial.println("steady");} } last=r; }
+=== missing-semicolon | all | 0.1
+! Line 2 is missing
+void setup(){
+  Serial.begin(9600)
+  pinMode(5,OUTPUT);
+}
+void loop(){}
+=== infinite-recursion-stack | all | 1 | crash
+? 
+int f(int n){ volatile int a[20]; a[0]=n; return f(n+1)+a[0]; }
+void setup(){ Serial.begin(9600); Serial.println("start"); Serial.flush(); Serial.println(f(0)); }
+void loop(){}
+=== divide-by-zero | all | 0.5
+? 
+void setup(){ Serial.begin(9600); volatile int z=0; Serial.print("before "); Serial.print(10/z); Serial.println(" after"); }
+void loop(){}
+=== array-out-of-bounds | all | 0.5
+? 
+int a[3]={1,2,3}; int b=7;
+void setup(){ Serial.begin(9600); volatile int i=5; a[i]=99; Serial.print("still "); Serial.println(b); }
+void loop(){}

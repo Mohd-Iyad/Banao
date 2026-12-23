@@ -57,6 +57,8 @@ export class SourcePart implements Source {
   }
   /** Only a source with a limit needs iterations */
   get limited(): boolean { return this.limit !== undefined }
+  /** At its limit in the last iteration */
+  get held(): boolean { return this.hold !== 0 }
   wire(pos: Int32Array): void { this.p = pos[this.pos]; this.q = pos[this.neg] }
   reset(): void { this.hold = 0 }
   stamp(y: Sys): void {
@@ -103,6 +105,10 @@ export class DiodePart implements Diode {
     return this.j.move(v)
   }
   commit(): void { this.amps = this.open ? 0 : this.i }
+  /** Where on its curve the diode is, and its current: enough to go back to an answer */
+  get bend(): number { return this.j.vj }
+  get flow(): number { return this.i }
+  restore(bend: number, flow: number): void { this.j.draw(bend); this.i = flow }
 }
 
 /** ic and ib flow into the pins, so they are negative for a PNP that is on */

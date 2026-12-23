@@ -27,7 +27,8 @@ interface Name { text: string; does: string; x: number; y: number }
 class Viewer {
   private stage: Stage; private circuit: Circuit; private stops: (() => void)[] = []
   private look: Look; private home: Look; private w = 0; private h = 0; private raf = 0; private dirty = true
-  private slow = false; private count = 0; private settle = 0; private glide: { from: Look; to: Look; start: number } | null = null
+  /** How simply a moving picture is drawn: 0 sharp, 1 plain, 2 coarse for computers without a graphics card */
+  private simple = 0; private last = 0; private count = 0; private settle = 0; private glide: { from: Look; to: Look; start: number } | null = null
   private held: Held | null = null; private touches = new Map<number, { x: number; y: number }>(); private pointer: { x: number; y: number } | null = null
   private ray = new Raycaster(); private gone = false
 
@@ -45,6 +46,7 @@ class Viewer {
     this.stops.push(effect(() => { project.value; this.sync() }), effect(() => { frame.value; controls.value; run.value; if (this.circuit.live(project.peek())) this.draw() }))
   }
 
+  private get ratio() { return Math.min(2, devicePixelRatio || 1) }
   private get limits(): Limits { const b = this.circuit.box; return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, k: this.home.k } }
   /** Puts the project's parts and wires in the scene, getting missing models first */
   sync() {
@@ -55,25 +57,31 @@ class Viewer {
   private resize() {
     const r = this.canvas.parentElement!.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h || w === this.w && h === this.h) return
     const by = this.w ? Math.min(w / this.w, h / this.h) : 1
-    this.w = w; this.h = h; this.stage.size(w, h, Math.min(2, devicePixelRatio || 1)); this.home = fit(this.circuit.points, w, h); this.look = kept ? hold({ ...kept, k: kept.k * by }, this.limits) : this.home; this.draw()
+    this.w = w; this.h = h; this.stage.size(w, h, this.ratio); this.home = fit(this.circuit.points, w, h); this.look = kept ? hold({ ...kept, k: kept.k * by }, this.limits) : this.home; this.draw()
   }
 
   draw() { this.dirty = true; if (!this.raf && !this.gone) this.raf = requestAnimationFrame(this.tick) }
   private tick = (now: number) => {
     this.raf = 0; if (this.gone || !this.w) return
     if (this.glide) { const t = Math.min(1, (now - this.glide.start) / 220), s = t * t * (3 - 2 * t); this.look = between(this.glide.from, this.glide.to, s); this.dirty = true; if (t === 1) this.glide = null }
-    if (this.dirty) {
-      this.dirty = false; const sharp = (devicePixelRatio || 1) < 1.75 ? 2 : 1, moving = !!this.held || !!this.glide || run.peek() === 'running'
-      this.stage.fine = this.slow && moving ? 1 : sharp; this.stage.setGlows(this.circuit.glows())
+    // At the coarse level the processor does the drawing, so most of its time is left to the simulation
+    const wait = this.simple === 2 && !this.held && !this.glide && run.peek() === 'running' && now - this.last < 80
+    if (this.dirty && !wait) {
+      this.dirty = false; this.last = now; const sharp = (devicePixelRatio || 1) < 1.75 ? 2 : 1, moving = !!this.held || !!this.glide || run.peek() === 'running', simple = moving ? this.simple : 0
+      this.stage.size(this.w, this.h, simple === 2 ? .5 : this.ratio); this.stage.fine = simple ? 1 : sharp; this.stage.setGlows(this.circuit.glows())
       const check = this.count++ % 40 === 2, start = check ? performance.now() : 0
       this.stage.render(this.look, this.circuit.box)
-      if (check) { const gl = this.stage.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (this.stage.fine === sharp) this.slow = performance.now() - start > 24 }
-      clearTimeout(this.settle); if (this.stage.fine < sharp) this.settle = window.setTimeout(() => { if (!this.held) this.stillSharp(sharp) }, 250)
+      if (check) {
+        const gl = this.stage.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const ms = performance.now() - start
+        if (!simple && ms <= 24) this.simple = 0
+        else if (ms > (simple ? 40 : 24) && this.simple <= simple && simple < 2) { this.simple = simple + 1; this.count = 1 }
+      }
+      clearTimeout(this.settle); if (simple) this.settle = window.setTimeout(() => { if (!this.held) this.stillSharp(sharp) }, simple === 2 ? 1000 : 250)
     }
     if (this.pointer && !this.held) this.point(this.pointer)
-    if (this.glide) this.raf = requestAnimationFrame(this.tick)
+    if (this.glide || this.dirty) this.raf = requestAnimationFrame(this.tick)
   }
-  private stillSharp(fine: number) { if (this.gone) return; this.stage.fine = fine; this.stage.render(this.look, this.circuit.box) }
+  private stillSharp(fine: number) { if (this.gone) return; this.stage.size(this.w, this.h, this.ratio); this.stage.fine = fine; this.stage.render(this.look, this.circuit.box) }
 
   private to(next: Look, smooth = false) {
     kept = next; if (smooth && !calm()) this.glide = { from: this.look, to: next, start: performance.now() }; else { this.glide = null; this.look = next }

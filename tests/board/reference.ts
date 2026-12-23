@@ -41,9 +41,9 @@ function plainRun(cpu: CPU, until: number): void {
       cpu.pc = interrupt.address
       if (!interrupt.constant) cpu.clearInterrupt(interrupt as Parameters<CPU['clearInterrupt']>[0])
     }
-    const opcode = cpu.progMem[cpu.pc]
-    hold = opcode === 0x9478 || opcode === 0x9518
+    const opcode = cpu.progMem[cpu.pc], off = !cpu.interruptsEnabled
     avrInstruction(cpu)
+    hold = off && cpu.interruptsEnabled
     if ((opcode & 0xff00) === 0x9800) cpu.cycles++
     const now = cpu.cycles
     for (let e = inner.nextClockEvent; e && e.cycles <= now; e = inner.nextClockEvent) {

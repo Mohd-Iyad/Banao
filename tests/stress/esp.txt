@@ -1,0 +1,171 @@
+=== wifi-join | esp | 6
+> connected 192.168
+#ifdef ESP32
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#endif
+const char* ssid="Banao-WiFi"; const char* pass="";
+void setup(){ Serial.begin(115200); WiFi.mode(WIFI_STA); WiFi.begin(ssid,pass); while(WiFi.status()!=WL_CONNECTED){ delay(250); Serial.print("."); } Serial.print("connected "); Serial.println(WiFi.localIP()); }
+void loop(){}
+=== wifi-info | esp | 6
+> rssi 1 Banao-WiFi
+#ifdef ESP32
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#endif
+void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); Serial.print("rssi "); Serial.print(WiFi.RSSI()<0); Serial.print(' '); Serial.println(WiFi.SSID()); Serial.println(WiFi.macAddress()); }
+void loop(){}
+=== wifi-scan | esp | 8
+> networks
+#ifdef ESP32
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#endif
+void setup(){ Serial.begin(115200); WiFi.mode(WIFI_STA); WiFi.disconnect(); delay(100); int n=WiFi.scanNetworks(); Serial.print(n); Serial.println(" networks"); for(int i=0;i<n;i++) Serial.println(WiFi.SSID(i)); }
+void loop(){}
+=== wifi-timeout | esp | 7
+> no network
+#ifdef ESP32
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#endif
+void setup(){ Serial.begin(115200); WiFi.begin("HomeNet","secret"); unsigned long t=millis(); while(WiFi.status()!=WL_CONNECTED&&millis()-t<5000) delay(100); Serial.println(WiFi.status()==WL_CONNECTED?"joined":"no network"); }
+void loop(){}
+=== ledc-new | esp32 | 0.5
+> 1 ok
+void setup(){ Serial.begin(115200); Serial.print(ledcAttach(4,5000,8)); for(int d=0;d<256;d++) ledcWrite(4,d); Serial.println(" ok"); }
+void loop(){}
+=== ledc-old | esp32 | 0.5
+! old way
+void setup(){ ledcSetup(0,5000,8); ledcAttachPin(4,0); }
+void loop(){ ledcWrite(0,128); }
+=== freertos | esp32 | 1
+> task
+void blink(void*p){ for(;;){ Serial.println("task"); vTaskDelay(200/portTICK_PERIOD_MS); } }
+void setup(){ Serial.begin(115200); xTaskCreate(blink,"b",2048,NULL,1,NULL); }
+void loop(){ delay(1000); }
+=== webserver | esp32 | 4
+! not in Banao: WebServer
+#include <WiFi.h>
+#include <WebServer.h>
+WebServer server(80); void root(){ server.send(200,"text/html","<h1>Hi</h1>"); }
+void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); server.on("/",root); server.begin(); Serial.println("up"); }
+void loop(){ server.handleClient(); }
+=== http-get | esp32 | 4
+! not in Banao: HTTPClient
+#include <WiFi.h>
+#include <HTTPClient.h>
+void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); HTTPClient h; h.begin("http://example.com"); int c=h.GET(); Serial.println(c); h.end(); }
+void loop(){}
+=== mqtt | esp | 4
+! not in Banao: PubSubClient
+#ifdef ESP32
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h>
+#endif
+#include <PubSubClient.h>
+WiFiClient w; PubSubClient c(w);
+void setup(){}
+void loop(){}
+=== preferences | esp32 | 0.5
+> count 1
+#include <Preferences.h>
+Preferences p;
+void setup(){ Serial.begin(115200); p.begin("app",false); unsigned int n=p.getUInt("n",0)+1; p.putUInt("n",n); p.end(); Serial.print("count "); Serial.println(n); }
+void loop(){}
+=== deep-sleep | esp32 | 3
+! not in Banao: esp_sleep_enable_timer_wakeup
+void setup(){ Serial.begin(115200); Serial.println("wake"); esp_sleep_enable_timer_wakeup(1000000); esp_deep_sleep_start(); }
+void loop(){}
+=== touch-read | esp32 | 0.5
+! not in Banao: touchRead
+void setup(){ Serial.begin(115200); int v=touchRead(4); Serial.print("t "); Serial.println(v); }
+void loop(){}
+=== serial2 | esp32 | 0.5
+! not in Banao: Serial2
+void setup(){ Serial.begin(115200); Serial2.begin(9600,SERIAL_8N1,16,17); Serial2.println("x"); Serial.println("two"); }
+void loop(){}
+=== hw-timer | esp32 | 1.2
+> n 10
+hw_timer_t *t=NULL; volatile int n=0; void IRAM_ATTR onT(){ n++; }
+void setup(){ Serial.begin(115200); t=timerBegin(1000000); timerAttachInterrupt(t,&onT); timerAlarm(t,100000,true,0); delay(1050); Serial.print("n "); Serial.println(n); }
+void loop(){}
+=== portmux | esp32 | 0.5
+> mux
+portMUX_TYPE m=portMUX_INITIALIZER_UNLOCKED; volatile int c=0;
+void IRAM_ATTR isr(){ portENTER_CRITICAL_ISR(&m); c++; portEXIT_CRITICAL_ISR(&m); }
+void setup(){ Serial.begin(115200); pinMode(4,INPUT_PULLUP); attachInterrupt(4,isr,FALLING); portENTER_CRITICAL(&m); c=0; portEXIT_CRITICAL(&m); Serial.print("mux"); }
+void loop(){}
+=== esp-random | esp32 | 0.5
+> r 1
+void setup(){ Serial.begin(115200); uint32_t a=esp_random(),b=esp_random(); Serial.print("r "); Serial.println(a!=b); }
+void loop(){}
+=== esp-heap | esp | 0.5
+> heap 1
+void setup(){ Serial.begin(115200); Serial.print("heap "); Serial.println(ESP.getFreeHeap()>1000); }
+void loop(){}
+=== esp-chip-info | esp32 | 0.5
+! not in Banao: ESP
+void setup(){ Serial.begin(115200); Serial.print(ESP.getChipModel()); Serial.print(ESP.getCpuFreqMHz()); Serial.println(" MHz"); }
+void loop(){}
+=== esp-timer | esp32 | 0.5
+> us 1
+void setup(){ Serial.begin(115200); int64_t a=esp_timer_get_time(); delay(10); int64_t b=esp_timer_get_time(); Serial.print("us "); Serial.println(b-a>=9900&&b-a<11000); }
+void loop(){}
+=== esp-yield-restart | esp | 0.6
+> up
+void setup(){ Serial.begin(115200); Serial.println("up"); yield(); delay(200); ESP.restart(); }
+void loop(){}
+=== adc-12bit | esp32 | 0.5
+> 1 1
+void setup(){ Serial.begin(115200); analogReadResolution(12); int v=analogRead(34); Serial.print(v>=0&&v<4096); analogReadResolution(10); v=analogRead(34); Serial.print(' '); Serial.print(v>=0&&v<1024); }
+void loop(){}
+=== dac | esp32 | 0.5
+> dac
+void setup(){ Serial.begin(115200); for(int i=0;i<256;i++) dacWrite(25,(int)(128+127*sin(i*2*PI/256))); Serial.print("dac"); }
+void loop(){}
+=== big-buffer | esp | 0.5
+> 20000
+uint8_t buf[20000];
+void setup(){ Serial.begin(115200); for(int i=0;i<20000;i++) buf[i]=i; int n=0; for(int i=0;i<20000;i++) if(buf[i]==(uint8_t)i) n++; Serial.print(n); }
+void loop(){}
+=== frame-buffer-too-big | esp32 | 0.5
+! is too big
+uint8_t buf[120000];
+void setup(){ Serial.begin(115200); buf[random(120000)]=1; Serial.print(buf[random(120000)]); }
+void loop(){}
+=== ntp-time | esp32 | 4
+! not in Banao: configTime
+#include <WiFi.h>
+#include "time.h"
+void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); configTime(0,0,"pool.ntp.org"); struct tm t; if(getLocalTime(&t)) Serial.println("time"); }
+void loop(){}
+=== ble | esp32 | 0.5
+! not in Banao: BLEDevice
+#include <BLEDevice.h>
+void setup(){ BLEDevice::init("x"); }
+void loop(){}
+=== ticker | esp8266 | 1
+> tick
+#include <Ticker.h>
+Ticker t; void f(){ Serial.println("tick"); }
+void setup(){ Serial.begin(115200); t.attach(0.2,f); }
+void loop(){}
+=== int-math-heavy-esp | esp | 2
+> 1000000 499999500000
+void setup(){ Serial.begin(115200); long long s=0; int i; for(i=0;i<1000000;i+=1000) s+=i; long long g=0; for(int k=0;k<1000;k++) g+=(long long)k*1000000+499500; Serial.print(i); Serial.print(' '); char b[24]; int j=23; b[j]=0; long long v=g; do{b[--j]='0'+(int)(v%10);v/=10;}while(v); Serial.print(&b[j]); }
+void loop(){}
+=== int-types-esp | esp | 0.5
+> 100000 70000 1 ok
+struct S { int a; unsigned b; }; int twice(int &r){ r*=2; return r; } int arr[]={50000,35000};
+void setup(){ Serial.begin(115200); int v=arr[0]; twice(v); Serial.print(v); Serial.print(' '); int *p=&arr[1]; *p=*p*2; Serial.print(*p); S s={1,2}; Serial.print(' '); Serial.print(s.a); int32_t q=v; int &r=v; q=max(q,r); const int M=100000; if(q==M) Serial.print(" ok"); }
+void loop(){}
+=== min-max-mixed-esp | esp | 0.5
+> 3 7 10.50
+void setup(){ Serial.begin(115200); uint8_t a=3; int b=7; Serial.print(min((int)a,b)); Serial.print(' '); Serial.print(max(b,2)); Serial.print(' '); Serial.print(max(10.5,2.0)); }
+void loop(){}

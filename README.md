@@ -65,16 +65,33 @@ What follows the real boards:
 - 3.3 V pins that are harmed by 5 V, and the pins that stop the board from starting;
 - `analogRead` from 0 to 4095 on the ESP32, and from 0 to 1023 on the ESP8266;
 - `analogWrite`, `ledcAttach` and `ledcWrite`, `dacWrite`, `tone`, interrupts, servo, DHT11 and I2C screens;
-- 32-bit `int`, and pins that cannot measure while the ESP32 uses Wi-Fi.
+- 32-bit `int`, and pins that cannot measure while the ESP32 uses Wi-Fi;
+- timers, `Ticker`, `EEPROM` and `Preferences`, which keep their values through a restart of the board, but not after Stop;
+- FreeRTOS tasks, queues and semaphores, and C++ lists such as `std::vector` and `std::map`.
 
 What is different:
 
 - **Wi-Fi is only for practice.** The network is called `Banao-WiFi`, and any password works. A sketch can join it and read its address. It cannot open web pages, be a web server or use MQTT.
-- There is no Bluetooth, touch pins, deep sleep, file storage or FreeRTOS tasks.
+- There is no Bluetooth, touch pins, deep sleep or file storage.
+- FreeRTOS tasks take turns: another task runs only when one waits, for example with `delay` or `vTaskDelay`. On a real ESP32, two can run at the same time.
 - It is slower than a real ESP, so long calculations take more time.
-- `double` is only as exact as `float`, and sums that use only `byte` or `uint16_t` values can overflow sooner.
+- `double` is only as exact as `float`, about 7 digits.
 - There is less room for the program and its variables than on a real board.
 - The ESP32 measures in a straight line here. A real one is less exact near 0 V and 3.3 V.
+
+## How much it can take
+
+Measured on a 12-core PC. A slow laptop has about a third of this. When a project is too heavy, it still runs correctly, but slower than real time, and Banao shows the speed beside Run.
+
+| Project | Runs at real speed up to |
+|---|---|
+| LEDs that blink | about 400 |
+| LEDs that fade with `analogWrite` | 120 or more |
+| Motors with a transistor and a diode, on `analogWrite` | about 2 to 4 |
+| `ledcAttach` at 20 kHz on the ESP32 | fewer than 8 pins at once |
+| Switching a pin through `PORTB` without a pause | always slower, about 0.15x |
+
+On the Uno, `sleep_mode()` does not stop the board yet. Banao has the libraries Servo, DHT, Wire, EEPROM, NewPing, LiquidCrystal_I2C and Adafruit_SSD1306. A sketch that needs another one, such as Keypad, Stepper, IRremote or Adafruit_NeoPixel, gets a message that names it.
 
 Electrical values of all parts are typical ones, and a real part can differ. Before you build a circuit with a motor or a strong battery, ask someone who knows.
 

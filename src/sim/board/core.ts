@@ -259,7 +259,7 @@ export function createCore(cpu: CPU): Core {
         case Op.Push: { const sp = data[SPL] | (data[SPH] << 8); data[sp] = data[a]; setSp(sp - 1); n -= 2; break }
         case Op.Pop: { const sp = (data[SPL] | (data[SPH] << 8)) + 1; setSp(sp); data[a] = data[sp & 0xffff]; n -= 2; break }
         case Op.Bclr: data[SREG] &= ~a; n--; break
-        case Op.Bset: data[SREG] |= a; n--; if (a === 0x80 && cpu.nextInterrupt >= 0) { hold = true; cpu.pc = pc; cpu.cycles = end - n; return } break
+        case Op.Bset: { const off = a === 0x80 && !(data[SREG] & 0x80); data[SREG] |= a; n--; if (off) { hold = true; cpu.pc = pc; cpu.cycles = end - n; return } break }
         case Op.Bst: data[SREG] = (data[SREG] & 0xbf) | (data[a] & b ? 0x40 : 0); n--; break
         case Op.Bld: data[a] = data[SREG] & 0x40 ? data[a] | b : data[a] & ~b; n--; break
         case Op.Lds: pc++; addr = b; kind = 1; break
@@ -291,9 +291,12 @@ export function createCore(cpu: CPU): Core {
           return
         case Op.Out:
           if (!writeHooks[b]) {
+            const off = b === SREG && !(data[SREG] & 0x80)
             data[b] = data[a]; n--
-            if (b !== SREG || !interrupted()) break
-            cpu.pc = pc; cpu.cycles = end - n; return
+            if (!off || !(data[SREG] & 0x80)) break
+            // Compiled code counts on this pause: it writes SREG between the two halves of the stack pointer.
+            // Always stop here, because a clock event may be due before the next instruction.
+            hold = true; cpu.pc = pc; cpu.cycles = end - n; return
           }
           cpu.pc = i; cpu.cycles = end - n
           cpu.writeData(b, data[a])
@@ -327,6 +330,7 @@ export function createCore(cpu: CPU): Core {
       } else {
         if (addr !== SREG && !writeHooks[addr]) { data[addr] = value; n -= 2; continue }
         cpu.pc = i; cpu.cycles = end - n
+        if (addr === SREG && !(data[SREG] & 0x80) && value & 0x80) hold = true
         cpu.writeData(addr, value)
         cpu.cycles += 2; cpu.pc = pc
         if (!undisturbed()) return

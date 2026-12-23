@@ -557,9 +557,10 @@ The owner asked for both boards in revision 5. **[You]** The club uses the ESP32
 **Known differences.** Each is also in the README.
 
 - Practice Wi-Fi only: one network, `Banao-WiFi`, which can be joined and gives an address. No web pages, web server or MQTT.
-- No Bluetooth, touch pins, deep sleep, file storage or FreeRTOS tasks.
+- No Bluetooth, touch pins, deep sleep or file storage.
+- FreeRTOS tasks take turns when one of them waits. They are never interrupted and never run at the same time.
 - Slower than a real ESP, with less room for the program.
-- `double` has 32 bits, and arithmetic on only `byte` or `uint16_t` values is done in 16 bits.
+- `double` has 32 bits.
 - `analogRead` is a straight line with one range; a real ESP32 is less exact near both ends.
 
 **Out of scope for now [Call]:** the features in the first two lines above, other ESP32 kinds (S2, S3, C3), lessons for the ESP boards, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.

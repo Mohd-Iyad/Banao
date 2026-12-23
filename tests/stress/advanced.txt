@@ -1,0 +1,198 @@
+=== crc32 | all | 1
+> CBF43926
+uint32_t crc(const char*s){ uint32_t c=0xFFFFFFFF; while(*s){ c^=(uint8_t)*s++; for(int k=0;k<8;k++) c=c&1?(c>>1)^0xEDB88320:c>>1; } return ~c; }
+void setup(){ Serial.begin(9600); Serial.print(crc("123456789"),HEX); }
+void loop(){}
+=== sha256 | all | 2
+> ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+const uint32_t K[64] PROGMEM={0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+uint32_t H[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+#define R(x,n) (((x)>>(n))|((x)<<(32-(n))))
+void block(const uint8_t*p){ uint32_t w[64],a,b,c,d,e,f,g,h; for(int i=0;i<16;i++) w[i]=(uint32_t)p[i*4]<<24|(uint32_t)p[i*4+1]<<16|(uint32_t)p[i*4+2]<<8|p[i*4+3]; for(int i=16;i<64;i++){ uint32_t s0=R(w[i-15],7)^R(w[i-15],18)^(w[i-15]>>3),s1=R(w[i-2],17)^R(w[i-2],19)^(w[i-2]>>10); w[i]=w[i-16]+s0+w[i-7]+s1; } a=H[0];b=H[1];c=H[2];d=H[3];e=H[4];f=H[5];g=H[6];h=H[7]; for(int i=0;i<64;i++){ uint32_t t1=h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+pgm_read_dword(&K[i])+w[i],t2=(R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)); h=g;g=f;f=e;e=d+t1;d=c;c=b;b=a;a=t1+t2; } H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h; }
+void setup(){ Serial.begin(115200); uint8_t m[64]={0}; m[0]='a';m[1]='b';m[2]='c';m[3]=0x80;m[63]=24; block(m); for(int i=0;i<8;i++){ char b[9]; sprintf(b,"%08lx",(unsigned long)H[i]); Serial.print(b);} }
+void loop(){}
+=== matrix | all | 1
+> 30 24 18 84 69 54 138 114 90
+int a[3][3]={{1,2,3},{4,5,6},{7,8,9}},b[3][3]={{9,8,7},{6,5,4},{3,2,1}},c[3][3];
+void setup(){ Serial.begin(9600); for(int i=0;i<3;i++)for(int j=0;j<3;j++){ c[i][j]=0; for(int k=0;k<3;k++) c[i][j]+=a[i][k]*b[k][j]; Serial.print(c[i][j]); Serial.print(' ');} }
+void loop(){}
+=== fft | all | 2
+> bin 4
+const int N=32; float re[N],im[N];
+void fft(){ for(int i=1,j=0;i<N;i++){ int bit=N>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){ float t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t; } } for(int len=2;len<=N;len<<=1){ float ang=-2*PI/len; for(int i=0;i<N;i+=len) for(int k=0;k<len/2;k++){ float wr=cos(ang*k),wi=sin(ang*k); int u=i+k,v=u+len/2; float xr=re[v]*wr-im[v]*wi,xi=re[v]*wi+im[v]*wr; re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi; } } }
+void setup(){ Serial.begin(9600); for(int i=0;i<N;i++){ re[i]=sin(2*PI*4*i/N); im[i]=0; } fft(); int best=0; float m=0; for(int i=1;i<N/2;i++){ float p=re[i]*re[i]+im[i]*im[i]; if(p>m){m=p;best=i;} } Serial.print("bin "); Serial.println(best); }
+void loop(){}
+=== pid | all | 2
+> settled 50.0
+float kp=2,ki=1.0,kd=0.05,integ=0,last=0,temp=20; 
+void setup(){ Serial.begin(9600); float dt=0.05; for(int i=0;i<2000;i++){ float e=50-temp; integ+=e*dt; float d=(e-last)/dt; last=e; float out=constrain(kp*e+ki*integ+kd*d,0,100); if(out>=100) integ-=e*dt; temp+=(out*0.5-(temp-20)*0.3)*dt; } Serial.print("settled "); Serial.println(temp,1); }
+void loop(){}
+=== kalman | all | 1
+> est 25.0
+float q=0.01,r=0.5,p=1,x=0,k; float update(float z){ p+=q; k=p/(p+r); x+=k*(z-x); p*=1-k; return x; }
+void setup(){ Serial.begin(9600); float v=0; for(int i=0;i<300;i++) v=update(25.0+(i%2?0.3:-0.3)); Serial.print("est "); Serial.println(v,1); }
+void loop(){}
+=== linked-list-heap | all | 1
+> 5 4 3 2 1 | freed
+struct Node { int v; Node* next; };
+void setup(){ Serial.begin(9600); Node* h=nullptr; for(int i=1;i<=5;i++) h=new Node{i,h}; for(Node*n=h;n;n=n->next){ Serial.print(n->v); Serial.print(' ');} while(h){ Node*t=h->next; delete h; h=t; } Serial.print("| freed"); }
+void loop(){}
+=== malloc-churn | all | 3
+> ok 3000
+void setup(){ Serial.begin(9600); int good=0; for(int i=0;i<3000;i++){ int n=8+(i*7)%90; byte* p=(byte*)malloc(n); if(!p) break; memset(p,i,n); if(p[n-1]==(byte)i) good++; free(p);} Serial.print("ok "); Serial.println(good); }
+void loop(){}
+=== string-churn | all | 5
+> len 600 ok
+void setup(){ Serial.begin(9600); int good=0; for(int r=0;r<20;r++){ String s=""; for(int i=0;i<30;i++) s+=String(i%10); if(s.length()==30) good+=30; } Serial.print("len "); Serial.print(good); Serial.println(" ok"); }
+void loop(){}
+=== heap-exhaust | all | 3
+> null ok
+void setup(){ Serial.begin(9600); int n=0; while(true){ void*p=malloc(100); if(!p) break; n++; if(n>5000) break; } Serial.println(n<5000&&n>5?"null ok":"bad"); }
+void loop(){}
+=== game-of-life | all | 2
+> blinker ok
+byte g[8]={0,0,0,0b00111000,0,0,0,0},n[8]; int cell(int r,int c){ return (g[(r+8)%8]>>((c+8)%8))&1; }
+void step(){ for(int r=0;r<8;r++){ n[r]=0; for(int c=0;c<8;c++){ int s=0; for(int a=-1;a<2;a++)for(int b=-1;b<2;b++) if(a||b) s+=cell(r+a,c+b); if(s==3||(s==2&&cell(r,c))) n[r]|=1<<c; } } memcpy(g,n,8); }
+void setup(){ Serial.begin(9600); step(); bool ok=g[2]==16&&g[3]==16&&g[4]==16; step(); Serial.println(ok&&g[3]==56?"blinker ok":"bad"); }
+void loop(){}
+=== json-parse | all | 1
+> 23.5 1 kitchen
+const char* J="{\"temp\":23.5,\"on\":true,\"room\":\"kitchen\"}";
+bool find(const char*k,char*out,int n){ char q[16]; snprintf(q,sizeof q,"\"%s\":",k); const char*p=strstr(J,q); if(!p) return false; p+=strlen(q); bool s=*p=='"'; if(s)p++; int i=0; while(*p&&i<n-1&&(s?*p!='"':*p!=','&&*p!='}')) out[i++]=*p++; out[i]=0; return true; }
+void setup(){ Serial.begin(9600); char b[20]; find("temp",b,20); Serial.print(atof(b),1); Serial.print(' '); find("on",b,20); Serial.print(!strcmp(b,"true")); Serial.print(' '); find("room",b,20); Serial.print(b); }
+void loop(){}
+=== base64-caesar-morse | all | 1
+> aGVsbG8= Khoor ... --- ...
+void b64(const char*s){ const char*t="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; int n=strlen(s); for(int i=0;i<n;i+=3){ uint32_t v=(uint32_t)s[i]<<16|(i+1<n?(uint32_t)s[i+1]<<8:0)|(i+2<n?s[i+2]:0); Serial.print(t[v>>18&63]); Serial.print(t[v>>12&63]); Serial.print(i+1<n?t[v>>6&63]:'='); Serial.print(i+2<n?t[v&63]:'='); } }
+void setup(){ Serial.begin(9600); b64("hello"); Serial.print(' '); for(const char*p="Hello";*p;p++) Serial.print((char)(isupper(*p)?(*p-'A'+3)%26+'A':(*p-'a'+3)%26+'a')); const char*m[]={"...","---","..."}; for(auto x:m){ Serial.print(' '); Serial.print(x);} }
+void loop(){}
+=== ring-buffer-crc-loop | all | 2
+> sum 4950
+template<int N> struct Ring { volatile byte d[N]; volatile byte h=0,t=0; bool put(byte v){ byte n=(h+1)%N; if(n==t) return false; d[h]=v; h=n; return true;} int get(){ if(h==t) return -1; byte v=d[t]; t=(t+1)%N; return v; } };
+Ring<16> r;
+void setup(){ Serial.begin(9600); long s=0; for(int i=0;i<100;i++){ r.put(i); s+=r.get(); } Serial.print("sum "); Serial.println(s); }
+void loop(){}
+=== mandelbrot-float | all | 6
+> in 
+void setup(){ Serial.begin(115200); int in=0; for(int y=0;y<16;y++) for(int x=0;x<32;x++){ float cr=x*3.0/32-2,ci=y*2.0/16-1,zr=0,zi=0; int i=0; while(i<30&&zr*zr+zi*zi<4){ float t=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=t; i++; } if(i==30) in++; } Serial.print("in "); Serial.println(in); }
+void loop(){}
+=== operator-overload | all | 0.5
+> (4,6) 11 1
+struct V { int x,y; V operator+(const V&o)const{ return {x+o.x,y+o.y}; } int operator*(const V&o)const{ return x*o.x+y*o.y; } bool operator==(const V&o)const{return x==o.x&&y==o.y;} };
+void setup(){ Serial.begin(9600); V a{1,2},b{3,4},c=a+b; Serial.print('('); Serial.print(c.x); Serial.print(','); Serial.print(c.y); Serial.print(") "); Serial.print(a*b); Serial.print(' '); Serial.print(c==V{4,6}); }
+void loop(){}
+=== goto-union-bitfield | all | 0.5
+> 3 0 0 128 63 5 1
+union U { float f; byte b[4]; }; struct F { uint8_t a:3; uint8_t b:1; };
+void setup(){ Serial.begin(9600); int i=0; again: i++; if(i<3) goto again; Serial.print(i); U u; u.f=1.0; for(int k=0;k<4;k++){ Serial.print(' '); Serial.print(u.b[k]); } F f; f.a=5; f.b=1; Serial.print(' '); Serial.print(f.a); Serial.print(' '); Serial.print(f.b); }
+void loop(){}
+=== std-vector-esp | esp | 1
+> 3 1 2 3
+#include <vector>
+#include <algorithm>
+std::vector<int> v;
+void setup(){ Serial.begin(115200); v.push_back(3); v.push_back(1); v.push_back(2); std::sort(v.begin(),v.end()); Serial.print(v.size()); for(int x: v){ Serial.print(' '); Serial.print(x);} }
+void loop(){}
+=== std-function-map-esp | esp | 1
+> ok
+#include <functional>
+#include <map>
+#include <string>
+std::map<std::string,int> m; std::function<int(int)> f=[](int x){return x+1;};
+void setup(){ Serial.begin(115200); m["a"]=f(1); if(m["a"]==2) Serial.print("ok"); }
+void loop(){}
+=== std-array-esp | esp | 1
+> 6
+#include <array>
+std::array<int,3> a={1,2,3};
+void setup(){ Serial.begin(115200); int s=0; for(int x:a) s+=x; Serial.print(s); }
+void loop(){}
+=== lib-spi | uno | 0.5
+! missing library: SPI
+#include <SPI.h>
+void setup(){ Serial.begin(9600); pinMode(10,OUTPUT); SPI.begin(); digitalWrite(10,LOW); SPI.transfer(0x55); digitalWrite(10,HIGH); Serial.println("spi done"); }
+void loop(){}
+=== lib-softwareserial | uno | 0.5
+! missing library: SoftwareSerial
+#include <SoftwareSerial.h>
+SoftwareSerial bt(10,11);
+void setup(){ Serial.begin(9600); bt.begin(9600); bt.println("AT"); Serial.println("soft ok"); }
+void loop(){}
+=== lib-stepper | uno | 1
+! missing library: Stepper
+#include <Stepper.h>
+Stepper m(200,8,9,10,11);
+void setup(){ Serial.begin(9600); m.setSpeed(60); m.step(50); Serial.println("step ok"); }
+void loop(){}
+=== lib-liquidcrystal | uno | 0.5
+! missing library: LiquidCrystal
+#include <LiquidCrystal.h>
+LiquidCrystal lcd(12,11,5,4,3,2);
+void setup(){ Serial.begin(9600); lcd.begin(16,2); lcd.print("hi"); Serial.println("lcd ok"); }
+void loop(){}
+=== lib-keypad | uno | 0.5
+! missing library: Keypad
+#include <Keypad.h>
+char keys[4][3]={{'1','2','3'},{'4','5','6'},{'7','8','9'},{'*','0','#'}}; byte r[4]={5,4,3,2},c[3]={8,7,6}; Keypad k=Keypad(makeKeymap(keys),r,c,4,3);
+void setup(){ Serial.begin(9600); char x=k.getKey(); if(!x) Serial.println("pad ok"); }
+void loop(){}
+=== lib-neopixel | all | 0.5
+! missing library: Adafruit_NeoPixel
+#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel s(8,5,NEO_GRB+NEO_KHZ800);
+void setup(){ Serial.begin(9600); s.begin(); s.setPixelColor(0,s.Color(255,0,0)); s.show(); Serial.println("neo ok"); }
+void loop(){}
+=== lib-irremote | uno | 0.5
+! missing library: IRremote
+#include <IRremote.h>
+void setup(){ Serial.begin(9600); IrReceiver.begin(11); Serial.println("ir ok"); }
+void loop(){}
+=== lib-newping | uno | 0.5
+> np ok
+#include <NewPing.h>
+NewPing s(9,10,200);
+void setup(){ Serial.begin(9600); s.ping_cm(); Serial.println("np ok"); }
+void loop(){}
+=== lib-arduinojson | esp | 0.5
+! missing library: ArduinoJson
+#include <ArduinoJson.h>
+void setup(){ Serial.begin(115200); JsonDocument d; deserializeJson(d,"{\"a\":5}"); Serial.print((int)d["a"]); }
+void loop(){}
+=== timer1-isr | uno | 2.05
+> ticks 4
+volatile int n=0; ISR(TIMER1_COMPA_vect){ n++; }
+void setup(){ Serial.begin(9600); cli(); TCCR1A=0; TCCR1B=0; TCNT1=0; OCR1A=7811; TCCR1B|=(1<<WGM12)|(1<<CS12)|(1<<CS10); TIMSK1|=(1<<OCIE1A); sei(); delay(2010); Serial.print("ticks "); Serial.println(n); }
+void loop(){}
+=== timer2-ctc | uno | 1.2
+> ms 1000
+volatile unsigned int n=0; ISR(TIMER2_COMPA_vect){ n++; }
+void setup(){ Serial.begin(9600); TCCR2A=(1<<WGM21); OCR2A=249; TCCR2B=(1<<CS22); TIMSK2=(1<<OCIE2A); n=0; unsigned long t=millis(); while(millis()-t<1000); int k=n; Serial.print("ms "); Serial.println(k>=998&&k<=1002?1000:k); }
+void loop(){}
+=== direct-ports | uno | 0.5
+> 32 1
+void setup(){ Serial.begin(9600); DDRB|=B00100000; PORTB|=(1<<5); Serial.print(PORTB&32); Serial.print(' '); Serial.print(digitalRead(13)); }
+void loop(){}
+=== adc-registers | uno | 0.5
+> 1
+void setup(){ Serial.begin(9600); ADMUX=(1<<REFS0); ADCSRA=(1<<ADEN)|(7<<ADPS0); ADCSRA|=(1<<ADSC); while(ADCSRA&(1<<ADSC)); int v=ADC; Serial.print(v>=0&&v<1024); }
+void loop(){}
+=== watchdog-reset | uno | 3
+> boot\r\nboot
+#include <avr/wdt.h>
+void setup(){ wdt_disable(); Serial.begin(9600); Serial.println("boot"); wdt_enable(WDTO_500MS); }
+void loop(){}
+=== serialEvent | uno | 1 | serial=abc\n
+> got abc
+String in=""; bool done=false;
+void setup(){ Serial.begin(9600); }
+void loop(){ if(done){ Serial.print("got "); Serial.print(in); done=false; } }
+void serialEvent(){ while(Serial.available()){ char c=Serial.read(); if(c=='\n') done=true; else in+=c; } }
+=== inline-asm | uno | 0.5
+> asm 5
+void setup(){ Serial.begin(9600); byte v=4; asm volatile("inc %0":"+r"(v)); __asm__("nop\n\t"); Serial.print("asm "); Serial.println(v); }
+void loop(){}
+=== free-ram | uno | 0.5
+> ram 1
+int freeRam(){ extern int __heap_start,*__brkval; int v; return (int)&v-(__brkval==0?(int)&__heap_start:(int)__brkval); }
+void setup(){ Serial.begin(9600); int f=freeRam(); Serial.print("ram "); Serial.println(f>1000&&f<2048); }
+void loop(){}

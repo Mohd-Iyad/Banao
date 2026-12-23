@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { type BoardType, widen } from '../../src/compiler/boards'
 import { buildRaw } from '../../src/compiler/build'
+import { linesFor } from '../../src/compiler/esp'
 import { explain } from '../../src/compiler/explain'
 import { nodeCompile, nodeTools } from '../../tools/precompile'
 
@@ -28,6 +29,7 @@ const BAD: Bad[] = [
   { name: 'pin number in a call', board: 'esp8266', code: sketch('', 'pinMode(9, OUTPUT);'), line: 3, title: /ESP8266 board has no pin 9/, help: /D1/ },
   { name: 'analog pin of the Uno', board: 'esp8266', code: sketch('', 'analogRead(A3);'), line: 3, title: /no pin A3/ },
   { name: 'no such thing yet', board: 'esp32', code: sketch('#include <WebServer.h>'), line: 1, title: /cannot do WebServer yet/ },
+  { name: 'a list that cannot fit', board: 'uno', code: sketch('int big[40000];', 'big[0] = 1;'), line: 1, title: /the list big is too big/, help: /2048 bytes/ },
 ]
 describe('mistakes about boards', () => {
   for (const m of BAD) it(m.name, async () => {
@@ -53,4 +55,19 @@ it('makes every int as big as on a real ESP, and keeps each line and column', ()
   const w = widen('int a = 70000; // int\nunsigned b = 5; char c = \'1\';\nshort int d = "int 5"[0];')
   expect(w.code.split('\n')).toEqual(['long a = 70000L; // int', "unsigned long b = 5L; char c = '1';", 'short int d = "int 5"[0L];'])
   expect(w.column(1, 'long a = '.length + 1)).toBe('int a = '.length + 1)
+})
+
+it('works out sums of small numbers in 32 bits, as a real ESP does', () => {
+  expect(widen('byte a = 200; long c = a << 8;', true).code).toMatch(/a \*bzWide<</)
+  expect(widen('struct A { virtual int go() = 0; };', true).code).toContain('= 0;')
+  expect(widen('int *p = q; f(*p, &x);', true).code).not.toContain('bzWide')
+})
+
+it('leaves out the lines that are for another board', () => {
+  const used = (code: string, b: 'esp32' | 'esp8266') => linesFor(code, b).split('\n').filter(Boolean).join()
+  const both = '#ifdef ESP32\nA\n#elif defined(ESP8266)\nB\n#else\nC\n#endif\nD'
+  expect(used(both, 'esp32')).toBe('A,D'); expect(used(both, 'esp8266')).toBe('B,D')
+  expect(used('#if defined(ESP32) || defined(ESP8266)\nA\n#else\nB\n#endif', 'esp8266')).toBe('A')
+  expect(used('#ifndef ESP32\nA\n#ifdef DEBUG\nB\n#endif\n#endif\nC', 'esp32')).toBe('C')
+  expect(used('#ifdef DEBUG\nA\n#else\nB\n#endif', 'esp32')).toBe('A,B')
 })

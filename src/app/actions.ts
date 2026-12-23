@@ -27,7 +27,7 @@ export async function startRun() {
   if (!result || !result.ok) {
     const ours = result?.problems.find(q => q.ours); run.value = 'stopped'; problems.value = ours ? [] : result?.problems ?? []
     if (problems.value.length) show.wrong(problems.value)
-    else runNote.value = compiler.value.phase === 'failed' ? 'The compiler could not be downloaded. Check the internet, then click Run again.' : 'The code could not be prepared. Click Run to try again.'
+    else runNote.value = compiler.value.phase === 'failed' ? 'The compiler could not be downloaded. Check the internet, then click Run again.' : ours ? `${ours.title} ${ours.help}` : 'The code could not be prepared. Click Run to try again.'
     if (runNote.value) making.value = null
     return
   }

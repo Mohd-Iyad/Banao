@@ -14,7 +14,7 @@ const RULES: Rule[] = [
   { on: ['esp8266'], find: /\b(ledc\w+|dacWrite)\s*\(/, say: 'Only the ESP32 can do this.', help: 'On an ESP8266, use analogWrite(pin, value);' },
 ]
 /** Things a real ESP can do and Banao cannot yet */
-const NOT_HERE = /\b(xTaskCreate\w*|HTTPClient|WebServer|ESP8266WebServer|WiFiClient\w*|WiFiServer|PubSubClient|BluetoothSerial|BLEDevice|esp_deep_sleep\w*|touchRead|Preferences|SPIFFS|LittleFS|Serial[12])\b/
+const NOT_HERE = /\b(HTTPClient|HTTPUpdate|ArduinoOTA|WebSocketsServer|AsyncWebServer|configTime|getLocalTime|esp_now_\w+|esp_sleep\w*|softAP|ulTaskNotifyTake|xTaskNotify\w*|xEventGroup\w*|timerRead|timerWrite|ESP\.(?!restart|getFreeHeap)\w+|WebServer|ESP8266WebServer|WiFiClient\w*|WiFiServer|PubSubClient|BluetoothSerial|BLEDevice|esp_deep_sleep\w*|touchRead|SPIFFS|LittleFS|Serial[12])\b/
 
 /** Numbers of the pins that wires can reach, and how to name good ones */
 const PINS: Record<EspBoard, { has: number[]; use: string }> = {
@@ -39,14 +39,36 @@ function strangePins(s: Scan, board: EspBoard): CodeProblem[] {
   return out
 }
 
-export function espMistakes(code: string, board: EspBoard): CodeProblem[] {
-  const s = scan(code), lines = code.split('\n'), out: CodeProblem[] = []
+/** The same lines, but empty where #ifdef ESP32 and its friends leave them out for this board. Other questions count as yes. */
+export function linesFor(code: string, board: EspBoard): string {
+  const mine = board === 'esp32' ? ['ESP32', 'ARDUINO_ARCH_ESP32'] : ['ESP8266', 'ARDUINO_ARCH_ESP8266'], others = ['ESP32', 'ESP8266', 'ARDUINO_ARCH_ESP32', 'ARDUINO_ARCH_ESP8266', 'ARDUINO_ARCH_AVR', '__AVR__', '__AVR_ATmega328P__'].filter(x => !mine.includes(x))
+  /** true, false, or null when it asks something else */
+  const one = (q: string): boolean | null => { const m = /^\s*(!?)\s*(?:defined\s*\(?\s*)?(\w+)\s*\)?\s*$/.exec(q); return !m ? null : mine.includes(m[2]) ? !m[1] : others.includes(m[2]) ? !!m[1] : null }
+  const ask = (q: string): boolean | null => {
+    if (q.includes('||')) { const all = q.split('||').map(one); return all.includes(true) ? true : all.includes(null) ? null : false }
+    const all = q.split('&&').map(one); return all.includes(false) ? false : all.includes(null) ? null : true
+  }
+  /** For each open #if: is this part used, and was one before it surely used? */
+  const open: { on: boolean; done: boolean }[] = [], next = (a: boolean | null, done: boolean) => ({ on: !done && a !== false, done: done || a === true })
+  return code.split('\n').map(text => {
+    const m = /^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*(?:\/[/*].*)?$/.exec(text)
+    if (!m) return open.every(x => x.on) ? text : ''
+    const [, how, q] = m, top = open.at(-1)
+    if (how === 'endif') open.pop()
+    else if (how === 'else' || how === 'elif') { if (top) open[open.length - 1] = next(how === 'else' ? true : ask(q), top.done) }
+    else { const a = ask(q); open.push(next(how === 'ifndef' && a !== null ? !a : a, false)) }
+    return ''
+  }).join('\n')
+}
+
+export function espMistakes(whole: string, board: EspBoard): CodeProblem[] {
+  const code = linesFor(whole, board), s = scan(code), lines = code.split('\n'), out: CodeProblem[] = []
   const real = new Set(s.tokens.map(t => t.line))
   lines.forEach((text, i) => {
     const line = i + 1, bare = text.replace(/\/\/.*$/, ''); if (!real.has(line)) return
     for (const r of RULES) { const m = r.on.includes(board) && r.find.exec(bare); if (m) out.push({ line, title: `Line ${line}: ${r.say}`, help: r.help, raw: `not for ${NAME[board]}: ${m[1]}`, ...(r.to ? { fix: { label: `Change it to ${r.to}`, line, text: text.replace(m[1], r.to) } } : {}) }) }
     const no = NOT_HERE.exec(bare.replace(/"[^"]*"/g, x => /^\s*#/.test(bare) ? x : '""'))
-    if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, WiFi.begin, and the Serial, DHT, Wire, servo, LCD and OLED libraries.`, raw: `not in Banao: ${no[1]}` })
+    if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, tasks, timers, WiFi.begin, and the Serial, DHT, Wire, servo, LCD, OLED, EEPROM and Preferences libraries.`, raw: `not in Banao: ${no[1]}` })
   })
   for (const p of strangePins(s, board)) if (!out.some(q => q.line === p.line)) out.push(p)
   return out.sort((a, b) => a.line - b.line).slice(0, 5)

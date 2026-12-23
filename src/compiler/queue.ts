@@ -21,7 +21,7 @@ const trouble = (title: string, help: string, raw: string): CompileResult => ({ 
 
 interface Job { code: string; board: BoardType }
 
-export function createCompiler({ spawn, base, readyMade, state, hang = 20_000, stall = 60_000 }: Options) {
+export function createCompiler({ spawn, base, readyMade, state, hang = 60_000, stall = 60_000 }: Options) {
   let port: Port | null = null, phase: CompilerState['phase'] = 'idle', why = '', timer: ReturnType<typeof setTimeout> | undefined
   let id = 0, answer: ((r: CompileResult) => void) | null = null
   let wanted: Job | null = null, now: Job | null = null, waiting: (Job & { done(r: CompileResult): void; onStep?(s: Told): void })[] = [], busy = false

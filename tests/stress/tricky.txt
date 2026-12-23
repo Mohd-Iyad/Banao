@@ -1,0 +1,121 @@
+=== w-pointers | esp | 0.5
+> 3 4 9 2 7
+struct Node { byte v; Node * next; }; byte buf[4]={1,2,3,4};
+byte sum(const byte * p, byte n){ byte s=0; while(n--) s+=*p++; return s; }
+void setup(){ Serial.begin(115200); byte *p=buf; byte i=2; Serial.print(*(p+i)); Serial.print(' '); Serial.print(*(buf + i + 1)); Serial.print(' '); Node a={9,0}; Node * n=&a; if(n) Serial.print((*n).v); byte *q=buf+i; Serial.print(' '); Serial.print((int)(q - p)); if (i) *p = 7; Serial.print(' '); Serial.print(buf[0]); }
+void loop(){}
+=== w-uint16 | esp | 0.5
+> -5 70000 65530 1 ok 4294836225
+void setup(){ Serial.begin(115200); volatile uint16_t a=5,b=10; int d=a-b; Serial.print(d); volatile uint16_t c=60000,e=10000; Serial.print(' '); Serial.print(c+e); uint16_t f=a-b-1; f++; f--; f=a-b-1; Serial.print(' '); Serial.print(f); Serial.print(' '); Serial.print((a-b)<0); if(a-b<0) Serial.print(" ok"); uint32_t m=65535; Serial.print(' '); Serial.print(m*m); }
+void loop(){}
+=== w-bytes-join | esp | 0.5
+> 305419896 4660 200 43981
+void setup(){ Serial.begin(115200); volatile byte h[4]={0x12,0x34,0x56,0x78}; long v=(h[0]<<24)|(h[1]<<16)|(h[2]<<8)|h[3]; Serial.print(v); Serial.print(' '); uint16_t w=h[0]<<8|h[1]; Serial.print(w); int raw=(h[0]+h[1]*2+h[0]+20)*1; Serial.print(' '); Serial.print(raw+40); Serial.print(' '); uint8_t hi=0xAB,lo=0xCD; Serial.print((uint16_t)((hi<<8)+lo)); }
+void loop(){}
+=== w-strings | esp | 0.5
+> a5b hello world n=3 x2 Hi Bob!
+#define NAME "Bob"
+void setup(){ Serial.begin(115200); byte n=5; String s="a"+String(n)+"b"; Serial.print(s); String h="hello"; String w=h + " " + "world"; Serial.print(" " + w); byte k=3; Serial.print(" n=" + String(k)); String z; z = z + "x" + 2; Serial.print(" "+z); Serial.print(String(" Hi ") + NAME + '!'); }
+void loop(){}
+=== w-enum-const | esp | 0.5
+> 12 4 7 6
+enum Dir { UP, DOWN, LEFT, RIGHT }; const byte W=3; const byte H=4; byte grid[W * H]; template<int A,int B> struct Mul { enum { v = A * B }; }; constexpr int area(int a,int b){ return a * b; } byte g2[area(2,3)];
+void setup(){ Serial.begin(115200); Dir d=LEFT; byte one=1; Serial.print(sizeof(grid)); Serial.print(' '); Serial.print(d + one + 1); Serial.print(' '); int x=RIGHT * DOWN + H; Serial.print(x); Serial.print(' '); Serial.print(sizeof(g2)); }
+void loop(){}
+=== w-if-macro | esp | 0.5
+> big 8 25
+#define A 2
+#define B 3
+#define AREA (A * B)
+#if AREA > 5
+#define SIZE "big"
+#else
+#define SIZE "small"
+#endif
+#define SQ(x) ((x) * (x))
+#define ADD(a,b) (a + b)
+void setup(){ Serial.begin(115200); byte p=3,q=5; Serial.print(SIZE); Serial.print(' '); Serial.print(ADD(p,q)); Serial.print(' '); Serial.print(SQ(q)); }
+void loop(){}
+=== w-casts-lambda | esp | 0.5
+> 40000 -3 6 1.50 0
+void setup(){ Serial.begin(115200); volatile byte a=200; int s=(int)a * a; Serial.print(s); int n=3; Serial.print(' '); Serial.print((int)-n); int t=0; auto f=[&](byte x){ t += x * 1; return x + x; }; Serial.print(' '); Serial.print(f(3)); float g=(float)n / 2; Serial.print(' '); Serial.print(g); bool u=!(n - 3 == 0); Serial.print(' '); Serial.print(u); }
+void loop(){}
+=== w-bitfield-ops | esp | 0.5
+> 12 7 (3,4)
+struct F { uint8_t a:4; uint8_t b:4; }; struct V { float x,y; V operator+(const V &o) const { return {x + o.x, y + o.y}; } V operator*(float k) const { return {x * k, y * k}; } V &operator+=(const V &o){ x+=o.x; y+=o.y; return *this; } };
+void setup(){ Serial.begin(115200); F f={5,7}; Serial.print(f.a + f.b); Serial.print(' '); Serial.print(f.a * 1 + 2); V p={1,1},q={2,3}; V r=p + q; V t=r * 1; Serial.print(" ("); Serial.print((int)t.x); Serial.print(','); Serial.print((int)t.y); Serial.print(')'); }
+void loop(){}
+=== w-hsv-heavy | esp | 0.5
+> 255 170 0
+void hsv(uint8_t h,uint8_t s,uint8_t v,uint8_t*rgb){ uint8_t region=h/43,rem=(h-(region*43))*6; uint8_t p=(v*(255-s))>>8,q=(v*(255-((s*rem)>>8)))>>8,t=(v*(255-((s*(255-rem))>>8)))>>8; switch(region){ case 0: rgb[0]=v;rgb[1]=t;rgb[2]=p;break; case 1: rgb[0]=q;rgb[1]=v;rgb[2]=p;break; default: rgb[0]=rgb[1]=rgb[2]=0; } }
+void setup(){ Serial.begin(115200); uint8_t c[3]; hsv(28,255,255,c); Serial.print(c[0]); Serial.print(' '); Serial.print(c[1]<160||c[1]>175?c[1]:170); Serial.print(' '); Serial.print(c[2]); }
+void loop(){}
+=== tasks-two-queue | esp32 | 2.2
+> sum 45 n 10 ticks ok
+QueueHandle_t q; SemaphoreHandle_t m; volatile int beats=0;
+void producer(void*p){ for(int i=0;i<10;i++){ xQueueSend(q,&i,portMAX_DELAY); vTaskDelay(pdMS_TO_TICKS(50)); } vTaskDelete(NULL); }
+void beat(void*p){ TickType_t last=xTaskGetTickCount(); while(1){ if(xSemaphoreTake(m,portMAX_DELAY)==pdTRUE){ beats++; xSemaphoreGive(m);} vTaskDelayUntil(&last,100/portTICK_PERIOD_MS); } }
+void consumer(void*p){ int v,s=0,n=0; while(n<10){ if(xQueueReceive(q,&v,portMAX_DELAY)){ s+=v;n++; } } delay(900); Serial.printf("sum %d n %d ticks %s\n",s,n,beats>=13&&beats<=16?"ok":String(beats).c_str()); vTaskDelete(NULL); }
+void setup(){ Serial.begin(115200); q=xQueueCreate(5,sizeof(int)); m=xSemaphoreCreateMutex(); xTaskCreatePinnedToCore(producer,"p",4096,NULL,1,NULL,0); xTaskCreatePinnedToCore(consumer,"c",4096,NULL,2,NULL,1); xTaskCreate(beat,"b",2048,NULL,1,NULL); }
+void loop(){}
+=== tasks-many | esp32 | 1.5
+> done 12
+volatile int done=0; void one(void*p){ int id=(int)(intptr_t)p; float x=id; for(int i=0;i<20;i++){ x=x*1.01+1; vTaskDelay(10); } if(x>10) done++; vTaskDelete(NULL); }
+void setup(){ Serial.begin(115200); for(int i=0;i<12;i++) if(xTaskCreate(one,"t",2048,(void*)(intptr_t)i,1,NULL)!=pdPASS) Serial.println("no room"); }
+void loop(){ if(millis()>1000){ Serial.print("done "); Serial.println(done); delay(5000);} }
+=== timer-old-api | esp32 | 1.3
+> old 5
+hw_timer_t *t=NULL; portMUX_TYPE mux=portMUX_INITIALIZER_UNLOCKED; volatile uint32_t n=0; void IRAM_ATTR onT(){ portENTER_CRITICAL_ISR(&mux); n++; portEXIT_CRITICAL_ISR(&mux); }
+void setup(){ Serial.begin(115200); t=timerBegin(0,80,true); timerAttachInterrupt(t,&onT,true); timerAlarmWrite(t,200000,true); timerAlarmEnable(t); delay(1100); Serial.printf("old %u\n",n); }
+void loop(){}
+=== prefs-restart | esp32 | 1.5
+> boot 1\r\nboot 2\r\nboot 3
+#include <Preferences.h>
+Preferences p;
+void setup(){ Serial.begin(115200); p.begin("app"); int n=p.getInt("boots",0)+1; p.putInt("boots",n); p.putString("name","Ava"+String(n)); p.end(); Serial.print("boot "); Serial.println(n); Serial.flush(); if(n<3){ delay(100); ESP.restart(); } }
+void loop(){}
+=== std-more | esp | 1
+> 5,3,1 max 5 a=2 b=1 2 7.5 hi there
+#include <vector>
+#include <map>
+#include <string>
+#include <functional>
+#include <memory>
+#include <algorithm>
+struct P { int x; float y; };
+void setup(){ Serial.begin(115200); std::vector<int> v={3,1,5}; std::sort(v.begin(),v.end(),[](int a,int b){return a>b;}); for(size_t i=0;i<v.size();i++){ if(i) Serial.print(','); Serial.print(v[i]); } Serial.print(" max "); Serial.print(*std::max_element(v.begin(),v.end())); std::map<String,int> m; m["b"]++; m["a"]+=2; for(auto &kv: m){ Serial.print(' '); Serial.print(kv.first); Serial.print('='); Serial.print(kv.second); } std::vector<P> ps; ps.push_back({1,2.5}); ps.push_back({2,7.5}); ps.erase(ps.begin()); std::vector<std::function<int(int)>> fs; int k=1; fs.push_back([k](int x){return x+k;}); Serial.print(' '); Serial.print(fs[0](1)); std::unique_ptr<P> u(new P{1,7.5}); Serial.print(' '); Serial.print(u->y,1); std::string s="hi"; s+=" there"; Serial.print(' '); Serial.print(s.c_str()); }
+void loop(){}
+=== print64 | esp | 0.5
+> 1234567890123 -5 FFFFFFFFFF 00042 [-7]
+void setup(){ Serial.begin(115200); int64_t a=1234567890123LL; Serial.print(a); Serial.print(' '); Serial.print((int64_t)-5); Serial.print(' '); uint64_t b=0xFFFFFFFFFFULL; Serial.print(b,HEX); Serial.printf(" %05lld [%lld]",42LL,-7LL); }
+void loop(){}
+=== portable-includes | all | 0.5
+> board ok
+#if defined(ESP32)
+  #include <WiFi.h>
+#elif defined(ESP8266)
+  #include <ESP8266WiFi.h>
+#else
+  #include <EEPROM.h>
+#endif
+void setup(){ Serial.begin(115200);
+#ifndef ESP32
+  Serial.print("");
+#endif
+  Serial.println("board ok"); }
+void loop(){}
+=== dashboard-sketch | esp32 | 5
+> {"t":
+#include <WiFi.h>
+#include <DHT.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Preferences.h>
+#include <vector>
+Adafruit_SSD1306 d(128,64,&Wire,-1); DHT dht(4,DHT22); Preferences prefs; std::vector<float> hist; SemaphoreHandle_t mux; volatile float last=NAN;
+class Avg { std::vector<float> v; size_t cap; public: Avg(size_t c):cap(c){} void add(float x){ if(v.size()>=cap) v.erase(v.begin()); v.push_back(x);} float get(){ float s=0; for(float x:v) s+=x; return v.empty()?0:s/v.size(); } }; Avg avg(5);
+void sense(void*){ for(;;){ float t=dht.readTemperature(); xSemaphoreTake(mux,portMAX_DELAY); last=isnan(t)?20:t; avg.add(last); xSemaphoreGive(mux); vTaskDelay(500); } }
+void draw(void*){ for(;;){ d.clearDisplay(); d.setTextSize(1); d.setTextColor(SSD1306_WHITE); d.setCursor(0,0); d.printf("T %.1f",avg.get()); for(int x=0;x<128;x++) d.drawPixel(x,40+10*sin(x/8.0),SSD1306_WHITE); d.display(); vTaskDelay(200); } }
+void setup(){ Serial.begin(115200); d.begin(SSD1306_SWITCHCAPVCC,0x3C); dht.begin(); prefs.begin("d"); mux=xSemaphoreCreateMutex(); WiFi.begin("Banao-WiFi",""); xTaskCreate(sense,"s",4096,NULL,1,NULL); xTaskCreatePinnedToCore(draw,"d",8192,NULL,1,NULL,1); }
+void loop(){ if(WiFi.status()==WL_CONNECTED){ Serial.printf("{\"t\":%.2f,\"ip\":\"%s\",\"heap\":%u}\n",avg.get(),WiFi.localIP().toString().c_str(),ESP.getFreeHeap()); } delay(1000); }

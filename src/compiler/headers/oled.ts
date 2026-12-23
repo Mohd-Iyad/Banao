@@ -78,6 +78,9 @@ public:
     }
     return 1;
   }
+#ifdef BANAO_ESP
+  template <class... A> size_t printf(const char *f, A... a) { BzArg v[] = {BzArg(a)..., BzArg(0L)}; bzFormat(*this, f, v, sizeof...(a)); return 0; }
+#endif
   using Print::write; size_t write(int c) { return write((uint8_t)c); } size_t write(long c) { return write((uint8_t)c); }
 };
 `

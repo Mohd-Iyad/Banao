@@ -137,6 +137,7 @@ class Explainer {
     const macro = this.macro(); if (macro) return macro
     if (r = x.match(/^(\S+): No such file or directory/)) return this.board === 'uno' && /^(ESP8266)?WiFi\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
       : this.board === 'uno' && r[1] === 'ESP32Servo.h' ? { line: L, title: `Line ${L}: ESP32Servo.h is for the ESP32.`, help: 'On this board, use Servo.h.', fix: { label: 'Change it to Servo.h', line: L, text: '#include <Servo.h>' } } : { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
+    if (r = x.match(/^size of array '(\w+)' is too large/)) return { line: L, title: `Line ${L}: the list ${r[1]} is too big.`, help: `All lists and words together must fit in ${ROOM[this.board].ram} bytes on this board, and one list in 32767.`, word: r[1] }
     const cased = this.keywordCase(); if (cased) return cased
     if (r = x.match(/^'([^']+)' was not declared/)) return this.unknown(r[1])
     if (r = x.match(/^'([^']+)' does not name a type/)) return this.notType(r[1])

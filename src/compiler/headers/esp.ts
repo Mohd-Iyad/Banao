@@ -1,6 +1,8 @@
 // What ESP code can use on Banao's stand-in chip. Written for Banao: the names are the ones the ESP cores use, the code is ours.
 // The chip has a few extra registers (src/sim/board/esp.ts) for its pins; the addresses must match the ones there.
 import type { EspBoard } from '../boards.ts'
+import { STD, STD_NAMES } from './std.ts'
+import { ALARMS, PREFERENCES, TASKS, TICKER } from './tasks.ts'
 
 const PINS: Record<EspBoard, string> = {
   esp32: `#define LED_BUILTIN 2
@@ -47,6 +49,7 @@ const PINS: Record<EspBoard, string> = {
 
 const common = (board: EspBoard) => `#pragma once
 #include <Arduino.h>
+#define BANAO_ESP
 #undef LED_BUILTIN
 #undef digitalPinToInterrupt
 ${PINS[board]}
@@ -93,7 +96,7 @@ inline long bzAnalogScaled(uint8_t p) { long v = bzAnalogRead(p); return bzReadB
 inline long analogReadMilliVolts(uint8_t p) { return bzAnalogRead(p) * 3300L / ${board === 'esp32' ? 4095 : 1023}L; }
 
 typedef void (*BzCall)(void);
-static BzCall bzCalls[40];
+static BzCall bzCalls[48];
 /** Which pin changed. The chip keeps a list; 255 is the end of it. */
 #ifdef BANAO_INTERRUPTS
 ISR(SPM_READY_vect) { uint8_t was = BZ8(0xD0), p; while ((p = BZ8(0xD9)) != 255) { BzCall f = bzCalls[p]; if (f) f(); } BZ8(0xD0) = was; }
@@ -105,11 +108,13 @@ inline void bzDetach(uint8_t p) { BzLock l; BZ8(0xD0) = p; BZ8(0xD8) = 0; }
 
 /** printf with numbers of every size: on this chip a plain int has 16 bits, on an ESP it has 32 */
 struct BzArg {
-  char k; union { long l; double d; const char *s; };
-  BzArg(long v) : k('i'), l(v) {} BzArg(unsigned long v) : k('i'), l(v) {} BzArg(int v) : k('i'), l(v) {} BzArg(unsigned v) : k('i'), l(v) {}
-  BzArg(char v) : k('i'), l(v) {} BzArg(signed char v) : k('i'), l(v) {} BzArg(unsigned char v) : k('i'), l(v) {} BzArg(bool v) : k('i'), l(v) {}
-  BzArg(long long v) : k('i'), l(v) {} BzArg(double v) : k('d'), d(v) {} BzArg(float v) : k('d'), d(v) {} BzArg(const char *v) : k('s'), s(v) {} BzArg(char *v) : k('s'), s(v) {}
+  char k; union { long long q; long l; double d; const char *s; };
+  BzArg(long v) : k('i'), q(v) {} BzArg(unsigned long v) : k('i'), q(v) {} BzArg(int v) : k('i'), q(v) {} BzArg(unsigned v) : k('i'), q(v) {}
+  BzArg(char v) : k('i'), q(v) {} BzArg(signed char v) : k('i'), q(v) {} BzArg(unsigned char v) : k('i'), q(v) {} BzArg(bool v) : k('i'), q(v) {}
+  BzArg(long long v) : k('i'), q(v) {} BzArg(unsigned long long v) : k('i'), q(v) {} BzArg(double v) : k('d'), d(v) {} BzArg(float v) : k('d'), d(v) {} BzArg(const char *v) : k('s'), s(v) {} BzArg(char *v) : k('s'), s(v) {}
 };
+/** A number of 64 bits as text, written backwards from the closing 0 at end */
+inline char *bzDigits(unsigned long long v, char *end, uint8_t base, bool big = false) { *end = 0; do { uint8_t n = v % base; *--end = n < 10 ? '0' + n : (big ? 'A' : 'a') + n - 10; v /= base; } while (v); return end; }
 inline void bzFormat(Print &out, const char *f, const BzArg *a, uint8_t n) {
   uint8_t at = 0;
   for (; *f; f++) {
@@ -118,12 +123,16 @@ inline void bzFormat(Print &out, const char *f, const BzArg *a, uint8_t n) {
     while (*f && strchr("-+ 0#", *f)) { if (*f == '-') left = true; if (j < 8) spec[j++] = *f; f++; }
     while (isdigit(*f)) { wide = wide * 10 + (*f - '0'); if (j < 8) spec[j++] = *f; f++; }
     if (*f == '.') { f++; places = 0; while (isdigit(*f)) places = places * 10 + (*f++ - '0'); }
-    while (*f == 'l' || *f == 'h' || *f == 'z') f++;
+    uint8_t longs = 0; while (*f == 'l' || *f == 'h' || *f == 'z') { if (*f == 'l') longs++; f++; }
     if (!*f) return; if (*f == '%') { out.write((uint8_t)'%'); continue; }
     if (at >= n) continue; const BzArg &x = a[at++];
     if (*f == 's') { const char *s = x.k == 's' ? x.s : "?"; uint8_t len = strlen(s); if (places >= 0 && places < len) len = places; if (!left) for (uint8_t i = len; i < wide; i++) out.write((uint8_t)' '); out.write((const uint8_t*)s, len); if (left) for (uint8_t i = len; i < wide; i++) out.write((uint8_t)' '); continue; }
     if (*f == 'c') { out.write((uint8_t)x.l); continue; }
     if (*f == 'f' || *f == 'g' || *f == 'e') { dtostrf(x.k == 'd' ? x.d : (double)x.l, 0, places < 0 ? 6 : places, text); for (uint8_t i = strlen(text); i < wide && !left; i++) out.write((uint8_t)(spec[1] == '0' ? '0' : ' ')); out.print(text); if (left) for (uint8_t i = strlen(text); i < wide; i++) out.write((uint8_t)' '); continue; }
+    if (longs > 1 && x.k == 'i') {
+      bool minus = x.q < 0 && (*f == 'd' || *f == 'i'); char *s = bzDigits(minus ? -x.q : x.q, text + 40, *f == 'x' || *f == 'X' ? 16 : 10, *f == 'X'); bool zero = strchr(spec, '0') == spec + 1 && !left; uint8_t len = strlen(s) + minus;
+      if (minus && zero) out.write((uint8_t)'-'); for (uint8_t i = len; i < wide && !left; i++) out.write((uint8_t)(zero ? '0' : ' ')); if (minus && !zero) out.write((uint8_t)'-'); out.print(s); for (uint8_t i = len; i < wide && left; i++) out.write((uint8_t)' '); continue;
+    }
     spec[j++] = 'l'; spec[j++] = *f; spec[j] = 0; snprintf(text, sizeof text, spec, x.k == 'd' ? (long)x.d : x.l); out.print(text);
   }
 }
@@ -135,6 +144,9 @@ struct BzSerial : Stream {
   void begin(unsigned long speed) { Serial.begin(speed); } void begin(unsigned long speed, long) { Serial.begin(speed); } void end() { Serial.end(); }
   int available() { return Serial.available(); } int read() { return Serial.read(); } int peek() { return Serial.peek(); } void flush() { Serial.flush(); }
   size_t write(uint8_t c) { return Serial.write(c); } using Print::write; size_t write(long c) { return Serial.write((uint8_t)c); } size_t write(unsigned long c) { return Serial.write((uint8_t)c); }
+  using Print::print; using Print::println;
+  size_t print(unsigned long long v, int base = 10) { char t[68]; return Print::print(bzDigits(v, t + 67, base, true)); } size_t print(long long v, int base = 10) { return v < 0 && base == 10 ? Print::print('-') + print((unsigned long long)-v) : print((unsigned long long)v, base); }
+  size_t println(unsigned long long v, int base = 10) { return print(v, base) + println(); } size_t println(long long v, int base = 10) { return print(v, base) + println(); }
   void setDebugOutput(bool) {} operator bool() { return true; }
   template <class... A> size_t printf(const char *f, A... a) { BzArg v[] = {BzArg(a)..., BzArg(0L)}; bzFormat(*this, f, v, sizeof...(a)); return 0; }
 };
@@ -143,12 +155,46 @@ static BzSerial bzSerial;
 #define sprintf bzSprintf
 #define snprintf bzSnprintf
 
-struct BzChip { void restart() { cli(); BZ8(0xDA) = 1; for (;;) {} } };
+/** qsort wants a 16-bit answer from the comparing function, and the student's gives 32 */
+typedef long (*BzCompare)(const void *, const void *);
+static BzCompare bzCompare;
+inline int bzCompareNow(const void *a, const void *b) { long v = bzCompare(a, b); return v < 0 ? -1 : v > 0; }
+inline void bzQsort(void *list, size_t n, size_t size, BzCompare f) { bzCompare = f; qsort(list, n, size, bzCompareNow); }
+#define qsort bzQsort
+
+/** On an ESP these are functions, and std::min must work too */
+#undef min
+#undef max
+template <class A, class B> constexpr auto min(A a, B b) -> decltype(a + b) { return b < a ? b : a; }
+template <class A, class B> constexpr auto max(A a, B b) -> decltype(a + b) { return a < b ? b : a; }
+
+/** Placed before + - * << by widen(): makes a small number 32 bits, as on an ESP, and leaves everything else as it is */
+struct BzWide {};
+static constexpr BzWide bzWide = {};
+#define BZ_AS(T, R) constexpr R operator+(T v, BzWide) { return v; } constexpr R operator-(T v, BzWide) { return v; } constexpr R operator*(T v, BzWide) { return v; }
+BZ_AS(bool, long) BZ_AS(char, long) BZ_AS(signed char, long) BZ_AS(unsigned char, long) BZ_AS(short, long) BZ_AS(unsigned short, long) BZ_AS(int, long) BZ_AS(unsigned int, long)
+BZ_AS(long, long) BZ_AS(unsigned long, unsigned long) BZ_AS(long long, long long) BZ_AS(unsigned long long, unsigned long long) BZ_AS(float, float) BZ_AS(double, double)
+template <class T> constexpr T &&operator+(T &&v, BzWide) { return static_cast<T &&>(v); }
+template <class T> constexpr T &&operator-(T &&v, BzWide) { return static_cast<T &&>(v); }
+template <class T> constexpr T &&operator*(T &&v, BzWide) { return static_cast<T &&>(v); }
+
+inline uint32_t bzRandom() { return (uint32_t)random() << 16 ^ random(); }
+extern char *__brkval; extern char __heap_start;
+struct BzChip { uint32_t getFreeHeap() { return (char *)SP - (__brkval ? __brkval : &__heap_start); } void restart() { cli(); BZ8(0xDA) = 1; for (;;) {} } };
 static BzChip ESP;
 `
 
 const ONLY: Record<EspBoard, string> = {
-  esp32: `static long bzFreq = 1000, bzBits = 8;
+  esp32: `typedef uint8_t portMUX_TYPE;
+#define portMUX_INITIALIZER_UNLOCKED 0
+static uint8_t bzDeep, bzWas;
+inline void portENTER_CRITICAL(portMUX_TYPE *) { uint8_t s = SREG; cli(); if (!bzDeep++) bzWas = s; }
+inline void portEXIT_CRITICAL(portMUX_TYPE *) { if (!--bzDeep) SREG = bzWas; }
+#define portENTER_CRITICAL_ISR portENTER_CRITICAL
+#define portEXIT_CRITICAL_ISR portEXIT_CRITICAL
+#define esp_random bzRandom
+inline int64_t esp_timer_get_time() { return micros(); }
+static long bzFreq = 1000, bzBits = 8;
 struct BzLedc { long hz; uint8_t bits; };
 static BzLedc bzLedc[40];
 inline void analogReadResolution(uint8_t bits) { if (bits >= 1 && bits <= 16) bzReadBits = bits; }
@@ -246,6 +292,7 @@ const WIFI = `#pragma once
 #define WL_CONNECT_FAILED 4
 #define WL_DISCONNECTED 6
 #define WIFI_OFF 0
+#define WIFI_AUTH_OPEN 0
 #define WIFI_STA 1
 #define WIFI_AP 2
 #define WIFI_AP_STA 3
@@ -267,16 +314,23 @@ public:
   bool mode(long) { return true; }
   void setHostname(const char *) {} void setAutoReconnect(bool) {}
   bool disconnect(bool = false) { on = false; BZ8(0xDE) = 0; return true; } bool reconnect() { since = millis(); on = true; BZ8(0xDE) = 1; return true; }
-  String SSID() { return isConnected() ? name : String(); }
+  String SSID() { return isConnected() ? name : String(); } String SSID(long i) { return i == 0 ? String("Banao-WiFi") : String(); }
+  /** A look around finds the practice network and nothing else */
+  long scanNetworks() { delay(2000); return 1; } void scanDelete() {} long RSSI(long i = 0) { return i == 0 ? -55 : 0; } long encryptionType(long) { return WIFI_AUTH_OPEN; }
+  String macAddress() { return "24:6F:28:00:00:01"; }
   BzIp localIP() { return isConnected() ? BzIp(192, 168, 1, 50) : BzIp(0, 0, 0, 0); }
 };
 static BzWiFi WiFi;
 `
 
+/** Does this code use FreeRTOS? */
+export const usesTasks = (code: string) => /\b(xTask|vTask|xQueue|xSemaphore|taskYIELD)/.test(code)
+
 /** Files that lie beside the student's sketch while it is compiled for this board */
 export function espHeaders(board: EspBoard, code: string): Record<string, string> {
   return {
-    'banao_esp.h': (/attachInterrupt/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board],
+    'banao_esp.h': (/attachInterrupt|Ticker|timerBegin/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : ''),
+    ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
     'DHT.h': DHT, 'Wire.h': WIRE,
     ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI }),
   }

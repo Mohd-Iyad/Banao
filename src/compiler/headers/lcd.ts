@@ -25,6 +25,9 @@ public:
   void scrollDisplayLeft() { order(0x18); } void scrollDisplayRight() { order(0x1C); }
   void createChar(uint8_t n, uint8_t rows_[]) { order(0x40 | (n & 7) << 3); for (uint8_t i = 0; i < 8; i++) send(rows_[i], 1); order(0x80); }
   size_t write(uint8_t c) { send(c, 1); return 1; }
+#ifdef BANAO_ESP
+  template <class... A> size_t printf(const char *f, A... a) { BzArg v[] = {BzArg(a)..., BzArg(0L)}; bzFormat(*this, f, v, sizeof...(a)); return 0; }
+#endif
   using Print::write; size_t write(int c) { return write((uint8_t)c); } size_t write(long c) { return write((uint8_t)c); }
 };
 `
