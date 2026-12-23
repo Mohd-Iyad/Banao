@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { isPlainlyDifferent, isSame, record } from '../../src/extras/behaviour'
 import { EXAMPLES } from '../../src/extras/examples'
-import { GOAL, hide, type Original, studyOriginal } from '../../src/extras/hideFault'
+import { SAY, GOAL, hide, type Original, studyOriginal } from '../../src/extras/hideFault'
 import { apply, type Level, reverse } from '../../src/extras/mistakes'
 import { LESSONS } from '../../src/lessons/data'
 import { boardOf, boardType } from '../../src/parts/boards'
@@ -21,6 +21,8 @@ const programOf = async (p: Project) => boardOf(p) ? await compile(p.code[0].tex
 export function hunts(from: number, of: number) {
   for (const [name, p] of Object.entries(CIRCUITS).filter((_, i) => i % of === from)) describe(name, () => {
     let original: Original | undefined
+    // Waits for typed text: Hide a fault has to say so
+    if (name === 'lesson talk') { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.typed }) }); return }
     const study = async () => { if (!original) { const s = await studyOriginal(p, {}, tools); if (!s.ok) throw new Error(s.why); original = s.original } return original }
     it('works, and is the same as itself', async () => { const o = await study(); expect(isSame(o.base, record(p, await programOf(p), o.phases, 1))).toBe(true) })
     // Tries one hidden copy after another, so a busy computer needs time

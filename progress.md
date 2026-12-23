@@ -23,7 +23,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 21:03.
+Updated at every step. Last change: 23 December 2026, 21:19.
 
 | What | Who | State |
 |---|---|---|
@@ -315,7 +315,7 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
-| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Made by Mohammed Iyad. Thanks to Salsabeel Kobattey." |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Made by Mohammed Iyad, with help from Salsabeel K." |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
@@ -347,7 +347,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
-| 21:20 | Mohammed Iyad | Version 0.5.0 | Lessons 19 to 25 [src/lessons/data]. Nano-compatible and Mega-compatible boards [src/sim/board, src/parts/avr-boards.ts]. Nine parts, with drawings, 3D models and libraries. Signal generator and logic analyser [src/instruments]. Clock alarms and the pins SQW, INT and IRQ. Ready-made programs for the Uno examples. List of makers and licences, and a build that checks it and the size [src/app/credits.ts, tools/check-build.ts]. 3D models of parts that no lesson uses load after the page works. Fixed: lesson 12 had no oscilloscope, a warning mark covered the wires to repair, the "Click the pin" message was squeezed on narrow windows, and lessons 15 and 17 pointed at a pin instead of the knob |
+| 21:19 | Mohammed Iyad | Version 0.5.0 | Lessons 19 to 25 [src/lessons/data]. Nano-compatible and Mega-compatible boards [src/sim/board, src/parts/avr-boards.ts]. Nine parts, with drawings, 3D models and libraries. Signal generator and logic analyser [src/instruments]. Clock alarms and the pins SQW, INT and IRQ. Ready-made programs for the Uno examples. List of makers and licences, and a build that checks it and the size [src/app/credits.ts, tools/check-build.ts]. 3D models of parts that no lesson uses load after the page works. Fixed: lesson 12 had no oscilloscope, a warning mark covered the wires to repair, the "Click the pin" message was squeezed on narrow windows, lessons 15 and 17 pointed at a pin instead of the knob, a right answer in lesson 15 could be judged wrong, and Hide a fault gave a misleading message for circuits that wait for typed text. New words in the footer. Sallu-k's work up to 54554f4 is included |
 | 20:35 | Mohammed Iyad | Version 0.4.3 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
 | 20:14 | Sallu-k | Version 0.4.2 | Hide a fault no longer gives the answer away. The bar says "Warnings are hidden" all through the game, so that it does not tell whether there is one. Everything shows again when the fault is found, the answer is shown or the game stops [src/app/store.ts, src/extras/hunt.ts] |
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
@@ -360,7 +360,7 @@ All on 23 December 2026. Newest first.
 | 14:12 | Sallu-k | `11b7068` | Circuits with motors run faster |
 | 16:50 | Mohammed Iyad | Version 0.2.2 | Labels on the table no longer cover other cards: each takes the nearest free place. While the code runs, the name of what you point at shows at the top left. New footer line |
 | 16:20 | Mohammed Iyad | Version 0.2.1 | Libraries U8g2 and U8x8 for the OLED, Bounce2 and ezButton for the push button. A sketch that names `SPI.h` without using it works. A U8g2 name for another screen gets a button that puts in the right name. A quick Enter in the Export window no longer closes it |
-| 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel Kobattey. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
+| 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel K. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
 | 15:26 | Mohammed Iyad | `f291491` | Two faster running speeds: 1.5x and 2x |
 | 15:23 | Mohammed Iyad | `2e66097` | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |
 | 13:47 | Sallu-k | `3453f01` | Fixed interrupt timing, ESP maths and slow 3D. Added tasks, timers and C++ lists. 317 sketches kept as tests |

@@ -35,7 +35,7 @@ export default function Credits() {
   return <main class="credits">
     <button type="button" class="btn" onClick={goHome}>Home page</button>
     <Part title="About Banao"><p>Banao is made for the AITM IoT club. Its drawings, 3D models, lessons and sounds are its own work.</p>
-      <p>Made by Mohammed Iyad. Thanks to Salsabeel Kobattey.</p>
+      <p>Made by Mohammed Iyad, with help from Salsabeel K.</p>
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>
     <Part title="Made for Banao"><List of={OURS}><li><h3>3D models</h3><p>All {Object.keys(MODELS).length} are made by Banao's own scripts</p><p>By {makers().map(([by]) => by).join(' and ')}. GPL-3.0-only.</p>

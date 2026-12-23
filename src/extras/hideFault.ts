@@ -20,6 +20,7 @@ export type Hidden = { ok: true; broken: Project; mistake: Mistake; original: Or
 export const GOAL = 'Something is wrong with this circuit. Can you find it?'
 export const SAY = {
   first: 'Get your circuit working first, then hide a fault in it.',
+  typed: 'This circuit waits for typed text, so there is nothing to compare. Try a circuit that works by itself, or with buttons and sensors.',
   none: 'No good hiding place was found in this circuit. Try another level, or add another part.',
 }
 const TRIES = 24
@@ -43,7 +44,8 @@ function* inOrder(p: Project, level: Level, seed: number): Generator<Mistake> {
 export async function studyOriginal(p: Project, controls: Controls, t: Tools): Promise<{ ok: true; original: Original } | { ok: false; why: string }> {
   const no = { ok: false, why: SAY.first } as const, board = !!boardOf(p), program = board ? await t.compile(p.code[0]?.text ?? '', boardType(p)) : null
   if (!p.parts.length || board && !program) return no
-  const phases = script(p, controls), one = await t.record(p, program, phases, 1); if (one.danger || one.troubles.length || !one.alive) return no
+  const phases = script(p, controls), one = await t.record(p, program, phases, 1); if (one.danger || one.troubles.length) return no
+  if (!one.alive) return /Serial\.available/.test(p.code[0]?.text ?? '') ? { ok: false, why: SAY.typed } : no
   const base = [one, await t.record(p, program, phases, 2)]
   // A program that uses chance: more runs show how much it can differ by itself
   if (difference([one], base[1]) > 0.3) for (const s of [3, 4, 5]) base.push(await t.record(p, program, phases, s))

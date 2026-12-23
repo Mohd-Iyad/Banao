@@ -6,7 +6,7 @@ import { Piece } from './pieces'
 import Versions from './Versions'
 import { instrumentsOpen, mode, screen, searching } from './store'
 
-export const MadeBy = () => <span class="made-by">Made by Mohammed Iyad<span class="helped">. Thanks to Salsabeel Kobattey.</span></span>
+export const MadeBy = () => <span class="made-by">Made by Mohammed Iyad<span class="helped">, with help from Salsabeel K.</span></span>
 /** The number in package.json. Two clicks, or Enter, open the list of versions. */
 export function VersionName() {
   const [open, setOpen] = useState(false)

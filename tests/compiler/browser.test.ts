@@ -27,7 +27,7 @@ const ready = (page: Page) => page.evaluate(() => { window.client.preloadCompile
 beforeAll(async () => {
   server = await createServer({ server: { port: 4801, strictPort: true, hmr: false }, logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } }); await server.listen()
   browser = await chromium.launch({ channel: 'msedge', headless: true })
-})
+}, 60_000)
 afterAll(async () => { await browser?.close(); await server?.close() })
 
 describe('compiler in the browser', { timeout: 90_000 }, () => {
