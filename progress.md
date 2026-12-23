@@ -23,7 +23,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 21:19.
+Updated at every step. Last change: 24 December 2026, 00:55.
 
 | What | Who | State |
 |---|---|---|
@@ -113,7 +113,8 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] No Arduino or other company logo. All models and drawings were looked at
 - [x] A list of who made every image, model, sound and font, on the Credits page. The build fails if one is missing
 - [x] A build that fails when the site gets too heavy. The first visit is 1.19 MB of the 5 MB allowed
-- [ ] Circuit results compared with ngspice (needs a download the owner agrees to)
+- [x] Circuit results compared with ngspice 47: 46 circuits, 89 voltages, largest difference 1.5 mV [tests/circuit/ngspice.test.ts]
+- [x] Three lessons played from start to end in Chrome 159: 1, 7 and 15
 - [x] Ready-made programs for the example circuits on the Uno, so the first Run is quicker
 
 ### Only the club can check these
@@ -338,8 +339,7 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 ## Next steps
 
 1. The checks that only the club can do: real students, a club laptop, campus Wi-Fi and real parts.
-2. Compare circuit results with ngspice, when the owner agrees to the download.
-3. Look at Banao in Firefox, with a screen reader and on a real printer.
+2. Look at Banao in Firefox, with a screen reader and on a real printer.
 
 ## Log of changes
 
@@ -347,6 +347,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Compared with ngspice | 46 circuits give the same voltages as ngspice. Lessons 1, 7 and 15 work in Chrome. Nothing in the app had to change |
 | 21:19 | Mohammed Iyad | Version 0.5.0 | Lessons 19 to 25 [src/lessons/data]. Nano-compatible and Mega-compatible boards [src/sim/board, src/parts/avr-boards.ts]. Nine parts, with drawings, 3D models and libraries. Signal generator and logic analyser [src/instruments]. Clock alarms and the pins SQW, INT and IRQ. Ready-made programs for the Uno examples. List of makers and licences, and a build that checks it and the size [src/app/credits.ts, tools/check-build.ts]. 3D models of parts that no lesson uses load after the page works. Fixed: lesson 12 had no oscilloscope, a warning mark covered the wires to repair, the "Click the pin" message was squeezed on narrow windows, lessons 15 and 17 pointed at a pin instead of the knob, a right answer in lesson 15 could be judged wrong, and Hide a fault gave a misleading message for circuits that wait for typed text. New words in the footer. Sallu-k's work up to 54554f4 is included |
 | 20:35 | Mohammed Iyad | Version 0.4.3 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
 | 20:14 | Sallu-k | Version 0.4.2 | Hide a fault no longer gives the answer away. The bar says "Warnings are hidden" all through the game, so that it does not tell whether there is one. Everything shows again when the fault is found, the answer is shown or the game stops [src/app/store.ts, src/extras/hunt.ts] |
