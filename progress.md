@@ -23,7 +23,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 20:35.
+Updated at every step. Last change: 23 December 2026, 20:39.
 
 | What | Who | State |
 |---|---|---|
@@ -35,7 +35,7 @@ Updated at every step. Last change: 23 December 2026, 20:35.
 | Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
 | Signal generator and logic analyser | Claude helper | Started |
 | List of authors and licences, logo check, size check in the build | Claude helper | Built, waiting to be merged |
-| Nano and Mega boards | Claude helper | Started |
+| Nano and Mega boards | Claude helper | Built and looked at in both views, waiting to be merged |
 | Scripted student walk-through of all lessons | Claude, for Mohammed Iyad | Waiting for the new lessons |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
