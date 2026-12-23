@@ -21,6 +21,24 @@ This file says what is built, what is left and what changed. [design.md](design.
 | Tests | All 3,219 pass on version 0.4.2 |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
+## In progress now
+
+Updated at every step. Last change: 23 December 2026, 20:20.
+
+| What | Who | State |
+|---|---|---|
+| Challenges show what students can type | Claude, for Mohammed Iyad | Started |
+| Hide a fault must not give the answer away. Browse examples on the empty table. Show an exercise's goal | Claude, for Mohammed Iyad | Started |
+| Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Started |
+| 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Started |
+| Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
+| Signal generator and logic analyser | Claude helper | Started |
+| List of authors and licences, logo check, size check in the build | Claude helper | Started |
+| Nano and Mega boards | Claude helper | Started |
+| Scripted student walk-through of all lessons | Claude, for Mohammed Iyad | Waiting for the new lessons |
+
+Sallu-k: please leave the rows above to us, so nothing is built twice.
+
 ## Checklist against design.md
 
 ### Opening and lessons (section 5)
@@ -329,6 +347,11 @@ All on 23 December 2026. Newest first.
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
 | 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |
+| 18:40 | Sallu-k | `6b0bb0f` | Version 0.4.1: Run lists all mistakes in the code. Repairing one keeps the messages of the others |
+| 18:01 | Sallu-k | `ea65ae6` | Version 0.4.0: joystick, 4-digit display, clock, card reader and tilt sensor with their libraries, FastLED, AccelStepper, six examples |
+| 17:14 | Sallu-k | `0a48fbe` | Version 0.3.0: joins the new parts and faster motors with 0.2.0 to 0.2.2. Parts with many buttons show as a grid |
+| 16:58 | Sallu-k | `8bfd733` | Keypad, remote control, 16-pin screen, colour lights, dot display, stepper motor, Bluetooth, and 8 libraries. No more false pin warnings when USB power runs short |
+| 14:12 | Sallu-k | `11b7068` | Circuits with motors run faster |
 | 16:50 | Mohammed Iyad | Version 0.2.2 | Labels on the table no longer cover other cards: each takes the nearest free place. While the code runs, the name of what you point at shows at the top left. New footer line |
 | 16:20 | Mohammed Iyad | Version 0.2.1 | Libraries U8g2 and U8x8 for the OLED, Bounce2 and ezButton for the push button. A sketch that names `SPI.h` without using it works. A U8g2 name for another screen gets a button that puts in the right name. A quick Enter in the Export window no longer closes it |
 | 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel Kobattey. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
