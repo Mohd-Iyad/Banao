@@ -58,11 +58,21 @@ export function numbers({ e, nodes, p }: Wild): number[] {
   return all
 }
 
+/** What the engine published last: volts and the amps of each part */
+function readings({ e, nodes, p }: Wild): number[] {
+  const all: number[] = []
+  for (let n = 0; n <= nodes; n++) all.push(e.volts(n))
+  for (const x of [...p.sources, ...p.diodes, ...p.opamps, ...p.coils]) all.push(x.amps)
+  for (const x of p.caps) all.push(x.volts)
+  return all
+}
+
 /** Run one random circuit. Returns how many of its solves and steps succeeded, and the time taken. */
 export function runWild(seed: number, check: boolean): { ok: number; all: number; ms: number } {
   const w = wild(seed)
   let ok = 0, all = 0, ms = 0
   const go = (f: () => boolean) => {
+    const before = check ? readings(w) : null
     const from = performance.now()
     const good = f()
     ms += performance.now() - from
@@ -70,6 +80,7 @@ export function runWild(seed: number, check: boolean): { ok: number; all: number
     if (good) ok++
     if (!check) return
     for (const x of numbers(w)) if (!Number.isFinite(x)) expect.fail(`circuit ${seed}: ${x}`)
+    if (!good) expect(readings(w), `circuit ${seed}: a failed solve must keep the last good values`).toEqual(before)
     if (good) { const left = leftover(w.e, w.nodes, w.p); if (left > 1) expect.fail(`circuit ${seed}, action ${all}: currents do not add up, ${left} times the tolerance`) }
   }
   go(() => w.e.solve())
@@ -79,4 +90,22 @@ export function runWild(seed: number, check: boolean): { ok: number; all: number
     go(() => w.e.step(dt))
   }
   return { ok, all, ms }
+}
+
+/** Shared by the random-*.test.ts files, which run side by side */
+export function runMany(from: number, count: number): void {
+  let ok = 0, all = 0, slow = 0
+  for (let seed = from + count; seed < from + count + 10; seed++) runWild(seed, false)
+  for (let seed = from; seed < from + count; seed++) {
+    const run = runWild(seed, true)
+    ok += run.ok; all += run.all
+    // Other programs share the computer, so a slow run gets four more chances
+    let ms = run.ms
+    for (let i = 0; i < 4 && ms > 50; i++) ms = Math.min(ms, runWild(seed, false).ms)
+    if (ms > 50) slow++
+    expect(ms, `circuit ${seed} must not freeze`).toBeLessThan(250)
+  }
+  // The few slow and unsolved ones are tangles of amplifiers and transistors that oscillate or have no steady state
+  expect(slow / count).toBeLessThanOrEqual(0.08)
+  expect(ok / all).toBeGreaterThan(0.93)
 }

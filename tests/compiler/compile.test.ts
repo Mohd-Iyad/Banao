@@ -1,12 +1,13 @@
 // Real compiles in Node: every one-click repair must really repair the code.
 import { describe, expect, it } from 'vitest'
 import { nodeCompile } from '../../tools/precompile'
+import { explain, silentMistakes } from '../../src/compiler/explain'
+import recorded from './fixtures/gcc.json'
 import { MISTAKES } from './mistakes'
 
 describe('repairs', () => {
   for (const m of MISTAKES.filter(x => x.fix !== undefined)) it(m.id, async () => {
-    const r = await nodeCompile(m.code); if (r.ok) throw new Error('compiled')
-    const f = r.problems[0].fix!, lines = m.code.split('\n'); lines[f.line - 1] = f.text
+    const said = (recorded as Record<string, string>)[m.id], f = (said ? explain(m.code, said) : silentMistakes(m.code))[0].fix!, lines = m.code.split('\n'); lines[f.line - 1] = f.text
     expect(await nodeCompile(lines.join('\n'))).toMatchObject({ ok: true })
   })
 })

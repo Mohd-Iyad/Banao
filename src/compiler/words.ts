@@ -20,17 +20,15 @@ export const MEMBERS: Record<string, Record<string, [number, number, string]>> =
   Serial: { begin: [1, 2, 'a speed'], print: [1, 2, 'something to show'], println: [0, 2, 'something to show'], available: [0, 0, 'nothing'], read: [0, 0, 'nothing'], write: [1, 2, 'a number'], parseInt: [0, 1, 'nothing'], parseFloat: [0, 1, 'nothing'], readString: [0, 0, 'nothing'], readStringUntil: [1, 1, "a letter in ' '"], flush: [0, 0, 'nothing'], end: [0, 0, 'nothing'], peek: [0, 0, 'nothing'], setTimeout: [1, 1, 'a number'] },
   Servo: { attach: [1, 3, 'a pin'], write: [1, 1, 'an angle'], writeMicroseconds: [1, 1, 'a number'], read: [0, 0, 'nothing'], detach: [0, 0, 'nothing'], attached: [0, 0, 'nothing'] },
   DHT: { begin: [0, 1, 'nothing'], readTemperature: [0, 2, 'nothing'], readHumidity: [0, 1, 'nothing'], computeHeatIndex: [2, 3, 'a temperature and a humidity'] },
-  LiquidCrystal: { begin: [2, 3, 'how many letters across and how many rows'], print: [1, 2, 'something to show'], setCursor: [2, 2, 'two numbers'], clear: [0, 0, 'nothing'], home: [0, 0, 'nothing'], write: [1, 1, 'a number'], createChar: [2, 2, 'a number and a list'] },
-  LiquidCrystal_I2C: { init: [0, 0, 'nothing'], backlight: [0, 0, 'nothing'], noBacklight: [0, 0, 'nothing'], print: [1, 2, 'something to show'], setCursor: [2, 2, 'two numbers'], clear: [0, 0, 'nothing'], home: [0, 0, 'nothing'], write: [1, 1, 'a number'] },
   Wire: { begin: [0, 1, 'nothing'], beginTransmission: [1, 1, 'an address'], endTransmission: [0, 1, 'nothing'], requestFrom: [2, 3, 'an address and a number'], write: [1, 2, 'a number'], read: [0, 0, 'nothing'], available: [0, 0, 'nothing'] },
 }
 /** Which library file each class or word comes from */
-export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h', DHT11: 'DHT.h', DHT22: 'DHT.h', LiquidCrystal: 'LiquidCrystal.h', LiquidCrystal_I2C: 'LiquidCrystal_I2C.h', Wire: 'Wire.h' }
+export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h', DHT11: 'DHT.h', DHT22: 'DHT.h', Wire: 'Wire.h' }
 /** Library files Banao really has */
-export const HEADERS = ['Servo.h', 'DHT.h', 'LiquidCrystal.h', 'LiquidCrystal_I2C.h', 'Wire.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
+export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
 /** Packed library files Banao has, by their name in public/compiler/v1/libs */
-export const LIBRARIES = ['Servo', 'DHT_sensor_library', 'Adafruit_Unified_Sensor', 'LiquidCrystal', 'LiquidCrystal_I2C', 'Wire']
-export const LIBRARIES_IN_WORDS = 'Banao has Servo, DHT, LiquidCrystal, LiquidCrystal_I2C and Wire.'
+export const LIBRARIES = ['Servo', 'DHT_sensor_library', 'Adafruit_Unified_Sensor', 'Wire']
+export const LIBRARIES_IN_WORDS = 'Banao has Servo, DHT and Wire.'
 
 /** Typing mistakes between two words; swapping two neighbours counts as one */
 export function distance(a: string, b: string) {

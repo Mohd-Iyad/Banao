@@ -25,7 +25,8 @@ export async function buildRaw(tools: Toolchain, code: string): Promise<RawResul
 export function toResult(code: string, r: RawResult): CompileResult {
   if ('missing' in r) return { ok: false, problems: [missingLibrary(code, r.missing)] }
   if ('log' in r) return { ok: false, problems: explain(code, r.log) }
-  const big = tooBig(code, r.program.flashUsed, r.program.ramUsed), problems = [...silentMistakes(code), ...(big ? [big] : [])]
-  return problems.length ? { ok: false, problems } : { ok: true, program: r.program }
+  const big = tooBig(code, r.program.flashUsed, r.program.ramUsed); if (big) return { ok: false, problems: [big] }
+  const warnings = silentMistakes(code).map(p => ({ ...p, soft: true }))
+  return { ok: true, program: r.program, ...(warnings.length ? { warnings } : {}) }
 }
 export const build = async (tools: Toolchain, code: string) => toResult(code, await buildRaw(tools, code))

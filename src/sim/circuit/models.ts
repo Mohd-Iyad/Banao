@@ -37,11 +37,14 @@ export class Junction {
   draw(v: number): number {
     const { is, nvt, top } = this
     let i: number, g: number
-    if (v < top) { const e = is * Math.exp(v / nvt); i = e - is; g = e / nvt }
+    // Far below zero nothing flows: an exact 0 keeps the matrix sparse
+    if (v < -40 * nvt) { i = -is; g = 0 }
+    else if (v < top) { const e = is * Math.exp(v / nvt); i = e - is; g = e / nvt }
     else { g = TOP_AMPS / nvt; i = TOP_AMPS - is + g * (v - top) }
     if (this.vz > 0) {
       const u = -v - this.vz
-      if (u < ZENER_TOP) { const e = ZENER_AMPS * Math.exp(u / ZENER_SLOPE); i -= e; g += e / ZENER_SLOPE }
+      if (u < -40 * ZENER_SLOPE) { /* not breaking down */ }
+      else if (u < ZENER_TOP) { const e = ZENER_AMPS * Math.exp(u / ZENER_SLOPE); i -= e; g += e / ZENER_SLOPE }
       else { const gz = TOP_AMPS / ZENER_SLOPE; i -= TOP_AMPS + gz * (u - ZENER_TOP); g += gz }
     }
     this.vj = v

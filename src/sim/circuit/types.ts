@@ -8,11 +8,11 @@ export interface Resistor { a: Node; b: Node; ohms: number }
 export interface Source { pos: Node; neg: Node; volts: number; ohms: number; limit?: number; on: boolean; amps: number; limiting: boolean }
 /** Shockley diode with series resistance; `vz` makes it a zener. LEDs are diodes with their own is/n/rs. */
 export interface Diode { a: Node; k: Node; is: number; n: number; rs: number; vz?: number; amps: number; open: boolean }
-export interface Capacitor { a: Node; b: Node; farads: number; volts: number }
-export interface Inductor { a: Node; b: Node; henries: number; ohms: number; amps: number; /** back-EMF in series, for motors */ emf: number }
+export interface Capacitor { a: Node; b: Node; farads: number; volts: number; amps: number }
+export interface Inductor { a: Node; b: Node; henries: number; ohms: number; amps: number; /** back-EMF in series, for motors */ emf: number; /** amps through the spark or breakdown path */ leak: number }
 export interface Bjt { c: Node; b: Node; e: Node; type: 'npn' | 'pnp'; is: number; bf: number; br: number; ic: number; ib: number; open: boolean }
 export interface Mosfet { d: Node; g: Node; s: Node; type: 'n' | 'p'; vth: number; k: number; rds: number; id: number; open: boolean }
-export interface OpAmp { p: Node; n: Node; out: Node; vp: Node; vn: Node; gain: number; amps: number }
+export interface OpAmp { p: Node; n: Node; out: Node; vp: Node; vn: Node; gain: number; amps: number; /** volts lost below the upper rail, 1.5 for an LM358 */ headroom: number }
 
 export interface CircuitEngine {
   /** Add devices before the first solve. Returned objects are live: change a value (ohms, volts, on, open) and call `touch()`. */

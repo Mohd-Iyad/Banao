@@ -13,9 +13,11 @@ const G = 1 - Math.SQRT1_2
 const H_COIL = 2e-8
 const H_CAP = 1e-6
 /** After this many inner steps in one call, spread the rest evenly so the call always ends soon */
-const MANY = 80
+const MANY = 30
 /** Give up on one way of solving after this many iterations */
-const ROUNDS = 400
+const ROUNDS = 200
+/** Iterations that one call may spend on the slow ways of solving. Halved after each call in a row that fails, down to an eighth. */
+const WORK = 500
 /** Iterations before it starts to look for circles */
 const CALM = 14
 
@@ -52,6 +54,10 @@ class Engine implements CircuitEngine {
   private order = new Int32Array(0)
   private kept = false
   private rounds = 0
+  private work = 0
+  private hard = false
+  /** Calls in a row that failed, at most 3 */
+  private trouble = 0
   /** No node can be further from 0 V than this */
   private most = 0
   private good = new Float64Array(0)
@@ -83,22 +89,26 @@ class Engine implements CircuitEngine {
 
   solve(): boolean {
     if (!this.dirty) return this.ok
+    this.work = 0
     this.refresh()
-    this.ok = this.instant()
-    if (this.ok) this.finish()
-    return this.ok
+    return this.end(this.instant())
   }
 
   step(dt: number): boolean {
     if (!this.dynamic || !(dt > 0)) return this.solve()
     if (!this.dirty && !this.ok) return false
+    this.work = 0
     if (this.dirty) this.refresh()
     // The rates of change at the start come from settling first
-    if (!this.smooth && !this.instant()) return this.ok = false
+    if (!this.smooth && !this.instant()) return this.end(false)
     this.smooth = true
-    this.ok = this.advance(dt)
-    if (this.ok) this.finish()
-    return this.ok
+    return this.end(this.advance(dt))
+  }
+
+  private end(ok: boolean): boolean {
+    this.trouble = ok ? 0 : Math.min(3, this.trouble + 1)
+    if (ok) this.finish()
+    return this.ok = ok
   }
 
   // ---- Getting ready ----
@@ -215,12 +225,20 @@ class Engine implements CircuitEngine {
     this.leakNow.set(this.leak)
     this.reachable()
     this.rounds = 0
-    const done = this.newton(hard ? 50 : 25) || (hard && ((this.reset(), this.newton(50)) || this.leakStepping() || (this.opamps.length > 0 && this.ramp('gain')) || this.ramp('sources')))
+    const done = this.newton(hard ? 50 : 25) || (hard && this.tryHarder())
+    this.hard = false
     if (!done) {
       this.reset()
       this.y.x.set(this.good)
     }
     return done
+  }
+
+  /** The slow, sure ways */
+  private tryHarder(): boolean {
+    this.hard = true
+    this.reset()
+    return this.newton(50) || this.leakStepping() || (this.opamps.length > 0 && this.ramp('gain')) || this.ramp('sources')
   }
 
   /** Nothing here makes more volts than its sources, capacitors and coils put together */
@@ -299,6 +317,7 @@ class Engine implements CircuitEngine {
     for (const p of opamps) p.begin()
     for (let round = 0; round < limit; round++) {
       this.rounds++
+      if (this.hard && ++this.work > WORK >> this.trouble) return false
       let sparks = false
       for (const p of coils) if (p.spark !== 0) sparks = true
       for (let i = 0; i < m; i++) r[i] = stageRhs[i] * scale
@@ -389,7 +408,7 @@ class Engine implements CircuitEngine {
       }
       if (!good) {
         h /= 8
-        if (h < 1e-11 || ++failed > 20) return this.undo()
+        if (h < 1e-11 || ++failed > 8) return this.undo()
         continue
       }
       let worst = 0
