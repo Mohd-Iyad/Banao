@@ -122,6 +122,20 @@ type Known = Found & { /** True even when other mistakes came first */ alone?: b
 const notOnUno = (name: string): [string, string] | null => /^(ledc\w+|dacWrite|analogReadMilliVolts|touchRead|IRAM_ATTR|INPUT_PULLDOWN|WiFi|WL_CONNECTED|ESP)$/.test(name) ? ['only works on an ESP board.', name.startsWith('ledc') ? 'On this board, use analogWrite(pin, value);' : 'This board does not have it.']
   : /^D\d$/.test(name) ? ['is a pin name of the ESP8266 board.', `On this board, write only the number: ${name.slice(1)}`] : null
 
+/** What goes between the brackets when one of these is made */
+const MADE_WITH: Record<string, string> = {
+  DHT: 'It needs a pin and the kind of sensor: DHT dht(2, DHT11);', Servo: 'It needs no brackets: Servo arm;',
+  LiquidCrystal_I2C: 'It needs an address, how many letters fit on a line, and how many lines: LiquidCrystal_I2C lcd(0x27, 16, 2);',
+  LiquidCrystal: 'It needs six pins, for RS, E, D4, D5, D6 and D7: LiquidCrystal lcd(12, 11, 5, 4, 3, 2);',
+  Adafruit_SSD1306: 'It needs a width, a height, &Wire and -1: Adafruit_SSD1306 display(128, 64, &Wire, -1);',
+  Keypad: 'It needs the signs, the pins of the rows and of the columns, and how many: Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, 4, 4);',
+  Stepper: 'It needs the steps of one turn and four pins: Stepper motor(2048, 8, 10, 9, 11);',
+  SoftwareSerial: 'It needs the pin that listens and the pin that talks: SoftwareSerial phone(10, 11);',
+  Adafruit_NeoPixel: 'It needs how many lights, a pin and their kind: Adafruit_NeoPixel strip(8, 6, NEO_GRB + NEO_KHZ800);',
+  LedControl: 'It needs the pins of DIN, CLK and CS, and how many displays: LedControl dots = LedControl(12, 11, 10, 1);',
+  IRrecv: 'It needs the pin of the receiver: IRrecv receiver(11);',
+}
+
 class Explainer {
   at: number; t: Token; prev: Token | undefined; s: Scan; m: Message
   private fns; private libs; private fixed; readonly board: BoardType
@@ -256,7 +270,7 @@ class Explainer {
       return { line: L, title: `Line ${L}: ${name} needs ${n === 0 ? 'nothing' : n === 1 ? '1 thing' : `${n} things`} in its brackets.`, help: `${few ? 'Something is missing.' : 'There is too much in there.'} See line ${own.line}, where ${name} is made.`, alone: true }
     }
     const made = kind && name === kind, f = made ? undefined : kind ? MEMBERS[kind === 'HardwareSerial' ? 'Serial' : kind]?.[name] : this.fns[name]
-    if (made) return { line: L, title: `Line ${L}: what is in the brackets does not suit a ${name}.`, help: name === 'DHT' ? 'It needs a pin and the kind of sensor: DHT dht(2, DHT11);' : name === 'LiquidCrystal_I2C' ? 'It needs an address, how many letters fit on a line, and how many lines: LiquidCrystal_I2C lcd(0x27, 16, 2);' : name === 'Adafruit_SSD1306' ? 'It needs a width, a height, &Wire and -1: Adafruit_SSD1306 display(128, 64, &Wire, -1);' : name === 'LiquidCrystal' ? 'It needs six pins: LiquidCrystal lcd(12, 11, 5, 4, 3, 2);' : name === 'Servo' ? 'It needs no brackets: Servo arm;' : 'Compare it with an example of this library.', alone: true }
+    if (made) return { line: L, title: `Line ${L}: what is in the brackets does not suit a ${name}.`, help: MADE_WITH[name] ?? 'Compare it with an example of this library.', alone: true }
     if (!f) return { line: L, title: `Line ${L}: ${name} has the wrong things in its brackets.`, help: few === null ? 'Check what goes between ( and )' : few ? 'Something is missing.' : 'There is too much in there.', alone: true }
     return { line: L, title: `Line ${L}: ${name} needs ${f[2]} in its brackets.`, help: few === null ? 'What is in there does not fit.' : few ? 'Something is missing.' : 'There is too much in there.', alone: true }
   }

@@ -5,6 +5,7 @@ import type { Project } from '../model/types'
 import { PARTS } from '../parts'
 import { isBoard } from '../parts/boards'
 import type { PartState } from '../parts/def'
+import { pixel, PIXELS } from '../parts/more-lights'
 import type { Frame } from '../sim/protocol'
 import { HZ, World } from '../sim/world'
 
@@ -33,8 +34,9 @@ export function script(p: Project, now: Controls = {}): Phase[] {
   // Waits inside a loop add up to more than the numbers in the code say
   const first = Math.min(14, Math.max(/\b(for|while)\b/.test(text) ? 7 : 2.5, waits * 1.15 + 0.8)), each = Math.min(5, Math.max(1.2, waits + 0.4)), out: Phase[] = [{ set: now, seconds: first }]
   for (const part of p.parts) for (const c of PARTS[part.type]?.controls ?? []) {
+    // The keys of a keypad come quickly one after the other
     const name = `${part.id}.${c.id}`, was = now[name] ?? (c.kind === 'press' ? false : c.default)
-    if (c.kind === 'press') out.push({ set: { [name]: true }, seconds: 0.4 }, { set: { [name]: false }, seconds: each })
+    if (c.kind === 'press') out.push({ set: { [name]: true }, seconds: 0.4 }, { set: { [name]: false }, seconds: PARTS[part.type].controls.length > 3 ? 0.4 : each })
     else if (c.kind === 'switch') out.push({ set: { [name]: !was }, seconds: each }, { set: { [name]: was }, seconds: 0.2 })
     else if (part.type !== 'supply') {
       const ends = part.type === 'hcsr04' ? [8, 35, 200] : [c.min + (c.max - c.min) * 0.06, c.max - (c.max - c.min) * 0.06]
@@ -58,12 +60,17 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
     case 'sevenseg': return ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map(k => [`${id}.${k}`, Math.sqrt(n(k)), DARK])
     case 'oled': return [[`${id}.dots`, [...String(s.dots ?? '')].filter(c => c.charCodeAt(0) !== 256).length, 0.5]]
     case 'lcd1602': return [[`${id}.light`, +!!s.light, 0.5], [`${id}.text`, String(s.text ?? '').replace(/\s/g, '').length, 0.5]]
+    case 'lcd16': return [[`${id}.light`, Math.sqrt(n('light')), DARK], [`${id}.text`, n('ink') > 0.2 ? String(s.text ?? '').replace(/\s/g, '').length : 0, 0.5]]
+    case 'neopixel': return PIXELS.flatMap((_, i) => pixel(s, i).map((v, k): [string, number, number] => [`${id}.${i}${'rgb'[k]}`, Math.sqrt(v), DARK]))
+    case 'matrix': return [[`${id}.dots`, [...String(s.rows ?? '')].reduce((a, c) => a + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(c, 16)], 0), 0.5]]
+    case 'stepper': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
+    case 'bluetooth': return [[`${id}.said`, String(s.said ?? '').replace(/\s/g, '').length, 0.5]]
     case 'uno': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
     default: return []
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 

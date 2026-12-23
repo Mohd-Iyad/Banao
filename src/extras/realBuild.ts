@@ -62,6 +62,13 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'gas': return [{ name: 'Gas sensor module, MQ-2, 4 pins' }]
     case 'lm35': return [{ name: 'Temperature sensor, LM35' }]
     case 'l298n': return [{ name: 'Motor driver module, L298N' }]
+    case 'keypad': return [{ name: 'Keypad, 4 x 4 keys, flat', detail: 'With 8 holes at the end of its ribbon' }]
+    case 'remote': return [{ name: 'Infrared remote with 17 buttons, and a receiver', detail: 'Often sold together as HX1838' }]
+    case 'lcd16': return [{ name: 'Screen, 16 letters by 2 lines, with 16 pins', detail: 'LCD 1602 without an I2C board, pins soldered on' }]
+    case 'neopixel': return [{ name: 'Stick with 8 colour lights, WS2812B', detail: 'With wires or pins soldered on' }]
+    case 'matrix': return [{ name: 'Dot display, 8 x 8, with the chip MAX7219' }]
+    case 'stepper': return [{ name: 'Stepper motor 28BYJ-48 with its driver board', detail: 'The kind for 5 V. The board has the chip ULN2003' }]
+    case 'bluetooth': return [{ name: 'Bluetooth module, HC-05 or HC-06' }, { name: 'Android phone with a "Bluetooth terminal" app', detail: 'An iPhone cannot talk to this module' }]
     default: return [{ name: x.type.slice(0, 40), detail: 'This Banao does not know this part' }]
   }
 }
@@ -78,7 +85,7 @@ function needs(p: Project): Need[] {
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
     if (own.has(w.id)) continue
-    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
+    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
   }
   add({ name: 'Jumper wire, pin to pin' }, plain); add({ name: 'Jumper wire, pin to socket' }, socket)
   return out
@@ -112,6 +119,13 @@ function how(x: Part, p: Project): string {
     case 'switch': return 'The middle leg is joined to the side that the slider is on.'
     case 'lm35': return 'Hold it with the flat side towards you. From left to right the legs are +, OUT, GND. The wrong way round, it gets very hot.'
     case 'l298n': return 'It stays on the table. Leave the small caps (jumpers) on, except on ENA and ENB if you connect wires there.'
+    case 'keypad': return 'It stays on the table. With the keys towards you, the wires from left to right are R1 to R4, then C1 to C4. If the letters come out mixed, turn the plug round.'
+    case 'remote': return 'The receiver needs its round side free, to see the light. Read the names of its pins: they can be in another order. Pull the plastic strip out of the remote first.'
+    case 'lcd16': return 'It stays on the table. Pin 1 (VSS) and pin 16 (K) are marked on it. Turn the knob until you see the letters well.'
+    case 'neopixel': return 'Use the side with DIN, or IN. The other side does nothing. On an ESP board the first light can flicker, because 3.3 V is a little low for it.'
+    case 'matrix': return 'Use the side with DIN. The side with DOUT is for a second display. If the picture lies on its side, turn the display.'
+    case 'stepper': return 'Push the white plug of the motor into the driver board. It fits only one way.'
+    case 'bluetooth': return 'It stays on the table. Join it to the phone in the Bluetooth settings first. The code is usually 1234 or 0000.'
     case 'uno': return 'Put it down with the USB socket on the left, as in the drawing.'
     case 'breadboard': return `Hole a1 ${p.parts.some(y => isBoard(y.type)) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
     default: return ''
@@ -163,6 +177,8 @@ function warnings(p: Project): string[] {
   }
   if (has('gas')) out.push('The gas sensor gets hot. Do not trust it to keep you safe: a real gas alarm is a different thing.')
   if (has('relay')) out.push('Use the relay only with batteries. Never connect it to the electricity from the wall. That can kill.')
+  if (has('neopixel')) out.push('Eight lights on full white want 0.4 A. That is all a USB cable can give, so start with setBrightness(50).')
+  if (has('stepper')) out.push('The stepper motor and its board get warm. That is normal. Take the power off when you are done.')
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
   if (p.wires.some(w => [w.from, w.to].some(r => (type(p, r) === 'uno' && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
@@ -172,7 +188,8 @@ function warnings(p: Project): string[] {
 const SERIAL: Record<string, string> = { uno: '0 and 1', esp32: '1 and 3', esp8266: 'TX and RX' }
 const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
 /** Libraries that do not come with the Arduino IDE: the header, and the name in the Library Manager */
-const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it']]
+const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
+  [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
 function upload(code: string, board: string): string[] {
   const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = board === 'esp32' ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
   const rate = /Serial\.begin\s*\(\s*(\d+)/.exec(code)?.[1]
@@ -205,6 +222,13 @@ const TROUBLE: Record<string, [string, string]> = {
   gas: ['The gas number jumps around', 'It has to warm up. Wait a few minutes.'],
   lm35: ['The temperature is far too high', 'Unplug it. It is probably the wrong way round.'],
   l298n: ['The motor driver does nothing', 'Is the battery on 12V and GND? Join its GND to GND on the board too.'],
+  keypad: ['The wrong keys come out', 'The plug is probably the other way round, or two wires are swapped.'],
+  remote: ['The remote does nothing', 'Look at its front with a phone camera: you should see it flash. Other remotes send other numbers: print them first.'],
+  lcd16: ['The screen shows only boxes, or nothing', 'Nothing: turn the knob. A row of boxes: check RS, E and D4 to D7, and that RW is on GND.'],
+  neopixel: ['The lights stay dark', 'Are the wires on the side with DIN? Check 5V and GND too.'],
+  matrix: ['The dot display stays dark', 'Check DIN, CS and CLK. The code must call shutdown(0, false).'],
+  stepper: ['The motor hums, but does not turn', 'In the code the pins go in the order IN1, IN3, IN2, IN4.'],
+  bluetooth: ['The phone cannot talk to the board', 'TXD goes to the pin that listens (RX), and RXD to the one that talks (TX). Only one phone at a time can join.'],
   relay: ['The relay clicks, but nothing else happens', 'Check the wires on COM and NO.'],
   nmos: ['The MOSFET does nothing, or gets hot', 'Check G, D and S. It must be a logic level kind.'],
   opamp: ['The chip gets hot', 'Unplug it. It is probably the wrong way round: look for the dot.'],

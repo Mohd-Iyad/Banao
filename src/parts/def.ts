@@ -22,7 +22,7 @@ export type PropDef =
 /** Something a person can operate while the circuit runs. The value is a number (0 to 1 unless min/max say otherwise) or a boolean. */
 export type ControlDef =
   | { id: string; name: string; kind: 'slider'; default: number; min: number; max: number; step: number; unit: string; low: string; high: string }
-  | { id: string; name: string; kind: 'press' }
+  | { id: string; name: string; kind: 'press'; /** Sign on the button */ short?: string }
   | { id: string; name: string; kind: 'switch'; default: boolean; on: string; off: string }
 
 /** What a part looks like right now, sent from the simulation. Keys are listed in each part's `stateKeys`. */

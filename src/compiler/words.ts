@@ -44,18 +44,36 @@ export const MEMBERS: Record<string, Record<string, [number, number, string]>> =
     drawCircle: [4, 4, 'a middle (two numbers), a size and SSD1306_WHITE'], fillCircle: [4, 4, 'a middle (two numbers), a size and SSD1306_WHITE'], drawTriangle: [7, 7, 'three places (six numbers) and SSD1306_WHITE'], fillTriangle: [7, 7, 'three places (six numbers) and SSD1306_WHITE'],
     drawBitmap: [6, 6, 'a place, a picture, a width, a height and SSD1306_WHITE'], fillScreen: [1, 1, 'SSD1306_WHITE'], invertDisplay: [1, 1, 'true or false'], dim: [1, 1, 'true or false'], width: [0, 0, 'nothing'], height: [0, 0, 'nothing'],
   },
+  LiquidCrystal: {
+    begin: [2, 3, 'how many letters fit on a line and how many lines: 16, 2'], print: [1, 2, 'something to show'], clear: [0, 0, 'nothing'], home: [0, 0, 'nothing'], setCursor: [2, 2, 'a place (0 to 15) and a line (0 or 1)'], write: [1, 1, 'a number'],
+    createChar: [2, 2, 'a number from 0 to 7 and a list of 8 rows'], display: [0, 0, 'nothing'], noDisplay: [0, 0, 'nothing'], cursor: [0, 0, 'nothing'], noCursor: [0, 0, 'nothing'], blink: [0, 0, 'nothing'], noBlink: [0, 0, 'nothing'], scrollDisplayLeft: [0, 0, 'nothing'], scrollDisplayRight: [0, 0, 'nothing'], autoscroll: [0, 0, 'nothing'], noAutoscroll: [0, 0, 'nothing'],
+  },
+  Keypad: { getKey: [0, 0, 'nothing'], getKeys: [0, 0, 'nothing'], waitForKey: [0, 0, 'nothing'], getState: [0, 0, 'nothing'], isPressed: [1, 1, "a letter in ' '"], setDebounceTime: [1, 1, 'a number'], setHoldTime: [1, 1, 'a number'], addEventListener: [1, 1, 'the name of a function'] },
+  Stepper: { setSpeed: [1, 1, 'how many turns a minute, such as 10'], step: [1, 1, 'a number of steps'] },
+  SoftwareSerial: { begin: [1, 4, 'a speed'], print: [1, 2, 'something to send'], println: [0, 2, 'something to send'], available: [0, 0, 'nothing'], read: [0, 0, 'nothing'], write: [1, 2, 'a number'], peek: [0, 0, 'nothing'], listen: [0, 0, 'nothing'], isListening: [0, 0, 'nothing'], end: [0, 0, 'nothing'], parseInt: [0, 1, 'nothing'], readString: [0, 0, 'nothing'], readStringUntil: [1, 1, "a letter in ' '"], setTimeout: [1, 1, 'a number'] },
+  Adafruit_NeoPixel: {
+    begin: [0, 0, 'nothing'], show: [0, 0, 'nothing'], clear: [0, 0, 'nothing'], setPixelColor: [2, 5, 'which light, and how much red, green and blue'], setBrightness: [1, 1, 'a number from 0 to 255'], fill: [0, 3, 'a colour'], Color: [3, 4, 'how much red, green and blue'], ColorHSV: [1, 3, 'a number from 0 to 65535'],
+    numPixels: [0, 0, 'nothing'], getPixelColor: [1, 1, 'which light'], getBrightness: [0, 0, 'nothing'], rainbow: [0, 5, 'where the rainbow starts'],
+  },
+  LedControl: { shutdown: [2, 2, 'the number of the display (0) and true or false'], setIntensity: [2, 2, 'the number of the display (0) and a level from 0 to 15'], clearDisplay: [1, 1, 'the number of the display (0)'], setLed: [4, 4, 'the display (0), a row, a column, and true or false'], setRow: [3, 3, 'the display (0), a row and a number'], setColumn: [3, 3, 'the display (0), a column and a number'], setDigit: [4, 4, 'the display (0), a place, a number and false'], setChar: [4, 4, 'the display (0), a place, a letter and false'] },
+  SPI: { begin: [0, 4, 'nothing'], transfer: [1, 2, 'a number'], end: [0, 0, 'nothing'], beginTransaction: [1, 1, 'SPISettings(1000000, MSBFIRST, SPI_MODE0)'], endTransaction: [0, 0, 'nothing'] },
+  IrReceiver: { begin: [1, 3, 'a pin'], decode: [0, 1, 'nothing'], resume: [0, 0, 'nothing'] },
+  IRrecv: { enableIRIn: [0, 1, 'nothing'], decode: [0, 1, '&results'], resume: [0, 0, 'nothing'] },
   WiFi: { begin: [1, 2, 'the name and the password of the network'], status: [0, 0, 'nothing'], localIP: [0, 0, 'nothing'], SSID: [0, 0, 'nothing'], isConnected: [0, 0, 'nothing'], mode: [1, 1, 'WIFI_STA'], disconnect: [0, 1, 'nothing'], reconnect: [0, 0, 'nothing'], setHostname: [1, 1, 'a name'] },
   Wire: { begin: [0, 2, 'nothing'], beginTransmission: [1, 1, 'an address'], endTransmission: [0, 1, 'nothing'], requestFrom: [2, 3, 'an address and a number'], write: [1, 2, 'a number'], read: [0, 0, 'nothing'], available: [0, 0, 'nothing'] },
 }
 /** Which library file each class or word comes from */
-export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h', DHT11: 'DHT.h', DHT22: 'DHT.h', Wire: 'Wire.h', LiquidCrystal_I2C: 'LiquidCrystal_I2C.h', Adafruit_SSD1306: 'Adafruit_SSD1306.h', SSD1306_WHITE: 'Adafruit_SSD1306.h', SSD1306_SWITCHCAPVCC: 'Adafruit_SSD1306.h' }
+export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h', DHT11: 'DHT.h', DHT22: 'DHT.h', Wire: 'Wire.h', LiquidCrystal_I2C: 'LiquidCrystal_I2C.h', Adafruit_SSD1306: 'Adafruit_SSD1306.h', SSD1306_WHITE: 'Adafruit_SSD1306.h', SSD1306_SWITCHCAPVCC: 'Adafruit_SSD1306.h',
+  LiquidCrystal: 'LiquidCrystal.h', Keypad: 'Keypad.h', makeKeymap: 'Keypad.h', NO_KEY: 'Keypad.h', Stepper: 'Stepper.h', SoftwareSerial: 'SoftwareSerial.h', Adafruit_NeoPixel: 'Adafruit_NeoPixel.h', NEO_GRB: 'Adafruit_NeoPixel.h', NEO_KHZ800: 'Adafruit_NeoPixel.h',
+  LedControl: 'LedControl.h', SPI: 'SPI.h', SPISettings: 'SPI.h', IrReceiver: 'IRremote.h', IRrecv: 'IRremote.h', decode_results: 'IRremote.h', JsonDocument: 'ArduinoJson.h', StaticJsonDocument: 'ArduinoJson.h', DynamicJsonDocument: 'ArduinoJson.h', deserializeJson: 'ArduinoJson.h', serializeJson: 'ArduinoJson.h',
+}
 /** The ESP boards have their own servo and Wi-Fi files */
 export const headersOf = (b: BoardType): Record<string, string> => b === 'uno' ? HEADER_OF : { ...HEADER_OF, Servo: b === 'esp32' ? 'ESP32Servo.h' : 'Servo.h', WiFi: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h', WL_CONNECTED: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h' }
 /** Library files Banao really has */
-export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'LiquidCrystal_I2C.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'ESP32Servo.h', 'WiFi.h', 'ESP8266WiFi.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'EEPROM.h', 'NewPing.h', 'Preferences.h', 'Ticker.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
+export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'LiquidCrystal_I2C.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'ESP32Servo.h', 'WiFi.h', 'ESP8266WiFi.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'EEPROM.h', 'NewPing.h', 'Keypad.h', 'LiquidCrystal.h', 'Stepper.h', 'SoftwareSerial.h', 'Adafruit_NeoPixel.h', 'LedControl.h', 'SPI.h', 'IRremote.h', 'IRremote.hpp', 'ArduinoJson.h', 'Preferences.h', 'Ticker.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
 /** Packed library files Banao has, by their name in public/compiler/v1/libs */
 export const LIBRARIES = ['Servo', 'DHT_sensor_library', 'Adafruit_Unified_Sensor', 'Wire']
-export const LIBRARIES_IN_WORDS = 'Banao has Servo, DHT, Wire, EEPROM, NewPing, LiquidCrystal_I2C and Adafruit_SSD1306, and WiFi on the ESP boards.'
+export const LIBRARIES_IN_WORDS = 'Banao has the usual ones, such as Servo, Stepper, DHT, Keypad, IRremote, LiquidCrystal, Adafruit_NeoPixel, Wire, SPI and ArduinoJson.'
 
 /** Typing mistakes between two words; swapping two neighbours counts as one */
 export function distance(a: string, b: string) {

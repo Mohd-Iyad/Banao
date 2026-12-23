@@ -32,13 +32,18 @@ describe('suggestions', () => {
     expect(labels('wri')).toEqual(['digitalWrite', 'analogWrite'])
     expect(labels('println')).toEqual(['Serial.println'])
   })
-  it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN']); expect(labels('kno')).toEqual(['knobPin']) })
+  it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN', 'LedControl']); expect(labels('kno')).toEqual(['knobPin']) })
   it('are quiet when the word is finished', () => { expect(labels('delay')).toEqual([]); expect(labels('Serial.print')).toEqual([]) })
   it('know what a servo can do', () => { expect(labels('arm.')).toEqual(['arm.attach', 'arm.write', 'arm.read', 'arm.detach']); expect(labels('what.')).toEqual([]) })
   it('know what a screen can do', () => { const mine = ownNames('LiquidCrystal_I2C lcd(0x27, 16, 2);'); expect(suggest('lcd.', mine).map(x => x.label)).toEqual(['lcd.init', 'lcd.backlight', 'lcd.setCursor', 'lcd.print', 'lcd.clear']) })
+  it('know the other libraries, and offer what they can do only after a dot', () => {
+    const rest = (typed: string, made: string) => suggest(typed, ownNames(made)).map(q => q.label)[0]
+    expect(rest('x.beg', 'Adafruit_NeoPixel x(8, 6, 1);')).toBe('x.begin'); expect(rest('x.set', 'Stepper x(2048, 8, 10, 9, 11);')).toBe('x.setSpeed'); expect(rest('x.ava', 'SoftwareSerial x(10, 11);')).toBe('x.available'); expect(rest('x.shut', 'LedControl x = LedControl(12, 11, 10, 1);')).toBe('x.shutdown')
+    expect(labels('IrReceiver.de')).toEqual(['IrReceiver.decode']); expect(labels('getKey')).toEqual([])
+  })
   it('offer the words of the ESP boards only there', () => {
     const on = (typed: string, board: 'uno' | 'esp32' | 'esp8266') => suggest(typed, [], 6, board).map(x => x.label)
-    expect(on('ledc', 'uno')).toEqual([]); expect(on('ledc', 'esp8266')).toEqual([]); expect(on('ledc', 'esp32')).toEqual(['ledcAttach', 'ledcWrite'])
+    expect(on('ledcA', 'uno')).toEqual([]); expect(on('ledcA', 'esp8266')).toEqual([]); expect(on('ledc', 'esp32')).toEqual(['ledcAttach', 'ledcWrite', 'LedControl'])
     expect(on('WiFi.', 'esp8266')).toEqual(['WiFi.begin', 'WiFi.status', 'WiFi.localIP', 'WiFi.disconnect']); expect(on('WiFi.', 'uno')).toEqual([])
   })
   it('are few', () => expect(suggest('Ser', own).length).toBeLessThanOrEqual(6))

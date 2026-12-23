@@ -16,7 +16,7 @@ import { type Hit, pick, pickPin } from './hit'
 import { startLive } from './live'
 import { bend } from './ops'
 import { along, simple, toLine } from './route'
-import { around, type Box, boxOf, defOf, inside, joinBoxes, middle, pointOf } from './shape'
+import { around, type Box, boxOf, defOf, inside, joinBoxes, middle, onlyButton, pointOf } from './shape'
 import { cam, cancel, commit, controlValue, copySelected, deleteSelected, drop, endWire, findPart, fit, hand, hover, mayEdit, menu, outcome, pan, pasteAt, popover, readOnly as onlyLook, resized, reveal, routes, setControl, shown, size, spoken, tell, toWorld, typing, whyNotHere, zoomAt } from './state'
 import { Chosen, ChosenWires, Focused, Halo, InHand, Joined, Landing, Loose, Parts, Probes, Wires } from './Table'
 import { pinName } from './words'
@@ -48,7 +48,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
       if (c && Math.hypot(at[0] - m[0], at[1] - m[1]) <= g.r + 0.15) return { id: part.id, c, middle: m, turn: g.turn, last: Math.atan2(at[1] - m[1], at[0] - m[0]), value: Number(controlValue(part.id, c)), latch }
     }
     // While running the whole button works, so that nobody has to aim
-    const c = run.peek() === 'running' ? def.controls.find(x => x.kind === 'press') : undefined
+    const c = run.peek() === 'running' ? onlyButton(def) : undefined
     return c ? { id: part.id, c, middle: at, last: 0, value: 0, latch } : null
   }
 
@@ -169,7 +169,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     if (inUi(e.target)) { if (e.key === 'Escape') { popover.value = null; menu.value = null; home(); e.stopPropagation() } return }
     const h = hand.peek(), k = e.key.length === 1 ? e.key.toLowerCase() : e.key, ctrl = e.ctrlKey || e.metaKey
     const use = (f: () => void) => { e.preventDefault(); e.stopPropagation(); f() }
-    if (e.key === ' ') { const c = focused && defOf(PARTS, partOf(project.peek(), focused))?.controls.find(x => x.kind === 'press'); if (c) return use(() => { if (!e.repeat) setControl(focused!, c, true) }); space.current = true; root.current!.classList.add('space'); return e.preventDefault() }
+    if (e.key === ' ') { const c = focused && onlyButton(defOf(PARTS, partOf(project.peek(), focused))); if (c) return use(() => { if (!e.repeat) setControl(focused!, c, true) }); space.current = true; root.current!.classList.add('space'); return e.preventDefault() }
     if (h?.kind === 'carry') {
       const by = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Pt>)[e.key]
       if (by) return use(() => { hand.value = { ...h, keys: true, outside: false, by: [Math.round(h.by[0]) + by[0], Math.round(h.by[1]) + by[1]] }; const o = outcome.peek()!, b = joinBoxes(o.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(o.project, PARTS, x))); if (b) reveal(b); tell(o.blocked ?? (o.lands.length ? o.lands.map(r => splitRef(r)[1]).join(' and ') : 'On the table')) })
@@ -197,7 +197,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     if (k === 'g') return use(() => { const p = project.peek(), ids = p.parts.filter(x => selected.peek().includes(x.id)).map(x => x.id); if (ids.length && mayEdit(beside())) { hand.value = { kind: 'carry', base: p, ids, from: [0, 0], by: [0, 0], fresh: false, held: false, keys: true, outside: false }; tell('Picked up. Arrow keys move it. Enter drops it. Escape puts it back.') } })
     if (e.key === 'Delete' || e.key === 'Backspace') return use(() => { if (selected.peek().length && mayEdit(beside())) { deleteSelected(); home() } })
   }
-  const keyUp = (e: KeyboardEvent) => { if (e.key !== ' ') return; space.current = false; root.current!.classList.remove('space'); const c = focused && defOf(PARTS, partOf(project.peek(), focused))?.controls.find(x => x.kind === 'press'); if (c) setControl(focused!, c, false) }
+  const keyUp = (e: KeyboardEvent) => { if (e.key !== ' ') return; space.current = false; root.current!.classList.remove('space'); const c = focused && onlyButton(defOf(PARTS, partOf(project.peek(), focused))); if (c) setControl(focused!, c, false) }
   const focusIn = (e: FocusEvent) => {
     if (e.target === root.current && tabbed.current) root.current!.dataset.ring = ''; else delete root.current!.dataset.ring
     const el = (e.target as Element).closest('[data-part],[data-wire]'), id = el?.getAttribute('data-part') ?? el?.getAttribute('data-wire') ?? null, keys = !!id && el!.matches(':focus-visible'); setFocused(keys ? id : null)

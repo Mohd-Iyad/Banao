@@ -6,8 +6,13 @@ import { DOT, dots, LETTER, letters } from './letters'
 
 /** Middle of the first dot of the first letter */
 export const LCD_AT = [78, 53] as const
-export const lcdText = (s: { text?: unknown; glyphs?: unknown }) => letters(typeof s.text === 'string' ? s.text : '', typeof s.glyphs === 'string' ? s.glyphs : '', LCD_AT[0], LCD_AT[1])
-const cells = Array.from({ length: 32 }, (_, i) => { const x = LCD_AT[0] - 1.6 + i % 16 * LETTER.x, y = LCD_AT[1] - 1.8 + (i < 16 ? 0 : LETTER.y); return `M${x.toFixed(1)} ${y.toFixed(1)}h${DOT.x * 5 + 1}v${DOT.y * 8}h-${DOT.x * 5 + 1}z` }).join('')
+type Spot = readonly [number, number]
+export const lcdText = (s: { text?: unknown; glyphs?: unknown }, at: Spot = LCD_AT) => letters(typeof s.text === 'string' ? s.text : '', typeof s.glyphs === 'string' ? s.glyphs : '', at[0], at[1])
+const cells = ([x0, y0]: Spot) => Array.from({ length: 32 }, (_, i) => { const x = x0 - 1.6 + i % 16 * LETTER.x, y = y0 - 1.8 + (i < 16 ? 0 : LETTER.y); return `M${x.toFixed(1)} ${y.toFixed(1)}h${DOT.x * 5 + 1}v${DOT.y * 8}h-${DOT.x * 5 + 1}z` }).join('')
+/** The glass of a two-line screen in its black frame, with the lit layer p-light and the letters p-text */
+export const glass = (at: Spot) => { const [x, y] = [at[0] - 78, at[1] - 53]; return rect(x + 58, y + 20, 238, 100, 4, PLASTIC[0], INK) + rect(x + 61, y + 23, 232, 2.2, 1.1, PLASTIC[1]) + rect(x + 60, y + 113, 234, 5, 2, PLASTIC[2]) +
+  rect(x + 67, y + 41, 220, 58, 3, BLUE[2], INK) + group('p-light', rect(x + 67, y + 41, 220, 58, 3, BLUE[0], INK), 'opacity="0"') + `<path d="${cells(at)}" fill="${INK}" fill-opacity=".12"/>` +
+  `<path class="p-text" d="" fill="none" stroke="${CREAM}" stroke-width="${DOT.size}" stroke-linecap="square" opacity=".3"/>` }
 
 export const lcd1602: PartDef = {
   type: 'lcd1602', name: 'I2C screen (2 lines)', group: 'Lights', words: ['lcd', 'display', 'text', 'letters', 'words', '1602', '16x2', 'i2c', 'screen'],
@@ -21,9 +26,7 @@ export const lcd1602: PartDef = {
   ],
   props: [], controls: [], stateKeys: ['text', 'glyphs', 'light', 'broken'],
   draw: () => pcb(18, 4, 288, 132, 5, GREEN) + [[27, 13], [297, 13], [27, 127], [297, 127]].map(([x, y]) => mountHole(x, y, 4)).join('') + headerSide(['GND', 'VCC', 'SDA', 'SCL'], 10, 22, 50) +
-    rect(58, 20, 238, 100, 4, PLASTIC[0], INK) + rect(61, 23, 232, 2.2, 1.1, PLASTIC[1]) + rect(60, 113, 234, 5, 2, PLASTIC[2]) +
-    rect(67, 41, 220, 58, 3, BLUE[2], INK) + group('p-light', rect(67, 41, 220, 58, 3, BLUE[0], INK), 'opacity="0"') + `<path d="${cells}" fill="${INK}" fill-opacity=".12"/>` +
-    `<path class="p-text" d="" fill="none" stroke="${CREAM}" stroke-width="${DOT.size}" stroke-linecap="square" opacity=".3"/>` + scorch(176, 70, 1.8),
+    glass(LCD_AT) + scorch(176, 70, 1.8),
   live(g, s) { const lit = s.light && !s.broken; show(g, 'p-light', lit ? 1 : 0); set(g, 'p-text', 'd', s.broken ? '' : lcdText(s)); show(g, 'p-text', lit ? 1 : .3); showBroken(g, s) },
 }
 

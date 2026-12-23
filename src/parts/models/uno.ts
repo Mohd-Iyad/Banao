@@ -10,7 +10,7 @@ const PIN_OHMS = 25, PULLUP_OHMS = 35_000
 const PIN_AMPS = 0.04, ALL_AMPS = 0.2
 const USB_AMPS = 0.5, V3_AMPS = 0.05
 const PINS = SPECS.uno.pins
-const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n']
+const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35', 'keypad', 'remote'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth']
 const INPUT: PinDrive = { mode: 'input', high: false }
 
 export interface BoardPin { id: string; drive: PinDrive; out: Branch<Source> | null; level: boolean; worst: number; worstVolts: number; toRail?: Branch<Diode>; toGround?: Branch<Diode> }
@@ -53,7 +53,7 @@ export function floatingHelp(pin: string, near: string[], output: boolean): Trou
 
 export function uno(): Model {
   let kit: Kit, usb: Branch<Source>, v3: Branch<Source> | null = null, vin: Branch<Resistor> | null = null
-  let broken = false, why = '', held = false, total = 0
+  let broken = false, why = '', held = false, total = 0, sagging = false
   const pins = new Map<string, BoardPin>(PINS.map(id => [id, { id, drive: INPUT, out: null, level: false, worst: 0, worstVolts: 0 }])), all = [...pins.values()]
   const over = slow(0.1), hurt = slow(0.2)
   let wired: BoardPin[] = []
@@ -92,26 +92,30 @@ export function uno(): Model {
       const m = model as { rail: number; powered: boolean }, v = broken ? 0 : kit.volts('5V')
       held = kit.used('RESET') && kit.volts('RESET') < 1
       m.powered = v > 2.7
-      for (const p of wired) if (p.drive.mode === 'output') { const i = Math.abs(p.out!.amps); if (i > p.worst) { p.worst = i; p.worstVolts = kit.volts(p.id) } }
       // Small sags do not matter for the pins. Big ones do.
-      if (Math.abs(v - m.rail) < 0.05) return false
-      m.rail = v; let changed = false
+      if (Math.abs(v - m.rail) < 0.05) {
+        // Looked at only when the pins have followed their supply. Before that they seem to give far too much.
+        for (const p of wired) if (p.drive.mode === 'output') { const i = Math.abs(p.out!.amps); if (i > p.worst) { p.worst = i; p.worstVolts = kit.volts(p.id) } }
+        return false
+      }
+      m.rail = v; sagging = true; let changed = false
       for (const p of wired) if (p.drive.high) { set(p); changed = true }
       return changed
     },
     tick(dt) {
       if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The board is damaged.', explain: `${why} Click Replace part, and check the wires before you run again.` })
-      total = 0
+      total = 0; const sagged = sagging; sagging = false
       for (const p of wired) {
         const i = Math.abs(p.out!.meanAmps); if (p.drive.mode === 'output') total += i
-        const worst = p.worst, v = p.worstVolts; p.worst = p.drive.mode === 'output' ? Math.abs(p.out!.amps) : 0; p.worstVolts = kit.volts(p.id)
+        const worst = p.worst, v = p.worstVolts; p.worst = p.drive.mode === 'output' && !sagged ? Math.abs(p.out!.amps) : 0; p.worstVolts = kit.volts(p.id)
         const name = `Pin ${p.id}`
         if (worst > 0.1 && (p.drive.high ? v < 0.35 * 5 : v > 0.65 * 5) && !kit.neighbours(p.id).some(t => LOADS.includes(t) || t === 'motor'))
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take 40 mA, so a real board could be damaged.` })
         else if (worst > PIN_AMPS) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take 40 mA. ${kit.neighbours(p.id).includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
         // What the pin itself sends into a sagging supply does not come from outside
         const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
-        if (Math.abs(extra) > 1e-4) {
+        // While the supply jumps up and down, the pins are a moment behind it
+        if (Math.abs(extra) > (sagged ? 5e-3 : 1e-4)) {
           kit.trouble({ kind: 'too-much-voltage', level: 'part', pin: p.id, symptom: `${name} is getting a voltage it cannot take.`, explain: extra > 0 ? 'More than 5 V is going into it. A pin can only take 0 to 5 V.' : 'Less than 0 V is going into it. A pin can only take 0 to 5 V.' })
           if (hurt.add(Math.abs(extra) > 0.03 ? 1 : 0, dt) > 0.8) return die(`${extra > 0 ? 'More than 5 V' : 'Less than 0 V'} went into pin ${p.id}.`)
         }

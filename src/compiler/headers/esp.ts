@@ -1,6 +1,7 @@
 // What ESP code can use on Banao's stand-in chip. Written for Banao: the names are the ones the ESP cores use, the code is ours.
 // The chip has a few extra registers (src/sim/board/esp.ts) for its pins; the addresses must match the ones there.
 import type { EspBoard } from '../boards.ts'
+import { PORTS, usesPorts } from './modules.ts'
 import { STD, STD_NAMES } from './std.ts'
 import { ALARMS, PREFERENCES, TASKS, TICKER } from './tasks.ts'
 
@@ -26,6 +27,10 @@ const PINS: Record<EspBoard, string> = {
 #define DAC2 26L
 #define SDA 21L
 #define SCL 22L
+#define SS 5L
+#define MOSI 23L
+#define MISO 19L
+#define SCK 18L
 #define TX 1L
 #define RX 3L`,
   esp8266: `#define LED_BUILTIN 2
@@ -43,6 +48,10 @@ const PINS: Record<EspBoard, string> = {
 #define D10 1L
 #define SDA 4L
 #define SCL 5L
+#define SS 15L
+#define MOSI 13L
+#define MISO 12L
+#define SCK 14L
 #define TX 1L
 #define RX 3L`,
 }
@@ -143,7 +152,7 @@ template <class... A> long bzSprintf(char *b, const char *f, A... a) { return bz
 struct BzSerial : Stream {
   void begin(unsigned long speed) { Serial.begin(speed); } void begin(unsigned long speed, long) { Serial.begin(speed); } void end() { Serial.end(); }
   int available() { return Serial.available(); } int read() { return Serial.read(); } int peek() { return Serial.peek(); } void flush() { Serial.flush(); }
-  size_t write(uint8_t c) { return Serial.write(c); } using Print::write; size_t write(long c) { return Serial.write((uint8_t)c); } size_t write(unsigned long c) { return Serial.write((uint8_t)c); }
+  size_t write(uint8_t c) { return Serial.write(c); } using Print::write; size_t write(int c) { return Serial.write((uint8_t)c); } size_t write(long c) { return Serial.write((uint8_t)c); } size_t write(unsigned long c) { return Serial.write((uint8_t)c); }
   using Print::print; using Print::println;
   size_t print(unsigned long long v, int base = 10) { char t[68]; return Print::print(bzDigits(v, t + 67, base, true)); } size_t print(long long v, int base = 10) { return v < 0 && base == 10 ? Print::print('-') + print((unsigned long long)-v) : print((unsigned long long)v, base); }
   size_t println(unsigned long long v, int base = 10) { return print(v, base) + println(); } size_t println(long long v, int base = 10) { return print(v, base) + println(); }
@@ -329,7 +338,7 @@ export const usesTasks = (code: string) => /\b(xTask|vTask|xQueue|xSemaphore|tas
 /** Files that lie beside the student's sketch while it is compiled for this board */
 export function espHeaders(board: EspBoard, code: string): Record<string, string> {
   return {
-    'banao_esp.h': (/attachInterrupt|Ticker|timerBegin/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : ''),
+    'banao_esp.h': (/attachInterrupt|Ticker|timerBegin|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (board === 'esp32' && usesPorts(code) ? PORTS : ''),
     ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
     'DHT.h': DHT, 'Wire.h': WIRE,
     ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI }),

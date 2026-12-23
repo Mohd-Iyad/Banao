@@ -1,12 +1,16 @@
 // Boxes and points on the table, also for parts of an unknown type.
 import { type Defs, placeOf, refPos, turn } from '../model/geometry'
 import { type Part, type Project, type Pt, type Ref, partOf, ref, splitRef } from '../model/types'
+import type { PartDef } from '../parts/def'
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** Size of the labelled box that stands for a part we do not know */
 export const UNKNOWN: Pt = [10, 4]
 const known = (defs: Defs, type: string) => Object.hasOwn(defs, type) ? defs[type] : undefined
 export const defOf = (defs: Defs, part: Part | undefined) => part && known(defs, part.type)
+
+/** The button of a part that has just one. With more of them you have to aim. */
+export const onlyButton = (def: PartDef | undefined) => { const all = def?.controls.filter(c => c.kind === 'press'); return all?.length === 1 ? all[0] : undefined }
 
 /** Corners of the drawing before it is turned, seen from the anchor */
 function local(defs: Defs, part: Part, span?: number): Box {

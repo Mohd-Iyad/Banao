@@ -5,7 +5,9 @@ import { espMistakes } from './esp.ts'
 import { explain, missingLibrary, silentMistakes, tooBig } from './explain.ts'
 import { espHeaders, usesTasks } from './headers/esp.ts'
 import { LCD } from './headers/lcd.ts'
+import { moduleHeaders } from './headers/modules.ts'
 import { moreHeaders } from './headers/more.ts'
+import { shineHeaders } from './headers/shine.ts'
 import { useStd } from './headers/std.ts'
 import { OLED } from './headers/oled.ts'
 import type { CompileResult, CompileStep, Program } from './types.ts'
@@ -27,8 +29,11 @@ export async function buildRaw(tools: Toolchain, code: string, board: BoardType 
 /** Tasks get a turn each time loop() ends */
 const withTurns = (code: string) => { const m = /\bvoid\s+(loop)\s*\(\s*(?:void)?\s*\)\s*\{/.exec(code); return m ? `${code.slice(0, m.index)}${m[0].replace('loop', 'bzLoop')}${code.slice(m.index + m[0].length).trimEnd()}\nvoid loop() { bzLoop(); yield(); }\n` : code }
 
+/** A real library, 260 KB of text, so it only travels when a sketch asks for it */
+const bigHeaders = async (code: string): Promise<Record<string, string>> => /ArduinoJson\.h/.test(code) ? { 'ArduinoJson.h': (await import('./vendor/ArduinoJson.h?raw')).default } : {}
+
 async function run(tools: Toolchain, code: string, board: BoardType, wide: Prepared | null, onStep?: (s: CompileStep) => void): Promise<RawResult> {
-  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...moreHeaders(code) }
+  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...(await bigHeaders(code)) }
   try {
     const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? code : useStd(usesTasks(code) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)

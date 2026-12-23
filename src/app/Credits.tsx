@@ -7,6 +7,7 @@ import three from '../../node_modules/three/LICENSE?raw'
 import codemirror from '../../node_modules/@codemirror/state/LICENSE?raw'
 import lezer from '../../node_modules/@lezer/common/LICENSE?raw'
 import avr8js from '../../node_modules/avr8js/LICENSE?raw'
+import json from '../compiler/vendor/ArduinoJson.LICENSE.txt?raw'
 import { goLessons } from './place'
 
 interface Credit { name: string; what: string; licence: string; text?: string; from: string }
@@ -25,6 +26,7 @@ const BOARD: Credit[] = [
   { name: 'avr-libc', what: 'Basic functions for the chip', licence: 'Modified BSD licence', from: 'https://github.com/avrdudes/avr-libc' },
   { name: 'Arduino core for AVR, with the Servo and Wire libraries', what: 'Words such as digitalWrite and delay', licence: 'GNU Lesser General Public License 2.1 or later', from: 'https://github.com/arduino/ArduinoCore-avr' },
   { name: 'DHT sensor library, by Adafruit', what: 'Reads the temperature and humidity sensor', licence: 'MIT', from: 'https://github.com/adafruit/DHT-sensor-library' },
+  { name: 'ArduinoJson, by Benoit Blanchon', what: 'Reads and writes data as JSON text', licence: 'MIT', text: json, from: 'https://arduinojson.org' },
   { name: 'Adafruit Unified Sensor', what: 'Used by the DHT sensor library', licence: 'Apache License 2.0', from: 'https://github.com/adafruit/Adafruit_Sensor' },
 ]
 const List = ({ of }: { of: Credit[] }) => <ul class="credit-list">{of.map(c => <li key={c.name}>

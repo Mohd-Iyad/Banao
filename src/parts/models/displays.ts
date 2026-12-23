@@ -1,58 +1,65 @@
 import type { Diode } from '../../sim/circuit/types'
 import { LED } from '../../sim/circuit/presets'
 import type { Branch, Kit, MakeModel } from './types'
+import { letterChip } from './letter-chip'
 import { junction, light } from './lights'
 import { powered } from './power-check'
+import { clamp } from './say'
 
 /** The back of the screen: a chip on the two-wire bus that holds 8 wires. They work the screen like this. */
 const TEXT = 1, CLOCK = 4, LAMP = 8
-const ROW = 0x40, WIDTH = 40
-/** Letters that the screen has in other places than a computer does */
-const OTHER: Record<number, string> = { 0x5c: '¥', 0x7e: '→', 0x7f: '←', 0xdf: '°', 0xff: '█', 0xa5: '·', 0xe4: 'µ', 0xf4: 'Ω' }
 
 /** Screen with 2 lines of 16 letters, and its little board for the two-wire bus */
 export const lcd1602: MakeModel = () => {
-  let kit: Kit
-  const power = powered({ name: 'screen', min: 4.5, max: 5.5, signals: ['SDA', 'SCL'] })
-  const ram = new Uint8Array(ROW + WIDTH), shapes = new Uint8Array(64)
-  let wires = 0, wide = true, half = -1, at = 0, drawing = false, shown = false, step = 1, moves = false, left = 0
-  const clear = () => { ram.fill(0x20); at = left = 0; step = 1 }
-  const off = () => { clear(); shapes.fill(0); wires = 0; wide = true; half = -1; drawing = shown = moves = false }
-  const next = (by: number) => { if (at === WIDTH - 1 && by > 0) at = ROW; else if (at === ROW + WIDTH - 1 && by > 0) at = 0; else if (at === 0 && by < 0) at = ROW + WIDTH - 1; else if (at === ROW && by < 0) at = WIDTH - 1; else at += by }
-  const slide = (by: number) => { left = (left + by + WIDTH) % WIDTH }
-  function take(byte: number, text: boolean) {
-    if (text) {
-      if (drawing) { shapes[at & 63] = byte & 31; at = (at + 1) & 63 } else { if (at < ram.length) ram[at] = byte; next(step); if (moves) slide(step) }
-    } else if (byte & 0x80) { const a = byte & 0x7f; at = a < WIDTH || (a >= ROW && a < ROW + WIDTH) ? a : 0; drawing = false }
-    else if (byte & 0x40) { at = byte & 63; drawing = true }
-    else if (byte & 0x20) wide = !!(byte & 0x10)
-    else if (byte & 0x10) { const by = byte & 4 ? 1 : -1; if (byte & 8) slide(-by); else next(by) }
-    else if (byte & 8) shown = !!(byte & 4)
-    else if (byte & 4) { step = byte & 2 ? 1 : -1; moves = !!(byte & 1) }
-    else if (byte & 2) { at = left = 0; drawing = false }
-    else if (byte & 1) { clear(); drawing = false }
-  }
-  const letter = (c: number) => c < 16 ? String.fromCharCode(0xe000 + (c & 7)) : OTHER[c] ?? (c >= 0x20 && c < 0x7e ? String.fromCharCode(c) : ' ')
-  const row = (from: number) => Array.from({ length: 16 }, (_, i) => letter(ram[from + (left + i) % WIDTH])).join('')
-  off()
+  let kit: Kit, wires = 0
+  const power = powered({ name: 'screen', min: 4.5, max: 5.5, signals: ['SDA', 'SCL'] }), chip = letterChip()
+  const off = () => { chip.off(); wires = 0 }
   return {
     build(k) { kit = k; k.resistor('VCC', 'SDA', 4700); k.resistor('VCC', 'SCL', 4700); k.resistor('VCC', 'GND', 200) },
     bus: {
       sda: 'SDA', scl: 'SCL', address: () => 0x27, ready: () => power.ok(kit),
-      write(b) {
-        // The screen reads when its clock wire falls
-        if (wires & CLOCK && !(b & CLOCK)) {
-          const v = wires >> 4, text = !!(wires & TEXT)
-          if (wide) take(v << 4, text); else if (half < 0) half = v; else { take(half << 4 | v, text); half = -1 }
-        }
-        wires = b
-      },
+      // The screen reads when its clock wire falls
+      write(b) { if (wires & CLOCK && !(b & CLOCK)) chip.take(wires & 0xf0, !!(wires & TEXT)); wires = b },
       read: () => wires,
     },
     react() { if (kit.volts('VCC') - kit.volts('GND') < 2) off(); return false },
     tick(dt) { power.tick(kit, dt) },
-    read: () => ({ text: shown && power.ok(kit) ? row(0) + row(ROW) : '', glyphs: [...shapes].map(v => v.toString(32)).join(''), light: !!(wires & LAMP) && power.ok(kit), broken: power.broken }),
+    read: () => ({ text: power.ok(kit) ? chip.text() : '', glyphs: chip.glyphs(), light: !!(wires & LAMP) && power.ok(kit), broken: power.broken }),
     repair() { power.repair(); off(); kit.touch() },
+  }
+}
+
+const DATA = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']
+/** The same screen with its own 16 pins. Each wire is read when E falls. */
+export const lcd16: MakeModel = () => {
+  let kit: Kit, lamp: Branch<Diode>, high = false
+  const power = powered({ name: 'screen', min: 4.5, max: 5.5, plus: 'VDD', minus: 'VSS', signals: ['RS', 'E', 'D4', 'V0'] }), chip = letterChip()
+  const up = (pin: string) => kit.volts(pin) - kit.volts('VSS') > 2.2
+  /** 0 is nothing to see, 1 is clear letters. It depends on how far V0 is below the supply. */
+  const ink = () => clamp((kit.volts('VDD') - kit.volts('V0') - 2.8) / 1.2)
+  return {
+    build(k) {
+      kit = k; k.resistor('VDD', 'VSS', 4000); k.resistor('VDD', 'V0', 10_000)
+      // The screen holds wires that go nowhere HIGH. That is why RW must go to GND.
+      for (const p of ['RS', 'RW', ...DATA]) k.resistor('VDD', p, 60_000)
+      k.resistor('E', 'VSS', 100_000)
+      const inside = k.node(); lamp = k.diode('A', inside, LED.white); k.resistor(inside, 'K', 100)
+    },
+    react() {
+      if (kit.volts('VDD') - kit.volts('VSS') < 2) chip.off()
+      const e = up('E'); if (e === high) return false; high = e
+      if (!e && power.ok(kit) && !up('RW')) chip.take(DATA.reduce((v, p, i) => v | +up(p) << i, 0), up('RS'))
+      return false
+    },
+    tick(dt) {
+      power.tick(kit, dt); if (!power.ok(kit) || !kit.used('E')) return
+      if (up('RW')) kit.trouble({ kind: 'floating', level: 'warn', pin: 'RW', symptom: 'The screen does not listen.', explain: 'Its pin RW is HIGH, so it waits to be read. Connect RW to GND.' })
+      else if (ink() < 0.05) kit.trouble({ kind: 'floating', level: 'warn', pin: 'V0', symptom: 'The letters on the screen are too pale to see.', explain: 'V0 sets the contrast. Connect it to the middle leg of a knob between 5V and GND, and turn the knob. Or connect it to GND.' })
+    },
+    // A screen that never heard from its board shows a row of boxes
+    read: () => ({ text: !power.ok(kit) ? '' : chip.started ? chip.text() : '█'.repeat(16), glyphs: chip.glyphs(), ink: ink(), light: light(lamp), broken: power.broken }),
+    main: () => lamp,
+    repair() { power.repair(); chip.off(); kit.touch() },
   }
 }
 

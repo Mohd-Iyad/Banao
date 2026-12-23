@@ -5,6 +5,9 @@ import type { PartState } from '../parts/def'
 import { BARS, BAR_SIZE, lcdText, oledDots } from '../parts/displays'
 import { DOT } from '../parts/letters'
 import { digits } from '../parts/digits'
+import { PHONE, PHONE_SIZE, phoneText } from '../parts/gadgets'
+import { BUTTONS, PAD } from '../parts/keys'
+import { GRID, gridDots, LCD16_AT, pixel, PIXELS } from '../parts/more-lights'
 import { KNOB } from '../parts/inputs'
 import { calm, num, seen } from '../parts/live'
 import { armTurn } from '../parts/movement'
@@ -38,6 +41,7 @@ const LENS: Record<string, Tones> = { red: RED, yellow: YELLOW, green: LEAF, blu
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 /** A small light on a board: body colour, and its shine */
 const lamp = (p: Puppet, name: string, on: number, green: boolean) => { p.light('state_' + name, green ? '#A8F5C4' : '#FFE28A', on); p.glow('state_' + name, green ? '#5BE38F' : '#FFC53D', on * .8) }
+const redLamp = (p: Puppet, name: string, on: number) => { p.light('state_' + name, '#FF8A75', on); p.glow('state_' + name, '#FF4B36', on * .8) }
 const reading = (v: number, places: number) => Math.min(99, Math.max(0, v)).toFixed(places).padStart(5, '0')
 
 export const LOOKS: Record<string, Look> = {
@@ -82,6 +86,27 @@ export const LOOKS: Record<string, Look> = {
     const volts = num(s.volts), amps = num(s.amps), on = 'on' in s ? !!s.on : volts > 0
     p.strokes([{ d: digits(reading(on ? volts : 0, 2), 24, 24, 21), color: '#A8F5C4' }, { d: digits(reading(amps, 3), 24, 53, 21), color: YELLOW[0] }])
     lamp(p, 'output', on ? 1 : 0, true); lamp(p, 'limiting', s.limiting ? 1 : 0, false)
+  },
+  keypad(p, s) { for (const k of PAD) p.sink('state_' + k.id, s[k.id] ? .25 : 0) },
+  remote(p, s) {
+    for (const k of BUTTONS) p.sink('state_' + k.id, s[k.id] ? .22 : 0)
+    const on = s.send ? 1 : 0; p.show('state_send', !!on); p.light('state_eye', GLOW.red, on * .8); p.glow('state_eye', GLOW.red, on)
+  },
+  lcd16(p, s) {
+    const lit = s.broken ? 0 : seen(s.light), back = blend(BLUE[2], BLUE[0], lit)
+    p.light('state_screen', BLUE[0], lit); p.strokes([{ d: s.broken ? '' : lcdText(s, LCD16_AT), color: blend(back, CREAM, clamp(num(s.ink)) * (.3 + .7 * lit)), size: DOT.size }])
+  },
+  neopixel(p, s) {
+    PIXELS.forEach((_, i) => {
+      const c = pixel(s, i), top = s.broken ? 0 : Math.max(...c), mix = new Vector3(...(top > 0 ? c.map(v => Math.sqrt(v / top)) : [1, 1, 1]) as [number, number, number])
+      p.light(`state_p${i}`, mix, top && .3 + .7 * Math.sqrt(top)); p.glow(`state_p${i}`, mix, Math.sqrt(top) * .9)
+    })
+  },
+  matrix(p, s) { p.strokes([{ d: s.broken ? '' : gridDots(s), color: blend(PLASTIC[1], GLOW.red, .45 + .55 * seen(s.bright)), size: GRID.size }]) },
+  stepper(p, s) { p.turn('state_shaft', num(s.angle) % 360); for (const n of [1, 2, 3, 4]) redLamp(p, `c${n}`, s[`c${n}`] ? calm() ? .6 : 1 : 0) },
+  bluetooth(p, s) {
+    for (const k of PHONE) p.sink('state_' + k.id, s[k.id] ? .2 : 0)
+    const on = s.on && !s.broken ? 1 : 0; redLamp(p, 'on', on); p.show('state_air', !!on); p.strokes([{ d: phoneText(s), color: CREAM, size: DOT.size * PHONE_SIZE }])
   },
 }
 LOOKS.pmos = LOOKS.nmos

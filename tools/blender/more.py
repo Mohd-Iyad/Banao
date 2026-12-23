@@ -41,13 +41,17 @@ def side_pins(m, ids, y0, T):
         n.item().tube([(23, y0 + i*10, T+4), (10, y0 + i*10, T+4)], 1.5, "metal", 5)
 
 
+def glass(m, x, y):
+    """The two-line screen in its black frame. x, y: moved this far from where it is on the lcd1602."""
+    T = TABLE; z = T + 24; f = m.body.item(); f.box(x + 58, y + 20, 238, 100, T, z, "plastic", r=3, n=2, bevel=1.6)
+    s = m.node("state_screen", (x + 177, y + 70, z)).item(); s.mark(rrect(x + 66, y + 40, 222, 60, 3.6), z, "socket"); s.mark(rrect(x + 68, y + 42, 218, 56, 2), z + .1, "#264A9C:2")
+    d = m.node("state_display", (x + 177, y + 70, z + .2)).item(same_as=s)      # letters are drawn on this piece by the browser
+    d.mark(rrect(x + 69, y + 43, .5, .5), z + .1, "#264A9C:2")
+
+
 def lcd1602(m, data):
     n, T = m.body, TABLE; it = board(n, 18, 4, 288, 132, 5, T - 5, T, "green", holes=[(27, 13, 4), (297, 13, 4), (27, 127, 4), (297, 127, 4)]); m.words(it, T)
-    side_pins(m, names(m), 50, T); z = T + 24
-    f = n.item(); f.box(58, 20, 238, 100, T, z, "plastic", r=3, n=2, bevel=1.6)
-    s = m.node("state_screen", (177, 70, z)).item(); s.mark(rrect(66, 40, 222, 60, 3.6), z, "socket"); s.mark(rrect(68, 42, 218, 56, 2), z + .1, "#264A9C:2")
-    d = m.node("state_display", (177, 70, z + .2)).item(same_as=s)      # letters are drawn on this piece by the browser
-    d.mark(rrect(69, 43, .5, .5), z + .1, "#264A9C:2")
+    side_pins(m, names(m), 50, T); glass(m, 0, 0)
     m.pins_at(T + 5.4)
 
 

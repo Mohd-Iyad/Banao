@@ -10,18 +10,21 @@ const read = (type: string) => { const b = readFileSync(file(type)); return { by
 const pieces = (g: Gltf) => new Set(g.nodes.map(n => n.name).filter(n => n.startsWith('state_')))
 
 const BOARD = { triangles: 6000, kb: 80 }, MODULE = { triangles: 2500, kb: 40 }, SMALL = { triangles: 800, kb: 15 }
-const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n']
+/** Nearly all of it is the list of its 17 buttons, each a piece that can go down */
+const REMOTE = { triangles: 2500, kb: 50 }
+const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth']
 /** What must be able to move or glow */
 const MOVING: Record<string, string[]> = {
   uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'],
   resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], ldr: ['on'], ir: ['on'],
   esp32: ['ON', 'L'], esp8266: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
+  keypad: ['k1', 'kD'], remote: ['k0', 'send', 'eye'], lcd16: ['screen', 'display'], neopixel: ['p0', 'p7'], matrix: ['display'], stepper: ['shaft', 'c1', 'c4'], bluetooth: ['display', 'on', 'air', 'kF'],
 }
 
 describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {
   it('exists, is small enough and stands alone', () => {
     expect(existsSync(file(type))).toBe(true)
-    const { bytes, text, json } = read(type), limit = ['uno', 'esp32', 'esp8266'].includes(type) ? BOARD : MODULES.includes(type) ? MODULE : SMALL
+    const { bytes, text, json } = read(type), limit = ['uno', 'esp32', 'esp8266'].includes(type) ? BOARD : type === 'remote' ? REMOTE : MODULES.includes(type) ? MODULE : SMALL
     expect(json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].indices].count / 3, 0)).toBeLessThanOrEqual(limit.triangles)
     expect(bytes / 1024).toBeLessThanOrEqual(limit.kb)
     expect(json.buffers.some(b => b.uri)).toBe(false); expect(json.images ?? json.textures).toBeUndefined(); expect(text).not.toMatch(/https?:|file:|arduino/i)

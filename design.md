@@ -509,7 +509,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 
 **Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
-**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Still to come: lessons for levels 5, 6, 8 and 9, more Arduino boards, and the postponed instruments.
+**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Still to come: lessons for levels 5, 6, 8 and 9, more Arduino boards, and the postponed instruments.
 
 ## 11. Quality checks
 
@@ -557,7 +557,7 @@ The owner asked for both boards in revision 5. **[You]** The club uses the ESP32
 **Known differences.** Each is also in the README.
 
 - Practice Wi-Fi only: one network, `Banao-WiFi`, which can be joined and gives an address. No web pages, web server or MQTT.
-- No Bluetooth, touch pins, deep sleep or file storage.
+- No built-in Bluetooth (the separate module works), touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns when one of them waits. They are never interrupted and never run at the same time.
 - Slower than a real ESP, with less room for the program.
 - `double` has 32 bits.

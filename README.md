@@ -5,8 +5,8 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Lessons:** 18 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32 and Wi-Fi.
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
 - **Boards:** an Uno-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
-- **Parts:** lights, displays, buttons, sensors, motors, a motor driver, a relay, transistors and more.
-- **Examples:** 22 finished circuits to open, run and change.
+- **Parts:** lights, displays, buttons, a keypad, a remote control, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module and more.
+- **Examples:** 29 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a `.banao` file.
@@ -53,7 +53,7 @@ The 3D parts need [Blender](https://www.blender.org). The script looks for Blend
 
 The simulation runs in a worker, so the page stays quick. When a program reads a pin, the circuit first catches up to that exact moment. [design.md](design.md) explains the choices.
 
-**To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts`; the tests then compile it, run it and check its wires.
+**To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts` or `examples-more.ts`; the tests then compile it, run it and check its wires.
 
 ## What the ESP boards can and cannot do
 
@@ -72,7 +72,7 @@ What follows the real boards:
 What is different:
 
 - **Wi-Fi is only for practice.** The network is called `Banao-WiFi`, and any password works. A sketch can join it and read its address. It cannot open web pages, be a web server or use MQTT.
-- There is no Bluetooth, touch pins, deep sleep or file storage.
+- There is no built-in Bluetooth (the Bluetooth module works), and no touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns: another task runs only when one waits, for example with `delay` or `vTaskDelay`. On a real ESP32, two can run at the same time.
 - It is slower than a real ESP, so long calculations take more time.
 - `double` is only as exact as `float`, about 7 digits.
@@ -87,11 +87,30 @@ Measured on a 12-core PC. A slow laptop has about a third of this. When a projec
 |---|---|
 | LEDs that blink | about 400 |
 | LEDs that fade with `analogWrite` | 120 or more |
-| Motors with a transistor and a diode, on `analogWrite` | about 2 to 4 |
+| Motors with a transistor and a diode, on `analogWrite` | about 4 to 8 |
 | `ledcAttach` at 20 kHz on the ESP32 | fewer than 8 pins at once |
 | Switching a pin through `PORTB` without a pause | always slower, about 0.15x |
 
-On the Uno, `sleep_mode()` does not stop the board yet. Banao has the libraries Servo, DHT, Wire, EEPROM, NewPing, LiquidCrystal_I2C and Adafruit_SSD1306. A sketch that needs another one, such as Keypad, Stepper, IRremote or Adafruit_NeoPixel, gets a message that names it.
+On the Uno, `sleep_mode()` does not stop the board yet. It also slows down when parts ask for more power than the USB cable gives.
+
+## Libraries
+
+| For | Libraries |
+|---|---|
+| Movement | Servo, Stepper |
+| Screens and lights | LiquidCrystal_I2C, LiquidCrystal, Adafruit_SSD1306, Adafruit_NeoPixel, LedControl |
+| Sensors and buttons | DHT, NewPing, Keypad, IRremote |
+| Talking to other parts | Wire, SPI, SoftwareSerial |
+| Data | ArduinoJson, EEPROM |
+| Only on the ESP boards | WiFi, Ticker, Preferences, `Serial2` (ESP32) |
+
+Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library, such as FastLED or AccelStepper, gets a message that names it.
+
+What is different from the real ones:
+
+- `SoftwareSerial`, and `Serial1` and `Serial2` of the ESP32, cannot listen while they send. One board cannot test them by talking to itself.
+- `LedControl` works with one dot display, not with several in a row.
+- The Bluetooth module comes with its own phone on the table. It is not joined to a real phone.
 
 Electrical values of all parts are typical ones, and a real part can differ. Before you build a circuit with a motor or a strong battery, ask someone who knows.
 

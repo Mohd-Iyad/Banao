@@ -16,6 +16,7 @@ const NAMES: Record<string, string> = {
   uno: 'Uno board', led: 'LED', rgbled: 'RGB LED', resistor: 'Resistor', button: 'Button', potentiometer: 'Knob', ldr: 'Light sensor', ir: 'Infrared sensor', buzzer: 'Buzzer', servo: 'Servo', hcsr04: 'Distance sensor', dht11: 'DHT11 sensor',
   battery9v: 'Battery', supply: 'Power supply', motor: 'Motor', relay: 'Relay', npn: 'NPN transistor', pnp: 'PNP transistor', nmos: 'MOSFET (N)', pmos: 'MOSFET (P)', diode: 'Diode', capacitor: 'Capacitor', ecap: 'Capacitor', inductor: 'Coil', opamp: 'Op-amp',
   esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
+  keypad: 'Keypad', remote: 'IR receiver', lcd16: 'Screen', neopixel: 'Light stick', matrix: 'Dot display', stepper: 'Stepper motor', bluetooth: 'Bluetooth',
 }
 /** "LED", or "LED 2" when there are more */
 export function nameOf(parts: Part[], part: Part, def?: PartDef): string {
@@ -114,6 +115,7 @@ export function shapeOf(part: Part, def: PartDef, name: string, value: string): 
     case 'relay': return titled(block(id, name, { l: [one('IN')], r: [one('NO'), one('COM'), one('NC')], t: [one('VCC')], b: [one('GND')] }, { l: [20], r: [0, 20, 40] }, 130, p('M84 20L70 4M70 0h16M70 40h16') + '<circle cx="86" cy="20" r="2.5"/><rect x="40" y="8" width="14" height="24"/>' + p('M40 26L54 14M54 20H68', 'thin')), name)
     case 'sevenseg': { const l = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP'].map(q => one(q)), com = [{ pins: ['COM.1', 'COM.2'], label: 'COM' }], plus = setting(part, def, 'common') === 'anode'; return titled(block(id, name, { l, r: [], t: plus ? com : [], b: plus ? [] : com }, { l: l.map((_, i) => i * 20), r: [] }, 100), name) }
     case 'l298n': { const l = ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].map(q => one(q)); return titled(block(id, name, { l, r: ['OUT1', 'OUT2', 'OUT3', 'OUT4'].map(q => one(q)), t: [one('12V'), one('5V')], b: [one('GND')] }, { l: l.map((_, i) => i * 20), r: [10, 30, 70, 90] }, 150), name) }
+    case 'neopixel': return titled(block(id, name, { l: [one('DIN')], r: [one('DOUT')], t: [{ pins: ['5V', '5V.2'], label: '5V' }], b: [{ pins: ['GND', 'GND.2'], label: 'GND' }] }, { l: [20], r: [20] }, 100), name)
     default: {
       const by = (f: (role: string, id: string) => boolean) => def.pins.filter(q => f(q.role, q.id)).map(q => one(q.id)), t = by(r => r === 'power'), b = by(r => r === 'ground'), l = by(r => r !== 'power' && r !== 'ground')
       return titled(block(id, name, { l, r: [], t, b }, { l: l.map((_, i) => i * 20), r: [] }, 100), name)

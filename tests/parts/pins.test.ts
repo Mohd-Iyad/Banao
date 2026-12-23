@@ -20,6 +20,8 @@ const PLAN: Record<string, string[]> = {
   lcd1602: ['GND', 'VCC', 'SDA', 'SCL'], oled: ['GND', 'VCC', 'SCL', 'SDA'], sevenseg: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP', 'COM.1', 'COM.2'], switch: ['1', '2', '3'],
   pir: ['VCC', 'OUT', 'GND'], soil: ['GND', 'VCC', 'AO'], gas: ['VCC', 'GND', 'DO', 'AO'], lm35: ['VCC', 'OUT', 'GND'],
   l298n: ['12V', 'GND', '5V', 'ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB', 'OUT1', 'OUT2', 'OUT3', 'OUT4'],
+  keypad: [...to(4, 'R'), ...to(4, 'C')], remote: ['OUT', 'GND', 'VCC'], lcd16: ['VSS', 'VDD', 'V0', 'RS', 'RW', 'E', ...to(7, 'D', 0), 'A', 'K'], neopixel: ['GND', 'DIN', '5V', 'GND.2', 'DOUT', '5V.2'],
+  matrix: ['VCC', 'GND', 'DIN', 'CS', 'CLK'], stepper: [...to(4, 'IN'), 'GND', 'VCC'], bluetooth: ['EN', 'VCC', 'GND', 'TXD', 'RXD', 'STATE'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
 const table = (): Project => ({ ...emptyProject(), parts: [{ id: 'bb', type: 'breadboard', at: [0, 0], rot: 0 }] })

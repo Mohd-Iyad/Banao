@@ -18,7 +18,7 @@ const GUARD = { is: 1e-12, n: 1, rs: 5 }
 export const esp = (type: EspBoard) => (): Model => {
   const spec = SPECS[type], top = spec.volts, limit = PIN_AMPS[type], number = (id: string) => type === 'esp32' ? +id : ESP8266_GPIO[id]
   let kit: Kit, usb: Branch<Source>, v3: Branch<Source>, load: Branch<Resistor>
-  let broken = false, why = '', held = false, blocked = '', first = true
+  let broken = false, why = '', held = false, blocked = '', first = true, sagging = false
   const pins = new Map<string, BoardPin>(spec.pins.map(id => [id, { id, drive: { mode: 'input', high: false } as PinDrive, out: null, level: false, worst: 0, worstVolts: 0 }])), all = [...pins.values()]
   const over = slow(0.1), hurt = slow(0.2)
   let wired: BoardPin[] = []
@@ -65,29 +65,32 @@ export const esp = (type: EspBoard) => (): Model => {
       if (first) { first = false; blocked = starts() }
       held = (['EN', 'RST'] as const).some(q => (type === 'esp8266' || q === 'EN') && kit.used(q) && kit.volts(q) < 0.8)
       m.powered = v > 2.7
-      for (const p of wired) if (p.drive.mode === 'output') { const i = Math.abs(p.out!.amps); if (i > p.worst) { p.worst = i; p.worstVolts = kit.volts(p.id) } }
       let changed = false
       // The 3.3 V supply needs about a volt more than it gives
       const give = broken ? 0 : Math.max(0, Math.min(top, kit.volts('VIN') - 1)); if (Math.abs(give - v3.dev.volts) > 0.05 || (give === top && v3.dev.volts !== top)) { v3.dev.volts = give; changed = true }
-      if (Math.abs(v - m.rail) < 0.05) return changed
-      m.rail = v; for (const p of wired) if (p.drive.high || p.drive.volts) { set(p); changed = true }
+      if (Math.abs(v - m.rail) < 0.05) {
+        // Looked at only when the pins have followed their supply. Before that they seem to give far too much.
+        for (const p of wired) if (p.drive.mode === 'output') { const i = Math.abs(p.out!.amps); if (i > p.worst) { p.worst = i; p.worstVolts = kit.volts(p.id) } }
+        return changed
+      }
+      m.rail = v; sagging = true; for (const p of wired) if (p.drive.high || p.drive.volts) { set(p); changed = true }
       return changed
     },
     tick(dt) {
       if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The board is damaged.', explain: `${why} Click Replace part, and check the wires before you run again.` })
       if (blocked) kit.trouble({ kind: 'start-pin', level: 'part', pin: blocked, symptom: 'The board does not start.', explain: `Pin ${blocked} is held at ${blocked === '12' || blocked === 'D8' ? '3.3 V' : '0 V'} while the board starts, and then the program does not run. Move that wire to another pin.` })
       if (type === 'esp8266') { const q = ['CLK', 'CMD', 'SD0', 'SD1', 'SD2', 'SD3'].find(q => kit.used(q)); if (q) kit.trouble({ kind: 'start-pin', level: 'warn', pin: q, symptom: `Something is connected to ${q}.`, explain: 'The board uses that pin for its own memory. A real board would stop. Move the wire to one of the pins D1 to D7.' }) }
-      let total = 0
+      let total = 0; const sagged = sagging; sagging = false
       for (const p of wired) {
         if (p.drive.mode === 'output') total += Math.abs(p.out!.meanAmps)
-        const worst = p.worst, v = p.worstVolts, name = `Pin ${p.id}`, near = kit.neighbours(p.id); p.worst = p.drive.mode === 'output' ? Math.abs(p.out!.amps) : 0; p.worstVolts = kit.volts(p.id)
+        const worst = p.worst, v = p.worstVolts, name = `Pin ${p.id}`, near = kit.neighbours(p.id); p.worst = p.drive.mode === 'output' && !sagged ? Math.abs(p.out!.amps) : 0; p.worstVolts = kit.volts(p.id)
         if (worst > 0.06 && (p.drive.high ? v < 0.35 * top : v > 0.65 * top) && near.length === 0)
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take ${amps(limit)}, so a real board could be damaged.` })
         else if (worst > limit) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take ${amps(limit)}. ${near.includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
         // What the pin itself sends into a sagging supply does not come from outside
         const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
         // A short pulse counts too: ECHO is only high for a moment
-        if (Math.abs(extra) > 1e-3) strain.set(p.id, { extra, until: kit.us + 300_000 })
+        if (Math.abs(extra) > (sagged ? 5e-3 : 1e-3)) strain.set(p.id, { extra, until: kit.us + 300_000 })
         const strained = strain.get(p.id)
         if (strained && kit.us < strained.until) {
           kit.trouble({ kind: 'too-much-voltage', level: 'part', pin: p.id, symptom: `${name} is getting a voltage it cannot take.`, explain: strained.extra < 0 ? 'Less than 0 V is going into it. A pin of this board can only take 0 to 3.3 V.' : near.includes('hcsr04') ? 'ECHO gives 5 V, and this pin can only take 3.3 V. Put a 1 kΩ resistor between them, and a 2 kΩ resistor from the pin to GND.' : 'More than 3.3 V is going into it, and that can damage a real board. Give the part 3V3 instead of VIN, or put two resistors in between.' })

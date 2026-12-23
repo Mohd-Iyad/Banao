@@ -19,15 +19,15 @@ function rowsOf(ch: string, glyphs: string): number[] {
 
 /** Distance between two dots, and between two letters, in drawing units */
 export const DOT = { x: 2.1, y: 2.6, size: 2 }, LETTER = { x: DOT.x * 6, y: DOT.y * 8 + 4 }
-/** Two lines of 16 letters as one path: "M x y h length" for each run of dots. x and y: the middle of the first dot. */
-export function letters(text: string, glyphs: string, x: number, y: number): string {
+/** Two lines of letters as one path: "M x y h length" for each run of dots. x and y: the middle of the first dot. `wide`: letters on a line. */
+export function letters(text: string, glyphs: string, x: number, y: number, wide = 16, scale = 1): string {
   let out = ''
-  for (let i = 0; i < Math.min(32, text.length); i++) if (text[i] !== ' ') {
-    const x0 = x + i % 16 * LETTER.x, y0 = y + (i < 16 ? 0 : LETTER.y)
+  for (let i = 0; i < Math.min(wide * 2, text.length); i++) if (text[i] !== ' ') {
+    const x0 = x + i % wide * LETTER.x * scale, y0 = y + (i < wide ? 0 : LETTER.y * scale)
     rowsOf(text[i], glyphs).forEach((row, r) => {
       for (let c = 0; c < 5; c++) if (row >> (4 - c) & 1) {
         const from = c; while (c < 4 && row >> (3 - c) & 1) c++
-        out += `M${(x0 + from * DOT.x).toFixed(1)} ${(y0 + r * DOT.y).toFixed(1)}h${((c - from) * DOT.x).toFixed(1)}`
+        out += `M${(x0 + from * DOT.x * scale).toFixed(1)} ${(y0 + r * DOT.y * scale).toFixed(1)}h${((c - from) * DOT.x * scale).toFixed(1)}`
       }
     })
   }

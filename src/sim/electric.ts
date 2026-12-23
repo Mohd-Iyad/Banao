@@ -138,13 +138,15 @@ export class Circuit {
 
   /** Solve at this instant, letting the parts react to the answer. False if it cannot be solved. */
   settle(): boolean {
-    for (let round = 0; round < 12; round++) {
+    let again = true
+    for (let round = 0; again; round++) {
       this.engine.touch()
       if (!this.engine.solve()) return false
       this.pull()
-      let again = false
+      // Some supplies never come to rest. The last answer must still fit what the parts were set to.
+      if (round === 12) break
+      again = false
       for (const m of this.reactors) if (m.react!()) again = true
-      if (!again) break
     }
     this.dirty = this.steady = false
     if (this.dynamic) for (let i = 1; i < this.v.length; i++) if (Math.abs(this.v[i]) > this.peak[i]) this.peak[i] = Math.abs(this.v[i])

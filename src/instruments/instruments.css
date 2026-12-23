@@ -54,6 +54,8 @@
 .in-switch button[aria-checked=true] { background: var(--action); border-color: var(--ink) } .in-switch button[aria-checked=true] em { background: var(--panel); transform: translateX(20px) }
 .in-press { display: flex; gap: 14px } .in-press .btn { min-width: 128px; touch-action: none; user-select: none }
 
+.in-keys { display: grid; gap: 5px; justify-content: start } .in-keys .btn { min-width: 44px; height: 32px; padding: 0 6px; touch-action: none; user-select: none }
+
 .in-problems { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 12px 16px }
 .in-problems section { flex: 1 1 420px; min-width: 0; max-width: 760px } .in-problems h3 { margin-bottom: 6px }
 .in-problems ul { list-style: none; padding: 0; display: grid; gap: 6px }

@@ -108,44 +108,72 @@ std::array<int,3> a={1,2,3};
 void setup(){ Serial.begin(115200); int s=0; for(int x:a) s+=x; Serial.print(s); }
 void loop(){}
 === lib-spi | uno | 0.5
-! missing library: SPI
+> spi done
 #include <SPI.h>
 void setup(){ Serial.begin(9600); pinMode(10,OUTPUT); SPI.begin(); digitalWrite(10,LOW); SPI.transfer(0x55); digitalWrite(10,HIGH); Serial.println("spi done"); }
 void loop(){}
-=== lib-softwareserial | uno | 0.5
-! missing library: SoftwareSerial
+=== lib-softwareserial | all | 0.5
+> soft ok
 #include <SoftwareSerial.h>
 SoftwareSerial bt(10,11);
 void setup(){ Serial.begin(9600); bt.begin(9600); bt.println("AT"); Serial.println("soft ok"); }
 void loop(){}
-=== lib-stepper | uno | 1
-! missing library: Stepper
+=== lib-stepper | all | 1
+> step ok
 #include <Stepper.h>
 Stepper m(200,8,9,10,11);
 void setup(){ Serial.begin(9600); m.setSpeed(60); m.step(50); Serial.println("step ok"); }
 void loop(){}
-=== lib-liquidcrystal | uno | 0.5
-! missing library: LiquidCrystal
+=== lib-liquidcrystal | all | 0.5
+> lcd ok
 #include <LiquidCrystal.h>
 LiquidCrystal lcd(12,11,5,4,3,2);
 void setup(){ Serial.begin(9600); lcd.begin(16,2); lcd.print("hi"); Serial.println("lcd ok"); }
 void loop(){}
-=== lib-keypad | uno | 0.5
-! missing library: Keypad
+=== lib-keypad | all | 0.5
+> pad ok
 #include <Keypad.h>
 char keys[4][3]={{'1','2','3'},{'4','5','6'},{'7','8','9'},{'*','0','#'}}; byte r[4]={5,4,3,2},c[3]={8,7,6}; Keypad k=Keypad(makeKeymap(keys),r,c,4,3);
-void setup(){ Serial.begin(9600); char x=k.getKey(); if(!x) Serial.println("pad ok"); }
+void setup(){ Serial.begin(9600); delay(20); char x=k.getKey(); if(!x) Serial.println("pad ok"); }
 void loop(){}
 === lib-neopixel | all | 0.5
-! missing library: Adafruit_NeoPixel
+> neo ok
 #include <Adafruit_NeoPixel.h>
 Adafruit_NeoPixel s(8,5,NEO_GRB+NEO_KHZ800);
 void setup(){ Serial.begin(9600); s.begin(); s.setPixelColor(0,s.Color(255,0,0)); s.show(); Serial.println("neo ok"); }
 void loop(){}
-=== lib-irremote | uno | 0.5
-! missing library: IRremote
+=== lib-irremote | all | 0.5
+> ir ok
 #include <IRremote.h>
 void setup(){ Serial.begin(9600); IrReceiver.begin(11); Serial.println("ir ok"); }
+void loop(){}
+=== lib-ledcontrol | all | 0.5
+> dots ok
+#include <LedControl.h>
+LedControl lc = LedControl(12, 11, 10, 1);
+void setup(){ Serial.begin(9600); lc.shutdown(0,false); lc.setIntensity(0,8); lc.clearDisplay(0); lc.setLed(0,2,3,true); lc.setRow(0,1,B10101010); lc.setChar(0,3,'a',false); Serial.println("dots ok"); }
+void loop(){}
+=== lib-irremote-old | all | 0.5
+> old ok
+#include <IRremote.h>
+IRrecv irrecv(12); decode_results results;
+void setup(){ Serial.begin(9600); irrecv.enableIRIn(); if (irrecv.decode(&results)) { Serial.println(results.value, HEX); irrecv.resume(); } Serial.println("old ok"); }
+void loop(){}
+=== lib-serial2 | esp32 | 0.5
+> ports ok
+void setup(){ Serial.begin(115200); Serial2.begin(9600, SERIAL_8N1, 16, 17); Serial1.begin(9600, SERIAL_8N1, 4, 5); Serial2.println("hi"); Serial1.printf("%d", 5); Serial.println("ports ok"); }
+void loop(){ while (Serial2.available()) Serial.write(Serial2.read()); }
+=== lib-json-both | all | 0.5
+> {"name":"Asha","marks":[90,85.5]} Asha 85
+#include <ArduinoJson.h>
+void setup(){ Serial.begin(9600); JsonDocument a; a["name"]="Asha"; a["marks"][0]=90; a["marks"][1]=85.5; serializeJson(a, Serial); JsonDocument b; DeserializationError e = deserializeJson(b, "{\"n\":\"Asha\",\"m\":85}"); if (e) { Serial.print(e.c_str()); return; } const char* n = b["n"]; int m = b["m"]; Serial.print(" "); Serial.print(n); Serial.print(" "); Serial.println(m); }
+void loop(){}
+=== neopixel-colours | all | 1
+> FF0000 7F007F 23
+#include <Adafruit_NeoPixel.h>
+#define PIN 5
+Adafruit_NeoPixel s = Adafruit_NeoPixel(8, PIN, NEO_GRB + NEO_KHZ800);
+void setup(){ Serial.begin(9600); s.begin(); s.setPixelColor(0, 255, 0, 0); s.setPixelColor(1, s.Color(127, 0, 127)); s.show(); Serial.print(s.getPixelColor(0), HEX); Serial.print(" "); Serial.print(s.getPixelColor(1), HEX); Serial.print(" "); s.setBrightness(50); s.fill(s.ColorHSV(0)); s.show(); int hue = 0; for (int i = 0; i < s.numPixels(); i++) s.setPixelColor(i, s.gamma32(s.ColorHSV(i * 65536L / s.numPixels()))); s.rainbow(hue); s.show(); hue += 23; Serial.println(hue); }
 void loop(){}
 === lib-newping | uno | 0.5
 > np ok
@@ -153,8 +181,8 @@ void loop(){}
 NewPing s(9,10,200);
 void setup(){ Serial.begin(9600); s.ping_cm(); Serial.println("np ok"); }
 void loop(){}
-=== lib-arduinojson | esp | 0.5
-! missing library: ArduinoJson
+=== lib-arduinojson | all | 0.5
+> 5
 #include <ArduinoJson.h>
 void setup(){ Serial.begin(115200); JsonDocument d; deserializeJson(d,"{\"a\":5}"); Serial.print((int)d["a"]); }
 void loop(){}

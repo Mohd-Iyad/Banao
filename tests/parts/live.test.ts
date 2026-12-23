@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { PARTS } from '../../src/parts'
 import type { PartState } from '../../src/parts/def'
 import { LCD_AT } from '../../src/parts/displays'
+import { gridDots, LCD16_AT } from '../../src/parts/more-lights'
 import { LETTER, letters } from '../../src/parts/letters'
 import { digits } from '../../src/parts/digits'
 
@@ -50,4 +51,14 @@ test('missing or damaged numbers never reach the drawing', () => {
     const d = drawn(type); d.live(Object.fromEntries(PARTS[type].stateKeys.map(k => [k, v])) as PartState)
     for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
   }
+})
+
+test('the parts with a library of their own show what they do', () => {
+  const pad = drawn('keypad'); pad.live({ k5: true }); expect(pad.get('p-k5')).toBe('1'); expect(pad.get('p-k6')).toBe('0')
+  const far = drawn('remote'); far.live({ kOK: true, send: true }); expect([far.get('p-kOK'), far.get('p-light'), far.get('p-send')]).toEqual(['1', '1', '1']); far.live({}); expect(far.get('p-send')).toBe('0')
+  const lcd = drawn('lcd16'); lcd.live({ text: 'I', ink: 1, light: 1 }); expect(lcd.get('p-text', 'd')).toBe(letters('I', '', ...LCD16_AT)); expect(lcd.get('p-text')).toBe('1'); lcd.live({ text: 'I', ink: 0, light: 1 }); expect(lcd.get('p-text')).toBe('0')
+  const strip = drawn('neopixel'); strip.live({ rgb: 'ff0000' + '000000'.repeat(7) }); expect(strip.get('p-0', 'color')).toBe('#ff0000'); expect(strip.get('p-0')).toBe('1'); expect(strip.get('p-1')).toBe('0'); strip.live({ rgb: 'nonsense' }); expect(strip.get('p-0')).toBe('0')
+  const dots = drawn('matrix'), rows = '81' + '00'.repeat(7); dots.live({ rows, bright: 1 }); expect(dots.get('p-dots', 'd')).toBe(gridDots({ rows })); expect(gridDots({ rows })).toBe('M24.5 60.5h.01M115.5 60.5h.01'); dots.live({ rows, bright: 1, broken: true }); expect(dots.get('p-dots', 'd')).toBe('')
+  const step = drawn('stepper'); step.live({ angle: 450, c2: true }); expect(step.get('p-shaft', 'transform')).toBe('rotate(90 206 75)'); expect(step.get('p-c1')).toBe('0'); expect(step.get('p-c2')).not.toBe('0')
+  const phone = drawn('bluetooth'); phone.live({ on: true, said: 'Hi', kF: true }); expect(phone.get('p-kF')).toBe('1'); expect(phone.get('p-on')).toBe('1'); expect(phone.get('p-said', 'd')).toMatch(/^M/)
 })

@@ -48,6 +48,7 @@ const NAMES: Record<string, string> = {
   led: 'LED', rgbled: 'RGB LED', diode: 'diode', capacitor: 'capacitor', ecap: 'capacitor', inductor: 'coil', button: 'button', potentiometer: 'knob', ldr: 'light sensor', ir: 'infrared sensor',
   hcsr04: 'distance sensor', dht11: 'temperature sensor', buzzer: 'buzzer', servo: 'servo', motor: 'motor', battery9v: 'battery', supply: 'power supply', npn: 'transistor', pnp: 'transistor', nmos: 'MOSFET', pmos: 'MOSFET', opamp: 'op-amp', relay: 'relay', uno: 'board', esp32: 'board', esp8266: 'board',
   lcd1602: 'screen', oled: 'screen', sevenseg: 'number display', switch: 'switch', pir: 'motion sensor', soil: 'soil sensor', gas: 'gas sensor', lm35: 'temperature sensor', l298n: 'motor driver',
+  keypad: 'keypad', remote: 'infrared receiver', lcd16: 'screen', neopixel: 'light stick', matrix: 'dot display', stepper: 'stepper motor', bluetooth: 'Bluetooth module',
 }
 const nameOf = (x: Part) => x.type === 'resistor' ? `${ohms(+(x.props?.ohms ?? 220))} resistor` : NAMES[x.type] ?? 'part'
 
@@ -57,10 +58,11 @@ const NEEDS: Record<string, string[]> = {
   buzzer: ['+', '-'], motor: ['+', '-'], battery9v: ['+', '-'], supply: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['D', 'S'], pmos: ['D', 'S'],
   hcsr04: ['TRIG', 'ECHO'], dht11: ['DATA'], servo: ['SIG'], ir: ['OUT'], relay: ['IN'],
   lcd1602: ['SDA', 'SCL'], oled: ['SDA', 'SCL'], sevenseg: ['COM.1'], switch: ['2'], pir: ['OUT'], soil: ['AO'], lm35: ['OUT'],
+  remote: ['OUT'], lcd16: ['V0', 'RS', 'RW', 'E', 'D4', 'D5', 'D6', 'D7'], neopixel: ['DIN'], matrix: ['DIN', 'CS', 'CLK'], stepper: ['IN1', 'IN2', 'IN3', 'IN4'],
 }
-const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'] }
+const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'], remote: ['VCC', 'GND'], lcd16: ['VDD', 'VSS'], neopixel: ['5V', 'GND'], matrix: ['VCC', 'GND'], stepper: ['VCC', 'GND'], bluetooth: ['VCC', 'GND'] }
 /** Parts that need more than 3.3 V */
-const STRONG = ['hcsr04', 'servo', 'relay', 'lcd1602', 'pir', 'gas', 'lm35']
+const STRONG = ['hcsr04', 'servo', 'relay', 'lcd1602', 'pir', 'gas', 'lm35', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth']
 /** Legs of one part that must not be joined to each other */
 const APART: Record<string, [string, string][]> = {
   led: [['A', 'K']], resistor: [['1', '2']], capacitor: [['1', '2']], inductor: [['1', '2']], ecap: [['+', '-']], button: [['1a', '2a']], buzzer: [['+', '-']], motor: [['+', '-']], rgbled: [['R', 'K'], ['G', 'K'], ['B', 'K']], diode: [['A', 'K']], switch: [['1', '2'], ['2', '3']],
@@ -145,6 +147,8 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
     if (t === 'sevenseg' && !['A', 'B', 'C', 'D', 'E', 'F', 'G'].some(q => used(x, q))) add('loose-leg', 'warn', x, 'A', 'The number display is not connected properly.', 'None of the legs for its bars is joined to anything.')
     if (t === 'switch' && used(x, '2') && !used(x, '1') && !used(x, '3')) add('loose-leg', 'warn', x, '1', 'The switch does nothing.', 'Only its middle leg is connected. Connect one of the outside legs too.')
     if (t === 'l298n' && !['OUT1', 'OUT2', 'OUT3', 'OUT4'].some(q => used(x, q))) add('loose-leg', 'warn', x, 'OUT1', 'The motor driver does nothing.', 'No motor is connected to it. Put the two wires of a motor on OUT1 and OUT2.')
+    if (t === 'keypad') { const w = ['R', 'C'].find(w => ![1, 2, 3, 4].some(n => used(x, w + n))); if (w) add('loose-leg', 'warn', x, `${w}1`, 'The keypad is not connected properly.', `None of its ${w === 'R' ? 'rows' : 'columns'} is joined to anything. Every key needs a row and a column.`) }
+    if (t === 'bluetooth' && !used(x, 'TXD') && !used(x, 'RXD')) add('loose-leg', 'warn', x, 'TXD', 'The Bluetooth module is not connected properly.', 'Connect TXD to the pin where the board listens, and RXD to the pin where it talks.')
     if ((t === 'ldr' || t === 'gas') && !used(x, 'AO') && !used(x, 'DO')) add('loose-leg', 'warn', x, 'AO', `The ${name} is not connected properly.`, `Connect AO to pin ${probe} to measure ${t === 'ldr' ? 'how bright it is' : 'how much gas there is'}.`)
     if (t === 'potentiometer') {
       const rail = (q: string) => plus.has(at(x, q)) || minus.has(at(x, q)), analog = (q: string) => legs[at(x, q)].some(l => canMeasure(l.part.type, l.pin))
