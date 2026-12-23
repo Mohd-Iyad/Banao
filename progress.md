@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.4.1.
+Last updated: 23 December 2026, version 0.4.3.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,24 +12,25 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.4.1 |
+| Version | 0.4.3 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 49, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 35 |
-| Type check and build | Pass, on version 0.4.1 |
-| Tests | All 3,216 pass on version 0.4.1 |
+| Type check and build | Pass, on version 0.4.3 |
+| Tests | All 3,246 pass on version 0.4.3. Two have time limits and needed a second run on their own, because the computer was busy |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 20:25.
+Updated at every step. Last change: 23 December 2026, 20:35.
 
 | What | Who | State |
 |---|---|---|
-| Challenges show what students can type | Claude, for Mohammed Iyad | Done in 0.4.2 |
-| Hide a fault keeps quiet. Browse examples on the empty table. Written goals | Claude, for Mohammed Iyad | Done in 0.4.2 |
-| Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Started |
+| Challenges show what students can type | Claude, for Mohammed Iyad | Done in 0.4.3 |
+| Browse examples on the empty table. Written goals | Claude, for Mohammed Iyad | Done in 0.4.3 |
+| Hide a fault must not give the answer away | Sallu-k | Done in 0.4.2 |
+| Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Built and looked at in both views, waiting to be merged |
 | 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Started |
 | Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
 | Signal generator and logic analyser | Claude helper | Started |
@@ -90,7 +91,7 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 
 - [x] Pointing at the exact thing
 - [x] Slow motion with moving current dots
-- [x] Hide a fault. While someone is looking, warnings and causes stay hidden. Damaged parts still show
+- [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
 - [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
 
@@ -342,7 +343,8 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
-| 20:25 | Mohammed Iyad | Version 0.4.2 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Hide a fault no longer shows warnings or causes. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
+| 20:35 | Mohammed Iyad | Version 0.4.3 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
+| 20:14 | Sallu-k | Version 0.4.2 | Hide a fault no longer gives the answer away. The bar says "Warnings are hidden" all through the game, so that it does not tell whether there is one. Everything shows again when the fault is found, the answer is shown or the game stops [src/app/store.ts, src/extras/hunt.ts] |
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
 | 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |

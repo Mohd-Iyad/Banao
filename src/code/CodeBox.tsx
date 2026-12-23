@@ -1,7 +1,7 @@
 import { effect, signal, useSignal } from '@preact/signals'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { codeBridge, say } from '../app/bridge'
-import { code, frame, problems, run, speed, undo } from '../app/store'
+import { code, frame, run, shownProblems, speed, undo } from '../app/store'
 import { createEditor, replaceCode, type CodeEditor } from './editor'
 import { runningLine } from './runningLine'
 
@@ -15,7 +15,7 @@ export function CodeBox({ resetTo }: { resetTo?: string | null }) {
   useLayoutEffect(() => {
     const ed = editor.current = createEditor(host.current!, speak), lines = runningLine(); let last = lines.clear()
     const stops = [
-      effect(() => { void code.value; void problems.value; ed.sync(); ed.problems(problems.value) }),
+      effect(() => { void code.value; void shownProblems.value; ed.sync(); ed.problems(shownProblems.value) }),
       effect(() => {
         const f = run.value === 'running' ? frame.value : null, pace = speed.value === 'line' ? 'each' : speed.value < 1 ? 'slow' : 'full'
         const lit = f ? lines.frame(performance.now(), f.line, f.trail, pace) : lines.clear()

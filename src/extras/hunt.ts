@@ -2,7 +2,7 @@
 import { effect, signal } from '@preact/signals'
 import { started, stopRun } from '../app/actions'
 import { goBench } from '../app/place'
-import { canRedo, canUndo, code, controls, lessonId, project, screen, view } from '../app/store'
+import { canRedo, canUndo, code, controls, lessonId, project, screen, searching, view } from '../app/store'
 import { findLines } from '../code/text'
 import { compile } from '../compiler/client'
 import type { Hint, Target } from '../lessons/types'
@@ -107,6 +107,7 @@ export function watchHunt() {
   if (watching) return; watching = true
   restore(); let n = started.peek()?.n ?? 0
   effect(() => { hunt.value; keep() })
+  effect(() => { const h = hunt.value; searching.value = !!h && h.took === null && screen.value === 'bench' && !lessonId.value })
   effect(() => { const go = started.value; if (go && go.n !== n) { n = go.n; if (screen.peek() === 'bench') void judge(go.project, go.program) } })
   effect(() => { // another project was opened: that game is over
     const p = project.value, bench = screen.value === 'bench' && !lessonId.value; if (!bench || !hunt.peek()) return

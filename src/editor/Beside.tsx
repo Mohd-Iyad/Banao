@@ -3,7 +3,7 @@ import { effect, signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { tip } from '../app/bridge'
-import { edit, faults, project, run, selected } from '../app/store'
+import { edit, project, run, selected, shownFaults } from '../app/store'
 import type { Fault } from '../sim/protocol'
 import { type Part, type Pt, type Ref, partOf } from '../model/types'
 import { probing, stopPicking, TIPS } from '../instruments/probe'
@@ -129,7 +129,7 @@ const BadMark = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidde
 /** Faults beside the part or pin they are about. `why` false: only what a person can see, not the cause. */
 export function Faults({ why }: { why: boolean }) {
   const [open, setOpen] = useState<string | null>(null), [near, setNear] = useState<string | null>(null), p = project.value, groups = new Map<string, Fault[]>()
-  for (const f of faults.value) { const k = f.at.part ?? (f.at.ref ? f.at.ref.slice(0, f.at.ref.indexOf(':')) + (partOf(p, f.at.ref.slice(0, f.at.ref.indexOf(':')))?.leads ? '' : f.at.ref) : f.at.wire ?? ''); groups.set(k, [...groups.get(k) ?? [], f]) }
+  for (const f of shownFaults.value) { const k = f.at.part ?? (f.at.ref ? f.at.ref.slice(0, f.at.ref.indexOf(':')) + (partOf(p, f.at.ref.slice(0, f.at.ref.indexOf(':')))?.leads ? '' : f.at.ref) : f.at.wire ?? ''); groups.set(k, [...groups.get(k) ?? [], f]) }
   if (hand.value && hand.value.kind !== 'wire') return null
   return <>{[...groups].map(([key, all]) => {
     all.sort((a, b) => +(b.level === 'part') - +(a.level === 'part')); const f = all[0], shownNow = open === key, burned = all.find(x => x.kind === 'burned' && x.at.part)

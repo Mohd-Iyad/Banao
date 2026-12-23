@@ -4,12 +4,14 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
-  { n: '0.4.2', date: '23 December 2026', news: [
+  { n: '0.4.3', date: '23 December 2026', news: [
     'Every lesson and challenge shows what you can type, what each piece of code does, and where it goes',
     'After the third hint, "Type it for me" fills in the answer of a challenge',
     'Browse examples from the empty table',
     'Write a goal for others: it shows above the circuit and is saved in the file',
-    'Hide a fault no longer gives the answer away',
+  ] },
+  { n: '0.4.2', date: '23 December 2026', news: [
+    'Hide a fault no longer gives the answer away: warnings stay hidden until the fault is found or the answer is shown',
   ] },
   { n: '0.4.1', date: '23 December 2026', news: [
     'Run now lists all the mistakes it can find in the code, not only the first five',
