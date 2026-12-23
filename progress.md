@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.2.1.
+Last updated: 23 December 2026, version 0.2.2.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.2.1 |
+| Version | 0.2.2 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 37, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 22 |
-| Type check and build | Pass, on version 0.2.1 |
-| Tests | All 2,692 pass on version 0.2.1. One first failed: a quick Enter in the Export window closed it. That is fixed, and the test passed 8 times in a row |
+| Type check and build | Pass, on version 0.2.2 |
+| Tests | All 2,695 pass on version 0.2.2 |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -283,7 +283,7 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Partly. Paused by the owner |
-| Developer's name in the footer, on the right | Done. Now lighter, without the line under it, and with Salsabeel Kobattey's name for helping |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Made by Mohammed Iyad. Thanks to Salsabeel Kobattey." |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
@@ -317,6 +317,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 16:50 | Mohammed Iyad | Version 0.2.2 | Labels on the table no longer cover other cards: each takes the nearest free place. While the code runs, the name of what you point at shows at the top left. New footer line |
 | 16:20 | Mohammed Iyad | Version 0.2.1 | Libraries U8g2 and U8x8 for the OLED, Bounce2 and ezButton for the push button. A sketch that names `SPI.h` without using it works. A U8g2 name for another screen gets a button that puts in the right name. A quick Enter in the Export window no longer closes it |
 | 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel Kobattey. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
 | 15:26 | Mohammed Iyad | `f291491` | Two faster running speeds: 1.5x and 2x |
