@@ -1,6 +1,6 @@
 import { isBoard } from '../parts/boards'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { goCertificate, goLesson, goLessons } from '../app/place'
+import { goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { Rich, Text } from '../app/Rich'
 import { project, run } from '../app/store'
@@ -8,7 +8,7 @@ import { splitRef, type Ref } from '../model/types'
 import { PARTS } from '../parts'
 import * as C from './controller'
 import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
-import { at, checking, earned, group, GROUP_NAMES, follows, lesson, lessons } from './state'
+import { at, checking, earned, group, GROUP_NAMES, follows, lesson, lessons, planned } from './state'
 import { Hand } from '../live/Join'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
@@ -114,7 +114,7 @@ function End({ l, s }: { l: Lesson; s: LessonState }) {
   const did = finished(l, s), after = did ? follows(l) : lessons.value.find(x => x.kind === l.kind && x.n === l.n + 1), b = useRef<HTMLButtonElement>(null)
   useEffect(() => { b.current?.focus({ preventScroll: true }) }, [])
   return <><p>{did ? <><b>{l.title}</b> is complete.</> : <>You skipped the last step, so <b>{l.title}</b> has no tick yet. You can come back to it any time.</>}</p>
-    <div class="choices">{did && earned.value?.lessons.includes(l) && <button type="button" class="btn main" onClick={goCertificate}>Get your certificate</button>}
+    <div class="choices">{did && earned.value && planned.value.includes(l) && <button type="button" class="btn main" onClick={goLessons}>Get your certificate</button>}
       {after && <button type="button" class="btn main" ref={b} data-next onClick={() => goLesson(after.id)}>Next: {after.title}</button>}
       <button type="button" class={`btn${after ? '' : ' main'}`} ref={after ? undefined : b} data-next={!after} onClick={goLessons}>All lessons</button></div></>
 }

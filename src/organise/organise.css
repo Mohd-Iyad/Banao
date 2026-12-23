@@ -73,6 +73,8 @@
 .cert-sign { position: absolute; left: 11cqw; right: 11cqw; bottom: 7cqw; display: flex; justify-content: space-between; font-size: 1.35cqw; color: var(--ink2) }
 .cert-sign p { width: 25cqw } .cert-sign span { display: block; height: 2.8cqw; margin-bottom: .5cqw; border-bottom: .12cqw solid var(--ink); font-size: 1.8cqw; color: var(--ink) }
 
+.cert.own { aspect-ratio: var(--r); user-select: none } .cert.own img { display: block; width: 100%; height: 100% } .cert.own p { position: absolute; translate: -50% -50%; font-weight: 700; line-height: 1; white-space: nowrap }
+@page certtall { size: A4 portrait; margin: 0 }
 @page paper { size: A4; margin: 12mm }
 @page cert { size: A4 landscape; margin: 0 }
 @media print {
@@ -86,6 +88,7 @@
   .sheet-code { background: #fff; border-color: #999; font-size: 8.5pt; padding: 4pt 8pt } .sheet-a { padding: 5pt 0 } .sheet-link p { font-size: 8.5pt }
   .sheet.certpage { page: cert; min-height: 0 }
   .cert { width: 297mm; height: 209mm; aspect-ratio: auto; border: 0; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  .cert.own { width: min(297mm, calc(209mm * var(--r))); height: auto; aspect-ratio: var(--r); margin: 0 auto } .cert.own.tall { width: min(210mm, calc(296mm * var(--r))) } .sheet.certpage:has(.tall) { page: certtall }
   .cert h2 { font-size: 7cqw }
 }
 

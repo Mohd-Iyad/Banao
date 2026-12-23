@@ -7,7 +7,7 @@ import { PARTS } from '../parts'
 import type { Talk } from '../sim/mqtt'
 import type { Fault, Frame, ScopeSettings, Speed } from '../sim/protocol'
 
-export type Screen = 'load' | 'hello' | 'lessons' | 'lesson' | 'bench' | 'credits' | 'real' | 'organise' | 'certificate'
+export type Screen = 'load' | 'hello' | 'lessons' | 'lesson' | 'bench' | 'credits' | 'real' | 'organise'
 export const screen = signal<Screen>('load')
 export const lessonId = signal<string | null>(null)
 export const mode = computed<'workshop' | 'advanced'>(() => screen.value === 'bench' ? 'advanced' : 'workshop')

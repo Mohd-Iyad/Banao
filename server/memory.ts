@@ -14,6 +14,7 @@ export function memory(now: () => number = Date.now): Db {
       case 'INCR': { const x = get(k), n = Number(x?.v ?? 0) + 1; all.set(k, { v: String(n), ends: x?.ends ?? Infinity }); return n }
       case 'EXPIRE': { const x = get(k); if (!x || (r[1] === 'NX' && x.ends !== Infinity)) return 0; x.ends = now() + +r[0] * 1000; return 1 }
       case 'HSET': hash(k).set(r[0], r[1]); return 1
+      case 'HGET': return get(k) ? hash(k).get(r[0]) ?? null : null
       case 'HLEN': return get(k) ? hash(k).size : 0
       case 'HDEL': return get(k) ? r.filter(f => hash(k).delete(f)).length : 0
       case 'HGETALL': return get(k) ? [...hash(k)].flat() : []

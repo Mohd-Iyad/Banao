@@ -1,0 +1,5 @@
+.page { height: 100%; overflow: auto } .certpage .sheet-bar { align-items: center; flex-wrap: wrap } @media screen and (min-width: 900px) { .sheet.certpage { max-width: clamp(640px, calc((100vh - 170px) * 1.414 + 64px), 1100px) } }
+.certpage h1 { margin: 0; font-size: 26px; line-height: 1.2; overflow-wrap: anywhere } .certpage .sheet-bar p { margin: 2px 0 0; color: var(--ink2) } .certpage .sheet-bar .btn { height: 44px; font-size: 16px }
+.certpage .cert-tip { margin: 16px 0 0; color: var(--ink2); font-size: 14px }
+.certmsg { min-height: 100%; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; font-size: 18px } .certmsg .logo { height: 56px } .certmsg p { max-width: 440px; margin: 0 } .certmsg .btn { height: 44px }
+@media (max-width: 640px) { .sheet.certpage { padding: 18px 14px 32px } }

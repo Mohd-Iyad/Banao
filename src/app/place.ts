@@ -50,7 +50,6 @@ export function goBench(copy?: Project) {
 export function goHome() { put(); closeLesson(); show('hello') }
 export function goCredits() { put(); closeLesson(); show('credits') }
 export function goOrganise() { put(); closeLesson(); show('organise') }
-export function goCertificate() { put(); closeLesson(); show('certificate') }
 export function goReal() { put(); stopRun(); show('real') }
 export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else goLessons() }
 
@@ -64,7 +63,6 @@ export function begin() {
   else if (t.screen === 'lesson' && t.lesson && lessons.peek().some(l => l.id === t.lesson)) goLesson(t.lesson)
   else if (t.screen === 'bench' || t.screen === 'real') goBench()
   else if (t.screen === 'credits') goCredits()
-  else if (t.screen === 'certificate') goCertificate()
   else goLessons()
   inHistory = false
   history.replaceState({ screen: screen.peek(), lesson: lessonId.peek() }, '')
@@ -76,7 +74,7 @@ export function begin() {
     const s = e.state as { screen: Screen; lesson: string | null } | null; if (!s) return
     inHistory = true
     if (s.screen === 'lesson' && s.lesson) goLesson(s.lesson)
-    else if (s.screen === 'bench') goBench(); else if (s.screen === 'credits') goCredits(); else if (s.screen === 'real') goReal(); else if (s.screen === 'organise') goOrganise(); else if (s.screen === 'certificate') goCertificate()
+    else if (s.screen === 'bench') goBench(); else if (s.screen === 'credits') goCredits(); else if (s.screen === 'real') goReal(); else if (s.screen === 'organise') goOrganise();
     else if (s.screen === 'hello') { put(); closeLesson(); screen.value = 'hello' } else goLessons()
     inHistory = false
   })

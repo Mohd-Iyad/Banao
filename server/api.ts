@@ -18,7 +18,7 @@ export async function serve(request: Request, db: Db | null = URL_ && KEY ? upst
   // Only pages of this same site may use it
   const origin = request.headers.get('origin'); if (request.method !== 'POST' || !origin || new URL(origin).host !== request.headers.get('host')) return say(403, { error: 'site' })
   if (!db) return say(503, { error: 'off' })
-  const text = await request.text(); if (text.length > 20_000) return say(413, { error: 'long' })
+  const text = await request.text(); if (text.length > (text.includes('"do":"paper"') ? 420_000 : 20_000)) return say(413, { error: 'long' })
   try {
     const from = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'here'
     const { status, body } = await answer(JSON.parse(text), from, { db, now: Date.now, check, still: p => look(p) === 'yes' }); return say(status, body)

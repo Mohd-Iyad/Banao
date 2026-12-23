@@ -6,7 +6,7 @@ type Module = Record<string, unknown>
 const files = import.meta.glob<Module>([
   './Wiring.tsx', '../editor/PartsDrawer.tsx', '../code/CodePanel.tsx', '../view3d/View3D.tsx', '../instruments/InstrumentsBar.tsx',
   '../save/FileMenu.tsx', '../extras/ExtrasMenu.tsx', '../extras/RealPage.tsx', '../lessons/data/index.ts', './Credits.tsx',
-  '../organise/Organise.tsx', '../organise/CertificatePage.tsx',
+  '../organise/Organise.tsx',
 ])
 const loaded = new Map<string, Module>()
 

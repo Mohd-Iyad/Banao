@@ -61,7 +61,7 @@ export function Sheet({ kind, p, lessons, link, back }: { kind: Kind; p: Plan; l
   return <div class={`sheet${kind === 'certificates' ? ' certpage' : ''}`}>
     <div class="sheet-bar"><button type="button" class="btn" onClick={back}>Back to the plan</button><button type="button" class="btn main" onClick={() => print()}>Print or save as PDF</button></div>
     {kind === 'plan' ? <PlanSheet p={p} lessons={lessons} link={link} /> : kind === 'answers' ? <AnswerSheet p={p} lessons={lessons} />
-      : <><p class="cert-tip">Print one for each student and write the names by hand. Students can also print their own when all lessons have a tick.</p>
+      : <><p class="cert-tip">Print one for each student and write the names by hand. In a live class Banao writes the names and gives each student a link.</p>
         <Certificate name="" title={p.title} lessons={lessons} date={dateOf(p.when) ? whenText(dateOf(p.when)).replace(/^\w+,? /, '') : ''} /></>}
   </div>
 }

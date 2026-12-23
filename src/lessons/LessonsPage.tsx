@@ -1,10 +1,11 @@
 import { Fragment } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MadeBy, VersionName } from '../app/FootBar'
-import { goCertificate, goCredits, goLesson, goOrganise } from '../app/place'
+import { goCredits, goLesson, goOrganise } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { doneIds, earned, type Group, group, GROUP_NAMES, lessons, nextLesson, plan, planned } from './state'
 import { allowed } from '../organise/access'
+import { Finish } from '../live/Finish'
 import { Join, Seated } from '../live/Join'
 import { leave, seat } from '../live/student'
 import type { Lesson } from './types'
@@ -40,9 +41,7 @@ export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
-  const joining = seat.value && !seat.value.me && !seat.value.over, mine = planned.value, own = count(mine), got = earned.value
-  const certificate = got && <section class="upnext won"><div><h2>{got.title ? `You finished ${got.title}` : 'You finished the first lessons'}</h2><p>Every lesson has a tick. Your certificate is ready.</p>
-    <button type="button" class="btn main" onClick={goCertificate}>Get your certificate</button></div><span class="pics" aria-hidden="true"><PartPic type="led" /></span></section>
+  const joining = seat.value && !seat.value.me && !seat.value.over, mine = planned.value, own = count(mine)
   const rest = <>
     {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
       <p>{doneIds.value.length ? `Next: ${upNext.title}. ${upNext.about}.` : 'You learn by doing: build a circuit, run its code, then fix and change it.'}</p>
@@ -57,7 +56,7 @@ export function LessonsPage() {
     {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.'], ['engineer', 'Send signals, keep time, remember, and find hidden faults.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
   </>
   return <main class="lessons" ref={page}>
-    {certificate}
+    {earned.value && !joining && <Finish title={plan.value!.title} />}
     {mine.length > 0 ? <><Seated /><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'You can go on with the other lessons.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
       {allowed.value ? <button type="button" class="btn" onClick={() => { plan.value = null; goOrganise() }}>Back to planning</button>

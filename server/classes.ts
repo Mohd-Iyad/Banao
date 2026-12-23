@@ -1,18 +1,26 @@
 // The rules of live classes. It knows nothing about the web or the database: both are handed in, so the tests can use a small stand-in.
 // Kept as little as possible: a first name or nickname, the lesson, the step and the ticks. Everything goes when the class ends.
+// Only a certificate stays for 60 days, so that its link works: the name on it, the workshop, the lessons and the date.
 import type { Answer } from '../src/organise/codes'
 
 export interface LivePlan { title: string; ids: string[]; when: string; where: string }
 /** What a student's page sends. `stay` is how many seconds they have been on this step. */
 export interface Beat { name: string; lesson: string | null; step: number; of: number; stay: number; done: string[]; help: boolean }
 export interface Student extends Beat { id: string; seen: number }
-interface Klass { print: string; secret: string; plan: LivePlan; v: number; ends: number; out: string[] }
+/** What a student asks for at the end. The email and the number are for the organiser only, and go when the class ends. */
+export interface Claim { name: string; email: string; phone: string; /** The certificate, once it is given */ code?: string }
+/** The organiser's own picture, and where the name goes on it: `x` and `y` are the middle of the name, `size` its height, all in hundredths of the width or height */
+export interface Place { x: number; y: number; size: number; color: string }
+export interface Paper extends Place { src: string }
+export interface Given { name: string; title: string; ids: string[]; date: string; paper?: Paper }
+interface Klass { print: string; secret: string; plan: LivePlan; v: number; ends: number; out: string[]; /** Certificates wait for the organiser */ hold?: boolean; /** Has an own picture */ own?: boolean }
 export type Command = (string | number)[]
 /** Runs commands of Redis, all in one trip, and gives back one result for each */
 export type Db = (commands: Command[]) => Promise<unknown[]>
 export interface World { db: Db; now: () => number; /** Says whether an organiser code is right */ check: (code: string) => Promise<{ print: string; answer: Answer }>; /** Is that code still good? */ still: (print: string) => boolean }
 export interface Reply { status: number; body: Record<string, unknown> }
 
+export const KEEP_DAYS = 60, COLORS = ['#141A2C', '#2A4BA0', '#FFFFFF'], MOST_PICTURE = 400_000
 export const HOURS = 10, MOST_STUDENTS = 120, MOST_CLASSES = 20
 const DAY = 86_400_000, LETTERS = '23456789ABCDEFGHJKMNPQRSTWXYZ'
 const yes = (body: Record<string, unknown> = {}): Reply => ({ status: 200, body })
@@ -24,6 +32,12 @@ async function seal(text: string, secret: string) { const h = await crypto.subtl
 const words = (x: unknown, most: number) => typeof x === 'string' ? x.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, most) : ''
 const count = (x: unknown, most: number) => typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(most, Math.round(x))) : 0
 const ids = (x: unknown) => Array.isArray(x) ? [...new Set(x.filter((i): i is string => typeof i === 'string' && /^[a-z0-9-]{1,40}$/.test(i)))].slice(0, 60) : []
+const email = (x: unknown) => { const t = words(x, 100); return /^[^\s@<>"',;:?&]{1,64}@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&]{2,}$/.test(t) ? t : '' }
+/** WhatsApp needs the whole number with the country code */
+export const phone = (x: unknown) => { const t = words(x, 40).replace(/[\s().-]/g, '').replace(/^00/, '+'); return /^\+[1-9]\d{7,14}$/.test(t) ? t : '' }
+const part = (x: unknown, least: number, most: number, other: number) => typeof x === 'number' && Number.isFinite(x) ? Math.round(Math.max(least, Math.min(most, x)) * 10) / 10 : other
+const cleanPlace = (x: unknown): Place => { const p = (x ?? {}) as Record<string, unknown>; return { x: part(p.x, 5, 95, 50), y: part(p.y, 5, 95, 50), size: part(p.size, 2, 12, 5), color: COLORS.find(c => c === p.color) ?? COLORS[0] } }
+const picture = (x: unknown) => typeof x === 'string' && x.length <= MOST_PICTURE && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(x) ? x : ''
 export function cleanPlan(x: unknown): LivePlan | null {
   const p = (x ?? {}) as Record<string, unknown>, chosen = ids(p.ids); if (!chosen.length) return null
   return { title: words(p.title, 80), ids: chosen, when: typeof p.when === 'string' && /^(\d{4}-\d\d-\d\d)?(T\d\d:\d\d)?$/.test(p.when) ? p.when : '', where: words(p.where, 80) }
@@ -41,14 +55,42 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
   const save = (id: string, k: Klass): Command => ['SET', `class:${id}`, JSON.stringify(k), 'EX', Math.max(60, Math.ceil((k.ends - now) / 1000))]
   const seconds = (k: Klass) => Math.max(60, Math.ceil((k.ends - now) / 1000))
 
+  const claims = (id: string) => `claims:${id}`, finished = (s: { done: string[] }, k: Klass) => k.plan.ids.every(i => s.done.includes(i))
+  /** Makes the certificate, or writes a new name on the one that was given before. The link stays the same. */
+  const give = async (id: string, k: Klass, student: string, c: Claim): Promise<Claim> => {
+    const made = { ...c, code: c.code ?? random(16) }, g = { name: c.name, title: k.plan.title, ids: k.plan.ids, date: new Date(now).toISOString(), from: id }
+    await w.db([['SET', `given:${made.code}`, JSON.stringify(g), 'EX', KEEP_DAYS * 86_400], ['HSET', claims(id), student, JSON.stringify(made)], ['EXPIRE', claims(id), seconds(k)], ['EXPIRE', `paper:${id}`, KEEP_DAYS * 86_400]])
+    return made
+  }
+
   if (q.do === 'enter') {
     if (await often('enter', 20)) return no(429, 'wait')
     const { print, answer } = await w.check(typeof q.code === 'string' ? q.code.slice(0, 40) : ''); if (answer !== 'yes') return no(403, answer)
     const token = random(32); await w.db([['SET', `open:${token}`, print, 'EX', HOURS * 3600]]); return yes({ token, ends: now + HOURS * 3_600_000 })
   }
 
+  // ---- Whoever has the link of a certificate
+  if (q.do === 'show') {
+    if (await often('show', 400)) return no(429, 'wait')
+    const code = typeof q.code === 'string' && /^[A-Z0-9]{16}$/.test(q.code) ? q.code : ''; if (!code) return no(404, 'nocert')
+    const [t] = await w.db([['GET', `given:${code}`]]); if (typeof t !== 'string') return no(404, 'nocert')
+    const { from, ...g } = JSON.parse(t) as Given & { from: string }, [p] = await w.db([['GET', `paper:${from}`]])
+    return yes({ ...g, ...(typeof p === 'string' && { paper: JSON.parse(p) }) })
+  }
+
   // ---- Students
   if (q.do === 'look') { const c = await load(); return c ? yes({ plan: c[1].plan, v: c[1].v }) : no(404, 'gone') }
+  if (q.do === 'claim') {
+    if (await often('claim', 400)) return no(429, 'wait')
+    const c = await load(); if (!c) return no(404, 'gone')
+    const [id, k] = c, [r, s] = (typeof q.me === 'string' ? q.me : '').split('.'); if (!r || s !== await seal(r, k.secret)) return no(403, 'who'); if (k.out.includes(r)) return no(410, 'removed')
+    const [t, before] = await w.db([['HGET', `students:${id}`, r], ['HGET', claims(id), r]]); if (typeof t !== 'string' || !finished(JSON.parse(t) as Student, k)) return no(409, 'notyet')
+    const name = words(q.name, 40), mail = email(q.email), number = phone(q.phone); if (!name) return no(400, 'name')
+    if (words(q.email, 200) && !mail) return no(400, 'email'); if (words(q.phone, 200) && !number) return no(400, 'phone')
+    const mine: Claim = { name, email: mail, phone: number, ...(typeof before === 'string' && { code: (JSON.parse(before) as Claim).code }) }
+    if (!k.hold || mine.code) return yes({ cert: (await give(id, k, r, mine)).code })
+    await w.db([['HSET', claims(id), r, JSON.stringify(mine)], ['EXPIRE', claims(id), seconds(k)]]); return yes()
+  }
   if (q.do === 'join' || q.do === 'beat') {
     if (q.do === 'join' && await often('join', 400)) return no(429, 'wait')
     const c = await load(); if (!c) return no(404, 'gone')
@@ -61,7 +103,9 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
     const lesson = ids([q.lesson])[0] ?? null
     const s: Omit<Student, 'id'> = { name, lesson, step: count(q.step, 99), of: count(q.of, 99), stay: count(q.stay, 86_400), done: ids(q.done), help: q.help === true, seen: now }
     await w.db([['HSET', `students:${id}`, me.split('.')[0], JSON.stringify(s)], ...(q.do === 'join' ? [['EXPIRE', `students:${id}`, seconds(k)]] : [])])
-    return yes({ ...(q.do === 'join' && { me }), v: k.v, ...(q.v !== k.v && { plan: k.plan }) })
+    // The certificate may have been given in the meantime
+    const [t] = finished(s, k) ? await w.db([['HGET', claims(id), me.split('.')[0]]]) : [], cert = typeof t === 'string' ? (JSON.parse(t) as Claim).code : undefined
+    return yes({ ...(q.do === 'join' && { me }), v: k.v, ...(q.v !== k.v && { plan: k.plan }), ...(cert && { cert }) })
   }
 
   // ---- The organiser
@@ -84,18 +128,33 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
   const c = await load(); if (!c || c[1].print !== print) return no(404, 'gone')
   const [id, k] = c
   if (q.do === 'watch') {
-    const [flat] = await w.db([['HGETALL', `students:${id}`]])
-    return yes({ now, plan: k.plan, v: k.v, ends: k.ends, students: pairs(flat).filter(([s]) => !k.out.includes(s)).map(([s, t]) => ({ id: s, ...JSON.parse(t) as Omit<Student, 'id'> })) })
+    const [flat, asked] = await w.db([['HGETALL', `students:${id}`], ['HGETALL', claims(id)]])
+    return yes({ now, plan: k.plan, v: k.v, ends: k.ends, hold: !!k.hold, own: !!k.own, claims: Object.fromEntries(pairs(asked).map(([s, t]) => [s, JSON.parse(t) as Claim])), students: pairs(flat).filter(([s]) => !k.out.includes(s)).map(([s, t]) => ({ id: s, ...JSON.parse(t) as Omit<Student, 'id'> })) })
   }
   if (q.do === 'change') {
     const plan = cleanPlan(q.plan); if (!plan) return no(400, 'plan')
-    k.plan = plan; k.v++; k.ends = Math.max(k.ends, endOf(plan, now)); await w.db([save(id, k), ['EXPIRE', `students:${id}`, seconds(k)]]); return yes({ plan, v: k.v, ends: k.ends })
+    k.plan = plan; k.v++; k.ends = Math.max(k.ends, endOf(plan, now)); await w.db([save(id, k), ['EXPIRE', `students:${id}`, seconds(k)], ['EXPIRE', claims(id), seconds(k)]]); return yes({ plan, v: k.v, ends: k.ends })
   }
   if (q.do === 'remove') {
     const s = typeof q.student === 'string' && /^[A-Z0-9]{8}$/.test(q.student) ? q.student : ''; if (!s) return no(400, 'who')
-    k.out = [...k.out, s].slice(-500); await w.db([save(id, k), ['HDEL', `students:${id}`, s]]); return yes()
+    const [t] = await w.db([['HGET', claims(id), s]]), code = typeof t === 'string' ? (JSON.parse(t) as Claim).code : undefined
+    k.out = [...k.out, s].slice(-500); await w.db([save(id, k), ['HDEL', `students:${id}`, s], ['HDEL', claims(id), s], ...(code ? [['DEL', `given:${code}`]] : [])]); return yes()
   }
-  if (q.do === 'end') { await w.db([['DEL', `class:${id}`, `students:${id}`], ['HDEL', `mine:${print}`, id]]); return yes() }
+  if (q.do === 'give') {
+    const s = typeof q.student === 'string' && /^[A-Z0-9]{8}$/.test(q.student) ? q.student : ''; if (!s) return no(400, 'who')
+    const [t, before] = await w.db([['HGET', `students:${id}`, s], ['HGET', claims(id), s]]); if (typeof t !== 'string') return no(404, 'who')
+    const student = JSON.parse(t) as Student; if (!finished(student, k)) return no(409, 'notyet')
+    return yes({ claim: await give(id, k, s, typeof before === 'string' ? JSON.parse(before) as Claim : { name: student.name, email: '', phone: '' }) })
+  }
+  if (q.do === 'hold') { k.hold = q.hold === true; await w.db([save(id, k)]); return yes({ hold: k.hold }) }
+  if (q.do === 'paper') {
+    // Without a picture only the name moves; `none` goes back to the certificate of Banao
+    if (q.none === true) { k.own = false; await w.db([save(id, k), ['DEL', `paper:${id}`]]); return yes() }
+    const [t] = q.src === undefined ? await w.db([['GET', `paper:${id}`]]) : [], src = typeof t === 'string' ? (JSON.parse(t) as Paper).src : picture(q.src); if (!src) return no(400, 'picture')
+    k.own = true; await w.db([save(id, k), ['SET', `paper:${id}`, JSON.stringify({ src, ...cleanPlace(q.place) }), 'EX', seconds(k) + KEEP_DAYS * 86_400]]); return yes()
+  }
+  if (q.do === 'mypaper') { const [t] = await w.db([['GET', `paper:${id}`]]); return yes({ paper: typeof t === 'string' ? JSON.parse(t) : null }) }
+  if (q.do === 'end') { await w.db([['DEL', `class:${id}`, `students:${id}`, claims(id)], ['HDEL', `mine:${print}`, id]]); return yes() }
   return no(400, 'what')
 }
 

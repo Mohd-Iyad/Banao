@@ -1,9 +1,10 @@
 // The organiser's view of a live class: who is here, where each one is, who needs help
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Student } from '../../server/classes'
+import type { Claim, Student } from '../../server/classes'
 import { lessons } from '../lessons/state'
 import { LinkBox } from '../share/LinkBox'
 import { ask, type Klass, why } from './ask'
+import { Certificates } from './Certificates'
 import { type Row, rows, type State } from './view'
 import './live.css'
 
@@ -17,13 +18,13 @@ const SAY: Record<State, (r: Row) => string> = {
 const NAME: Record<State, string> = { help: 'Needs help', stuck: 'Maybe stuck', working: 'Working', choosing: 'Working', away: 'Away', done: 'Finished' }
 
 export function Board({ of, token, back, ended, closed }: { of: Klass; token: string; back: () => void; ended: () => void; closed: () => void }) {
-  const [list, setList] = useState<Student[] | null>(null), [now, setNow] = useState(0), [no, setNo] = useState(''), [sure, setSure] = useState(''), top = useRef<HTMLDivElement>(null)
+  const [list, setList] = useState<Student[] | null>(null), [now, setNow] = useState(0), [no, setNo] = useState(''), [sure, setSure] = useState(''), [cert, setCert] = useState<{ hold: boolean; own: boolean; claims: Record<string, Claim> }>({ hold: false, own: false, claims: {} }), changed = useRef(0), top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     top.current?.closest('.page')?.scrollTo(0, 0)
     let on = true, timer = 0
     const look = async () => {
-      const r = document.hidden ? null : await ask('watch', { token, id: of.id }); if (!on) return
-      if (r?.ok) { setList(r.students); setNow(r.now); setNo('') } else if (r?.error === 'closed') return closed(); else if (r?.error === 'gone') return ended(); else if (r) setNo(why(r.error))
+      const began = Date.now(), r = document.hidden ? null : await ask('watch', { token, id: of.id }); if (!on) return
+      if (r?.ok) { setList(r.students); setNow(r.now); if (changed.current < began) setCert({ hold: r.hold, own: r.own, claims: r.claims }); setNo('') } else if (r?.error === 'closed') return closed(); else if (r?.error === 'gone') return ended(); else if (r) setNo(why(r.error))
       timer = window.setTimeout(look, EVERY)
     }
     void look(); return () => { on = false; clearTimeout(timer) }
@@ -46,7 +47,8 @@ export function Board({ of, token, back, ended, closed }: { of: Klass; token: st
           <td><span class="live-state">{NAME[r.state]}</span><small>{SAY[r.state](r)}</small></td>
           <td>{sure === r.id ? <span class="live-sure"><button type="button" class="btn small" onClick={() => remove(r.id)}>Yes, remove</button><button type="button" class="link" onClick={() => setSure('')}>No</button></span>
             : <button type="button" class="link" aria-label={`Remove ${r.name}`} onClick={() => setSure(r.id)}>Remove</button>}</td></tr> })}</tbody></table></div>}
-    <section class="live-end">{sure === 'end' ? <><p>End the class for everybody? The names and the progress are deleted, and the link stops working.</p><button type="button" class="btn main" onClick={end}>Yes, end the class</button> <button type="button" class="btn" onClick={() => setSure('')}>Keep it open</button></>
+    {list && <Certificates of={of} token={token} done={all.filter(r => r.ticks === of.plan.ids.length)} {...cert} change={c => { changed.current = Date.now() + 1500; setCert(was => ({ ...was, ...c })) }} />}
+    <section class="live-end">{sure === 'end' ? <><p>End the class for everybody? The names, the progress, the emails and the numbers are deleted, and the link stops working. Certificates you have given stay open for 60 days.</p><button type="button" class="btn main" onClick={end}>Yes, end the class</button> <button type="button" class="btn" onClick={() => setSure('')}>Keep it open</button></>
       : <><button type="button" class="btn" onClick={() => setSure('end')}>End the class</button><p>Otherwise it ends by itself on {new Date(of.ends).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, and everything about it is deleted.</p></>}</section>
   </main>
 }

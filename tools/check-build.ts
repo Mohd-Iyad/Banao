@@ -17,7 +17,7 @@ export interface Row { name: string; packed: number; limit?: number; files: File
 
 const MEDIA = /\.(svg|png|jpe?g|gif|webp|avif|ico|bmp|glb|gltf|bin|obj|stl|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|eot)$/i
 /** Banao's own code, which is GPL-3.0 as a whole. The packages in it are checked one by one. */
-const OWN = /^(index\.html|sw\.js|assets\/[^/]+\.(js|css))$/
+const OWN = /^(index\.html|certificate\.html|sw\.js|assets\/[^/]+\.(js|css))$/
 /** The name before the build added its fingerprint */
 const plain = (path: string) => path.replace(/^(assets\/.+)-[\w-]{8}(\.\w+)$/, '$1$2')
 const fits = (rule: string, path: string) => rule === path || rule.includes('*') && !MEDIA.test(path) && new RegExp(`^${rule.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`).test(path)
