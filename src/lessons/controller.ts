@@ -122,19 +122,23 @@ async function check() {
   const now = at.peek(); if (now && step.peek() === st && now.step === s!.step && now.edit === s!.edit) at.value = E.judged(lesson.peek()!, now, r)
 }
 
+/** Time to look at the instrument before a measurement counts, in milliseconds */
+const LOOK = 2500
 /** Everything a lesson watches while the app is open */
 export function watchLessons() {
-  let n = started.peek()?.n ?? 0, shown: string | null = null, text = project.peek().code[0]?.text, pause: ReturnType<typeof setTimeout> | undefined
+  let measuring = '', since = 0, n = started.peek()?.n ?? 0, shown: string | null = null, text = project.peek().code[0]?.text, pause: ReturnType<typeof setTimeout> | undefined
   const stops = [
     effect(() => { const f = frame.value; if (f) watch.add(f); else watch.clear() }),
     effect(() => { // steps that pass by themselves
       const st = step.value, s = at.value; if (!st || !s || s.ok || s.ended) return
       frame.value; tasks.value
+      // A measurement counts only after there was time to look at it, with readings from this step
+      if (st.kind === 'measure') { const key = `${lessonId.peek()} ${s.step}`; if (measuring !== key) { measuring = key; since = Date.now(); watch.clear(); return } if (Date.now() - since < LOOK) return } else measuring = ''
       const done = st.kind === 'build' ? tasks.value.every(Boolean) : (st.kind === 'run' || st.kind === 'measure') && test(st.until, live())
       if (done) at.value = E.pass(lesson.peek()!, s)
     }),
     effect(() => { const go = started.value; if (go && go.n !== n) { n = go.n; seen.value = go.project; pointed.value = null; if (at.peek()) void check() } }),
-    effect(() => { const now = project.value.code[0]?.text; if (now === text) return; text = now; settled.value = false; clearTimeout(pause); pause = setTimeout(() => { settled.value = true }, PAUSE) }),
+    effect(() => { const now = project.value.code[0]?.text; if (now === text) return; text = now; settled.value = false; const s = at.peek(); if (s?.no) at.value = { ...s, no: null }; clearTimeout(pause); pause = setTimeout(() => { settled.value = true }, PAUSE) }),
     effect(() => { const s = at.value, l = lesson.value; if (l && s && E.finished(l, s) && !doneIds.peek().includes(l.id)) doneIds.value = [...doneIds.peek(), l.id] }),
     effect(() => { project.value; if (run.value !== 'running') cancelCheck() }),
     effect(() => { // a circuit that is not finished has loose ends: only damage is worth telling

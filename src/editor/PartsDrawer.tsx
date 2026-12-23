@@ -1,7 +1,7 @@
 // All the parts, with a small picture of each. Click one, or drag it onto the circuit.
 import { effect } from '@preact/signals'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { project, run } from '../app/store'
+import { project, run, view } from '../app/store'
 import { PARTS } from '../parts'
 import type { PartDef, PartGroup } from '../parts/def'
 import type { Pt } from '../model/types'
@@ -41,6 +41,7 @@ export function PartsDrawer({ only }: { /** show just these types */ only?: stri
   useLayoutEffect(() => effect(() => { if (findPart.value) { box.current?.focus(); box.current?.select(); findPart.value = 0 } }), [])
   const start = (e: PointerEvent, d: PartDef) => {
     if (e.button !== 0 || !mayEdit(e.currentTarget as Element)) return
+    view.value = '2d' // parts are placed on the wiring
     const x = e.clientX, y = e.clientY, id = e.pointerId, el = document.querySelector('.ed')
     const go = (held: boolean, v: PointerEvent) => { const r = el?.getBoundingClientRect(); if (r) pickUp(d.type, toWorld(v.clientX - r.left, v.clientY - r.top), { held }) }
     const move = (v: PointerEvent) => { if (v.pointerId === id && Math.hypot(v.clientX - x, v.clientY - y) > 4) { off(); go(true, v) } }, up = (v: PointerEvent) => { off(); if (v.type === 'pointerup') go(false, v) }

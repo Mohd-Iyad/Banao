@@ -55,8 +55,9 @@ export const setSpeed = (s: Speed) => { speed.value = s; sim.speed(s) }
 export const stepBack = () => { stopRun(); undo() }
 export const stepForward = () => { stopRun(); redo() }
 
+const CHANGED = 'Code changed: click Run'
 /** Changing the code stops the circuit: what runs is always what is written. The code box takes away only the messages of the changed lines. */
 export function watchCode() {
   let last = code.peek()
-  return effect(() => { const now = code.value; if (now === last) return; last = now; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (!codeBridge.peek() && problems.peek().length) problems.value = []; runNote.value = null })
+  return effect(() => { const now = code.value; if (now === last) return; last = now; const told = run.peek() !== 'stopped' || runNote.peek() === CHANGED; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (!codeBridge.peek() && problems.peek().length) problems.value = []; runNote.value = told ? CHANGED : null })
 }

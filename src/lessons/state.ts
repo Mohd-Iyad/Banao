@@ -32,6 +32,12 @@ export const earned = computed<{ title: string; lessons: Lesson[] } | null>(() =
   if (isDone(planned.value)) return { title: plan.value!.title, lessons: planned.value }
   const first = lessons.value.filter(l => group(l) === 'lessons'); return !plan.value && isDone(first) ? { title: '', lessons: first } : null
 })
+/** What comes after this lesson: the next open one behind it, before going back to any that was left out */
+export function follows(l: Lesson): Lesson | null {
+  if (planned.value.some(p => p.id === l.id)) return nextLesson.value
+  const mates = lessons.value.filter(x => group(x) === group(l)).sort((a, b) => a.n - b.n)
+  return mates.slice(mates.indexOf(l) + 1).find(x => !doneIds.value.includes(x.id)) ?? nextLesson.value
+}
 /** The first lesson that is not finished yet. The organiser's lessons come first. */
 export const nextLesson = computed(() => {
   const mine = planned.value.find(l => !doneIds.value.includes(l.id)); if (mine) return mine

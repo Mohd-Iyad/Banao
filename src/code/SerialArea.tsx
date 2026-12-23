@@ -2,7 +2,7 @@ import { useComputed, useSignal } from '@preact/signals'
 import { code, run, serialText } from '../app/store'
 import { sim } from '../sim/client'
 import { SerialGraph } from './Graph'
-import { lastNumber } from './serial'
+import { lastReadings, type Reading } from './serial'
 import { blank } from './text'
 import { SerialText } from './SerialText'
 import { useSerial } from './useSerial'
@@ -10,9 +10,10 @@ import { useSerial } from './useSerial'
 export interface Volts { label: string; value: number | null }
 
 function LastNumber() {
-  const n = useSignal<number | null>(null)
-  useSerial(text => { n.value = lastNumber(text) }, 100)
-  return <div>Number the code prints<b>{n.value ?? '--'}</b></div>
+  const n = useSignal<Reading[]>([])
+  useSerial(text => { n.value = lastReadings(text) }, 100)
+  if (n.value.length < 2) return <div>Number the code prints<b>{n.value[0]?.value ?? '--'}</b></div>
+  return <>{n.value.slice(0, 3).map((r, i) => <div key={i} title={r.name}><span class="serial-name">{r.name}</span><b>{r.value}</b></div>)}</>
 }
 
 function Send() {

@@ -49,7 +49,7 @@ export function LessonsPage() {
       <button type="button" class="btn main" onClick={() => goLesson(upNext.id)}>{upNext.kind === 'lesson' ? `Open lesson ${upNext.n}` : 'Open the challenge'}</button></div>
       <span class="pics" aria-hidden="true">{upNext.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span></section>}
     <h2>All lessons</h2>
-    <p>{!main.length ? 'The lessons are not ready yet.' : done ? `${done} of ${main.length} complete. Follow the wire to the next one.` : 'Start at 1 and follow the wire.'}</p>
+    <p>{!main.length ? 'The lessons are not ready yet.' : done === main.length ? `All ${done} complete.` : done ? `${done} of ${main.length} complete. Follow the wire to the next one.` : 'Start at 1 and follow the wire.'}</p>
     <Cards of={main} />
     {challenges.length > 0 && <><h2>Challenges</h2><p>Each one uses what the lessons teach. {count(challenges) > 0 && `${count(challenges)} of ${challenges.length} complete.`}</p>
       <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>

@@ -8,7 +8,7 @@ import { splitRef, type Ref } from '../model/types'
 import { PARTS } from '../parts'
 import * as C from './controller'
 import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
-import { at, checking, earned, group, GROUP_NAMES, lesson, lessons, nextLesson } from './state'
+import { at, checking, earned, group, GROUP_NAMES, follows, lesson, lessons } from './state'
 import { Hand } from '../live/Join'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
@@ -104,14 +104,14 @@ function Now({ l, s }: { l: Lesson; s: LessonState }) {
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
   if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} s={s} />}</>
-  return <><Text>{st.say}</Text><p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} />
+  return <><Text>{st.say}</Text>{!/click \*\*Run/i.test(st.say) && <p>Click <b>Run</b> to check your answer.</p>}<Verdict s={s} /><Hints hints={st.hints} s={s} />
     {st.kind === 'challenge' && s.hints >= 3 && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}
     {st.kind === 'challenge' && <Pieces of={st.pieces} where={st.where} />}</>
 }
 
 /** After the last step: what to open next, right here */
 function End({ l, s }: { l: Lesson; s: LessonState }) {
-  const did = finished(l, s), after = did ? nextLesson.value : lessons.value.find(x => x.kind === l.kind && x.n === l.n + 1), b = useRef<HTMLButtonElement>(null)
+  const did = finished(l, s), after = did ? follows(l) : lessons.value.find(x => x.kind === l.kind && x.n === l.n + 1), b = useRef<HTMLButtonElement>(null)
   useEffect(() => { b.current?.focus({ preventScroll: true }) }, [])
   return <><p>{did ? <><b>{l.title}</b> is complete.</> : <>You skipped the last step, so <b>{l.title}</b> has no tick yet. You can come back to it any time.</>}</p>
     <div class="choices">{did && earned.value?.lessons.includes(l) && <button type="button" class="btn main" onClick={goCertificate}>Get your certificate</button>}

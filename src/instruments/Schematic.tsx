@@ -28,8 +28,8 @@ export function Schematic() {
   const d = drawing.value, box = useRef<HTMLDivElement>(null), [cam, setCam] = useState({ x: 0, y: 0, k: 1 }), size = useRef({ w: 0, h: 0 }), touched = useRef(false), w = d.box[2] - d.box[0], h = d.box[3] - d.box[1]
   const middle = (k: number) => ({ k, x: size.current.w / 2 - (d.box[0] + w / 2) * k, y: size.current.h / 2 - (d.box[1] + h / 2) * k })
   const fitK = () => Math.min((size.current.w - PAD * 2) / Math.max(1, w), (size.current.h - PAD * 2) / Math.max(1, h), 1.3)
-  /** Big enough to read. If it does not all fit, start at the board. */
-  const start = () => { const k = Math.max(1, fitK()), c = middle(k), s = d.symbols[0]; if (s && w * k > size.current.w) c.x = Math.min(PAD - d.box[0] * k, Math.max(size.current.w - PAD - d.box[2] * k, size.current.w / 2 - (s.x + (s.body[0] + s.body[2]) / 2) * k)); if (h * k > size.current.h) c.y = PAD - d.box[1] * k; setCam(c) }
+  /** All of it, if that is still big enough to read. Otherwise it starts at the board. */
+  const start = () => { const k = Math.max(.65, fitK()), c = middle(k), s = d.symbols[0]; if (s && w * k > size.current.w) c.x = Math.min(PAD - d.box[0] * k, Math.max(size.current.w - PAD - d.box[2] * k, size.current.w / 2 - (s.x + (s.body[0] + s.body[2]) / 2) * k)); if (h * k > size.current.h) c.y = PAD - d.box[1] * k; setCam(c) }
   const zoom = (by: number, x = size.current.w / 2, y = size.current.h / 2) => { touched.current = true; setCam(c => { const k = Math.min(3, Math.max(0.25, c.k * by)), r = k / c.k; return { k, x: x - (x - c.x) * r, y: y - (y - c.y) * r } }) }
   useLayoutEffect(() => {
     const watch = new ResizeObserver(() => { size.current = { w: box.current!.clientWidth, h: box.current!.clientHeight }; if (!touched.current) start() }); watch.observe(box.current!)

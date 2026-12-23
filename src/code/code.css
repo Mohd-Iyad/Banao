@@ -93,6 +93,7 @@
 .serial-reads { display: flex; border-bottom: 1px solid var(--edge); color: var(--ink2); font-size: 14px; line-height: 1.25 }
 .serial-reads > div { flex: 1 1 0; min-width: 0; padding: 5px 12px }
 .serial-reads > div + div { border-left: 1px solid var(--edge) }
+.serial-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .serial-reads b { display: block; color: var(--ink); font: 600 20px/1.2 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .serial .serial-body { flex: 1; min-height: 0; position: relative }
 .serial-empty { padding: 10px 12px; color: var(--ink2) }

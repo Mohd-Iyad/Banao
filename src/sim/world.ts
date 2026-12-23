@@ -239,7 +239,7 @@ export class World {
     this.nextTick += TICK
     const c = this.circuit; c.endTick()
     for (const x of c.placed) x.model.tick?.(1 / 200)
-    this.idleLevels(); this.swapped(); this.cannots(); this.spike(); if (this.lines && !this.exact) this.follow = LOOK_FOR
+    this.idleLevels(); this.swapped(); this.cannots(); this.spike(); if (this.lines && !this.exact) { this.follow = LOOK_FOR; if (this.board && this.awake) this.lines.put(this.lines.lineAt(this.board.pc) || this.board.caller(this.lines.lineAt)) }
     if (this.uno?.wired.some(p => p.drive.mode === 'input')) for (let i = 1; i < 5; i++) this.after(i * 1000, () => this.levels(-1))
     if (c.dirty) this.settle()
   }

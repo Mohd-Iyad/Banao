@@ -1,5 +1,6 @@
 // The boards that work like the Uno: an ATmega328P (Uno, Nano) or an ATmega2560 (Mega) built from avr8js parts, with our own instruction loop,
 // timers and serial ports. What differs between the chips is in chips.ts.
+import { callerLine } from './caller'
 import {
   ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend,
   type ADCMuxInput, type AVRClock,
@@ -149,6 +150,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
     hz: HZ,
     get cycle() { return chip.cpu.cycles },
     pins: PINS,
+    caller: lineAt => callerLine(chip.cpu, chip.cpu.data.length - 1, lineAt),
     get pc() { return (chip.cpu.pc * 2) % FLASH_BYTES },
     room: heap => roomOf(chip.cpu, heap),
     load(program, end = 0) {

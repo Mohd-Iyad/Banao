@@ -68,6 +68,20 @@ export function zoomAt(by: number, x = size.peek().w / 2, y = size.peek().h / 2)
   const c = cam.peek(), k = Math.min(ZOOM[1], Math.max(ZOOM[0], c.k * by)), r = k / c.k; fitted = false
   cam.value = { x: x - (x - c.x) * r, y: y - (y - c.y) * r, k }
 }
+let gliding = 0
+/** Lets the view glide to where a button sends it. Anything else that moves the view wins. */
+export function glide(go: () => void) {
+  const from = cam.peek(); cancelAnimationFrame(gliding); go(); const to = cam.peek(); if (to === from || matchMedia('(prefers-reduced-motion:reduce)').matches) return
+  const start = performance.now(); let last: typeof to = from; cam.value = from
+  const step = (now: number) => {
+    if (cam.peek() !== last) return
+    const t = Math.min(1, (now - start) / 200), e = 1 - (1 - t) ** 3; if (t >= 1) { cam.value = to; return }
+    cam.value = last = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, k: from.k + (to.k - from.k) * e }; gliding = requestAnimationFrame(step)
+  }
+  gliding = requestAnimationFrame(step)
+}
+/** Nothing of the circuit can be seen */
+export const lost = computed(() => { const b = everything(shown.value), c = cam.value, { w, h } = size.value; return !!b && w > 0 && (b.x1 * c.k + c.x < 12 || b.y1 * c.k + c.y < 12 || b.x0 * c.k + c.x > w - 12 || b.y0 * c.k + c.y > h - 12) })
 export function pan(dx: number, dy: number) { const c = cam.peek(); fitted = false; cam.value = { ...c, x: c.x + dx, y: c.y + dy } }
 export const everything = (p: Project): Box | null => {
   const b = joinBoxes(p.parts.map(x => boxOf(p, PARTS, x))), w = around([...routeAll(p, PARTS, lastRoutes).values()].flatMap(r => r.pts))

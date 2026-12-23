@@ -6,6 +6,13 @@ import { findRoom, hits, type Spot } from './room'
 import type { Box } from './shape'
 import { cam, size } from './state'
 
+/** Where the pointer went down last. A box that opens keeps clear of it, so that a second click cannot press a button by accident. */
+let pressed: { x: number; y: number; cam: unknown } | null = null
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => {
+  const t = e.target as Element | null, ed = t?.closest?.('.ed'); if (!ed || t!.closest('.ed-float,.ed-zoom,.ed-hint,.ed-ui')) { if (!ed) pressed = null; return }
+  const o = ed.getBoundingClientRect(); pressed = { x: e.clientX - o.left, y: e.clientY - o.top, cam: cam.peek() }
+}, true)
+
 interface Item { el: HTMLElement; box: () => Box | null; side: 'above' | 'below'; gap: number; rank: number; avoid?: () => Box[] }
 const items = new Set<Item>(), changed = signal(0), bump = () => { changed.value = changed.peek() + 1 }
 /** Cards that do not follow the circuit, and what a card opens beside itself. They have their place already. */
@@ -39,6 +46,7 @@ function place(i: Item, taken: Spot[], c: { x: number; y: number; k: number }, s
 effect(() => {
   changed.value; const c = cam.value, s = size.value, all = [...items].sort((a, b) => a.rank - b.rank), taken = all.length ? fixed(all[0].el, '.ed-zoom, .ed-hint, .ed-fromto') : []
   let label = false
+  if (pressed && pressed.cam === c) taken.push({ x: pressed.x - 16, y: pressed.y - 16, w: 32, h: 32 })
   for (const i of all) {
     if (i.rank > 8 && !label) { label = true; taken.push(...fixed(i.el, '.ed-pop, .ed-pin ul')) }
     const at = place(i, taken, c, s); i.el.style.visibility = at ? 'visible' : 'hidden'; if (!at) continue

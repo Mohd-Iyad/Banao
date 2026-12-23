@@ -15,7 +15,7 @@ import { addWire, onlyOne, setColor, setProp, taken } from './ops'
 import { along } from './route'
 import { Stick } from './Stick'
 import { around, type Box, boxOf, defOf, joinBoxes, pointOf } from './shape'
-import { cam, cancel, commit, controlValue, fit, hand, hasClip, hover, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, showCurrent, shown, size, tell, toWorld, typing, zoomAt } from './state'
+import { cam, cancel, commit, controlValue, fit, glide, hand, hasClip, hover, lost, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, showCurrent, shown, size, tell, toWorld, typing, zoomAt } from './state'
 import { findPin, lower, openPin, partName, pinName, readValue, samplePin, showValue, suggest } from './words'
 
 const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] }
@@ -148,7 +148,8 @@ export function Faults({ why }: { why: boolean }) {
 
 export function Zoom() {
   return <div class="ed-zoom">{project.value.wires.length > 0 && <button type="button" class="ed-btn ed-flow" role="switch" aria-checked={showCurrent.value} onClick={() => { showCurrent.value = !showCurrent.value }}><i /><span>Show current</span></button>}
-    <button type="button" class="ed-btn sq" aria-label="Zoom out" title="Zoom out" onClick={() => zoomAt(1 / 1.25)}>&minus;</button><button type="button" class="ed-btn sq" aria-label="Zoom in" title="Zoom in" onClick={() => zoomAt(1.25)}>+</button><button type="button" class="ed-btn" title="Fit the circuit on the screen (F)" onClick={fit}>Fit</button></div>
+    <button type="button" class="ed-btn sq" aria-label="Zoom out" title="Zoom out" onClick={() => glide(() => zoomAt(1 / 1.25))}>&minus;</button><button type="button" class="ed-btn sq" aria-label="Zoom in" title="Zoom in" onClick={() => glide(() => zoomAt(1.25))}>+</button><button type="button" class="ed-btn" title="Fit the circuit on the screen (F)" onClick={() => glide(fit)}>Fit</button>
+    {lost.value && !hand.value && <button type="button" class="ed-btn main ed-lost" onClick={() => glide(fit)}>Show my circuit</button>}</div>
 }
 /** What to do with the thing in the hand, and a way out that can be clicked */
 export function Hint() {

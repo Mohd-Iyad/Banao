@@ -11,6 +11,8 @@ h1:focus-visible { outline: none; box-shadow: none }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 
 .btn { height: 36px; padding: 0 14px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); font-weight: 600; white-space: nowrap }
+.btn, .lcard, .chal button, .ways button { transition: background-color .12s, border-color .12s, color .12s, translate .12s }
+.btn:active:not(:disabled), .lcard:active, .chal button:active, .ways button:active { translate: 0 1px }
 .btn:hover:not(:disabled) { background: var(--tint); border-color: var(--action) }
 .btn.main { background: var(--action); border-color: var(--action); color: var(--panel) }
 .btn.main:hover:not(:disabled) { background: var(--action-d) }
@@ -32,11 +34,11 @@ h1:focus-visible { outline: none; box-shadow: none }
 header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--edge); background: var(--desk); min-width: 0 }
 .logo { height: 24px; width: auto; display: block; flex: none }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600 }
-.title.name { height: 32px; padding: 0 8px; margin-left: -8px; border: 1px solid transparent; border-radius: 6px; background: transparent; max-width: 420px; margin-right: auto }
+.title.name { height: 32px; padding: 0 8px; margin-left: -8px; border: 1px solid transparent; border-radius: 6px; background: transparent; max-width: 420px }
 .title.name:hover { border-color: var(--edge) }
 .title.name:focus { background: #fff; border-color: var(--control) }
 .tools { display: flex; gap: 4px }
-.saved { font-size: 14px; color: var(--ink2); white-space: nowrap }
+.saved { flex: 1 0 auto; font-size: 14px; color: var(--ink2); white-space: nowrap }
 .saved.bad { color: var(--bad); font-weight: 600 }
 
 .work { --bar-h: auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(min(var(--side-least), var(--side)), var(--side)) minmax(320px, 1fr) minmax(min(300px, var(--right)), var(--code, var(--right))); grid-template-areas: "left stage code" "foot foot foot" }
@@ -108,7 +110,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .btn.has { background: var(--warn-t); border-color: var(--warn); color: var(--warn) }
 .piece-note { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; color: var(--ink2); text-align: center }
 .version { color: var(--ink2); font-size: 14px; white-space: nowrap }
-.made-by { color: var(--ink2); font-size: 14px; opacity: .8 }
+.made-by { color: var(--ink2); font-size: 14px; opacity: .88 }
 @media (max-width: 1000px) { .foot .helped { display: none } }
 /* In the middle and at the right end of the bar. They go away while the instruments use that space. */
 .foot .version { position: absolute; left: 50%; top: calc(var(--bar) / 2); transform: translate(-50%, -50%) }

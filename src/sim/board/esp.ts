@@ -1,5 +1,6 @@
 // The stand-in chip for the ESP boards: the same instructions as the Uno, with room for bigger programs, and pins that work like an ESP's.
 // The program talks to the pins through a few registers of our own. Their addresses are also in src/compiler/headers/esp.ts.
+import { callerLine } from './caller'
 import { AVREEPROM, AVRIOPort, AVRTWI, CPU, EEPROMMemoryBackend, portBConfig, portDConfig, twiConfig } from 'avr8js'
 import type { EspBoard } from '../../compiler/boards'
 import { joinBus } from './bus'
@@ -122,6 +123,7 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
   return {
     hz: HZ, pins: ids,
     get cycle() { return chip.cpu.cycles },
+    caller: lineAt => callerLine(chip.cpu, chip.cpu.data.length - 1, lineAt),
     get pc() { return chip.cpu.pc * 2 },
     get wire() { return chip.wire.map(n => names.get(n) ?? '') as [string, string] },
     load(program, end = 0) { dataEnd = end; chip.core.stop(); const bytes = new Uint8Array(flash.buffer); bytes.fill(0xff); bytes.set(program.subarray(0, FLASH_BYTES)); lasting = new EEPROMMemoryBackend(LASTING_BYTES); chip = build(0); report() },

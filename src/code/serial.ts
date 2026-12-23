@@ -27,11 +27,13 @@ export function readings(line: string): Reading[] {
 }
 
 /** The last number of the last finished line that has one */
-export function lastNumber(text: string): number | null {
+export const lastNumber = (text: string): number | null => lastReadings(text).at(-1)?.value ?? null
+/** All the numbers of the last finished line that has any */
+export function lastReadings(text: string): Reading[] {
   const end = text.lastIndexOf('\n'), part = end >= 0 ? text.slice(Math.max(0, end - 4000), end) : text.slice(-100).replace(text.length > 100 ? /^\S*|\S*$/g : /\S*$/, '')
   const lines = part.split('\n')
-  for (let i = lines.length - 1; i >= 0; i--) { const r = readings(lines[i]); if (r.length) return r[r.length - 1].value }
-  return null
+  for (let i = lines.length - 1; i >= 0; i--) { const r = readings(lines[i]); if (r.length) return r }
+  return []
 }
 
 export interface Series { name: string; points: [x: number, value: number][] }

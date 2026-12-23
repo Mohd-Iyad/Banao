@@ -69,7 +69,7 @@ function draw(a: Aim): Drawing | null {
   if (first) {
     const plug = el('.steps .now .plug'), step = el('.steps .now'), stage = el('.stage'), lane = (stage?.y ?? 48) + 56
     const route = panel && plug && step ? panelRoute(plug, step, panel) : null, problems = pointed.value ? el('[data-guide="problems"]') : null
-    const from = route?.out ?? (panel && plug ? { x: panel.x + panel.w - 1, y: Math.max(panel.y + 20, Math.min(panel.y + panel.h - 20, plug.y + 12)) } : problems && { x: problems.x + problems.w, y: problems.y + 4 })
+    const from = route?.out ?? (panel && plug ? { x: panel.x + panel.w - 1, y: Math.max(panel.y + 66, Math.min(panel.y + panel.h - 20, plug.y + 12)) } : problems && { x: problems.x + problems.w, y: problems.y + 4 })
     if (from && first.ring.box.x > from.x) { out.solid = route?.d; out.dotted = dottedRoute(from, first.ring.box, named[0], lane) }
   }
   return rings.length ? out : null

@@ -53,4 +53,6 @@ export interface Board {
   show(looked: ReadonlySet<string>, wired: ReadonlySet<string>): void
   /** Current program address in bytes, for finding the code line */
   readonly pc: number
+  /** The student's line that led to the library code the chip is in now, or 0 */
+  caller(lineAt: (address: number) => number): number
 }

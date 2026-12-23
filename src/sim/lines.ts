@@ -19,5 +19,9 @@ export class Lines {
     if (starts) this.from = w
     return fresh
   }
+  /** The student's line at this address, or 0 for library code */
+  readonly lineAt = (address: number) => this.at[address >> 1]
+  /** This line is running, seen from outside */
+  put(line: number) { if (line && line !== this.now) { this.now = line; this.passed.push(line); if (this.passed.length > 200) this.passed.splice(0, 100) } }
   trail(): number[] { const t = this.passed.slice(-40); this.passed = []; return t }
 }
