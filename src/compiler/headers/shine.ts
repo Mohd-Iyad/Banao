@@ -4,6 +4,32 @@
 /** Makes light levels look even to the eye */
 const GAMMA = Array.from({ length: 256 }, (_, i) => Math.floor((i / 255) ** 2.6 * 255 + 0.5)).join(',')
 
+/** Sends colours to lights of the kind WS2812 */
+export const PULSES = `#ifndef BZ_PULSES
+#define BZ_PULSES
+/** One bit is 1.25 millionths of a second: a short pulse is 0 and a long one is 1. Every step of the chip is counted. */
+static void bzPixels(volatile uint8_t *port, uint8_t hi, uint8_t lo, const uint8_t *p, uint16_t n) {
+  while (n--) {
+    uint8_t b = *p++, i = 8;
+    asm volatile(
+      "1: st %a[port], %[hi]\\n nop\\n nop\\n nop\\n sbrs %[b], 7\\n st %a[port], %[lo]\\n lsl %[b]\\n nop\\n nop\\n nop\\n nop\\n nop\\n st %a[port], %[lo]\\n nop\\n dec %[i]\\n brne 1b\\n"
+      : [b] "+r"(b), [i] "+r"(i) : [port] "e"(port), [hi] "r"(hi), [lo] "r"(lo));
+  }
+}
+/** Finds the way to a pin once, and then sends whole rows of bytes to it. Nothing may come in between. */
+struct BzPulses {
+  volatile uint8_t *port; uint8_t hi, lo;
+  BzPulses(int16_t pin) {
+#ifdef BANAO_ESP
+    BZ8(0xD0) = pin; port = (volatile uint8_t *)0xD2; hi = 1; lo = 0;
+#else
+    port = portOutputRegister(digitalPinToPort(pin)); uint8_t mask = digitalPinToBitMask(pin); hi = *port | mask; lo = *port & ~mask;
+#endif
+  }
+  void send(const uint8_t *p, uint16_t n) { bzPixels(port, hi, lo, p, n); }
+};
+#endif
+`
 const NEOPIXEL = `#pragma once
 #include <Arduino.h>
 #define NEO_RGB 0x06
@@ -15,16 +41,7 @@ const NEOPIXEL = `#pragma once
 #define NEO_KHZ400 0x0100
 typedef uint16_t neoPixelType;
 static const uint8_t bzGamma[256] PROGMEM = {${GAMMA}};
-/** One bit is 1.25 millionths of a second: a short pulse is 0 and a long one is 1. Every step of the chip is counted. */
-static void bzPixels(volatile uint8_t *port, uint8_t hi, uint8_t lo, const uint8_t *p, uint16_t n) {
-  while (n--) {
-    uint8_t b = *p++, i = 8;
-    asm volatile(
-      "1: st %a[port], %[hi]\\n nop\\n nop\\n nop\\n sbrs %[b], 7\\n st %a[port], %[lo]\\n lsl %[b]\\n nop\\n nop\\n nop\\n nop\\n nop\\n st %a[port], %[lo]\\n nop\\n dec %[i]\\n brne 1b\\n"
-      : [b] "+r"(b), [i] "+r"(i) : [port] "e"(port), [hi] "r"(hi), [lo] "r"(lo));
-  }
-}
-class Adafruit_NeoPixel {
+${PULSES}class Adafruit_NeoPixel {
   uint16_t many, bytes; int16_t pin; uint8_t bright, *px, r_, g_, b_, w_; unsigned long ended; bool ready;
   void order(uint16_t t) { w_ = t >> 6 & 3; r_ = t >> 4 & 3; g_ = t >> 2 & 3; b_ = t & 3; }
   uint8_t each() const { return w_ == r_ ? 3 : 4; }
@@ -40,11 +57,7 @@ public:
   void show() {
     if (!px || pin < 0) return; while (!canShow()) {}
     uint8_t s = SREG; cli();
-#ifdef BANAO_ESP
-    BZ8(0xD0) = pin; bzPixels((volatile uint8_t *)0xD2, 1, 0, px, bytes);
-#else
-    volatile uint8_t *port = portOutputRegister(digitalPinToPort(pin)); uint8_t mask = digitalPinToBitMask(pin); bzPixels(port, *port | mask, *port & ~mask, px, bytes);
-#endif
+    BzPulses(pin).send(px, bytes);
     SREG = s; ended = micros();
   }
   void setPixelColor(uint16_t n, uint8_t r, uint8_t g, uint8_t b, uint8_t w = 0) {
@@ -267,6 +280,6 @@ static IRrecv IrReceiver;
 
 /** The files that this code asks for */
 export const shineHeaders = (code: string): Record<string, string> => ({
-  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\bSPI\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
+  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\bSPI\.h|MFRC522\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
   ...(/IRremote\.h/.test(code) && { 'IRremote.h': REMOTE, 'IRremote.hpp': REMOTE }),
 })

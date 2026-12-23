@@ -14,7 +14,7 @@ export function measure(p: Project, m: Measure, controls: Record<string, number 
   if (nets.joined(m.a, m.b)) return { ok: true, ohms: 0 }
   for (const x of p.parts) if ((x.type === 'battery9v' || x.type === 'supply') && [m.a, m.b].every(r => nets.joined(r, `${x.id}:+`) || nets.joined(r, `${x.id}:-`))) return { ok: false, why: 'You cannot measure the ohms of a battery or a power supply. Take it out first.' }
   const c = new Circuit(p, PARTS, nets, {
-    us: 0, after: () => {}, trouble: () => {},
+    us: 0, clock: 0, after: () => {}, trouble: () => {},
     control: (part, id) => { const d = PARTS[partOf(p, part)!.type].controls.find(x => x.id === id); return +(controls[`${part}.${id}`] ?? (d && d.kind !== 'press' ? d.default : 0)) },
   }, makeModels(p, PARTS), { probe: [m.a, m.b] })
   if (!c.engine.solve()) return { ok: false, why: 'Banao cannot work out this circuit.' }

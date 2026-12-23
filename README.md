@@ -5,8 +5,8 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Lessons:** 18 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32 and Wi-Fi.
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
 - **Boards:** an Uno-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
-- **Parts:** lights, displays, buttons, a keypad, a remote control, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module and more.
-- **Examples:** 29 finished circuits to open, run and change.
+- **Parts:** lights, displays, buttons, a keypad, a joystick, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module and more.
+- **Examples:** 35 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a Banao file, a PDF, a Word document or Arduino code.
@@ -53,7 +53,7 @@ The 3D parts need [Blender](https://www.blender.org). The script looks for Blend
 
 The simulation runs in a worker, so the page stays quick. When a program reads a pin, the circuit first catches up to that exact moment. [design.md](design.md) explains the choices.
 
-**To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts` or `examples-more.ts`; the tests then compile it, run it and check its wires.
+**To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts` or one of the files beside it; the tests then compile it, run it and check its wires.
 
 ## What the ESP boards can and cannot do
 
@@ -97,20 +97,25 @@ On the Uno, `sleep_mode()` does not stop the board yet. It also slows down when 
 
 | For | Libraries |
 |---|---|
-| Movement | Servo, Stepper |
-| Screens and lights | LiquidCrystal_I2C, LiquidCrystal, Adafruit_SSD1306, U8g2 (with U8x8), Adafruit_NeoPixel, LedControl |
+| Movement | Servo, Stepper, AccelStepper |
+| Screens and lights | LiquidCrystal_I2C, LiquidCrystal, Adafruit_SSD1306, U8g2 (with U8x8), Adafruit_NeoPixel, FastLED, LedControl, TM1637Display |
 | Sensors and buttons | DHT, NewPing, Bounce2, ezButton, Keypad, IRremote |
 | Talking to other parts | Wire, SPI, SoftwareSerial |
+| Time, cards and tilt | RTClib, MFRC522, MPU6050, Adafruit_MPU6050 |
 | Data | ArduinoJson, EEPROM |
 | Only on the ESP boards | WiFi, Ticker, Preferences, `Serial2` (ESP32) |
 
-Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library, such as FastLED or AccelStepper, gets a message that names it.
+Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library, such as PubSubClient, gets a message that names it.
 
 What is different from the real ones:
 
 - `SoftwareSerial`, and `Serial1` and `Serial2` of the ESP32, cannot listen while they send. One board cannot test them by talking to itself.
 - Banao's U8g2 is a small version: it is for the SSD1306 screen on SDA and SCL, all its letters have one shape in the size the font's name says, and it has no fonts with small pictures.
 - `LedControl` works with one dot display, not with several in a row.
+- The clock starts with the time of the computer. `rtc.adjust` works until the next start. Its alarms, and the pins SQW and 32K, do nothing.
+- The card reader has one card and one tag. What a sketch writes on them is gone at the next start.
+- The pin INT of the tilt sensor does nothing, and its own tilt calculations (DMP) are missing.
+- FastLED can drive lights such as WS2812B on one wire, not those with a clock wire.
 - The Bluetooth module comes with its own phone on the table. It is not joined to a real phone.
 
 Electrical values of all parts are typical ones, and a real part can differ. Before you build a circuit with a motor or a strong battery, ask someone who knows.

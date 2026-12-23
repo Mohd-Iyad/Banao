@@ -59,5 +59,5 @@ export interface PartDef {
   /** Cheap changes to an already drawn part (glow, knob angle, scorch mark). Must not rebuild the drawing. */
   live?(g: SVGGElement, state: PartState, props: Record<string, PropValue>): void
   /** Where to grab a control on the drawing, in hole spacings: a round area */
-  grab?: { control: string; at: Pt; r: number; turn?: [fromDeg: number, toDeg: number] }[]
+  grab?: { control: string; at: Pt; r: number; turn?: [fromDeg: number, toDeg: number]; /** A stick: it works `control` to the right and `y` downwards, moves this far to each side, and springs back */ stick?: { y: string; reach: number } }[]
 }

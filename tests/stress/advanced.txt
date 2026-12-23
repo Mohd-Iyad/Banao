@@ -175,6 +175,55 @@ void loop(){}
 Adafruit_NeoPixel s = Adafruit_NeoPixel(8, PIN, NEO_GRB + NEO_KHZ800);
 void setup(){ Serial.begin(9600); s.begin(); s.setPixelColor(0, 255, 0, 0); s.setPixelColor(1, s.Color(127, 0, 127)); s.show(); Serial.print(s.getPixelColor(0), HEX); Serial.print(" "); Serial.print(s.getPixelColor(1), HEX); Serial.print(" "); s.setBrightness(50); s.fill(s.ColorHSV(0)); s.show(); int hue = 0; for (int i = 0; i < s.numPixels(); i++) s.setPixelColor(i, s.gamma32(s.ColorHSV(i * 65536L / s.numPixels()))); s.rainbow(hue); s.show(); hue += 23; Serial.println(hue); }
 void loop(){}
+=== lib-fastled | all | 1
+> fast ok 8
+#include <FastLED.h>
+#define LED_PIN 5
+#define NUM_LEDS 8
+CRGB leds[NUM_LEDS]; uint8_t gHue = 0;
+void juggle(){ fadeToBlackBy(leds, NUM_LEDS, 20); byte dothue = 0; for (int i = 0; i < 3; i++) { leds[beatsin16(i+7, 0, NUM_LEDS-1)] |= CHSV(dothue, 200, 255); dothue += 32; } }
+void sinelon(){ int pos = beatsin16(13, 0, NUM_LEDS-1); leds[pos] += CHSV(gHue, 255, 192); if (random8() < 80) leds[random16(NUM_LEDS)] += CRGB::White; }
+typedef void (*Pattern)(); Pattern patterns[] = {juggle, sinelon};
+void setup(){ Serial.begin(9600); FastLED.addLeds<WS2812B, LED_PIN, GRB>(leds, NUM_LEDS); FastLED.setMaxPowerInVoltsAndMilliamps(5, 500); FastLED.setBrightness(96); for (int i = 0; i < 6; i++) { patterns[i % 2](); FastLED.show(); FastLED.delay(5); EVERY_N_MILLISECONDS(20) { gHue++; } } Serial.print("fast ok "); Serial.println(FastLED.size()); }
+void loop(){}
+=== lib-accelstepper | all | 2
+> there 100
+#include <AccelStepper.h>
+AccelStepper m(AccelStepper::DRIVER, 4, 5);
+void setup(){ Serial.begin(9600); m.setMaxSpeed(1000); m.setAcceleration(2000); m.runToNewPosition(100); Serial.print("there "); Serial.println(m.currentPosition()); }
+void loop(){ if (m.distanceToGo() == 0) m.moveTo(-m.currentPosition()); m.run(); }
+=== lib-rtc-none | all | 0.5
+> no clock
+#include <Wire.h>
+#include "RTClib.h"
+RTC_DS1307 rtc; char daysOfTheWeek[7][12] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+void setup(){ Serial.begin(9600); if (!rtc.begin()) { Serial.println("no clock"); return; } if (!rtc.isrunning()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); DateTime now = rtc.now(); Serial.println(daysOfTheWeek[now.dayOfTheWeek()]); }
+void loop(){}
+=== lib-tm1637-none | all | 0.5
+> digits ok
+#include <TM1637Display.h>
+#define CLK 4
+#define DIO 5
+TM1637Display display(CLK, DIO); const uint8_t DONE[] = { SEG_B | SEG_C | SEG_D | SEG_E | SEG_G, SEG_A | SEG_B | SEG_C | SEG_D | SEG_E | SEG_F, SEG_C | SEG_E | SEG_G, SEG_A | SEG_D | SEG_E | SEG_F | SEG_G };
+void setup(){ Serial.begin(9600); display.setBrightness(0x0f); display.setSegments(DONE); display.showNumberDecEx(1234, 0b11100000, false, 4, 0); Serial.println("digits ok"); }
+void loop(){}
+=== lib-mfrc522-none | all | 0.5
+> no card
+#include <SPI.h>
+#include <MFRC522.h>
+constexpr uint8_t RST_PIN = 5, SS_PIN = 15 % 16;
+MFRC522 mfrc522(SS_PIN, RST_PIN); MFRC522::MIFARE_Key key;
+void setup(){ Serial.begin(9600); SPI.begin(); mfrc522.PCD_Init(); for (byte i = 0; i < 6; i++) key.keyByte[i] = 0xFF; if (!mfrc522.PICC_IsNewCardPresent()) Serial.println("no card"); else mfrc522.PICC_DumpToSerial(&(mfrc522.uid)); }
+void loop(){}
+=== lib-mpu6050-none | all | 0.5
+> no sensor 0
+#include <Wire.h>
+#include <Adafruit_MPU6050.h>
+#include <Adafruit_Sensor.h>
+#include <MPU6050.h>
+Adafruit_MPU6050 mpu; MPU6050 other;
+void setup(){ Serial.begin(9600); if (!mpu.begin()) Serial.print("no sensor "); other.initialize(); Serial.println(other.testConnection()); }
+void loop(){}
 === lib-newping | uno | 0.5
 > np ok
 #include <NewPing.h>

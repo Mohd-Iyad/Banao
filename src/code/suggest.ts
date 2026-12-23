@@ -52,7 +52,7 @@ export function suggest(typed: string, own: Own[], most = 6, board: BoardType = 
     const always = FIXED.find(x => x.toLowerCase() === typed.slice(0, dot).toLowerCase()), type = family(owner?.type) ?? always, before = owner?.name ?? always
     if (!type) return []
     all = words.filter(x => x.word.startsWith(type + '.')).map(x => ({ label: before + x.word.slice(type.length), about: x.short }))
-  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...words.filter(x => !x.word.includes('.') || FIXED.includes(x.word.split('.')[0])).map(x => ({ label: x.word, about: x.short }))]
+  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...words.filter(x => !x.word.includes('.') || FIXED.includes(x.word.split('.')[0]) && !x.word.startsWith('FastLED.')).map(x => ({ label: x.word, about: x.short }))]
   if (all.some(x => x.label === typed)) return []
   return all.map((x, i) => ({ x, i, c: closeness(typed, x.label) })).filter(r => r.c !== null).sort((a, b) => a.c! - b.c! || a.i - b.i).slice(0, most).map(r => r.x)
 }

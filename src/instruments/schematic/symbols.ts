@@ -17,6 +17,7 @@ const NAMES: Record<string, string> = {
   battery9v: 'Battery', supply: 'Power supply', motor: 'Motor', relay: 'Relay', npn: 'NPN transistor', pnp: 'PNP transistor', nmos: 'MOSFET (N)', pmos: 'MOSFET (P)', diode: 'Diode', capacitor: 'Capacitor', ecap: 'Capacitor', inductor: 'Coil', opamp: 'Op-amp',
   esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
   keypad: 'Keypad', remote: 'IR receiver', lcd16: 'Screen', neopixel: 'Light stick', matrix: 'Dot display', stepper: 'Stepper motor', bluetooth: 'Bluetooth',
+  joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor',
 }
 /** "LED", or "LED 2" when there are more */
 export function nameOf(parts: Part[], part: Part, def?: PartDef): string {

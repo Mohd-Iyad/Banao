@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.3.0.
+Last updated: 23 December 2026, version 0.4.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.3.0 |
+| Version | 0.4.0 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
-| Parts | 44, counting the boards and the breadboard. Each has a drawing and a 3D model |
-| Example circuits | 29 |
-| Type check and build | Pass, on version 0.3.0 |
-| Tests | All 2,873 pass on version 0.3.0 |
+| Parts | 49, counting the boards and the breadboard. Each has a drawing and a 3D model |
+| Example circuits | 35 |
+| Type check and build | Pass, on version 0.4.0 |
+| Tests | All 3,031 pass on version 0.4.0 |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -60,11 +60,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 - [x] Motor, relay, 9 V battery, MOSFETs, transistors, diode, capacitors, inductor, op-amp
 - [x] Two screens, number display, motor driver, slide switch, and motion, soil, gas and LM35 sensors
 - [x] Keypad, remote control, 16-pin screen, colour lights, dot display, stepper motor and Bluetooth module
+- [x] Joystick, 4-digit number display, clock module, card reader with a card and a tag, and tilt sensor
 - [x] ESP32 and ESP8266 on a stand-in chip, with practice Wi-Fi only. The limits are in design.md section 15
 - [x] Libraries: Servo, DHT, Wire, EEPROM, NewPing, Bounce2, ezButton, LiquidCrystal_I2C, Adafruit_SSD1306, U8g2 and U8x8
 - [x] Libraries: Keypad, Stepper, IRremote, Adafruit_NeoPixel, LedControl, LiquidCrystal, SoftwareSerial, SPI, ArduinoJson, and Serial2 on the ESP32
+- [x] Libraries: RTClib, TM1637Display, MFRC522, MPU6050, Adafruit_MPU6050, FastLED and AccelStepper
 - [ ] More Arduino boards, function generator, logic analyser
-- [ ] More parts and their libraries, in this order: joystick, 4-digit display (TM1637Display), clock module (RTClib), card reader (MFRC522), tilt sensor (MPU6050). Also the FastLED and AccelStepper libraries for parts that are already here. Order proposed by Claude, not yet agreed
+- [ ] Clock alarms, and the pins SQW, 32K, IRQ and INT of the new modules. They are drawn, but do nothing
 
 ### What makes Banao different (section 5)
 
@@ -267,6 +269,9 @@ There are two real speed changes, both in 3453f01:
 - SoftwareSerial, Serial1 and Serial2 cannot listen while they send
 - A dot display works alone, not in a chain. The Bluetooth module talks to a phone drawn on the table, not to a real one
 - With more than about 8 motors the circuit runs slower than real time
+- The clock starts with the computer's time, and forgets `rtc.adjust` at the next start. What is written on a card is also gone then
+- FastLED drives only lights on one wire, such as WS2812B. The new libraries have the usual commands, not all of them
+- The clock and the tilt sensor have the same address. To use both, join AD0 of the tilt sensor to VCC and use 0x69. Banao warns about it
 - The README says `sleep_mode()` does not stop the Uno yet
 
 ## What the owner asked Claude for
@@ -297,7 +302,7 @@ There are two real speed changes, both in 3453f01:
 | The missing requests from the list for Sallu-k | Done, see the table above |
 | Challenges must explain the code first | Done, for all five |
 | Logo in the middle of the home page | Done |
-| More libraries, first U8g2 | U8g2, U8x8, Bounce2 and ezButton are in, and in 0.3.0 those for the seven new parts. Most others need a new part first |
+| More libraries, first U8g2 | U8g2, U8x8, Bounce2 and ezButton are in, in 0.3.0 those for the seven new parts, and in 0.4.0 those for five more, with FastLED and AccelStepper. Most others need a new part first |
 | Banao on iyadlabs, updated from this repo | See "How the live site is updated" |
 
 ## How the live site is updated
@@ -322,6 +327,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |
 | 16:50 | Mohammed Iyad | Version 0.2.2 | Labels on the table no longer cover other cards: each takes the nearest free place. While the code runs, the name of what you point at shows at the top left. New footer line |
 | 16:20 | Mohammed Iyad | Version 0.2.1 | Libraries U8g2 and U8x8 for the OLED, Bounce2 and ezButton for the push button. A sketch that names `SPI.h` without using it works. A U8g2 name for another screen gets a button that puts in the right name. A quick Enter in the Export window no longer closes it |

@@ -12,13 +12,14 @@ const pieces = (g: Gltf) => new Set(g.nodes.map(n => n.name).filter(n => n.start
 const BOARD = { triangles: 6000, kb: 80 }, MODULE = { triangles: 2500, kb: 40 }, SMALL = { triangles: 800, kb: 15 }
 /** Nearly all of it is the list of its 17 buttons, each a piece that can go down */
 const REMOTE = { triangles: 2500, kb: 50 }
-const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth']
+const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt']
 /** What must be able to move or glow */
 const MOVING: Record<string, string[]> = {
   uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'],
   resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], ldr: ['on'], ir: ['on'],
   esp32: ['ON', 'L'], esp8266: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
   keypad: ['k1', 'kD'], remote: ['k0', 'send', 'eye'], lcd16: ['screen', 'display'], neopixel: ['p0', 'p7'], matrix: ['display'], stepper: ['shaft', 'c1', 'c4'], bluetooth: ['display', 'on', 'air', 'kF'],
+  joystick: ['stick'], fourdigit: ['display'], rtc: ['on'], rfid: ['card', 'tag', 'on'], tilt: ['arrow'],
 }
 
 describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {

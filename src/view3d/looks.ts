@@ -7,6 +7,7 @@ import { DOT } from '../parts/letters'
 import { digits } from '../parts/digits'
 import { PHONE, PHONE_SIZE, phoneText } from '../parts/gadgets'
 import { BUTTONS, PAD } from '../parts/keys'
+import { DIGIT_SIZE, downhill, fourDigits, held, leaning } from '../parts/gear'
 import { GRID, gridDots, LCD16_AT, pixel, PIXELS } from '../parts/more-lights'
 import { KNOB } from '../parts/inputs'
 import { calm, num, seen } from '../parts/live'
@@ -22,8 +23,8 @@ export interface Puppet {
   /** Turns a piece clockwise as seen from above */
   turn(piece: string, degrees: number): void
   sink(piece: string, by: number): void
-  /** Moves a piece to the right, in drawing units */
-  slide(piece: string, by: number): void
+  /** Moves a piece to the right, and towards you, in drawing units */
+  slide(piece: string, by: number, down?: number): void
   show(piece: string, on: boolean): void
   tint(piece: string, color: string): void
   /** Lights a piece up. amount 0 to 1 */
@@ -104,6 +105,11 @@ export const LOOKS: Record<string, Look> = {
   },
   matrix(p, s) { p.strokes([{ d: s.broken ? '' : gridDots(s), color: blend(PLASTIC[1], GLOW.red, .45 + .55 * seen(s.bright)), size: GRID.size }]) },
   stepper(p, s) { p.turn('state_shaft', num(s.angle) % 360); for (const n of [1, 2, 3, 4]) redLamp(p, `c${n}`, s[`c${n}`] ? calm() ? .6 : 1 : 0) },
+  joystick(p, s) { p.slide('state_stick', ...leaning(s)); p.sink('state_stick', s.down ? .3 : 0) },
+  fourdigit(p, s) { p.strokes([{ d: s.broken ? '' : fourDigits(s), color: blend(PLASTIC[1], GLOW.red, .5 + .5 * seen(s.bright)), size: DIGIT_SIZE }]) },
+  rtc(p, s) { redLamp(p, 'on', s.on ? 1 : 0) },
+  rfid(p, s) { redLamp(p, 'on', s.on ? 1 : 0); for (const id of ['card', 'tag'] as const) { p.slide('state_' + id, ...held(s, id)); p.sink('state_' + id, s[id] ? -1.6 : 0) } },
+  tilt(p, s) { const { deg, steep } = downhill(s); p.turn('state_arrow', deg); p.show('state_arrow', steep > .02) },
   bluetooth(p, s) {
     for (const k of PHONE) p.sink('state_' + k.id, s[k.id] ? .2 : 0)
     const on = s.on && !s.broken ? 1 : 0; redLamp(p, 'on', on); p.show('state_air', !!on); p.strokes([{ d: phoneText(s), color: CREAM, size: DOT.size * PHONE_SIZE }])

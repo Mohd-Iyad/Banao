@@ -25,7 +25,7 @@ import './editor.css'
 
 /** Movement that still counts as a click, in pixels */
 const SLACK = 4
-type Grab = { id: string; c: ControlDef; middle: Pt; turn?: [number, number]; last: number; value: number; latch: boolean }
+type Grab = { id: string; c: ControlDef; middle: Pt; turn?: [number, number]; stick?: { y: ControlDef; reach: number; deg: number }; last: number; value: number; latch: boolean }
 interface Press { x: number; y: number; at: Pt; hit: Hit | null; moved: boolean; shift: boolean; pan: boolean; grab: Grab | null; placed: boolean; /** pin for a meter tip */ touch?: Ref | null }
 const sameHit = (a: Hit | null, b: Hit | null) => a === b || !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 const partUnder = (t: EventTarget | null) => (t as Element | null)?.closest?.('[data-part]')?.getAttribute('data-part') ?? null
@@ -46,7 +46,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     const pl = placeOf(p, PARTS, part)
     for (const g of def.grab) {
       const d = turn([g.at[0] - def.anchor[0], g.at[1] - def.anchor[1]], pl.deg), c = def.controls.find(x => x.id === g.control), m: Pt = [pl.x + d[0], pl.y + d[1]]
-      if (c && Math.hypot(at[0] - m[0], at[1] - m[1]) <= g.r + 0.15) return { id: part.id, c, middle: m, turn: g.turn, last: Math.atan2(at[1] - m[1], at[0] - m[0]), value: Number(controlValue(part.id, c)), latch }
+      if (c && Math.hypot(at[0] - m[0], at[1] - m[1]) <= g.r + 0.15) return { id: part.id, c, middle: m, turn: g.turn, stick: g.stick && { y: def.controls.find(x => x.id === g.stick!.y)!, reach: g.stick.reach, deg: pl.deg }, last: Math.atan2(at[1] - m[1], at[0] - m[0]), value: Number(controlValue(part.id, c)), latch }
     }
     // While running the whole button works, so that nobody has to aim
     const c = run.peek() === 'running' ? onlyButton(def) : undefined
@@ -85,12 +85,19 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     else { const over = inUi(document.elementFromPoint(e.clientX, e.clientY)) ? null : pickPin(shown.peek(), PARTS, at); hand.value = { ...h, to: at, over } }
   }
   const useGrab = (g: Grab, at: Pt) => {
+    if (g.c.kind === 'slider' && g.stick) {
+      const d = turn([at[0] - g.middle[0], at[1] - g.middle[1]], -g.stick.deg), by = Math.max(g.stick.reach, Math.hypot(d[0], d[1]))
+      setControl(g.id, g.c, .5 + d[0] / by / 2); setControl(g.id, g.stick.y, .5 + d[1] / by / 2); return
+    }
     if (g.c.kind !== 'slider' || !g.turn) return
     const a = Math.atan2(at[1] - g.middle[1], at[0] - g.middle[0]); let d = a - g.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI
     g.last = a; const range = g.c.max - g.c.min, next = g.value + d * 180 / Math.PI / (g.turn[1] - g.turn[0]) * range
     // Turning past the end does not have to be undone before the knob comes back
     g.value = Math.min(g.c.max, Math.max(g.c.min, next)); setControl(g.id, g.c, g.value)
   }
+
+  /** A stick that is let go springs back to the middle */
+  const spring = (g: Grab | null | undefined) => { if (g?.stick && !g.latch) { setControl(g.id, g.c, .5); setControl(g.id, g.stick.y, .5) } }
 
   const down = (e: PointerEvent) => {
     if (inUi(e.target)) return
@@ -128,7 +135,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     if (!q) { if (h?.kind === 'carry' && h.held) { if (h.outside) cancel(); else if (drop()) hand.value = { ...h, held: false } } return }
     if (q.touch !== undefined && !q.moved) return q.touch ? probing.peek()?.done(q.touch) : refuse('Click a hole or a pin', e)
     if (q.pan) return
-    if (q.grab) { if (q.grab.c.kind === 'press' && !q.grab.latch) setControl(q.grab.id, q.grab.c, false); if (q.grab.c.kind === 'switch') setControl(q.grab.id, q.grab.c, !controlValue(q.grab.id, q.grab.c)); if (!q.moved && run.peek() === 'stopped') choose(q); return }
+    if (q.grab) { spring(q.grab); if (q.grab.c.kind === 'press' && !q.grab.latch) setControl(q.grab.id, q.grab.c, false); if (q.grab.c.kind === 'switch') setControl(q.grab.id, q.grab.c, !controlValue(q.grab.id, q.grab.c)); if (!q.moved && run.peek() === 'stopped') choose(q); return }
     if (h?.kind === 'carry' || h?.kind === 'lead') {
       const why = drop(); if (!why) return
       if (h.kind === 'lead' || !h.fresh) hand.value = null
@@ -217,7 +224,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop); addEventListener('blur', lost); addEventListener('keydown', esc); addEventListener('keydown', tab, true)
     return () => { watch.disconnect(); el.removeEventListener('wheel', wheel); place(); opened(); look(); live(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); removeEventListener('blur', lost); removeEventListener('keydown', esc); removeEventListener('keydown', tab, true); hand.value = null; hover.value = null; menu.value = null; popover.value = null; typing.value = false }
   }, [readOnly])
-  const stop = () => { const q = press.current; press.current = null; if (q?.grab?.c.kind === 'press') setControl(q.grab.id, q.grab.c, false); hand.value = null }
+  const stop = () => { const q = press.current; press.current = null; spring(q?.grab); if (q?.grab?.c.kind === 'press') setControl(q.grab.id, q.grab.c, false); hand.value = null }
   // Undo or Delete can remove the part that has the focus: the keyboard must keep working
   useLayoutEffect(() => {
     let last: Element | null = null; const el = root.current!, seen = (e: FocusEvent) => { last = e.target as Element }

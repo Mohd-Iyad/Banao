@@ -69,6 +69,11 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'matrix': return [{ name: 'Dot display, 8 x 8, with the chip MAX7219' }]
     case 'stepper': return [{ name: 'Stepper motor 28BYJ-48 with its driver board', detail: 'The kind for 5 V. The board has the chip ULN2003' }]
     case 'bluetooth': return [{ name: 'Bluetooth module, HC-05 or HC-06' }, { name: 'Android phone with a "Bluetooth terminal" app', detail: 'An iPhone cannot talk to this module' }]
+    case 'joystick': return [{ name: 'Joystick module, 5 pins', detail: 'Often sold as KY-023' }]
+    case 'fourdigit': return [{ name: 'Number display, 4 digits, with 4 pins', detail: 'With the chip TM1637, and two dots in the middle' }]
+    case 'rtc': return [{ name: 'Clock module, DS3231' }, { name: 'Coin battery for the clock', detail: 'CR2032 or LIR2032: read what fits your module' }]
+    case 'rfid': return [{ name: 'Card reader, RC522, with a card and a tag', detail: 'Pins soldered on' }]
+    case 'tilt': return [{ name: 'Tilt sensor module, MPU-6050', detail: 'Often sold as GY-521. Pins soldered on' }]
     default: return [{ name: x.type.slice(0, 40), detail: 'This Banao does not know this part' }]
   }
 }
@@ -85,7 +90,7 @@ function needs(p: Project): Need[] {
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
     if (own.has(w.id)) continue
-    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
+    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
   }
   add({ name: 'Jumper wire, pin to pin' }, plain); add({ name: 'Jumper wire, pin to socket' }, socket)
   return out
@@ -126,6 +131,11 @@ function how(x: Part, p: Project): string {
     case 'matrix': return 'Use the side with DIN. The side with DOUT is for a second display. If the picture lies on its side, turn the display.'
     case 'stepper': return 'Push the white plug of the motor into the driver board. It fits only one way.'
     case 'bluetooth': return 'It stays on the table. Join it to the phone in the Bluetooth settings first. The code is usually 1234 or 0000.'
+    case 'joystick': return 'It stays on the table. Hold it with the pins on the left, as in the drawing. Turned another way, up, down, left and right change places.'
+    case 'fourdigit': return 'It stays on the table. Read the names printed beside the pins: they can be in another order.'
+    case 'rtc': return 'It stays on the table. Put its battery in with the + side up, so that it keeps the time.'
+    case 'rfid': return 'It stays on the table. Its pins have no 5 V: the power goes to 3.3V. Hold the card flat, less than 3 cm above it.'
+    case 'tilt': return 'Push it in with the names towards you. When it lies flat, it feels no tilt.'
     case 'uno': return 'Put it down with the USB socket on the left, as in the drawing.'
     case 'breadboard': return `Hole a1 ${p.parts.some(y => isBoard(y.type)) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
     default: return ''
@@ -179,6 +189,8 @@ function warnings(p: Project): string[] {
   if (has('relay')) out.push('Use the relay only with batteries. Never connect it to the electricity from the wall. That can kill.')
   if (has('neopixel')) out.push('Eight lights on full white want 0.4 A. That is all a USB cable can give, so start with setBrightness(50).')
   if (has('stepper')) out.push('The stepper motor and its board get warm. That is normal. Take the power off when you are done.')
+  if (has('rfid')) out.push('The card reader needs 3.3 V. On 5 V it breaks. Check that wire twice before you plug in the USB cable.')
+  if (has('rtc')) out.push('Keep the coin battery of the clock away from small children. Never try to charge a CR2032.')
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
   if (p.wires.some(w => [w.from, w.to].some(r => (type(p, r) === 'uno' && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
@@ -189,6 +201,7 @@ const SERIAL: Record<string, string> = { uno: '0 and 1', esp32: '1 and 3', esp82
 const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
 /** Libraries that do not come with the Arduino IDE: the header, and the name in the Library Manager */
 const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]U8[gx][28]lib\.h/, '"U8g2" by oliver and install it'], [/[<"]Bounce2\.h/, '"Bounce2" and install it'], [/[<"]ezButton\.h/, '"ezButton" and install it'], [/[<"]NewPing\.h/, '"NewPing" and install it'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
+  [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'],
   [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
 function upload(code: string, board: string): string[] {
   const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = board === 'esp32' ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
@@ -229,6 +242,11 @@ const TROUBLE: Record<string, [string, string]> = {
   matrix: ['The dot display stays dark', 'Check DIN, CS and CLK. The code must call shutdown(0, false).'],
   stepper: ['The motor hums, but does not turn', 'In the code the pins go in the order IN1, IN3, IN2, IN4.'],
   bluetooth: ['The phone cannot talk to the board', 'TXD goes to the pin that listens (RX), and RXD to the one that talks (TX). Only one phone at a time can join.'],
+  joystick: ['The joystick moves the wrong way', 'Turn it so that its pins are on the left, or swap the wires of VRx and VRy.'],
+  fourdigit: ['The number display stays dark', 'Are CLK and DIO swapped? The code must call setBrightness.'],
+  rtc: ['The clock shows the wrong time', 'Set it once with rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); in setup. Then take that line out again.'],
+  rfid: ['The reader does not see the card', 'Check all seven wires. SDA goes to pin 10 on an Uno, and RST to the pin in the code.'],
+  tilt: ['The tilt numbers are all 0', 'Check that SDA and SCL are not swapped.'],
   relay: ['The relay clicks, but nothing else happens', 'Check the wires on COM and NO.'],
   nmos: ['The MOSFET does nothing, or gets hot', 'Check G, D and S. It must be a logic level kind.'],
   opamp: ['The chip gets hot', 'Unplug it. It is probably the wrong way round: look for the dot.'],

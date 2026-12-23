@@ -4,6 +4,11 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.4.0', date: '23 December 2026', news: [
+    'Five new parts: joystick, 4-digit number display, clock, card reader and tilt sensor',
+    'Six more examples, such as a digital clock and a door that opens with a card',
+    'Libraries for the new parts, and FastLED for colour lights and AccelStepper for the stepper motor',
+  ] },
   { n: '0.3.0', date: '23 December 2026', news: [
     'Seven new parts: keypad, remote control, 16-pin screen, colour lights, dot display, stepper motor and Bluetooth',
     'An example circuit for each new part',

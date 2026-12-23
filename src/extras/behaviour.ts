@@ -24,6 +24,8 @@ export interface Recording {
   troubles: string[]; danger: boolean
 }
 
+/** Every recording starts at the same moment, so a clock always shows the same */
+const START = Date.UTC(2026, 0, 15, 10, 25)
 const LOOK = 0.02, DARK = 0.2
 /** Two recordings this far apart (in tolerances) are clearly different for a person */
 export const PLAIN_TO_SEE = 2
@@ -47,6 +49,8 @@ export function script(p: Project, now: Controls = {}): Phase[] {
   return out
 }
 
+/** How many lights a hex digit switches on */
+const ones = (hex: string) => [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(hex, 16)]
 /** [name, value, how much counts as on] for everything on a part that people notice */
 function signals(id: string, type: string, s: PartState): [string, number, number][] {
   const n = (k: string) => Number(s[k]) || 0
@@ -62,7 +66,8 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
     case 'lcd1602': return [[`${id}.light`, +!!s.light, 0.5], [`${id}.text`, String(s.text ?? '').replace(/\s/g, '').length, 0.5]]
     case 'lcd16': return [[`${id}.light`, Math.sqrt(n('light')), DARK], [`${id}.text`, n('ink') > 0.2 ? String(s.text ?? '').replace(/\s/g, '').length : 0, 0.5]]
     case 'neopixel': return PIXELS.flatMap((_, i) => pixel(s, i).map((v, k): [string, number, number] => [`${id}.${i}${'rgb'[k]}`, Math.sqrt(v), DARK]))
-    case 'matrix': return [[`${id}.dots`, [...String(s.rows ?? '')].reduce((a, c) => a + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(c, 16)], 0), 0.5]]
+    case 'matrix': return [[`${id}.dots`, [...String(s.rows ?? '')].reduce((a, c) => a + ones(c), 0), 0.5]]
+    case 'fourdigit': return [[`${id}.bars`, n('bright') ? [...String(s.segs ?? '')].reduce((a, c) => a + ones(c), 0) : 0, 0.5]]
     case 'stepper': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
     case 'bluetooth': return [[`${id}.said`, String(s.said ?? '').replace(/\s/g, '').length, 0.5]]
     case 'uno': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
@@ -70,12 +75,12 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 
 export function record(p: Project, program: Program | null, phases: Phase[], seed = 1): Recording {
-  const w = new World(p, program, { seed, controls: phases[0]?.set }), stats: Recording['stats'] = {}, rows: Recording['rows'] = [], troubles = new Set<string>()
+  const w = new World(p, program, { seed, controls: phases[0]?.set, clock: START }), stats: Recording['stats'] = {}, rows: Recording['rows'] = [], troubles = new Set<string>()
   const type = new Map(p.parts.map(x => [x.id, x.type]))
   // The small light on the board only counts when there is nothing else to look at
   const others = p.parts.some(x => !isBoard(x.type) && x.type in room), counts = (t: string) => !isBoard(t) || !others; let danger = false, alive = false, tail = ''

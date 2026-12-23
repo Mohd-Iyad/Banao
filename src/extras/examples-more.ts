@@ -3,11 +3,11 @@ import { h, led, plug, project, reach, resistor, stand, u, type W } from '../les
 import type { Part, Project, Ref } from '../model/types'
 import type { Example } from './examples'
 
-const without = (p: Project, id: string): Project => ({ ...p, parts: p.parts.filter(x => x.id !== id) })
+export const without = (p: Project, id: string): Project => ({ ...p, parts: p.parts.filter(x => x.id !== id) })
 /** From a pin of the Uno up to a lane above it, along the lane, and down to a pin of a part on its right */
-const over = (pin: string, x: number, to: Ref, toX: number, lane: number, color: W[2]): W => [u(pin), to, color, [[x, lane], [toX, lane]]]
+export const over = (pin: string, x: number, to: Ref, toX: number, lane: number, color: W[2]): W => [u(pin), to, color, [[x, lane], [toX, lane]]]
 /** The same, to a pin on the left side of the part, which is at height y */
-const beside = (pin: string, x: number, to: Ref, way: number, y: number, lane: number, color: W[2]): W => [u(pin), to, color, [[x, lane], [way, lane], [way, y]]]
+export const beside = (pin: string, x: number, to: Ref, way: number, y: number, lane: number, color: W[2]): W => [u(pin), to, color, [[x, lane], [way, lane], [way, y]]]
 
 const lock: Example = {
   id: 'secret-code', about: 'A lock that opens only with the right four keys.', tryThis: 'Press 2, 5, 8 and 0 on the keypad. Then choose your own code.',
@@ -102,7 +102,7 @@ void show(int red, int green, int blue) {
     [u('5V'), h('tp13')], [u('GND.1'), h('tn14')], [h('tn19'), h('j22')], [u('6'), h('j28'), 'orange'], [u('5'), h('j16'), 'green'], [u('3'), h('j15'), 'blue']]),
 }
 
-const HIGH_BOARD: Part[] = [{ id: 'uno', type: 'uno', at: [0, 0], rot: 0 }, { id: 'bb1', type: 'breadboard', at: [16, -32], rot: 0 }]
+export const HIGH_BOARD: Part[] = [{ id: 'uno', type: 'uno', at: [0, 0], rot: 0 }, { id: 'bb1', type: 'breadboard', at: [16, -32], rot: 0 }]
 const heart: Example = {
   id: 'big-screen', about: 'Words and a heart that beats, on a screen without the small chip.', tryThis: 'Write your own words in lcd.print. Then make the heart beat faster.',
   project: project('Heart on a screen', `#include <LiquidCrystal.h>
@@ -138,7 +138,7 @@ void loop() {
 }
 
 /** 5V and GND from the lower side of the Uno, round its right end */
-const power = (gnd: Ref, five: Ref, gndY: number, fiveY: number): W[] => [[u('5V'), five, 'red', [[15, 23], [29.5, 23], [29.5, fiveY]]], [u('GND.1'), gnd, 'black', [[16, 22], [28.5, 22], [28.5, gndY]]]]
+export const power = (gnd: Ref, five: Ref, gndY: number, fiveY: number): W[] => [[u('5V'), five, 'red', [[15, 23], [29.5, 23], [29.5, fiveY]]], [u('GND.1'), gnd, 'black', [[16, 22], [28.5, 22], [28.5, gndY]]]]
 
 const rainbow: Example = {
   id: 'light-stick', about: 'A rainbow runs along a stick of eight lights, over one single wire.', tryThis: 'Change 20 to 5 in delay to make it run faster.',

@@ -65,6 +65,8 @@ export interface Kit {
   touch(): void
   /** Simulated time in microseconds */
   readonly us: number
+  /** What the clock of the computer said when everything started, as if that were the time in Greenwich, so that a date has no summer and winter time */
+  readonly clock: number
   /** Do something at a later moment, exact to the clock cycle */
   after(us: number, what: () => void): void
   /** Call on every tick while the trouble lasts */

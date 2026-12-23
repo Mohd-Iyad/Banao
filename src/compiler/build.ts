@@ -3,6 +3,8 @@ import { type BoardType, isEsp, type Prepared, widen } from './boards.ts'
 import { lineMap, ramUsed, readHex, readSections } from './elf.ts'
 import { espMistakes } from './esp.ts'
 import { explain, missingLibrary, silentMistakes, tooBig } from './explain.ts'
+import { glideHeaders } from './headers/glide.ts'
+import { gearHeaders } from './headers/gear.ts'
 import { espHeaders, usesTasks } from './headers/esp.ts'
 import { LCD } from './headers/lcd.ts'
 import { moduleHeaders } from './headers/modules.ts'
@@ -35,7 +37,7 @@ const withTurns = (code: string) => { const m = /\bvoid\s+(loop)\s*\(\s*(?:void)
 const bigHeaders = async (code: string): Promise<Record<string, string>> => /ArduinoJson\.h/.test(code) ? { 'ArduinoJson.h': (await import('./vendor/ArduinoJson.h?raw')).default } : {}
 
 async function run(tools: Toolchain, code: string, board: BoardType, wide: Prepared | null, onStep?: (s: CompileStep) => void): Promise<RawResult> {
-  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...(await bigHeaders(code)) }
+  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...gearHeaders(code), ...glideHeaders(code), ...(await bigHeaders(code)) }
   try {
     const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? code : useStd(usesTasks(code) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)

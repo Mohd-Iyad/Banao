@@ -4,6 +4,7 @@ import type { PartState } from '../../src/parts/def'
 import { LCD_AT } from '../../src/parts/displays'
 import { gridDots, LCD16_AT } from '../../src/parts/more-lights'
 import { LETTER, letters } from '../../src/parts/letters'
+import { downhill, fourDigits } from '../../src/parts/gear'
 import { digits } from '../../src/parts/digits'
 
 /** Stands in for a drawn part: remembers the attributes of every named piece and has nothing else to change */
@@ -49,7 +50,7 @@ test('the letters of the screen are made of the right dots', () => {
 test('missing or damaged numbers never reach the drawing', () => {
   for (const type of Object.keys(PARTS).filter(t => PARTS[t].live)) for (const v of [undefined, NaN, Infinity, 'x']) {
     const d = drawn(type); d.live(Object.fromEntries(PARTS[type].stateKeys.map(k => [k, v])) as PartState)
-    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
+    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a', 'p-stick', 'p-bars', 'p-card', 'p-tilt']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
   }
 })
 
@@ -61,4 +62,11 @@ test('the parts with a library of their own show what they do', () => {
   const dots = drawn('matrix'), rows = '81' + '00'.repeat(7); dots.live({ rows, bright: 1 }); expect(dots.get('p-dots', 'd')).toBe(gridDots({ rows })); expect(gridDots({ rows })).toBe('M24.5 60.5h.01M115.5 60.5h.01'); dots.live({ rows, bright: 1, broken: true }); expect(dots.get('p-dots', 'd')).toBe('')
   const step = drawn('stepper'); step.live({ angle: 450, c2: true }); expect(step.get('p-shaft', 'transform')).toBe('rotate(90 206 75)'); expect(step.get('p-c1')).toBe('0'); expect(step.get('p-c2')).not.toBe('0')
   const phone = drawn('bluetooth'); phone.live({ on: true, said: 'Hi', kF: true }); expect(phone.get('p-kF')).toBe('1'); expect(phone.get('p-on')).toBe('1'); expect(phone.get('p-said', 'd')).toMatch(/^M/)
+})
+
+test('the stick, the digits, the cards and the arrow follow the state', () => {
+  const joy = drawn('joystick'); joy.live({ x: 1, y: .5, down: true }); expect(joy.get('p-stick', 'transform')).toBe('translate(15 0)'); expect(joy.get('p-press')).toBe('1'); joy.live({ x: .5, y: 0 }); expect(joy.get('p-stick', 'transform')).toBe('translate(0 -15)')
+  const num = drawn('fourdigit'); num.live({ segs: '06000000', bright: 1 }); expect(num.get('p-bars', 'd')).toBe('M85 34.5v12M85 51.5v12'); expect(fourDigits({ segs: '00800000' })).toBe('M123.5 42h.01M123.5 56h.01'); num.live({ segs: 'ffffffff', bright: 1, broken: true }); expect(num.get('p-bars', 'd')).toBe('')
+  const reader = drawn('rfid'); reader.live({ card: true, on: true }); expect(reader.get('p-card', 'transform')).toBe('translate(-153 12)'); expect(reader.get('p-tag', 'transform')).toBe('translate(0 0)'); expect(reader.get('p-on')).toBe('1')
+  const tilt = drawn('tilt'); tilt.live({ side: 0, front: 0 }); expect(tilt.get('p-tilt')).toBe('0'); tilt.live({ side: 0, front: 90 }); expect(tilt.get('p-tilt')).toBe('1'); expect(downhill({ side: 0, front: 90 })).toEqual({ deg: 90, steep: 1 }); expect(downhill({ side: 45, front: 0 }).deg).toBe(0)
 })

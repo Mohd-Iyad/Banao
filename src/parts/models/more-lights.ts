@@ -3,7 +3,7 @@ import type { Branch, Kit, MakeModel } from './types'
 import { powered } from './power-check'
 
 /** A pin of a chip that sees HIGH above half of its supply, and LOW again a little lower */
-function input(pin: string, plus: string) {
+export function input(pin: string, plus: string) {
   let high = false
   return {
     get high() { return high },

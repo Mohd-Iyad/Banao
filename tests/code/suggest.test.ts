@@ -32,14 +32,14 @@ describe('suggestions', () => {
     expect(labels('wri')).toEqual(['digitalWrite', 'analogWrite'])
     expect(labels('println')).toEqual(['Serial.println'])
   })
-  it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN', 'LedControl']); expect(labels('kno')).toEqual(['knobPin']) })
+  it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN', 'LedControl', 'FastLED']); expect(labels('kno')).toEqual(['knobPin']) })
   it('are quiet when the word is finished', () => { expect(labels('delay')).toEqual([]); expect(labels('Serial.print')).toEqual([]) })
   it('know what a servo can do', () => { expect(labels('arm.')).toEqual(['arm.attach', 'arm.write', 'arm.read', 'arm.detach']); expect(labels('what.')).toEqual([]) })
   it('know what a screen can do', () => { const mine = ownNames('LiquidCrystal_I2C lcd(0x27, 16, 2);'); expect(suggest('lcd.', mine).map(x => x.label)).toEqual(['lcd.init', 'lcd.backlight', 'lcd.setCursor', 'lcd.print', 'lcd.clear']) })
   it('know the other libraries, and offer what they can do only after a dot', () => {
     const rest = (typed: string, made: string) => suggest(typed, ownNames(made)).map(q => q.label)[0]
     expect(rest('x.beg', 'Adafruit_NeoPixel x(8, 6, 1);')).toBe('x.begin'); expect(rest('x.set', 'Stepper x(2048, 8, 10, 9, 11);')).toBe('x.setSpeed'); expect(rest('x.ava', 'SoftwareSerial x(10, 11);')).toBe('x.available'); expect(rest('x.shut', 'LedControl x = LedControl(12, 11, 10, 1);')).toBe('x.shutdown')
-    expect(labels('IrReceiver.de')).toEqual(['IrReceiver.decode']); expect(labels('getKey')).toEqual([])
+    expect(labels('IrReceiver.de')).toEqual(['IrReceiver.decode']); expect(labels('FastLED.sh')).toEqual(['FastLED.show']); expect(rest('x.moveT', 'AccelStepper x(4, 8, 10, 9, 11);')).toBe('x.moveTo'); expect(labels('getKey')).toEqual([])
   })
   it('know what every U8g2 screen can do', () => { const mine = ownNames('U8G2_SSD1306_128X64_NONAME_F_HW_I2C face(U8G2_R0, U8X8_PIN_NONE);'); expect(suggest('face.', mine).map(x => x.label)).toEqual(['face.clearBuffer', 'face.setFont', 'face.drawStr', 'face.sendBuffer']) })
   it('offer the words of the ESP boards only there', () => {

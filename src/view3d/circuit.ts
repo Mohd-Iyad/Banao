@@ -41,7 +41,7 @@ export const spotOf = (p: Project, r: Ref): Spot | null => { const at = refPos(p
 class PartView implements Puppet {
   readonly group = new Group()
   private inner = new Group()
-  private pieces = new Map<string, Object3D>(); private paints = new Map<string, Paint>(); private rest = new Map<string, number>(); private home = new Map<string, number>()
+  private pieces = new Map<string, Object3D>(); private paints = new Map<string, Paint>(); private rest = new Map<string, number>(); private home = new Map<string, Vector3>()
   private lead?: Mesh; private screen?: Mesh; private drawn = ''; private last?: PartState; private key = ''
   glows: { at: Vector3; size: number; color: Vector3; amount: number }[] = []
   constructor(readonly id: string, readonly type: string, readonly def: PartDef, readonly model: Model, private stage: Stage) {
@@ -49,7 +49,7 @@ class PartView implements Puppet {
     for (const p of model.pieces) {
       const g = new Group(), paint = stage.paint(n), m = new Mesh(p.geometry, paint)
       m.position.copy(p.offset); m.scale.copy(p.scale); m.quaternion.copy(p.turn); g.position.copy(p.pivot); g.add(m); g.name = p.name; this.inner.add(g)
-      this.pieces.set(p.name, g); this.paints.set(p.name, paint); this.rest.set(p.name, p.pivot.y); this.home.set(p.name, p.pivot.x)
+      this.pieces.set(p.name, g); this.paints.set(p.name, paint); this.rest.set(p.name, p.pivot.y); this.home.set(p.name, p.pivot.clone())
     }
     this.inner.position.set(-def.anchor[0], 0, -def.anchor[1]); this.group.add(this.inner); this.group.userData.part = id
   }
@@ -77,7 +77,7 @@ class PartView implements Puppet {
   }
   turn(piece: string, degrees: number) { const o = this.pieces.get(piece); if (o) o.rotation.y = -degrees * Math.PI / 180 }
   sink(piece: string, by: number) { const o = this.pieces.get(piece); if (o) o.position.y = this.rest.get(piece)! - by }
-  slide(piece: string, by: number) { const o = this.pieces.get(piece); if (o) o.position.x = this.home.get(piece)! + by / 10 }
+  slide(piece: string, by: number, down = 0) { const o = this.pieces.get(piece), h = this.home.get(piece); if (o && h) { o.position.x = h.x + by / 10; o.position.z = h.z + down / 10 } }
   show(piece: string, on: boolean) { const o = this.pieces.get(piece); if (o) o.visible = on }
   tint(piece: string, color: string) { const c = rgb(color); this.paints.get(piece)?.uniforms.uTint.value.set(c.x, c.y, c.z, 1) }
   light(piece: string, color: string | Vector3, amount: number) { const c = typeof color === 'string' ? rgb(color) : color; this.paints.get(piece)?.uniforms.uLit.value.set(c.x, c.y, c.z, amount) }

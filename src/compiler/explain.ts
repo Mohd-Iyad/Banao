@@ -133,6 +133,10 @@ const MADE_WITH: Record<string, string> = {
   SoftwareSerial: 'It needs the pin that listens and the pin that talks: SoftwareSerial phone(10, 11);',
   Adafruit_NeoPixel: 'It needs how many lights, a pin and their kind: Adafruit_NeoPixel strip(8, 6, NEO_GRB + NEO_KHZ800);',
   LedControl: 'It needs the pins of DIN, CLK and CS, and how many displays: LedControl dots = LedControl(12, 11, 10, 1);',
+  RTC_DS3231: 'It needs no brackets: RTC_DS3231 rtc;', RTC_DS1307: 'It needs no brackets: RTC_DS1307 rtc;', Adafruit_MPU6050: 'It needs no brackets: Adafruit_MPU6050 sensor;', MPU6050: 'It needs no brackets: MPU6050 sensor;',
+  DateTime: 'It needs a year, month, day, hour, minute and second: DateTime(2026, 1, 31, 10, 30, 0)',
+  TM1637Display: 'It needs the pins of CLK and DIO: TM1637Display display(2, 3);', MFRC522: 'It needs the pins of SDA and RST: MFRC522 reader(10, 9);',
+  AccelStepper: 'It needs the kind and four pins: AccelStepper motor(AccelStepper::FULL4WIRE, 8, 10, 9, 11);',
   IRrecv: 'It needs the pin of the receiver: IRrecv receiver(11);',
 }
 

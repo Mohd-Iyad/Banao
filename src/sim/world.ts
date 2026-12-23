@@ -29,7 +29,7 @@ const WAKE = 65 * 1000 * US
 /** At full speed the running line is looked for after the program does something: at most this often, for this many instructions */
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
-export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean> }
+export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number }
 interface Later { at: number; do: () => void }
 
 export class World {
@@ -51,7 +51,7 @@ export class World {
   private nextTick = TICK; private h = FIRST_STEP; private wait = Infinity
   private quick = false; private others = false
   private meter: { between: [Ref, Ref]; without: string | null } | null = null
-  private controls: Record<string, number | boolean>
+  private controls: Record<string, number | boolean>; private clock: number
   private troubles = new Troubles(); private wiring: Fault[]; private linked: Set<string>
   private flow
   private lines: Lines | null; private follow = 0; private lookAt = 0; private newLine = false; private from = 0
@@ -62,7 +62,7 @@ export class World {
   private spikes = new Map<string, number>()
 
   constructor(readonly project: Project, program: Program | null, private options: WorldOptions = {}) {
-    this.nets = buildNets(project, PARTS); this.controls = { ...options.controls }
+    this.nets = buildNets(project, PARTS); this.controls = { ...options.controls }; this.clock = options.clock ?? localTime()
     this.wiring = inspect(project, PARTS, this.nets); this.linked = inCircuit(project, PARTS, this.nets); this.flow = wireFlow(project, PARTS)
     this.models = makeModels(project, PARTS)
     this.unoPart = boardOf(project) ?? null; this.spec = SPECS[(this.unoPart?.type ?? 'uno') as BoardSpec['type']]
@@ -93,7 +93,7 @@ export class World {
     const { meter } = this, p = meter?.without ? { ...this.project, wires: this.project.wires.filter(w => w.id !== meter.without) } : this.project
     const self = this
     this.circuit = new Circuit(p, PARTS, p === this.project ? this.nets : buildNets(p, PARTS), {
-      get us() { return self.at / US }, after: (us, what) => this.after(us, what),
+      get us() { return self.at / US }, clock: this.clock, after: (us, what) => this.after(us, what),
       control: (part, id) => +(this.controls[`${part}.${id}`] ?? defaultOf(partOf(this.project, part)!, id)),
       trouble: (part, t) => { if (this.linked.has(part)) this.troubles.add(partOf(this.project, part)!, t, this.t) },
     }, this.models, { meter: meter?.between })
@@ -361,6 +361,7 @@ export class World {
   }
 }
 
+const localTime = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) }
 const defaultOf = (part: Part, id: string): number | boolean => { const c = PARTS[part.type]?.controls.find(x => x.id === id); return c && c.kind !== 'press' ? c.default : false }
 
 export const createWorld = (project: Project, program: Program | null, options?: WorldOptions) => new World(project, program, options)

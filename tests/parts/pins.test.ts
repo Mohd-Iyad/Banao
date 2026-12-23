@@ -22,6 +22,8 @@ const PLAN: Record<string, string[]> = {
   l298n: ['12V', 'GND', '5V', 'ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB', 'OUT1', 'OUT2', 'OUT3', 'OUT4'],
   keypad: [...to(4, 'R'), ...to(4, 'C')], remote: ['OUT', 'GND', 'VCC'], lcd16: ['VSS', 'VDD', 'V0', 'RS', 'RW', 'E', ...to(7, 'D', 0), 'A', 'K'], neopixel: ['GND', 'DIN', '5V', 'GND.2', 'DOUT', '5V.2'],
   matrix: ['VCC', 'GND', 'DIN', 'CS', 'CLK'], stepper: [...to(4, 'IN'), 'GND', 'VCC'], bluetooth: ['EN', 'VCC', 'GND', 'TXD', 'RXD', 'STATE'],
+  joystick: ['GND', '5V', 'VRx', 'VRy', 'SW'], fourdigit: ['CLK', 'DIO', 'VCC', 'GND'], rtc: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'], rfid: ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3V3'],
+  tilt: ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
 const table = (): Project => ({ ...emptyProject(), parts: [{ id: 'bb', type: 'breadboard', at: [0, 0], rot: 0 }] })
@@ -58,6 +60,7 @@ const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   sevenseg: ['d10', { E: 'd10', D: 'd11', 'COM.1': 'd12', C: 'd13', DP: 'd14', G: 'h10', F: 'h11', 'COM.2': 'h12', A: 'h13', B: 'h14' }],
   switch: ['a5', { 1: 'a5', 2: 'a6', 3: 'a7' }], pir: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }], soil: ['a5', { GND: 'a5', VCC: 'a6', AO: 'a7' }],
   gas: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], lm35: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }],
+  tilt: ['a5', { VCC: 'a5', GND: 'a6', SCL: 'a7', SDA: 'a8', XDA: 'a9', XCL: 'a10', AD0: 'a11', INT: 'a12' }],
 }
 test('legs land in the expected holes', () => {
   expect(Object.keys(PLACES).sort()).toEqual(all.filter(d => d.mount === 'legs').map(d => d.type).sort())
