@@ -140,12 +140,12 @@ export const roomMonitor: Lesson = {
       kind: 'challenge',
       say: 'Your turn. Add an **alarm**. The buzzer must sound when it is hotter than 35 degrees **or** damper than 80 percent. The LED must go on working as a night light.',
       checks: [
-        set({ 'ldr1.light': 1, 'dht1.temp': 24, 'dht1.hum': 50 }), wait(4), see(quiet('buz1'), 'The buzzer sounded when the air was fine.'), see(dark('led1'), 'The LED was on when the room was bright.'),
-        set({ 'dht1.temp': 40 }), wait(4), see(sounds('buz1'), 'The buzzer was silent at 40 degrees.'), see(dark('led1'), 'The LED changed when the air became hot. It should only listen to the light.'),
-        set({ 'dht1.temp': 24 }), wait(4), see(quiet('buz1'), 'The buzzer did not stop when the air became cool again.'),
-        set({ 'dht1.hum': 88 }), wait(4), see(sounds('buz1'), 'The buzzer was silent at 88 percent humidity.'),
-        set({ 'dht1.hum': 72, 'dht1.temp': 33 }), wait(4), see(quiet('buz1'), 'The buzzer sounded at 33 degrees and 72 percent. That is too early.'),
-        set({ 'ldr1.light': 0 }), wait(2), see(lit('led1'), 'The night light no longer comes on in the dark.'), see(quiet('buz1'), 'The buzzer sounded when it became dark. It should only listen to the air.'),
+        set({ 'ldr1.light': 1, 'dht1.temp': 24, 'dht1.hum': 50 }), wait(1.4), see(quiet('buz1'), 'The buzzer sounded when the air was fine.'), see(dark('led1'), 'The LED was on when the room was bright.'),
+        set({ 'dht1.temp': 40 }), wait(2.8), see(sounds('buz1'), 'The buzzer was silent at 40 degrees.'), see(dark('led1'), 'The LED changed when the air became hot. It should only listen to the light.'),
+        set({ 'dht1.temp': 24 }), wait(2.8), see(quiet('buz1'), 'The buzzer did not stop when the air became cool again.'),
+        set({ 'dht1.hum': 88 }), wait(2.8), see(sounds('buz1'), 'The buzzer was silent at 88 percent humidity.'),
+        set({ 'dht1.hum': 72, 'dht1.temp': 33 }), wait(2.8), see(quiet('buz1'), 'The buzzer sounded at 33 degrees and 72 percent. That is too early.'),
+        set({ 'ldr1.light': 0 }), wait(1.2), see(lit('led1'), 'The night light no longer comes on in the dark.'), see(quiet('buz1'), 'The buzzer sounded when it became dark. It should only listen to the air.'),
       ],
       hints: hints(
         { say: 'The buzzer needs its own question. Keep the one for the LED as it is.', point: at('Leave this question alone', { line: 'darkness > LIMIT' }) },

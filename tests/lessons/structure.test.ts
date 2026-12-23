@@ -90,6 +90,11 @@ describe.each(LESSONS.map(l => [l.id, l] as const))('%s', (_, l) => {
     }
   })
 
+  test('no hidden check keeps the student waiting', () => {
+    const long = stages(l).map(s => [s.name, s.checks.reduce((n, c) => n + ('wait' in c ? c.wait : 0), 0)] as const).filter(([, seconds]) => seconds > 15.001)
+    expect(long).toEqual([])
+  })
+
   test('everything the page points at is on the page', () => {
     const bad: string[] = []
     for (const { where, target, project } of pointed(l)) {
@@ -99,10 +104,9 @@ describe.each(LESSONS.map(l => [l.id, l] as const))('%s', (_, l) => {
       if ('line' in target) {
         const code = codeOf(project), found = findLines(code, target.line, target.to)
         if (!found) { bad.push(`${where}: no code line "${target.line}"`); continue }
-        // The same line whether the text is searched for as it is or as a pattern
-        const lines = code.split('\n'), first = (t: string, from = 0) => lines.findIndex((x, i) => i >= from && new RegExp(t).test(x)) + 1
-        if (first(target.line) !== found[0]) bad.push(`${where}: "${target.line}" is not the same line as a pattern`)
-        if (target.to && first(target.to) !== found[1]) bad.push(`${where}: "${target.to}" is first found on line ${first(target.to)}, not ${found[1]}`)
+        // Without this, a missing last line would be shown as the first line only
+        const last = code.split('\n')[found[1] - 1].replace(/\s/g, '')
+        if (target.to && !last.includes(target.to.replace(/\s/g, ''))) bad.push(`${where}: no code line "${target.to}" after "${target.line}"`)
       }
     }
     expect(bad).toEqual([])

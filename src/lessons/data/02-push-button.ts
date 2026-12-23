@@ -77,9 +77,9 @@ export const pushButton: Lesson = {
     {
       kind: 'measure',
       say: 'Hold the button again. Look at the voltage at pin 2, and at the number in the Serial monitor.',
-      until: { ref: u('2'), above: 4.5 },
+      until: { ref: u('2'), above: 4 },
       point: at('Hold this button down', { part: 'btn1' }), also: { el: 'volts' },
-      pass: 'Pressed is 5 V, and the code prints 1. When you let go it is 0 V, and the code prints 0.',
+      pass: 'Pressed is about 5 V, and the code prints 1. When you let go it is 0 V, and the code prints 0.',
     },
     {
       kind: 'read',
@@ -148,7 +148,7 @@ export const pushButton: Lesson = {
         set({ 'btn1.down': false }), wait(3), see({ all: [dark('led1'), { blinks: 'led1', atMost: 0 }] }, 'The LED came on when nobody pressed the button.'),
         set({ 'btn1.down': true }), wait(6),
         see({ any: [lit('led1'), { blinks: 'led1', atLeast: 1 }] }, 'The LED stayed off when the button was held.'),
-        see({ blinks: 'led1', atLeast: 2 }, 'The LED came on, but it did not blink. It has to go off again while the button is held.'),
+        see({ blinks: 'led1', atLeast: 2 }, 'The LED came on, but nobody could see it blink. It has to go off for a moment while the button is held.'),
         see({ blinks: 'led1', atMost: 60 }, 'The LED blinks too fast to see. Try longer waits.'),
         set({ 'btn1.down': false }), wait(3), set({}), wait(2), see({ all: [dark('led1'), { blinks: 'led1', atMost: 0 }] }, 'The LED did not stay off after the button was let go.'),
       ],

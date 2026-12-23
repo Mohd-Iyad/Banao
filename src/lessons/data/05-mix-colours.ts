@@ -14,11 +14,11 @@ void setup() {
 
 void loop() {
   setColor(255, 0, 0);
-  delay(1000);
+  delay(400);
   setColor(0, 255, 0);
-  delay(1000);
+  delay(400);
   setColor(0, 0, 255);
-  delay(1000);
+  delay(400);
 }
 
 void setColor(int r, int g, int b) {
@@ -40,8 +40,8 @@ const done = withTasks(start, tasks)
 done.wires[5].color = 'blue'
 
 const yellow = swap(CODE, 'setColor(255, 0, 0)', 'setColor(255, 255, 0)')
-const coin = swap(swap(yellow, '  Serial.begin(9600);', '  Serial.begin(9600);\n  randomSeed(analogRead(A0));'), 'void loop() {', 'void loop() {\n  int coin = random(2);\n  Serial.Serial.println);')
-const heads = swap(coin, '  Serial.Serial.println);', '  Serial.println(coin);\n  if (coin == 1) {\n    Serial.println("Heads");\n  }')
+const coin = swap(swap(yellow, '  Serial.begin(9600);', '  Serial.begin(9600);\n  randomSeed(analogRead(A0));'), 'void loop() {', 'void loop() {\n  int coin = random(2);\n  Serial.println(coin);')
+const heads = swap(coin, '  Serial.println(coin);', '  Serial.println(coin);\n  if (coin == 1) {\n    Serial.println("Heads");\n  }')
 const party = `const int RED = 11;
 const int GREEN = 10;
 const int BLUE = 9;
@@ -64,7 +64,7 @@ void loop() {
   } else {
     setColor(0, 0, 255);
   }
-  delay(1000);
+  delay(500);
 }
 
 void setColor(int r, int g, int b) {
@@ -107,9 +107,9 @@ export const mixColours: Lesson = {
     {
       kind: 'measure',
       say: 'Look at the voltage at pin 11, the pin for red. Wait until the LED is red.',
-      until: { all: [{ ref: u('11'), above: 4.5 }, on('r')] },
+      until: { all: [{ ref: u('11'), above: 4 }, on('r')] },
       point: at('This is pin 11', { ref: u('11') }), also: { el: 'volts' },
-      pass: 'Pin 11 is at 5 V only while red is on. For green and blue it goes back to 0 V.',
+      pass: 'Pin 11 is at about 5 V only while red is on. For green and blue it goes back to 0 V.',
     },
     {
       kind: 'read',
@@ -130,9 +130,9 @@ export const mixColours: Lesson = {
       broken: { project: vary(done, { wire: ['w5', h('j22'), h('tp19')] }) },
       say: 'We changed one thing. The LED is dark, but the code is fine. Find out why, and put it right.',
       checks: [
-        wait(0.5), see(anyLight, 'The LED is still dark.'), see(only('r'), 'The first colour should be red, but another colour was on.'),
-        wait(1), see(only('g'), 'The second colour should be green. Check each colour leg.'),
-        wait(1), see(only('b'), 'The third colour should be blue. Check each colour leg.'),
+        wait(0.2), see(anyLight, 'The LED is still dark.'), see(only('r'), 'The first colour should be red, but another colour was on.'),
+        wait(0.4), see(only('g'), 'The second colour should be green. Check each colour leg.'),
+        wait(0.4), see(only('b'), 'The third colour should be blue. Check each colour leg.'),
       ],
       hints: hints(
         { say: 'All three colours are dark. So look at the one leg that they share.', point: at('The longest leg is here', { ref: h('g22') }) },
@@ -149,9 +149,9 @@ export const mixColours: Lesson = {
           say: 'Change the first colour from red to **yellow**. Yellow is red and green together. Change the middle `0` to `255`, then click **Run**.',
           point: at('Change the middle number', { line: '255, 0, 0' }),
           checks: [
-            wait(0.5), see(on('r'), 'The first colour has no red in it. Yellow needs red and green.'), see(on('g'), 'The first colour has no green in it. Yellow needs red and green.'),
+            wait(0.2), see(on('r'), 'The first colour has no red in it. Yellow needs red and green.'), see(on('g'), 'The first colour has no green in it. Yellow needs red and green.'),
             see(off('b'), 'The first colour has some blue in it, so it is not yellow.'),
-            wait(1), see(only('g'), 'The second colour should still be green.'),
+            wait(0.4), see(only('g'), 'The second colour should still be green.'),
           ],
           pass: 'Yellow! Try other numbers later. There are more than 16 million colours.',
           answer: yellow,
@@ -164,13 +164,13 @@ export const mixColours: Lesson = {
 
 void loop() {
   int coin = random(2);
-  Serial.Serial.println);
+  Serial.println(coin);
 }`,
           point: at('One line goes in setup, two go in loop', { line: 'Serial.begin', to: 'void loop' }),
           checks: [
-            wait(8), see({ said: '\\d' }, 'No numbers were printed. Check that your new lines are inside loop.'),
+            wait(4), see({ said: '\\d' }, 'No numbers were printed. Check that your new lines are inside loop.'),
             see({ said: '^([2-9]|\\d\\d+)\\s*$', not: true }, 'A number other than 0 and 1 was printed. Use random(2).'),
-            wait(34), see({ said: '^(\\d)\\r?\\n(?!\\1)\\d' }, 'The board picked the same number every time.'),
+            wait(10.8), see({ said: '^(\\d)\\r?\\n(?!\\1)\\d' }, 'The board picked the same number every time.'),
           ],
           pass: 'A coin made of code. Sometimes the same number comes twice. That is chance.',
           answer: coin,
@@ -180,7 +180,7 @@ void loop() {
           example: 'if (coin == 1) {\n  Serial.println("Heads");\n}',
           point: at('Type under this line', { line: 'Serial.println' }),
           checks: [
-            wait(42), see({ said: '[A-Za-z]' }, 'No words were printed, even after many tries.'),
+            wait(14.8), see({ said: '[A-Za-z]' }, 'No words were printed, even after many tries.'),
             see({ said: '^0\\r?\\n[A-Za-z]', not: true }, 'The word was printed after a 0 too. Did you write two equals signs?'),
             see({ said: '^1\\r?\\n\\d', not: true }, 'There was a 1 with no word after it.'),
           ],
@@ -191,22 +191,23 @@ void loop() {
     },
     {
       kind: 'challenge',
-      say: 'Your turn. Make a **party light**. Every second, the board picks 0, 1 or 2 by chance and prints it. 0 is red, 1 is green, 2 is blue.',
+      say: 'Your turn. Make a **party light**. Every half second, the board picks 0, 1 or 2 by chance and prints it. 0 is red, 1 is green, 2 is blue.',
       checks: [
-        wait(0.5), see({ said: '\\d' }, 'No number was printed. Print the number that the board picked.'), see(anyLight, 'The LED was dark.'),
+        wait(0.25), see({ said: '\\d' }, 'No number was printed. Print the number that the board picked.'),
+        see({ said: '(\\d\\s+){3}', not: true }, 'The colours change too fast. Wait half a second after each.'), see(anyLight, 'The LED was dark.'),
         ...[0, 1, 2, 3, 4, 5].flatMap(() => [
           see({ any: [last(0), last(1), last(2)] }, 'The last thing printed was not 0, 1 or 2.'),
-          see({ any: [{ all: [last(0), only('r')] }, { all: [last(1), only('g')] }, { all: [last(2), only('b')] }] }, 'The colour did not match the number that was printed.'), wait(1),
+          see({ any: [{ all: [last(0), only('r')] }, { all: [last(1), only('g')] }, { all: [last(2), only('b')] }] }, 'The colour did not match the number that was printed.'), wait(0.5),
         ]),
-        see({ said: '^\\d\\s+\\d\\s+\\d\\s+\\d' }, 'The colour changes too slowly. Pick a new one every second.'),
-        see({ said: '(\\d\\s+){12}', not: true }, 'The colours change too fast. Wait one second after each.'),
-        wait(20),
+        see({ said: '(\\d\\s+){6}' }, 'The colour changes too slowly. Pick a new one every half second.'),
+        see({ said: '(\\d\\s+){12}', not: true }, 'The colours change too fast. Wait half a second after each.'),
+        wait(9),
         see({ said: '^(\\d)\\r?\\n(?!\\1)\\d' }, 'The board picked the same colour every time.'),
         see({ said: '^(\\d)\\r?\\n\\1' }, 'The colours always come in the same order. They should come by chance.'),
       ],
       hints: hints(
         { say: 'Your coin line picks one of two numbers. Now you need three.', point: at('This line picks', { line: 'int coin' }) },
-        { say: 'Look at the Serial monitor. Is there one number for each colour you see? The board should pick once every second.', point: at('Look here', { el: 'serial' }) },
+        { say: 'Look at the Serial monitor. Is there one number for each colour you see? The board should pick two times every second.', point: at('Look here', { el: 'serial' }) },
         { say: 'Use `random(3)`. Then ask `if` it is `== 0`, `else if` it is `== 1`, and `else`. Put one `setColor` in each, and one `delay` at the end.', point: at('Put your questions here', { line: 'coin == 1' }) },
       ),
       pass: 'You did it! Nobody knows which colour comes next, not even the person who wrote the code.',

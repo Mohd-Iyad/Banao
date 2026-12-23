@@ -20,8 +20,8 @@ void loop() {
   digitalWrite(TRIG, LOW);
   long echo = pulseIn(ECHO, HIGH);
   int distance = echo / 58;
-  int back = digitalRead(BACK);
   Serial.println(distance);
+  int back = digitalRead(BACK);
   Serial.println(back);
   delay(100);
 }
@@ -60,7 +60,7 @@ export const guardDog: Lesson = {
     {
       kind: 'read',
       parts: [
-        { at: { line: 'int distance' }, label: 'The front door', say: ['You know this from lesson 7. The box `distance` holds centimetres. It is 0 when no echo comes back.'] },
+        { at: { line: 'int distance' }, label: 'The front door', say: ['You know this from lesson 7. The box `distance` holds centimetres. When nothing is there, the number is very big, or 0.'] },
         { at: { line: 'int back' }, label: 'The back door', say: ['The infrared sensor shines light that people cannot see. When something is near, the light comes back.', 'This sensor says `LOW` when it sees something. That is the other way round from a button.'] },
       ],
       quiz: {
@@ -73,19 +73,19 @@ export const guardDog: Lesson = {
       kind: 'challenge',
       say: 'Make the dog bark. The buzzer must sound when something is **closer than 20 cm** at the front door. It must also sound when something is at the back door. When nobody is there, it must be silent.',
       checks: [
-        set({ 'sonar1.cm': 0, 'ir1.near': false }), wait(3), set({}), wait(1.5), see(silent, 'The dog barked, but nobody was at a door.'),
-        set({ 'sonar1.cm': 150 }), wait(2), set({}), wait(1.5), see(silent, 'The dog barked at something 150 cm away.'),
-        set({ 'sonar1.cm': 10 }), wait(2.5), see(barks, 'Somebody was 10 cm from the front door, but the dog was silent.'),
-        set({ 'sonar1.cm': 150 }), wait(2), set({}), wait(1.5), see(silent, 'The visitor went away, but the dog did not stop barking.'),
-        set({ 'sonar1.cm': 25 }), wait(2), set({}), wait(1.5), see(silent, 'The dog barked at 25 cm. It should wait until something is closer than 20 cm.'),
-        set({ 'sonar1.cm': 17 }), wait(2.5), see(barks, 'Somebody was 17 cm from the front door, but the dog was silent.'),
-        set({ 'sonar1.cm': 0, 'ir1.near': true }), wait(3.5), see(barks, 'Somebody was at the back door, but the dog was silent.'),
-        set({ 'ir1.near': false }), wait(3), set({}), wait(1.5), see(silent, 'The back door was empty again, but the dog did not stop barking.'),
+        set({ 'sonar1.cm': 0, 'ir1.near': false }), wait(1.3), see(silent, 'The dog barked, but nobody was at a door.'),
+        set({ 'sonar1.cm': 150 }), wait(1.3), see(silent, 'The dog barked at something 150 cm away.'),
+        set({ 'sonar1.cm': 10 }), wait(1.3), see(barks, 'Somebody was 10 cm from the front door, but the dog was silent.'),
+        set({ 'sonar1.cm': 150 }), wait(1.2), set({}), wait(1.2), see(silent, 'The visitor went away, but the dog did not stop barking.'),
+        set({ 'sonar1.cm': 25 }), wait(1.3), see(silent, 'The dog barked at 25 cm. It should wait until something is closer than 20 cm.'),
+        set({ 'sonar1.cm': 17 }), wait(1.3), see(barks, 'Somebody was 17 cm from the front door, but the dog was silent.'),
+        set({ 'sonar1.cm': 0, 'ir1.near': true }), wait(1.3), see(barks, 'Somebody was at the back door, but the dog was silent.'),
+        set({ 'ir1.near': false }), wait(1.2), set({}), wait(1.2), see(silent, 'The back door was empty again, but the dog did not stop barking.'),
       ],
       hints: hints(
-        { say: 'Both answers are already in boxes: `distance` and `back`. Your new lines go after them.', point: at('Type under this line', { line: 'println(back' }) },
+        { say: 'Both answers are already in boxes: `distance` and `back`. Your new lines go after them.', point: at('Type under these lines', { line: 'int back', to: 'println' }) },
         { say: 'Move the object with the sliders and watch the two numbers. When should each one make a sound?', point: at('Look at the numbers', { el: 'serial' }) },
-        { say: 'Ask `if (distance > 0 && distance < 20)`, then `else if (back == LOW)`. Use `tone` in both. In `else`, use `noTone`.', point: at('Type under this line', { line: 'println(back' }) },
+        { say: 'Ask `if (distance > 0 && distance < 20)`, then `else if (back == LOW)`. Use `tone` in both. In `else`, use `noTone`.', point: at('Type under these lines', { line: 'int back', to: 'println' }) },
       ),
       pass: 'Good dog! Both doors are safe. You can say exactly when it barks: closer than 20 cm.',
       answer: { code: answer },

@@ -46,14 +46,8 @@ const answer = swap(CODE, `  digitalWrite(WIN, digitalRead(BUTTON));
   }`)
 const calm: Expect = { all: [dark('led1'), dark('led2'), quiet('buz1')] }
 const pitch = (above: number, below: number): Expect => ({ part: 'buz1', key: 'hz', above, below })
-const round = [
-  set({ 'btn1.down': true }), wait(0.3), set({ 'btn1.down': false }), wait(0.25),
-  see({ any: [lit('led1'), lit('led2')] }, 'The button was pressed, but no LED came on.'),
-  see({ any: [dark('led1'), dark('led2')] }, 'Both LEDs came on. The player cannot see if it is a win or a loss.'),
-  see({ part: 'buz1', key: 'hz', above: 20 }, 'The LED came on, but the buzzer was silent.'),
-  see({ any: [{ all: [lit('led1'), pitch(900, 1100)] }, { all: [lit('led2'), pitch(180, 220)] }] }, 'The sound did not fit the LED. A win is 1000 and a loss is 200.'),
-  wait(1.6), see(calm, 'The round did not end. After one second, everything should go off.'),
-]
+const fits: Expect = { any: [{ all: [lit('led1'), pitch(900, 1100)] }, { all: [lit('led2'), pitch(180, 220)] }] }
+const came = (id: string): Expect => ({ any: [{ blinks: id, atLeast: 1 }, lit(id), calm] })
 
 export const luckyButton: Lesson = {
   id: 'lucky-button', kind: 'challenge', n: 5, title: 'Lucky Button', about: 'Win or lose by chance', shows: ['button', 'led'], teaches: [],
@@ -71,11 +65,17 @@ export const luckyButton: Lesson = {
       kind: 'challenge',
       say: 'When the button is pressed, the board decides **by chance**. A win is the green LED and a high sound, `1000`. A loss is the red LED and a low sound, `200`. After one second everything goes off, and you can play again.',
       checks: [
-        set({ 'btn1.down': false }), wait(1), see(calm, 'Something was on before anybody pressed the button.'),
-        ...round, ...round, ...round,
-        set({ 'btn1.down': true }), wait(35),
-        see({ any: [{ blinks: 'led1', atLeast: 1 }, { blinks: 'led2', atMost: 1 }] }, 'The player lost every time. A win should be possible.'),
-        see({ any: [{ blinks: 'led2', atLeast: 1 }, { blinks: 'led1', atMost: 1 }] }, 'The player won every time. A loss should be possible.'),
+        set({ 'btn1.down': false }), wait(0.5), see(calm, 'Something was on before anybody pressed the button.'),
+        set({ 'btn1.down': true }), wait(0.2), set({ 'btn1.down': false }), wait(0.25),
+        see({ any: [lit('led1'), lit('led2')] }, 'The button was pressed, but no LED came on.'),
+        see({ any: [dark('led1'), dark('led2')] }, 'Both LEDs came on. The player cannot see if it is a win or a loss.'),
+        see({ part: 'buz1', key: 'hz', above: 20 }, 'The LED came on, but the buzzer was silent.'),
+        see(fits, 'The sound did not fit the LED. A win is 1000 and a loss is 200.'),
+        wait(1), see(calm, 'The round did not end. After one second, everything should go off.'),
+        // The button stays down, so many rounds follow each other
+        set({ 'btn1.down': true }), wait(0.5), see(fits, 'The second round did not work like the first one. A win is 1000 and a loss is 200.'),
+        ...[1, 2, 3, 4].flatMap(() => [wait(1), see({ any: [fits, calm] }, 'The sound did not fit the LED. A win is 1000 and a loss is 200.')]),
+        wait(8.5), see(came('led1'), 'The player lost every time. A win should be possible.'), see(came('led2'), 'The player won every time. A loss should be possible.'),
       ],
       hints: hints(
         { say: 'First ask if the button is pressed. Everything else happens inside that question.', point: at('Change this line', { line: 'digitalRead' }) },

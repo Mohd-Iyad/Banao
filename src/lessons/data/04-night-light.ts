@@ -22,7 +22,7 @@ void loop() {
 }
 `
 const start = project('Automatic night light', CODE, [
-  plug('ldr', 'ldr1', ['g10', 'g9', 'g8', 'g7']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19', 'white'),
+  plug('ldr', 'ldr1', ['g10', 'g9', 'g8', 'g7']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19', 'yellow'),
 ], [[u('GND.1'), h('j9')], [u('GND.2'), h('j19')], [u('9'), h('j15')]])
 const tasks = [
   add('Give the sensor electricity. Connect **5V** to hole **j10**, above the leg called VCC.', u('5V'), h('j10'), 'Click 5V here'),

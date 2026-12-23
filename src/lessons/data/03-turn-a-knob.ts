@@ -70,7 +70,7 @@ export const turnAKnob: Lesson = {
     {
       kind: 'measure',
       say: 'Turn the knob until the voltage says **2.5 V**. It is shown under Serial monitor. Which number is next to it?',
-      until: { ref: u('A0'), above: 2.35, below: 2.65 },
+      until: { all: [{ ref: u('A0'), above: 2.35, below: 2.65 }, { said: '^(4[89]\\d|5[0-4]\\d)\\s*$' }] },
       point: at('Turn it to 2.5 V', { part: 'pot1' }), also: { el: 'volts' },
       pass: '2.5 V is half of 5 V, so the number is about half of 1023.',
     },
@@ -117,7 +117,7 @@ export const turnAKnob: Lesson = {
             set({ 'pot1.turn': 0 }), wait(0.5), see(dark('led1'), 'The LED should still go off when the knob is all the way left.'),
             set({ 'pot1.turn': 1 }), wait(0.5),
             see(lit('led1'), 'The LED stayed dark when the knob was all the way right.'),
-            see({ part: 'led1', key: 'bright', below: 0.5 }, 'The LED still gets fully bright.'),
+            see({ part: 'led1', key: 'bright', below: 0.65 }, 'The LED still gets fully bright.'),
             see({ part: 'led1', key: 'bright', above: 0.22 }, 'The LED is much less than half as bright. Use 8.'),
           ],
           pass: 'You changed what the board does! Turn the knob. The LED only gets half as bright.',

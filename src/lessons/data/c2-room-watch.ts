@@ -17,8 +17,8 @@ void setup() {
 
 void loop() {
   int darkness = analogRead(LIGHT);
-  float temp = dht.readTemperature();
   Serial.println(darkness);
+  float temp = dht.readTemperature();
   Serial.println(temp);
   delay(500);
 }
@@ -59,18 +59,18 @@ export const roomWatch: Lesson = {
       kind: 'challenge',
       say: 'Turn on the LED **and** the buzzer only when the room is bright and hot **at the same time**. Bright means that the darkness is below 300. Hot means more than 30 degrees.',
       checks: [
-        set({ 'ldr1.light': 0.1, 'dht1.temp': 24 }), wait(4), see(calm, 'The alarm was on when the room was dark and cool.'),
-        set({ 'ldr1.light': 0.95 }), wait(4), see(calm, 'The alarm was on when the room was bright but cool.'),
-        set({ 'dht1.temp': 36 }), wait(4), see(lit('led1'), 'The room was bright and hot, but the LED was off.'), see(sounds('buz1'), 'The room was bright and hot, but the buzzer was silent.'),
-        set({ 'ldr1.light': 0.1 }), wait(4), see(calm, 'The alarm was on when the room was hot but dark.'),
-        set({ 'ldr1.light': lightFor(400) }), wait(4), see(calm, 'The alarm was on when the darkness was about 400. That is not bright enough.'),
-        set({ 'ldr1.light': lightFor(200) }), wait(4), see({ all: [lit('led1'), sounds('buz1')] }, 'The alarm was off when the darkness was about 200 and the room was hot.'),
-        set({ 'dht1.temp': 28 }), wait(4), see(calm, 'The alarm was on at 28 degrees. That is not hot enough.'),
+        set({ 'ldr1.light': 0.1, 'dht1.temp': 24 }), wait(1.4), see(calm, 'The alarm was on when the room was dark and cool.'),
+        set({ 'ldr1.light': 0.95 }), wait(1.2), see(calm, 'The alarm was on when the room was bright but cool.'),
+        set({ 'dht1.temp': 36 }), wait(3), see(lit('led1'), 'The room was bright and hot, but the LED was off.'), see(sounds('buz1'), 'The room was bright and hot, but the buzzer was silent.'),
+        set({ 'ldr1.light': 0.1 }), wait(1.2), see(calm, 'The alarm was on when the room was hot but dark.'),
+        set({ 'ldr1.light': lightFor(400) }), wait(1.2), see(calm, 'The alarm was on when the darkness was about 400. That is not bright enough.'),
+        set({ 'ldr1.light': lightFor(200) }), wait(1.2), see({ all: [lit('led1'), sounds('buz1')] }, 'The alarm was off when the darkness was about 200 and the room was hot.'),
+        set({ 'dht1.temp': 28 }), wait(3), see(calm, 'The alarm was on at 28 degrees. That is not hot enough.'),
       ],
       hints: hints(
-        { say: 'Both answers are in boxes: `darkness` and `temp`. Your question goes after both of them.', point: at('Type under this line', { line: 'println(temp' }) },
+        { say: 'Both answers are in boxes: `darkness` and `temp`. Your question goes after both of them.', point: at('Type under these lines', { line: 'float temp', to: 'println' }) },
         { say: 'Try all four kinds of room with the sliders. In how many of them should the alarm sound? Which sign means and?', point: at('Look at the numbers', { el: 'serial' }) },
-        { say: 'Ask `if (darkness < 300 && temp > 30)`. For yes, turn on the LED and use `tone`. In `else`, turn off the LED and use `noTone`.', point: at('Type under this line', { line: 'println(temp' }) },
+        { say: 'Ask `if (darkness < 300 && temp > 30)`. For yes, turn on the LED and use `tone`. In `else`, turn off the LED and use `noTone`.', point: at('Type under these lines', { line: 'float temp', to: 'println' }) },
       ),
       pass: 'You did it! Two yes answers, one alarm. Time to close the curtain.',
       answer: { code: answer },

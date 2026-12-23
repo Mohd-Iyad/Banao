@@ -69,16 +69,16 @@ export const firstLight: Lesson = {
     {
       kind: 'measure',
       say: 'The push that moves electricity is called **voltage**. We measure it in volts, or V. Look at the voltage at pin 13 when the LEDs are on.',
-      until: { ref: u('13'), above: 4.5 },
+      until: { ref: u('13'), above: 4 },
       point: at('This is pin 13', { ref: u('13') }), also: { el: 'volts' },
-      pass: 'Pin 13 gives 5 V when it is on, and 0 V when it is off. 5 V is too strong for an LED alone, so the resistor slows the electricity down.',
+      pass: 'Pin 13 gives about 5 V when it is on, and 0 V when it is off. It drops a little while it lights the LEDs. 5 V is too strong for an LED alone, so the resistor slows the electricity down.',
     },
     {
       kind: 'read',
       parts: [
         { at: { line: 'void setup', to: 'pinMode' }, label: 'Runs once', say: ['The board does everything in `setup` **one time**, when it starts.', '`void` is a word that starts a block of code. You can leave it as it is.', '`pinMode(13, OUTPUT)` says that pin 13 sends electricity **out**.'] },
         { at: { line: 'void loop' }, label: 'Repeats', say: ['The board does everything in `loop` **again and again**, from top to bottom, until you click Stop.', 'The `{` and `}` show where it begins and ends.'] },
-        { at: { line: '13, HIGH' }, label: 'Turns it on', say: ['`digitalWrite` switches a pin on or off.', '`HIGH` means on. The pin gives 5 V and the LEDs light up.'] },
+        { at: { line: '13, HIGH' }, label: 'Turns it on', say: ['`digitalWrite` switches a pin on or off.', '`HIGH` means on. The pin gives about 5 V and the LEDs light up.'] },
         { at: { line: 'delay' }, label: 'Waits', say: ['`delay` makes the board wait. The number says how long.', '`1000` is one second. `500` is half a second.', 'Each line ends with `;`. It is like the full stop in a sentence.'] },
         { at: { line: '13, LOW' }, label: 'Turns it off', say: ['`LOW` means off. The pin gives 0 V and the LEDs go dark.', 'Then the board waits again, and `loop` starts from the top.'] },
       ],

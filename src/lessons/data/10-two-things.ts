@@ -87,7 +87,7 @@ export const twoThings: Lesson = {
       say: 'Look at the voltage at pin 11 while you hold the button. Does the button change the blinking?',
       until: { all: [{ control: 'btn1.down', is: true }, { ref: u('11'), above: 4 }] },
       point: at('Hold this button', { part: 'btn1' }), also: { el: 'volts' },
-      pass: 'The voltage goes on jumping between 0 and 5 V, twice as slowly as your heart beats. The button does not disturb it.',
+      pass: 'The voltage goes on jumping between 0 and about 5 V. The button does not disturb it.',
     },
     {
       kind: 'read',
@@ -150,7 +150,7 @@ export const twoThings: Lesson = {
         wait(6),
         see({ blinks: 'led1', atLeast: 1 }, 'The red LED does not blink.'), see({ blinks: 'led2', atLeast: 1 }, 'The green LED does not blink.'),
         see({ blinks: 'led1', atLeast: 5 }, 'The red LED blinks too slowly. Something makes it wait.'), see({ blinks: 'led1', atMost: 7 }, 'The red LED blinks too fast. It should change every 500.'),
-        see({ blinks: 'led2', atLeast: 12 }, 'The green LED blinks too slowly. It should change every 200.'), see({ blinks: 'led2', atMost: 17 }, 'The green LED blinks too fast. It should change every 200.'),
+        see({ blinks: 'led2', atLeast: 12 }, 'The green LED does not blink at the right speed. It should change every 200.'), see({ blinks: 'led2', atMost: 17 }, 'The green LED blinks too fast. It should change every 200.'),
       ],
       hints: hints(
         { say: 'Each LED needs its own stopwatch. Look at the box that remembers the time.', point: at('One stopwatch', { line: 'unsigned long last' }) },

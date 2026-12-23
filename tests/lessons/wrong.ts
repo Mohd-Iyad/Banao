@@ -1,0 +1,147 @@
+// Answers students are likely to try. Each wrong one changes the model answer and must fail with this sentence. Each other right one must pass.
+type Swap = [from: string, to: string]
+export interface Try { why: string; swaps?: Swap[]; code?: string; says: string }
+
+export const WRONG: Record<string, Try[]> = {
+  'first-light': [
+    { why: 'only one blink', swaps: [['  digitalWrite(13, HIGH);\n  delay(200);\n  digitalWrite(13, LOW);\n  delay(200);\n', '']], says: 'blinked only once' },
+    { why: 'no long rest', swaps: [['delay(1000)', 'delay(200)']], says: 'more than two times' },
+    { why: 'the rest is only half a second', swaps: [['delay(1000)', 'delay(500)']], says: 'rest was too short' },
+    { why: 'the LED stays on in the rest', swaps: [['  digitalWrite(13, LOW);\n  delay(1000);', '  delay(1000);']], says: 'on when it should be resting' },
+  ],
+  'push-button': [
+    { why: 'the code from before', swaps: [['  digitalWrite(LED, LOW);\n  delay(200);\n', '']], says: 'nobody could see it blink' },
+    { why: 'blinks all the time', swaps: [['LED, pressed', 'LED, HIGH']], says: 'nobody pressed' },
+    { why: 'no waits', swaps: [['delay(200)', 'delay(2)']], says: 'nobody could see it blink' },
+    { why: 'short waits', swaps: [['delay(200)', 'delay(20)']], says: 'too fast to see' },
+    { why: 'always off', swaps: [['LED, pressed', 'LED, LOW']], says: 'stayed off when the button was held' },
+  ],
+  'turn-a-knob': [
+    { why: 'the wrong way round', swaps: [['value > 512', 'value < 512']], says: 'far left' },
+    { why: 'compares with 255', swaps: [['> 512', '> 255']], says: 'below halfway' },
+    { why: 'comes on only near the end', swaps: [['> 512', '> 900']], says: 'too late' },
+    { why: 'no if', swaps: [['  if (value > 512) {\n    analogWrite(LED, value / 4);\n  } else {\n    analogWrite(LED, 0);\n  }', '  analogWrite(LED, value / 4);']], says: 'far left' },
+    { why: 'does not go off again', swaps: [['analogWrite(LED, 0)', 'delay(1)']], says: 'below halfway' },
+  ],
+  'night-light': [
+    { why: 'only two levels', swaps: [['    analogWrite(LED, 50);', '    analogWrite(LED, 255);']], says: 'as bright as at night' },
+    { why: 'no evening', swaps: [['LED, 50', 'LED, 0']], says: 'off in the evening' },
+    { why: 'the wrong way round', swaps: [['> 700', '< 700']], says: 'not fully on at night' },
+    { why: 'the easy question first', swaps: [['> 700', '> 1'], ['> 300', '> 700']], says: 'during the day' },
+    { why: 'night begins too late', swaps: [['> 700', '> 900']], says: 'about 800' },
+  ],
+  'mix-colours': [
+    { why: 'picks only 0 and 1', swaps: [['random(3)', '7']], says: 'not 0, 1 or 2' },
+    { why: 'does not print', swaps: [['  Serial.println(pick);\n', '']], says: 'No number was printed' },
+    { why: 'green and blue are swapped', swaps: [['setColor(0, 255, 0)', 'setColor(0, 0, 254)'], ['setColor(0, 0, 255)', 'setColor(0, 255, 0)']], says: 'did not match' },
+    { why: 'always the same', swaps: [['random(3)', '1']], says: 'same colour every time' },
+    { why: 'counts up', swaps: [['void loop() {\n  int pick = random(3);', 'int pick = 0;\n\nvoid loop() {\n  pick = (pick + 1) % 3;']], says: 'same order' },
+    { why: 'no wait', swaps: [['delay(500)', 'delay(100)']], says: 'too fast' },
+  ],
+  temperature: [
+    { why: 'asks for both', swaps: [['||', '&&']], says: '33 degrees' },
+    { why: 'only the heat', swaps: [[' || damp > 70', '']], says: '75 percent' },
+    { why: 'the wrong way round', swaps: [['temp > 30', 'temp < 30']], says: 'cool and dry' },
+    { why: 'the limits are too low', swaps: [['> 30', '> 25'], ['> 70', '> 60']], says: '28 degrees' },
+  ],
+  'distance-alarm': [
+    { why: 'one long sound at 30 cm', swaps: [['    delay(150);\n    noTone(BUZZER);\n    delay(150);\n', '']], says: 'one long sound' },
+    { why: 'beeps when it should not stop', swaps: [['distance < 15', 'distance < 5']], says: 'had gaps' },
+    { why: 'no sound very near', swaps: [['  if (distance > 0 && distance < 15) {\n    tone(BUZZER, 1000);', '  if (distance > 0 && distance < 15) {\n    noTone(BUZZER);']], says: 'silent when the wall was 8' },
+    { why: 'too far', swaps: [['< 50', '< 200']], says: '120 cm' },
+  ],
+  'move-a-servo': [
+    { why: 'jumps from side to side', swaps: [['  while (angle < 180) {\n    arm.write(angle);\n    angle = angle + 1;\n    delay(20);\n  }\n  while (angle > 0) {\n    arm.write(angle);\n    angle = angle - 1;\n    delay(20);\n  }', '  arm.write(180);\n  delay(1000);\n  arm.write(angle);\n  delay(1000);']], says: 'jumped' },
+    { why: 'does not come back slowly', swaps: [['  while (angle > 0) {\n    arm.write(angle);\n    angle = angle - 1;\n    delay(20);\n  }\n', '']], says: 'come back slowly' },
+    { why: 'turns only halfway', swaps: [['angle < 180', 'angle < 90']], says: 'far side' },
+    { why: 'only once', swaps: [['}\n\nvoid loop() {', ''], ['  int angle = 0;\n  while (angle < 180)', '\n  int angle = 0;\n  while (angle < 180)'], ['    angle = angle - 1;\n    delay(20);\n  }\n}\n', '    angle = angle - 1;\n    delay(20);\n  }\n}\n\nvoid loop() {\n}\n']], says: 'moved once' },
+  ],
+  'room-monitor': [
+    { why: 'asks for both', swaps: [['temp > 35 ||', 'temp > 35 &&']], says: 'silent at 40' },
+    { why: 'only the heat', swaps: [[' || damp > 80', '']], says: '88 percent' },
+    { why: 'never stops', swaps: [['noTone(BUZZER)', 'delay(1)']], says: 'did not stop' },
+    { why: 'the limits are too low', swaps: [['> 35', '> 30']], says: 'too early' },
+    { why: 'the alarm turns on the LED too', swaps: [['    tone(BUZZER, 1000);', '    tone(BUZZER, 1000);\n    digitalWrite(LED, HIGH);']], says: 'only listen to the light' },
+  ],
+  'two-things': [
+    { why: 'two blinks with delay', code: 'void setup() {\n  pinMode(11, OUTPUT);\n  pinMode(12, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(11, HIGH);\n  delay(500);\n  digitalWrite(11, LOW);\n  delay(500);\n  digitalWrite(12, HIGH);\n  delay(200);\n  digitalWrite(12, LOW);\n  delay(200);\n}\n', says: 'does not blink at the right speed' },
+    { why: 'one stopwatch for both', swaps: [['millis() - lastGreen', 'millis() - lastRed']], says: 'green LED does not blink at the right speed' },
+    { why: 'the same speed', swaps: [['> 200', '> 500']], says: 'green LED does not blink at the right speed' },
+    { why: 'the speeds are swapped', swaps: [['lastRed > 500', 'lastRed > 201'], ['lastGreen > 200', 'lastGreen > 500']], says: 'red LED blinks too fast' },
+  ],
+  'motor-switch': [
+    { why: 'no warning', swaps: [['count < 3', 'count < 0']], says: 'should blink first' },
+    { why: 'two blinks', swaps: [['count < 3', 'count < 2']], says: 'two times' },
+    { why: 'the motor starts with the warning', swaps: [['  int count = 0;', '  int count = 0;\n  digitalWrite(MOTOR, HIGH);']], says: 'before the warning was over' },
+    { why: 'no rest', swaps: [['delay(5000)', 'delay(500)']], says: 'rest' },
+  ],
+  'flyback-diode': [
+    { why: 'four pushes', swaps: [['i < 5', 'i < 4']], says: 'Push number 5' },
+    { why: 'six pushes', swaps: [['i < 5', 'i < 6']], says: 'more than five' },
+    { why: 'no rest', swaps: [['  delay(3000);\n', '']], says: 'more than five' },
+    { why: 'a short rest', swaps: [['delay(3000)', 'delay(1000)']], says: 'rest was too short' },
+    { why: 'no off time', swaps: [['LOW);\n    delay(500);', 'LOW);\n    delay(5);']], says: 'stayed on between' },
+  ],
+  'motor-speed': [
+    { why: 'the code from before', swaps: [['  int speed = 0;\n  if (value > 256) {\n    speed = map(value, 256, 1023, 100, 255);\n  }', '  int speed = map(value, 0, 1023, 0, 255);']], says: 'below a quarter turn' },
+    { why: 'no smooth start', swaps: [['256, 1023, 100', '256, 1023, 0']], says: 'Just past|little past' },
+    { why: 'always full power', swaps: [['map(value, 256, 1023, 100, 255)', '255']], says: 'about 100' },
+    { why: 'starts too late', swaps: [['> 256', '> 512']], says: 'off when the knob was past' },
+  ],
+  relay: [
+    { why: 'goes on for ever', swaps: [['  }\n}\n\nvoid loop() {\n}', '  }\n}\n\nvoid loop() {\n  digitalWrite(RELAY, HIGH);\n  delay(1000);\n  digitalWrite(RELAY, LOW);\n  delay(2000);\n}']], says: 'more than three times' },
+    { why: 'two times', swaps: [['i < 3', 'i < 2']], says: 'third time' },
+    { why: 'the times are swapped', swaps: [['delay(1000)', 'delay(2001)'], ['delay(2000)', 'delay(1000)']], says: 'still on after 1 second' },
+    { why: 'a short rest', swaps: [['delay(2000)', 'delay(1000)']], says: 'rest was too short' },
+  ],
+  'guard-dog': [
+    { why: 'only the front door', swaps: [['back == LOW', 'back == 5']], says: 'at the back door, but the dog was silent' },
+    { why: 'HIGH instead of LOW', swaps: [['back == LOW', 'back == HIGH']], says: 'nobody was at a door' },
+    { why: '30 cm instead of 20', swaps: [['< 20', '< 30']], says: '25 cm' },
+    { why: 'never stops', swaps: [['noTone(BUZZER)', 'delay(1)']], says: 'did not stop barking' },
+  ],
+  'room-watch': [
+    { why: 'one is enough', swaps: [['&&', '||']], says: 'bright but cool' },
+    { why: 'the light the wrong way round', swaps: [['darkness < 300', 'darkness > 300']], says: 'LED was off' },
+    { why: 'only the LED', swaps: [['    tone(BUZZER, 1000);\n', '']], says: 'buzzer was silent' },
+    { why: 'the wrong limit for the light', swaps: [['< 300', '< 500']], says: 'about 400' },
+    { why: 'the wrong limit for the heat', swaps: [['> 30)', '> 25)']], says: '28 degrees' },
+  ],
+  'light-hunt': [
+    { why: 'always the same wait', swaps: [['random(1000, 3000)', '2000']], says: 'could guess' },
+    { why: 'does not wait for a press', swaps: [['  while (digitalRead(BUTTON_A) == LOW && digitalRead(BUTTON_B) == LOW) {\n    delay(1);\n  }\n', '']], says: 'stay on until somebody presses' },
+    { why: 'the wrong LED goes off', swaps: [['  if (digitalRead(BUTTON_A) == HIGH)', '  if (digitalRead(BUTTON_A) == LOW)']], says: 'player B went off' },
+    { why: 'both LEDs stay on', swaps: [['    digitalWrite(LED_A, LOW);\n  }', '    delay(1);\n  }']], says: 'other LED stayed on' },
+    { why: 'the winner is shown too briefly', swaps: [['delay(1000)', 'delay(300)']], says: 'very short time' },
+    { why: 'does not print the wait', swaps: [['  Serial.println(pause);\n', '']], says: 'No waiting time was printed' },
+    { why: 'no wait at all', swaps: [['  delay(pause);\n', '']], says: 'on at the start' },
+  ],
+  'smart-doorbell': [
+    { why: 'copies the button', swaps: [['    delay(3000);\n    digitalWrite(LED, LOW);\n    noTone(BUZZER);\n  }', '  } else {\n    digitalWrite(LED, LOW);\n    noTone(BUZZER);\n  }']], says: 'when the visitor let go' },
+    { why: 'never stops', swaps: [['    delay(3000);\n    digitalWrite(LED, LOW);\n    noTone(BUZZER);\n', '']], says: 'still on after 4 seconds' },
+    { why: 'forgets the buzzer at the end', swaps: [['    noTone(BUZZER);\n', '']], says: 'still ringing' },
+    { why: 'too short', swaps: [['delay(3000)', 'delay(2100)']], says: 'too early' },
+    { why: 'asks for LOW', swaps: [['== HIGH', '== LOW']], says: 'before anybody pressed' },
+  ],
+  'lucky-button': [
+    { why: 'always a win', swaps: [['random(2)', '1']], says: 'won every time' },
+    { why: 'always a loss', swaps: [['random(2)', 'random(1)']], says: 'lost every time' },
+    { why: 'no sound', swaps: [['      tone(BUZZER, 1000);\n', ''], ['      tone(BUZZER, 200);\n', '']], says: 'buzzer was silent' },
+    { why: 'the sounds are swapped', swaps: [['tone(BUZZER, 1000)', 'tone(BUZZER, 201)'], ['tone(BUZZER, 200)', 'tone(BUZZER, 1000)']], says: 'did not fit' },
+    { why: 'does not go off', swaps: [['    digitalWrite(LOSE, LOW);\n', ''], ['    digitalWrite(WIN, LOW);\n', '']], says: 'did not end|Both LEDs' },
+  ],
+}
+
+export const RIGHT: Record<string, { why: string; swaps?: Swap[]; code?: string }[]> = {
+  'first-light': [{ why: 'the rest comes first in the code order', swaps: [['delay(1000)', 'delay(500);\n  delay(500)']] }],
+  'push-button': [{ why: 'uses if', swaps: [['  digitalWrite(LED, pressed);', '  if (pressed == HIGH) {\n    digitalWrite(LED, HIGH);\n  }']] }, { why: 'slower', swaps: [['delay(200)', 'delay(500)']] }],
+  'turn-a-knob': [{ why: 'fully on', swaps: [['LED, value / 4', 'LED, 255']] }, { why: 'the question the other way', swaps: [['value > 512', 'value < 512'], ['LED, value / 4', 'LED, 0 '], ['LED, 0)', 'LED, value / 4)']] }],
+  temperature: [{ why: 'two questions', swaps: [['  if (temp > 30 || damp > 70) {\n    digitalWrite(LED, HIGH);\n  } else {', '  if (temp > 30) {\n    digitalWrite(LED, HIGH);\n  } else if (damp > 70) {\n    digitalWrite(LED, HIGH);\n  } else {']] }],
+  'move-a-servo': [{ why: 'stops at 180 itself', swaps: [['angle < 180', 'angle <= 180']] }],
+  'distance-alarm': [{ why: 'longer gaps and another sound', swaps: [['delay(150)', 'delay(250)'], ['1000);\n    delay', '700);\n    delay']] }],
+  'guard-dog': [{ why: 'does not ask about 0', swaps: [['distance > 0 && ', '']] }, { why: 'one question with or', swaps: [['  if (distance > 0 && distance < 20) {\n    tone(BUZZER, 800);\n  } else if (back == LOW) {', '  if ((distance > 0 && distance < 20) || back == LOW) {']] }, { why: 'barks with gaps', swaps: [['tone(BUZZER, 800);', 'tone(BUZZER, 800);\n    delay(200);\n    noTone(BUZZER);\n    delay(200);']] }],
+  'smart-doorbell': [{ why: 'uses a stopwatch', code: 'unsigned long start = 0;\nbool on = false;\n\nvoid setup() {\n  pinMode(2, INPUT);\n  pinMode(7, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    start = millis();\n    on = true;\n    digitalWrite(7, HIGH);\n    tone(8, 500);\n  }\n  if (on && millis() - start > 3000) {\n    on = false;\n    digitalWrite(7, LOW);\n    noTone(8);\n  }\n}\n' }],
+  'lucky-button': [{ why: '0 means a win', swaps: [['luck == 1', 'luck == 0']] }],
+  relay: [{ why: 'waits for ever in loop', swaps: [['void loop() {\n', 'void loop() {\n  delay(1000);\n']] }],
+  'flyback-diode': [{ why: 'counts from 1', swaps: [['int i = 0; i < 5', 'int i = 1; i <= 5']] }],
+}

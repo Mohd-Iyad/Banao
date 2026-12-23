@@ -47,7 +47,7 @@ void setup() {
 void loop() {
   digitalWrite(LED_A, LOW);
   digitalWrite(LED_B, LOW);
-  int pause = random(2000, 5000);
+  int pause = random(1000, 3000);
   Serial.println(pause);
   delay(pause);
   digitalWrite(LED_A, HIGH);
@@ -60,15 +60,15 @@ void loop() {
   } else {
     digitalWrite(LED_A, LOW);
   }
-  delay(2000);
+  delay(1000);
 }
 `
 const none = { all: [dark('led1'), dark('led2')] }, both = { all: [lit('led1'), lit('led2')] }
-const press = (id: string, wins: string, loses: string, who: string) => [
-  set({ [`${id}.down`]: true }), wait(0.4),
-  see(lit(wins), `Player ${who} pressed first, but the LED of player ${who} went off.`), see(dark(loses), `Player ${who} pressed first, but the other LED stayed on.`),
-  set({ [`${id}.down`]: false }), wait(0.8), see({ all: [lit(wins), dark(loses)] }, 'The winner was shown for less than one second. Leave the light on for two seconds.'),
+/** The other player's LED goes off, and the winner's stays */
+const wins = (winner: string, loser: string, who: string) => [
+  wait(0.3), see(lit(winner), `Player ${who} pressed first, but the LED of player ${who} went off.`), see(dark(loser), `Player ${who} pressed first, but the other LED stayed on.`),
 ]
+const shown = (winner: string, loser: string) => [wait(0.4), see({ all: [lit(winner), dark(loser)] }, 'The winner was shown for a very short time. Leave the light on for one second.')]
 
 export const lightHunt: Lesson = {
   id: 'light-hunt', kind: 'challenge', n: 3, title: 'Light Hunt', about: 'A speed game for two players', shows: ['button', 'led'], teaches: [],
@@ -84,24 +84,23 @@ export const lightHunt: Lesson = {
     },
     {
       kind: 'challenge',
-      say: 'Both LEDs start **off**. The board picks a waiting time by chance, from 2 to 5 seconds, and prints it. Then both LEDs come on: press now! The first player to press wins. The LED of the winner stays on for two seconds, and the other goes off. Then a new round starts by itself. A press before the light does not count.',
+      say: 'Both LEDs start **off**. The board picks a waiting time by chance, from 1 to 3 seconds, and prints it. Then both LEDs come on: press now! The first player to press wins. The LED of the winner stays on for one second, and the other goes off. Then a new round starts by itself. A press before the light does not count.',
       checks: [
-        wait(0.6), see(none, 'An LED was on at the start. Both should be off while the players wait.'),
-        set({ 'btn1.down': true }), wait(0.4), see(none, 'A player pressed too early, and an LED came on. An early press should do nothing.'),
-        set({ 'btn1.down': false }), wait(0.6), see(none, 'The LEDs came on before 2 seconds were over.'),
-        wait(4.2), see(both, 'After more than 5 seconds, both LEDs should be on and stay on until somebody presses.'),
-        ...press('btn2', 'led2', 'led1', 'B'),
-        wait(8), see(both, 'The second round did not start. Both LEDs should come on again by themselves.'),
-        ...press('btn1', 'led1', 'led2', 'A'),
-        wait(8), see(both, 'The third round did not start.'),
-        ...press('btn2', 'led2', 'led1', 'B'),
-        set({ 'btn1.down': true }), wait(40),
-        see({ any: [{ said: '(?<!\\d)(\\d{4})(?!\\d)[\\s\\S]*(?<!\\d)(?!\\1)\\d{4}(?!\\d)' }, { all: [{ blinks: 'led1', atMost: 2 }, { said: '\\d{4}' }] }] }, 'The players could guess when the light comes. Pick each waiting time by chance, and print it.'),
+        wait(0.4), see(none, 'An LED was on at the start. Both should be off while the players wait.'),
+        set({ 'btn1.down': true }), wait(0.3), see(none, 'A player pressed too early, and an LED came on. An early press should do nothing.'),
+        set({ 'btn1.down': false }), wait(0.2), see(none, 'The LEDs came on before 1 second was over.'),
+        wait(2.3), see(both, 'After more than 3 seconds, both LEDs should be on and stay on until somebody presses.'),
+        set({ 'btn2.down': true }), ...wins('led2', 'led1', 'B'), set({ 'btn2.down': false }), ...shown('led2', 'led1'),
+        wait(3.7), see(both, 'The second round did not start. Both LEDs should come on again by themselves.'),
+        set({ 'btn1.down': true }), ...wins('led1', 'led2', 'A'), ...shown('led1', 'led2'),
+        // Player A keeps the button down, so more rounds follow and more waiting times are printed
+        wait(5.8), see({ said: '\\d{4}' }, 'No waiting time was printed. Print it before each wait.'),
+        see({ any: [{ said: '(?<!\\d)(\\d{4})(?!\\d)[\\s\\S]*(?<!\\d)(?!\\1)\\d{4}(?!\\d)' }, { said: '\\d{4}\\s[\\s\\S]*\\d{4}', not: true }] }, 'The players could guess when the light comes. Pick each waiting time by chance.'),
       ],
       hints: hints(
         { say: 'Write the game as a list first: LEDs off, wait, LEDs on, wait for a press, show the winner. Each part is one to four lines.', point: at('The game goes in loop', { line: 'void loop' }) },
         { say: 'You know a word that waits **as long as** something is true. While both buttons are LOW, nobody has pressed.', point: at('This is how you read a button', { line: 'digitalRead' }) },
-        { say: 'Use `delay(random(2000, 5000))` with a box, so you can print it. Then `while (digitalRead(BUTTON_A) == LOW && digitalRead(BUTTON_B) == LOW) { }`. Then ask who pressed.', point: at('The game goes in loop', { line: 'void loop' }) },
+        { say: 'Use `delay(random(1000, 3000))` with a box, so you can print it. Then `while (digitalRead(BUTTON_A) == LOW && digitalRead(BUTTON_B) == LOW) { }`. Then ask who pressed.', point: at('The game goes in loop', { line: 'void loop' }) },
       ),
       pass: 'You made a real game for two! Find a friend and play three rounds.',
       answer: { code: answer },

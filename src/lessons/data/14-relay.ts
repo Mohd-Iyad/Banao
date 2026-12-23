@@ -43,9 +43,9 @@ void setup() {
   pinMode(RELAY, OUTPUT);
   for (int i = 0; i < 3; i = i + 1) {
     digitalWrite(RELAY, HIGH);
-    delay(2000);
+    delay(1000);
     digitalWrite(RELAY, LOW);
-    delay(4000);
+    delay(2000);
   }
 }
 
@@ -80,7 +80,7 @@ export const relayLesson: Lesson = {
       say: 'Look at the voltage at pin 7, and compare it with the motor. When does the motor get its 9 V?',
       until: { all: [{ ref: u('7'), above: 4 }, on] },
       point: at('This is pin 7', { ref: u('7') }), also: { el: 'volts' },
-      pass: 'When pin 7 is at 5 V, the relay is on and the motor gets 9 V from the battery.',
+      pass: 'When pin 7 is at about 5 V, the relay is on and the motor gets 9 V from the battery.',
     },
     {
       kind: 'read',
@@ -137,12 +137,12 @@ export const relayLesson: Lesson = {
     },
     {
       kind: 'challenge',
-      say: 'Your turn. A small pump gives water to a plant. It runs for **2 seconds** and rests for **4 seconds**, so the water can sink in. It does this **three times**. Then it must stay off, or the plant will drown.',
+      say: 'Your turn. A small pump gives water to a plant. It runs for **1 second** and rests for **2 seconds**, so the water can sink in. It does this **three times**. Then it must stay off, or the plant will drown.',
       checks: [
-        wait(1), see(spins, 'The pump did not run in the first two seconds.'), wait(2), see(off, 'The pump was still on after 2 seconds.'), wait(2.5), see(off, 'The rest was too short. It should be 4 seconds.'),
-        wait(1.5), see(on, 'The pump did not run a second time.'), wait(2), see(off, 'The second time, the pump ran for too long.'),
-        wait(4), see(on, 'The pump did not run a third time.'), wait(2), see(off, 'The third time, the pump ran for too long.'),
-        ...[1, 2, 3, 4].flatMap(() => [wait(2), see(off, 'The pump ran more than three times. The plant got too much water.')]),
+        wait(0.5), see(spins, 'The pump did not run in the first second.'), wait(1), see(off, 'The pump was still on after 1 second.'), wait(1.2), see(off, 'The rest was too short. It should be 2 seconds.'),
+        wait(0.8), see(on, 'The pump did not run a second time.'), wait(1), see(off, 'The second time, the pump ran for too long.'),
+        wait(2), see(on, 'The pump did not run a third time.'), wait(1), see(off, 'The third time, the pump ran for too long.'),
+        wait(2), see(off, 'The pump ran more than three times. The plant got too much water.'), wait(3), see(off, 'The pump ran more than three times. The plant got too much water.'),
       ],
       hints: hints(
         { say: 'Something has to happen three times, and then never again. Which part of the code runs only once?', point: at('This part runs once', { line: 'void setup' }) },
