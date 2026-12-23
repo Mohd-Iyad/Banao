@@ -28,7 +28,8 @@ Updated at every step. Last change: 23 December 2026, 20:20.
 | What | Who | State |
 |---|---|---|
 | Challenges show what students can type | Claude, for Mohammed Iyad | Started |
-| Hide a fault must not give the answer away. Browse examples on the empty table. Show an exercise's goal | Claude, for Mohammed Iyad | Started |
+| Hide a fault must not give the answer away | Sallu-k | Done and pushed in 0.4.2, finished before this table arrived. Please do not build it again |
+| Browse examples on the empty table. Show an exercise's goal | Claude, for Mohammed Iyad | Started |
 | Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Started |
 | 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Started |
 | Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
