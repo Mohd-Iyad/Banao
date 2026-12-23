@@ -34,3 +34,4 @@
 .sc-help { font-size: 13px; line-height: 1.35; color: var(--ink2); align-self: end }
 @media (min-width: 1700px) { .sc { padding: 12px 20px } .sc-side { width: 500px; gap: 9px } .sc-row .in-point { max-width: 230px } .sc-row .in-point input { width: 124px } }
 @media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); overflow: auto; height: auto } .sc-left { height: 190px } }
+@media (max-width: 720px) { .sc-side { width: auto; min-width: 0; overflow: visible } .sc-row { flex-wrap: wrap } .sc-read { overflow-x: auto } }

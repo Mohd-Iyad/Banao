@@ -1,0 +1,337 @@
+# Banao: progress
+
+Last updated: 23 December 2026, with Sallu-k's two updates (`3453f01`) and the fixes after them.
+This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
+
+**How to read the lists**
+
+- [x] built, and backed by tests or by trying it in the app
+- [ ] not done, or only partly done. The text says which.
+
+## At a glance
+
+| | Now |
+|---|---|
+| Version | 0.1.0 |
+| Lessons | 18, in 3 groups, and 5 challenges |
+| Boards | Uno-compatible, ESP32, ESP8266 |
+| Parts | 37, counting the boards and the breadboard. Each has a drawing and a 3D model |
+| Example circuits | 22 |
+| Type check and build | Pass, on a clean copy of `3453f01` |
+| Tests | All 2,590 passed on `3453f01`. After the later fixes, the page, wiring, parts, code, instrument, saving and lesson tests were run again and pass. Some browser tests run out of time when many tests run at once, and pass alone |
+| Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
+
+## Checklist against design.md
+
+### Opening and lessons (section 5)
+
+- [x] Loading screen with real progress
+- [x] "Who is using Banao?" once per tab
+- [x] Lessons page with the joining wire, a gap before the challenges, and ticks for that tab only
+- [x] Lessons 1 to 9 and the five challenges (stage 1)
+- [x] Lessons 10 to 14: two things at once, motor switch, flyback diode, motor speed, relay (stage 2)
+- [x] Lessons 15 to 18: screen, motion alarm, ESP32, Wi-Fi (stage 3)
+- [x] Eight steps in every lesson, teaching before challenging
+- [x] The page points at the exact button, pin, hole or line
+- [ ] Lessons for level 5 (UART and SPI), level 6 (interrupts, timers, EEPROM) and level 9 (projects with an unseen fault)
+- [ ] Student walk-through of every lesson. It was started, then paused
+
+### Workspace (section 5)
+
+- [x] 2D wiring: place, snap, wire, bend, move, rotate, undo, copy, and use by keyboard
+- [x] 3D view of the same circuit and the same board
+- [x] Code box with plain-words mistakes, suggestions and **Reset code**
+- [x] Serial monitor and graph
+- [x] Run shows its steps: read, check and build, add libraries, start
+- [ ] **Show all mistakes in the code** (asked for by the owner). Partly done: the list stops at 5, and one mistake can hide another. A sketch with 7 missing semicolons lists only 5
+- [x] Slow motion: 1x, 1/10, 1/100 and line by line
+- [x] Faults explained beside the part
+- [x] Buzzer sound, with a button to switch it off
+- [ ] Empty table: **Start with Blink** and **Open a file** are there. **Browse examples** is missing, and is only in the Extras menu
+
+### Advanced mode (sections 5 and 10)
+
+- [x] Power supply, multimeter, two-channel oscilloscope, circuit diagram
+- [x] Motor, relay, 9 V battery, MOSFETs, transistors, diode, capacitors, inductor, op-amp
+- [x] Two screens, number display, motor driver, slide switch, and motion, soil, gas and LM35 sensors
+- [x] ESP32 and ESP8266 on a stand-in chip, with practice Wi-Fi only. The limits are in design.md section 15
+- [ ] More Arduino boards, function generator, logic analyser
+
+### What makes Banao different (section 5)
+
+- [x] Pointing at the exact thing
+- [x] Slow motion with moving current dots
+- [ ] Hide a fault. The game is built, but nothing hides the fault messages and the Problems list during it, so they can give the answer away
+- [x] Build it for real: one page to print
+- [ ] Show the written goal of an exercise file. It is saved in the file but not shown
+
+### Saving and offline (sections 5 and 7)
+
+- [x] Saving in the browser, and My projects
+- [x] Export and open `.banao` files, with damaged and hostile files refused
+- [x] Offline use and "Prepare for workshop"
+
+### Rules and quality (sections 3, 11 and 13)
+
+- [x] GPL-3.0 licence, public source, Credits page, README
+- [ ] No Arduino or other company logo. None found in a text search of the part drawings or a look at the parts list. The new 3D models have not been looked at one by one
+- [ ] A list of who made every image, model, sound and font, and a build that fails if one is missing
+- [ ] A build that fails when the whole site gets too big. Only the compiler download has a size test
+- [ ] Circuit results compared with ngspice (needs a download the owner agrees to)
+- [ ] Ready-made programs for the example circuits, so the first Run is quicker
+
+### Only the club can check these
+
+- [ ] Five students from grade 5 to 10 using it without help
+- [ ] A normal club laptop, and campus Wi-Fi with a full class
+- [ ] A few lessons built with real parts and compared
+- [ ] Lessons 17 and 18 compared with a real ESP32
+
+Also not checked yet: Firefox, screen readers, a real printer.
+
+## Where design.md and the app do not match
+
+| design.md or the owner's request | The app | What to do |
+|---|---|---|
+| Section 5 says the page has nine lessons | It has 18, in three groups | Update section 5 |
+| Section 15 says lessons for the ESP boards are out of scope | Lessons 17 and 18 use the ESP32 | Update section 15 |
+| Revision 5 marks the ESP boards as the owner's request **[You]** | The owner's earlier decision was "ESP32 later" | **Owner to confirm** |
+| Section 11 says every file has a listed author and licence, and section 3 says a missing one fails the build | There is no such check | Build the check |
+| Section 5 has one page with a Workshop and Advanced switch | The owner now wants a home page and two separate pages | Update section 5 when it is built |
+
+## What the owner asked Sallu-k for, and what has arrived
+
+Checked in the code at `3453f01`, the newest version on GitHub at the time. Sallu-k may have more on their own computer that is not pushed yet.
+
+| | Asked for | Now |
+|---|---|---|
+| 1 | Clicking the logo opens a home page | Not in the repo |
+| 2 | A home page: logo in the centre, parts around it, a "Let's build" button, then Workshop or Advanced | Not in the repo |
+| 3 | Footer: licence left, version in the centre, developer right | Done on the lessons page. In the workspace the left side holds the Instruments and Problems buttons |
+| 4 | Clicking the version twice opens a list of versions | Not in the repo |
+| 5 | Export asks for a name and a type: PDF, .ino, .banao or .docx | Not in the repo. Export saves a `.banao` file at once. Saving the code as `.ino` was already in the File menu |
+| 6 | Workshop and Advanced as separate pages, opened only from the home page | Not in the repo. The switch is still at the top |
+| 7 | Show a part's own outline instead of a circle round it | Not in the repo |
+| 8 | Controls must not cover the parts while running | Not in the repo |
+| 9 | An object to move for the infrared and motion sensors, or one panel for all sensors | No object. An older **Inputs** tab, inside Instruments, lists every sensor. It does not open by itself |
+| 10 | Sensor controls that stay in the 3D view, in a side panel | Not in the repo. The Inputs tab does work in 3D |
+| 11 | A slower compile and upload animation | Partly. The steps are now shown, for about 1 second in all |
+| 12 | Faster engine | Done. See "Circuit engine and speed" below |
+
+## Everything in Sallu-k's two updates
+
+`de900ce` changed 152 files and `3453f01` changed 38. This list was made by reading the changes.
+
+### Boards
+- New board: ESP32 (30-pin DevKit style), with its own pins, pin names and pin help [src/parts/esp.ts, src/parts/esp-layout.ts]
+- New board: ESP8266 (NodeMCU style), with D0-D8 names and one measuring pin, A0 [src/parts/esp.ts, src/parts/esp-layout.ts]
+- Both work at 3.3 V. The blue light is on pin 2 (ESP32) or D4 (ESP8266, where it lights when the pin is LOW) [src/parts/models/esp.ts]
+- ESP32 pins 34, 35, 36 and 39 can only listen. Pins 25 and 26 can give a steady in-between voltage [src/sim/board/specs.ts]
+- Some ESP32 pins cannot measure while Wi-Fi is on, as on a real board [src/sim/world.ts]
+- Pin current limits: 40 mA on the ESP32, 12 mA on the ESP8266 [src/parts/models/esp.ts]
+- Pins that must be free at start-up now stop the board from starting if they are wired wrong (ESP32 pin 12; ESP8266 D3, D4, D8, TX) [src/parts/models/esp.ts]
+- The EN / RST pin restarts the board [src/parts/models/esp.ts]
+- Too much voltage on a pin, VIN or 3V3 gives a warning or damages the board. 5 V from a distance sensor's ECHO pin gets advice about two resistors [src/parts/models/esp.ts]
+- One shared helper file replaces the old "is it the Uno?" checks across the app [src/parts/boards.ts]
+- Only the first board in a project runs the code [src/parts/boards.ts]
+
+### New parts
+The commit message says "11 new parts". That is 9 parts plus the 2 boards.
+- LCD screen, 2 rows of 16 letters, I2C address 0x27, needs about 5 V; own characters, scrolling and backlight work [src/parts/displays.ts, src/parts/models/displays.ts]
+- OLED screen, 128 x 64 dots, I2C address 0x3C, works from 3 to 5.5 V; can invert, dim and flip [same files]
+- Number display (one digit and a dot); option: shared minus or shared plus leg [same files]
+- Slide switch with three legs, left or right [src/parts/inputs.ts]
+- Motion sensor (PIR) with a "Movement" switch; its output stays on for 3 seconds [src/parts/more-sensors.ts]
+- Soil sensor with a dry-to-wet slider [src/parts/more-sensors.ts]
+- Gas sensor (MQ-2) with an "Air" slider and a second slider for the level where DO switches [src/parts/more-sensors.ts]
+- LM35 temperature sensor with a 0 to 100 °C slider, 10 mV per degree [src/parts/more-sensors.ts]
+- L298N motor driver: two motors, both directions, speed control, own 5 V output; loses about 2 V and can burn [src/parts/switching.ts]
+- Buzzer has a new "Kind" option: passive (plays notes, the default) or active (beeps by itself when powered) [src/parts/movement.ts, src/parts/models/movement.ts]
+- Help texts of older parts now also name the ESP power pins 3V3 and VIN [src/parts]
+
+### 3D models and 3D view
+- 11 new Blender models: esp32, esp8266, gas, l298n, lcd1602, lm35, oled, pir, sevenseg, soil, switch [public/models]
+- The new parts change while running: screens show text and dots, the switch slides, soil looks wet, and so on [src/view3d/looks.ts]
+- 3D drawing now has three quality levels (see "Speed") [src/view3d/View3D.tsx]
+
+### Displays and letters
+- One small letter set (5 x 7 dots), used by the 2D screens, the 3D screens and the OLED library [src/parts/letters.ts]
+- The LCD accepts 8 custom characters [src/parts/letters.ts, src/parts/models/displays.ts]
+
+### Compiler
+- Code is built for the chosen board, and the real steps (read, build, add libraries) are reported to the page [src/compiler/queue.ts, public/compiler/v1/compiler.js]
+- ESP code is built with the same Arduino compiler for a stand-in chip. It is not a real ESP32 build [src/compiler/build.ts, src/compiler/boards.ts]
+- On ESP boards `int` has 32 bits, as on the real chip. Since 3453f01, sums with small numbers also count in 32 bits [src/compiler/boards.ts]
+- ESP functions: analogRead 0-4095, analogReadMilliVolts, ledc functions, dacWrite, printf, tone, pin interrupts, ESP.restart and more [src/compiler/headers/esp.ts]
+- Servo / ESP32Servo, DHT11 / DHT22 and Wire for the ESP boards [src/compiler/headers/esp.ts]
+- Practice Wi-Fi: a pretend network "Banao-WiFi" that accepts any password and joins after about 2 seconds. It does not use the real internet [src/compiler/headers/esp.ts]
+- LCD library LiquidCrystal_I2C for all boards [src/compiler/headers/lcd.ts]
+- OLED libraries Adafruit_GFX and Adafruit_SSD1306 for all boards [src/compiler/headers/oled.ts]
+- EEPROM and NewPing for all boards (3453f01) [src/compiler/headers/more.ts]
+- Short versions of std string, vector, array, map, function, unique_ptr and common list functions for ESP code (3453f01) [src/compiler/headers/std.ts]
+- FreeRTOS tasks that take turns, queues, locks, ESP32 hardware timers, Ticker and Preferences (3453f01) [src/compiler/headers/tasks.ts]
+- Friendly messages for ESP mistakes: wrong Servo or Wi-Fi library (one-click fix), old ledc functions, pins the board does not have [src/compiler/esp.ts]
+- Clear messages for things Banao cannot do: web requests, web server, MQTT, Bluetooth, deep sleep, touch pins, files, Serial2, internet time [src/compiler/esp.ts]
+- The Uno now explains ESP-only code, for example "this board has no Wi-Fi" [src/compiler/explain.ts]
+- 10 more ready-built programs, so the new examples start without waiting [public/programs]
+- Compiler time limit raised from 20 to 60 seconds (3453f01) [src/compiler/queue.ts]
+
+### Board simulation
+- An I2C bus with real byte timing for all boards. A screen only works if SDA and SCL are wired correctly [src/sim/board/bus.ts, src/sim/world.ts]
+- A stand-in ESP chip: 16 MHz, room for 128 KB of code, PWM, tone, servo pulses, steady voltage out, interrupts, restart [src/sim/board/esp.ts]
+- 8 timer alarms and 4096 bytes of lasting memory (3453f01). The memory survives a reset, but is cleared by Stop or by loading new code [src/sim/board/esp.ts]
+
+### Circuit engine and speed (the "engine optimisation")
+There are two real speed changes, both in 3453f01:
+- **Circuit answers are remembered.** If a circuit goes back to exactly the same state, the old answer is reused instead of being worked out again. Up to 256 answers are kept [src/sim/circuit/engine.ts, src/sim/circuit/devices.ts]
+  - It helps LEDs that blink or fade with analogWrite.
+  - It only works for circuits made of resistors, power sources and at least one diode or LED. Circuits with capacitors, coils, transistors, MOSFETs or op-amps get no gain.
+- **3D quality steps down on slow computers.** Three levels: sharp, plain, coarse (half resolution). At the coarse level it draws at most about 12 pictures a second while running, so the simulation gets more time. The sharp picture returns when things are still [src/view3d/View3D.tsx]
+- The README gives the contributor's own numbers ("Measured on a 12-core PC. A slow laptop has about a third of this"): about 400 blinking LEDs, 120 or more fading LEDs, about 2 to 4 motors with transistor and diode on analogWrite. These are limits, not before-and-after results [README.md]
+- There are no before-and-after speed numbers in the repo, so "how much faster" cannot be stated.
+
+### Faults and warnings
+- New warnings: a start-up pin is held wrong, and a pin is used for something it cannot do [src/sim/faults.ts, src/sim/protocol.ts]
+- Power checks cover the new parts and name the right pin (5V, VIN, 3V3 or battery +) [src/parts/models/power-check.ts]
+
+### Wiring editor
+- Only small changes: example pin names in the From / To boxes fit the board, and the first board gets a simple id [src/editor/words.ts, src/editor/ops.ts, src/editor/Beside.tsx]
+
+### Code box
+- Suggestions and word help for the LCD, the OLED, Wi-Fi and ESP functions; help text depends on the board [src/code/words.ts, src/code/suggest.ts, src/code/wordHelp.ts]
+- A moving bar goes over the code while it is read and built [src/code/editor.ts, src/code/code.css]
+
+### Instruments and schematic
+- The meter, oscilloscope point boxes and circuit diagram work with the ESP boards [src/instruments/circuit.ts, src/instruments/meter.ts, src/instruments/PointField.tsx]
+- New schematic symbols for the number display and the motor driver; the other new parts use a plain block [src/instruments/schematic/symbols.ts]
+
+### Extras
+- Examples went from 12 to 22 [src/extras/examples.ts]
+- New examples: hello-screen, oled-ball, digit-counter, motion-alarm, plant-watcher, two-way-motor, esp32-blink, wifi-light, esp8266-night-light, esp32-weather
+- "Hide a fault" works with the ESP boards and new parts [src/extras/hideFault.ts, src/extras/mistakes.ts]
+- "Build it for real" has shopping, safety, upload and trouble tips for the new boards and parts [src/extras/realBuild.ts]
+
+### Lessons
+- New group "Screens, sensors and Wi-Fi" with 4 lessons, so 18 lessons in all [src/lessons/data, src/lessons/state.ts]
+- Lesson 15, Words on a screen: use a library and write text on the LCD. Challenge: a tank meter
+- Lesson 16, Motion alarm: motion sensor, active buzzer, `!=`, remembering the last value. Challenge: count visitors
+- Lesson 17, Meet the ESP32: 3.3 V, readings from 0 to 4095, listen-only pins. Challenge: a dimmer
+- Lesson 18, Join the Wi-Fi: join the practice network, check the status, show the address. Challenge: an honest status light
+- Lesson helpers now work with any board, and lessons can check text on a screen [src/lessons/data/helpers.ts, src/lessons/expect.ts]
+- Challenge "Lucky button": one check now waits 0.85 s instead of 0.9 s [src/lessons/data/c5-lucky-button.ts]
+
+### App and screens
+- New card after Run with four steps: Read, Check and build, Add libraries, Start. It stops and names the line if the code has a mistake [src/app/MakingCard.tsx, src/app/making.ts]
+- The card shows download progress the first time the compiler is loaded [src/app/MakingCard.tsx]
+- Buzzers can be heard, with a sound on/off button that is remembered [src/app/sound.ts, src/app/RunRow.tsx]
+- Version number "Banao v0.1.0" in the footer, taken from package.json [src/app/FootBar.tsx]
+- Credits page has a new part about the ESP boards [src/app/Credits.tsx]
+
+### Bug fixes to older code
+- Interrupts: one more instruction now runs after interrupts are switched on, as on a real chip. Before, code with big local lists could break [src/sim/board/core.ts]
+- A circuit with no resistor and no plain source (for example a lone diode) is now solved [src/sim/circuit/engine.ts]
+- 3D displays no longer get a dark line round each stroke [src/view3d/circuit.ts]
+- Code is built again if the board changed in the meantime [src/app/actions.ts]
+- Trouble in the compiler itself is no longer shown as a mistake in the student's code [src/compiler/queue.ts, src/app/actions.ts]
+- The commit message also says "fixes found while testing as a student". It does not list them, so only the fixes above can be confirmed
+
+### Tests
+- New tests for sound, the ESP chip, interrupts, remembered answers, board compiling, ESP circuits, new parts and the new lessons [tests/app, tests/board, tests/circuit, tests/compiler, tests/sim, tests/lessons]
+- New "stress" tests build and run whole sketches and check what they print, or that a clear message appears [tests/stress/sketches.ts]
+- **The commit says "317 sketches". It is really 147 different sketches. Run on every board they fit, they make 317 tests:**
+
+| File | Sketches | Tests |
+|---|---|---|
+| beginner.txt | 30 | 83 |
+| medium.txt | 32 | 85 |
+| advanced.txt | 37 | 77 |
+| esp.txt | 31 | 42 |
+| tricky.txt | 17 | 30 |
+| **Total** | **147** | **317** |
+
+### Docs and tools
+- New README with what Banao does and how much it can take [README.md]
+- Design document (revision 5), compiler notes and lesson wording notes updated [design.md, public/compiler/README.md, tests/lessons/wording.md]
+- The ready-built program tool knows about boards [tools/precompile.ts]
+- New Blender script for the 11 models [tools/blender/more.py]
+
+### Limits to remember
+- The README says `sleep_mode()` does not stop the Uno yet
+- The version is still 0.1.0
+
+## What the owner asked Claude for
+
+| Asked for | Now |
+|---|---|
+| A light simulator for the IoT club, from beginner to advanced, planned first | Built in stages, see the checklist |
+| One simulator with two modes: guided lessons, and a free workbench with MOSFETs, an oscilloscope and a power supply | Done |
+| Part models made in Blender | Done |
+| No Arduino logo, and nothing copyrighted | Kept as a rule. The list of authors is still to do |
+| Phones say "This site works only on desktop" | Done |
+| No server: export and open a file. The compiler loads in the background | Done |
+| Public source code | Done, GPL-3.0 |
+| Badge logo, and "Who is using Banao?" at the start | Done |
+| Point at the exact control, keep related things together, show the other lessons | Done |
+| Teach before the challenge, and a code box with typing and a cursor | Done |
+| The same board and circuit in the wiring and 3D views | Done |
+| Lessons page: clean outline, visible wire, a gap before the challenges, ticks for one session | Done |
+| Build all of it, checked against the design | Mostly done. Open points are in the checklist |
+| Show compile progress, then run | Done, by Sallu-k |
+| Show every mistake in the code | Partly. Paused by the owner |
+| Developer's name in the footer, underlined, on the right | Done |
+| Pull the updates, check them against design.md, and write this file | Done |
+| Fix narrow windows | Done, from 360 pixels wide |
+| The logo must not move during startup | Done. It keeps one place and size from the first moment to the first question |
+| Fix the footer's layout | Done |
+| Banao on iyadlabs, updated from this repo | See "How the live site is updated" |
+
+## How the live site is updated
+
+The live copy is in the owner's `iyadlabs` repo, at `projects/banao/live/`. Once an hour, a job in that repo looks for a new commit on `main` here. If there is one, it checks the types, builds Banao and publishes it. If the build fails, the old version stays online. The job does not run the tests, so run them before pushing to `main`.
+
+## Unfinished work on the owner's computer
+
+On the local branch `unfinished-before-pull`, not on GitHub: the compiler change that lists every mistake. Both sides changed the same files, so it must be fitted into Sallu-k's new compiler code. Only the part that finds all mistakes is still needed (`src/compiler/all.ts` and what it uses).
+
+## Next steps
+
+1. Fit "show all mistakes" into the new compiler code, and test it.
+2. Stop Hide a fault from giving the answer away.
+3. Add **Browse examples** to the empty table, and show an exercise's goal.
+4. Finish the student walk-through, now with lessons 15 to 18.
+5. Add the list of authors and licences, and the size check.
+6. Build what is missing from the owner's list for Sallu-k, after agreeing who does what.
+
+## Log of changes
+
+All on 23 December 2026. Newest first.
+
+| Time | Who | Commit | What changed |
+|---|---|---|---|
+| 15:30 | Mohammed Iyad | This update | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |
+| 13:47 | Sallu-k | `3453f01` | Fixed interrupt timing, ESP maths and slow 3D. Added tasks, timers and C++ lists. 317 sketches kept as tests |
+| 12:43 | Sallu-k | `de900ce` | ESP32 and ESP8266 boards, visible steps after Run, 9 more parts, lessons 15 to 18, 10 examples, buzzer sound, version number, README, design.md revision 5 |
+| 11:06 | Mohammed Iyad | `9df8e92` | Footer on one line: credits left, developer right |
+| 11:04 | Mohammed Iyad | `ce56a3d` | Developer's name in the footer |
+| 10:54 | Mohammed Iyad | `f03239f` | First extras (Hide a fault, Build it for real, Examples), and fixes from student testing |
+| 10:45 | Mohammed Iyad | `80730df` | 14 lessons and 5 challenges, each proven in the simulation |
+| 10:41 | Mohammed Iyad | `74beedc` | Files stay the same on every computer. File menu key press fixed |
+| 10:37 | Mohammed Iyad | `cb63a18` | Instruments finished. Ammeter, oscilloscope trigger and cancelling a check fixed |
+| 10:36 | Mohammed Iyad | `2228264` | Screens, lesson steps and pointing |
+| 10:31 | Mohammed Iyad | `455cd9d` | Simulation joined: chip, circuit, parts, faults |
+| 10:26 | Mohammed Iyad | `2bbdeb2` | 3D view with 26 models, saving, files, offline use |
+| 10:22 | Mohammed Iyad | `7440e10` | Wiring editor |
+| 10:16 | Mohammed Iyad | `1b5e09f` | Compiler and circuit engine. GPL-3.0 licence |
+| 10:08 | Mohammed Iyad | `ad4c8b6` | Code box, Serial monitor and graph |
+| 10:04 | Mohammed Iyad | `2d8b0d8` | First version of most areas, still in progress |
+| 05:20 | Mohammed Iyad | `acee005` | The Uno's chip: timing, serial, analog input |
+| 05:14 | Mohammed Iyad | `6b86a6b` | 26 parts with pins, help and drawings |
+| 05:03 | Mohammed Iyad | `e679f59`, `bb570a1` | Mockup: 3D matches the wiring, typed code runs, teach before challenging |
+| 03:58 | Mohammed Iyad | `d1d680b` | Design audited, foundation of the simulator |
+| 03:28 | Mohammed Iyad | `28d5f7a`, `5091f71` | Badge logo, "Who is using Banao?", eight fixes from a student test |
+| 03:23 | Mohammed Iyad | `db0c114`, `abb0d44` | Clickable mockup. Design written for grade 5 to 10 |
+| 03:09 | Mohammed Iyad | `bdb8b3b` | Design document |
+
+## Keeping this file up to date
+
+With each push, add a line at the top of the log, tick what is finished, and change the numbers under "At a glance".

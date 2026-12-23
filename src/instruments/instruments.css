@@ -78,3 +78,15 @@
 .in-light.fine i { background: var(--live) } .in-light.limit i { background: #FFC53D }
 
 @media (max-width: 1240px) { .in-tabs { margin-left: 4px } .in-tabs button { padding: 0 8px } .in-supply { grid-template-columns: auto 160px 160px minmax(260px, 1fr) } .in-supply > * { padding-right: 14px } }
+@media (max-width: 1000px) { .in-supply { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px 0 } .in-live { grid-column: 1 / -1; border-left: 0; padding-left: 0 } }
+@media (max-width: 820px) {
+  .in-bar .footrow { height: auto; min-height: var(--bar); flex-wrap: wrap; gap: 0 10px }
+  .in-bar .footrow > .btn { margin: 4px 0 }
+  .in-tabs { flex: 0 1 auto; max-width: 100%; height: 38px; margin-left: 0; overflow: auto hidden; scrollbar-width: none }
+  .in-tabs button { flex: none }
+}
+@media (max-width: 720px) {
+  .in-meter { grid-template-columns: minmax(0, 1fr); height: auto }
+  .in-read { border-left: 0; border-top: 1px solid var(--edge); padding: 12px 16px }
+  .in-point input { width: 130px }
+}

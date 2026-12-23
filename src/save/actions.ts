@@ -1,6 +1,6 @@
 // Export, open and drop. Opening a file never loses the work on the screen and never runs anything.
 import { signal } from '@preact/signals'
-import { say } from '../app/bridge'
+import { say, tip } from '../app/bridge'
 import { project } from '../app/store'
 import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
@@ -11,6 +11,8 @@ type Spot = Element | { x: number; y: number }
 export const tell: typeof say = (text, at, action) => {
   const r = at instanceof Element ? at.getBoundingClientRect() : null
   say(text, r ? { x: r.left + r.width / 2, y: r.bottom + 2 } : at, action)
+  // Under the top bar it lies over Run and Restart, so it goes by itself. With a question it stays.
+  const mine = tip.peek(); if (!action) setTimeout(() => { if (tip.peek() === mine) tip.value = null }, 5000)
 }
 
 /** A file name that Windows, Mac and Linux all accept */
