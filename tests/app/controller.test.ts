@@ -27,6 +27,12 @@ describe('testing the answer', () => {
     answer({ ok: true }); await settle(); expect(S.at.value).toBe(now)
   })
 })
+describe('skipping', () => {
+  it('leaves the code that the next step talks about', () => {
+    C.openLesson('lucky-button'); while (C.step.value!.kind !== 'challenge') C.skip()
+    expect(store.project.value.code[0].text).toContain('int luck = random(2);')
+  })
+})
 describe('problems in a circuit that is not finished', () => {
   it('shows only damage until the Build step is over', () => {
     for (const kind of ['predict', 'build']) { go(kind); store.faults.value = [fault('loose', 'warn'), fault('burned', 'part')]; expect(store.faults.value.map(f => f.id)).toEqual(['burned']) }

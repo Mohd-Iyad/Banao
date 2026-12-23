@@ -83,6 +83,7 @@ export const hint = () => set(E.hint(at.peek()!))
 export function skip() {
   const st = step.peek()
   if (st?.kind === 'build') st.tasks.forEach((_, i) => doTask(i)) // the next steps need the circuit
+  if (st?.kind === 'change') { stopRun(); setCode(st.edits.at(-1)!.answer) } // and the code
   move(E.skip(at.peek()!))
 }
 
@@ -90,7 +91,7 @@ export function doTask(i: number) {
   const st = step.peek(); if (st?.kind !== 'build' || tasks.peek()[i]) return
   stopRun(); edit(p => withTask(lesson.peek()!, p, st.tasks[i]))
 }
-export function typeAnswer() { const st = step.peek(), s = at.peek()!; if (st?.kind === 'change') setCode(st.edits[s.edit].answer) }
+export function typeAnswer() { const st = step.peek(), s = at.peek()!; if (st?.kind === 'change') setCode(st.edits[s.edit].answer); else if (st?.kind === 'challenge') setCode(st.answer.code) }
 
 const checksOf = (st: Step, s: E.LessonState): Check | null => st.kind === 'change' ? st.edits[s.edit].checks : st.kind === 'fix' || st.kind === 'challenge' ? st.checks : null
 async function check() {

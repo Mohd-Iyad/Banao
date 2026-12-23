@@ -150,6 +150,12 @@ export const lightHunt: Lesson = {
     {
       kind: 'challenge',
       say: 'One thing is missing: who won? After the press, the LED of the **winner** stays on for one second, and the **other** LED goes off. Then a new round starts by itself.',
+      pieces: [
+        { code: 'if (digitalRead(BUTTON_A) == HIGH) { }', does: 'Asks: does player A press? The lines between `{` and `}` run only for yes.' },
+        { code: 'else { }', does: 'Goes after the question. The lines between its `{` and `}` run only for no.' },
+        { code: 'digitalWrite(LED_A, LOW);', does: 'The LED of player A goes off.' },
+        { code: 'digitalWrite(LED_B, LOW);', does: 'The LED of player B goes off.' },
+      ],
       checks: [
         wait(0.4), see(none, 'An LED was on at the start. Both should be off while the players wait.'),
         set({ 'btn1.down': true }), wait(0.3), see(none, 'A player pressed too early, and an LED came on. An early press should do nothing.'),

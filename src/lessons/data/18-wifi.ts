@@ -130,6 +130,11 @@ export const wifi: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. The board has left the Wi-Fi, but the green light is still on. Make it an **honest** light: on while the board is on the Wi-Fi, and off when it has left.',
+      pieces: [
+        { code: 'if (WiFi.status() == WL_CONNECTED) { }', does: 'Asks: is the board on the Wi-Fi now?' },
+        { code: 'else { }', does: 'Goes after the question. Its lines run only for no.' },
+        { code: 'digitalWrite(LED, HIGH);', does: 'The green light goes on. With `LOW` it goes off.' },
+      ],
       checks: [
         wait(4), see(lit('led1'), 'The board had joined, but the light was off.'),
         set({}), wait(1), see(lit('led1'), 'The light did not stay on while the board was on the Wi-Fi.'), see({ blinks: 'led1', atMost: 0 }, 'The light blinked while the board was on the Wi-Fi.'),

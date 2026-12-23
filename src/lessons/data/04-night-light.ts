@@ -159,6 +159,12 @@ export const nightLight: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make a light with **three levels**. Above 700 it is night: the LED is fully on. From 300 to 700 it is evening: the LED is dim. Below 300 it is day: the LED is off.',
+      pieces: [
+        { code: 'darkness > 700', does: 'Asks: is it night?' },
+        { code: 'darkness > 300', does: 'Asks: is it darker than day?' },
+        { code: 'else if (question) { }', does: 'One more question, for when the first answer was no.' },
+        { code: 'analogWrite(LED, 255);', does: 'The LED is fully on. A smaller number is dimmer: 50 is dim, 0 is off.' },
+      ],
       checks: [
         set({ 'ldr1.light': 0 }), wait(1), see(lit('led1'), 'The LED was off at night.'), see(full('led1'), 'The LED was not fully on at night.'),
         set({ 'ldr1.light': 1 }), wait(1), see(dark('led1'), 'The LED was still on during the day.'),

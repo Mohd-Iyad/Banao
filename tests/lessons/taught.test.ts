@@ -26,6 +26,18 @@ test.each(LESSONS.map(l => [l.id, l] as const))('%s only asks for code that has 
   for (const [name, code] of [['start', codeOf(l.start)], ...stages(l).flatMap(s => [[s.name, codeOf(s.answer)], [`${s.name} before`, codeOf(s.project)]])]) for (const w of wordsIn(code)) if (!ok.has(w)) bad.push(`${name}: ${w}`)
   expect([...new Set(bad)]).toEqual([])
 })
+/** Names, numbers, words and signs, so also what `wordsIn` leaves out */
+const bits = (code: string) => new Set(code.replace(/\/\/[^\n]*/g, ' ').match(/[A-Za-z_]\w*|\d+|&&|\|\||[=!<>]=|[<>]/g) ?? [])
+/** Names the model answer makes up. A student may choose others. */
+const FREE = ['i', 'red', 'lastRed']
+test.each(LESSONS.filter(l => step(l, 'challenge')).map(l => [l.id, l] as const))('%s shows everything new that its answer needs, in words that were taught', (_, l) => {
+  const st = step(l, 'challenge')!, start = codeOf(stages(l).at(-1)!.project), before = bits(start), shown = st.pieces.map(p => p.code).join('\n'), have = bits(shown), said = bits([st.say, ...st.pieces.map(p => p.does)].join(' ')), ok = known(l)
+  const missing = [...bits(st.answer.code)].filter(b => !before.has(b) && !have.has(b) && !said.has(b) && !FREE.includes(b))
+  // The doorbell shows one second and asks for three: that is part of the challenge
+  expect(missing).toEqual(l.id === 'smart-doorbell' ? ['3000'] : [])
+  expect(wordsIn(start + shown.replaceAll('question', '')).filter(w => !ok.has(w))).toEqual([])
+  for (const p of st.pieces) expect(st.answer.code.replace(/\s+/g, ' '), 'a piece is not the whole answer').not.toBe(p.code)
+})
 test('every word a lesson says it teaches is explained in that lesson', () => {
   const bad: string[] = []
   for (const l of LESSONS) {

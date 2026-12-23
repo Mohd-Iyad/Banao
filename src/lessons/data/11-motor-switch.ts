@@ -138,6 +138,14 @@ export const motorSwitch: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Machines warn people before they start. First the small light L blinks **three times**, 300 on and 300 off, while the motor is still. Then the motor runs for 3 seconds. Then it rests for 5 seconds, and all starts again.',
+      pieces: [
+        { code: 'digitalWrite(LED_BUILTIN, HIGH);', does: 'The small light L goes on. With `LOW` it goes off.' },
+        { code: 'delay(300);', does: 'A short wait.' },
+        { code: 'int count = 0;', does: 'A box that counts. It starts at 0.' },
+        { code: 'while (count < 3) { }', does: 'Does the lines between `{` and `}` as long as the count is less than 3.' },
+        { code: 'count = count + 1;', does: 'Counts one more.' },
+        { code: 'delay(5000);', does: 'Waits for 5 seconds.' },
+      ],
       checks: [
         wait(0.2), see(small(true), 'The small light L was off at the start. It should blink first.'),
         wait(0.25), see(small(false), 'The small light L did not go off after 300.'), wait(0.35), see(small(true), 'The small light L blinked only once.'),

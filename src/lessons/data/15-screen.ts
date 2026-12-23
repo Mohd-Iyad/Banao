@@ -145,6 +145,12 @@ export const screen: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make a **tank meter**. The second line shows the word **Full** when the number is above 512, and the word **Empty** when it is not. Show the word in place of the number.',
+      pieces: [
+        { code: 'if (analogRead(KNOB) > 512) { }', does: 'Asks: is the number above 512?' },
+        { code: 'else { }', does: 'Goes after the question. Its lines run only for no.' },
+        { code: 'lcd.print("Full ");', does: 'Shows the word. The space at the end wipes the last letter of a longer word.' },
+        { code: 'lcd.print("Empty");', does: 'Shows the other word.' },
+      ],
       checks: [
         set({ 'pot1.turn': 0.1 }), wait(3), see(second('[Ee]mpty'), 'The second line did not say only Empty when the knob was far left.'),
         set({ 'pot1.turn': 0.9 }), wait(1), see(shows('lcd1', '^.{16}.*[Ff]ull'), 'The second line did not say Full when the knob was far right.'),

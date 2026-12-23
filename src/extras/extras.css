@@ -23,8 +23,10 @@
 .ex-pic svg { display: block; width: 100%; height: 100% }
 
 .ex-hunt-host { position: absolute; z-index: 6; inset: 0 0 auto }
-.stage:has(> .ex-hunt-host) > :is(.view2d, .view3d) { top: var(--hunt, 84px) }
-.stage:has(> .ex-hunt-host) > .over { top: calc(var(--hunt, 84px) + 12px) }
+.stage:has(> .ex-hunt-host) > .bay { top: var(--hunt, 84px) }
+.ex-goal-box { display: grid; gap: 4px; margin-top: 12px; font-weight: 600 }
+.ex-goal-box textarea { padding: 9px 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--w-white); font-weight: 400; line-height: 1.4; resize: vertical }
+.ex-goal-acts { display: flex; gap: 8px; margin-top: 14px }
 .ex-hunt { padding: 10px 14px; background: var(--info-t); border-bottom: 1px solid var(--info) }
 .ex-hunt.found { background: var(--ok-t); border-color: var(--ok) }
 .ex-hunt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }

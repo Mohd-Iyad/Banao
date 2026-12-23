@@ -93,6 +93,12 @@ export const roomWatch: Lesson = {
     {
       kind: 'challenge',
       say: 'Now add the heat. The alarm must come on only when the room is bright **and** hotter than 30 degrees. Let the **buzzer** sound together with the LED.',
+      pieces: [
+        { code: 'temp > 30', does: 'Asks: is the room hotter than 30 degrees?' },
+        { code: '&&', does: 'Means **and**. Put it between two questions. Both answers must be yes.' },
+        { code: 'tone(BUZZER, 1000);', does: 'The buzzer sounds.' },
+        { code: 'noTone(BUZZER);', does: 'The buzzer is silent.' },
+      ],
       checks: [
         set({ 'ldr1.light': 0.1, 'dht1.temp': 24 }), wait(1.4), see(calm, 'The alarm was on when the room was dark and cool.'),
         set({ 'ldr1.light': 0.95 }), wait(1.2), see(calm, 'The alarm was on when the room was bright but cool.'),

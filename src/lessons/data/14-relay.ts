@@ -138,6 +138,12 @@ export const relayLesson: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. A small pump gives water to a plant. It runs for **1 second** and rests for **2 seconds**, so the water can sink in. It does this **three times**. Then it must stay off, or the plant will drown.',
+      pieces: [
+        { code: 'for (int i = 0; i < 3; i = i + 1) { }', does: 'Counts from 0 to 2, so the lines between `{` and `}` run three times.' },
+        { code: 'digitalWrite(RELAY, HIGH);', does: 'The pump runs. With `LOW` it stops.' },
+        { code: 'delay(1000);', does: 'Waits for 1 second. 2000 is two seconds.' },
+      ],
+      where: 'At the end of `setup`, before its last `}`. There it happens only once. Leave `loop` empty.',
       checks: [
         wait(0.5), see(spins, 'The pump did not run in the first second.'), wait(1), see(off, 'The pump was still on after 1 second.'), wait(1.2), see(off, 'The rest was too short. It should be 2 seconds.'),
         wait(0.8), see(on, 'The pump did not run a second time.'), wait(1), see(off, 'The second time, the pump ran for too long.'),

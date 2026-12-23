@@ -133,6 +133,11 @@ export const flybackDiode: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Give the motor **five pushes**: 500 on and 500 off each time. Then let it rest for 3 seconds more, and start again. Use `for`, so you write the push only once.',
+      pieces: [
+        { code: 'for (int i = 0; i < 5; i = i + 1) { }', does: 'Counts from 0 to 4, so the lines between `{` and `}` run five times.' },
+        { code: 'digitalWrite(MOTOR, HIGH);', does: 'The motor gets electricity. With `LOW` it gets none.' },
+        { code: 'delay(500);', does: 'Waits for half a second. 3000 is three seconds.' },
+      ],
       checks: [
         wait(0.35), see(on, 'The motor was off at the start. The first push should come at once.'),
         ...[2, 3, 4, 5].flatMap(n => [wait(0.4), see(off, 'The motor stayed on between two pushes. It should be off for 500.'), wait(0.6), see(on, `Push number ${n} did not come. There should be five.`)]),

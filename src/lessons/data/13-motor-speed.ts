@@ -139,6 +139,11 @@ export const motorSpeed: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. A motor that gets very little power only hums. So below a **quarter** turn of the knob, the motor must be off. From there, the power goes from about **100** up to **255** at the far right.',
+      pieces: [
+        { code: 'int speed = 0;', does: 'A box for the power. It starts at 0, so the motor is off.' },
+        { code: 'if (value > 256) { }', does: 'Asks: is the knob past a quarter turn?' },
+        { code: 'speed = map(value, 256, 1023, 0, 255);', does: 'Changes the knob numbers 256 to 1023 into 0 to 255. You can change the last two numbers.' },
+      ],
       checks: [
         set({ 'pot1.turn': 0 }), wait(1), see(gate(-1, 0.1), 'The motor got power when the knob was all the way left.'),
         set({ 'pot1.turn': 0.2 }), wait(1), see(gate(-1, 0.1), 'The motor got power below a quarter turn. It should be off there.'),

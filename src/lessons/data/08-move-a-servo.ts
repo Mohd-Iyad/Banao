@@ -173,6 +173,14 @@ export const moveAServo: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make the arm move **by itself**, slowly, like a fan that looks around. It goes from 0 to 180, one degree at a time, and waits `20` after each. Then it comes back the same way, again and again.',
+      pieces: [
+        { code: 'int angle = 0;', does: 'A box for the angle. It starts at 0.' },
+        { code: 'while (angle < 180) { }', does: 'Does the lines between `{` and `}` again and again, as long as the angle is less than 180. You can also ask `angle > 0`.' },
+        { code: 'arm.write(angle);', does: 'Turns the arm to that angle.' },
+        { code: 'angle = angle + 1;', does: 'One degree more. With `-` it is one degree less.' },
+        { code: 'delay(20);', does: 'Waits a little, so the arm moves slowly.' },
+      ],
+      where: 'Everything goes inside `loop`, between its `{` and `}`. Take out the old lines there first.',
       checks: [
         set({ 'pot1.turn': 0 }), wait(1), see({ part: 'servo1', key: 'angle', above: 15 }, 'The arm had not started to move after one second.'),
         see({ part: 'servo1', key: 'angle', below: 110 }, 'The arm jumped. It should move one degree at a time.'),

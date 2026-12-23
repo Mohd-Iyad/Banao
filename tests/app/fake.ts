@@ -40,5 +40,5 @@ export const FAKE: Lesson = {
     { kind: 'change', edits: [
       { say: 'Make the LED blink faster. On the first `delay` line, change `1000` to `200`. Then click **Run**.', point: { at: { line: 'delay' }, say: 'Change the number here' }, checks: [{ wait: 1 }], pass: 'You changed what the board does!', answer: CODE.replace('1000', '200') },
       { say: 'Change the second `delay` too.', example: 'digitalWrite(LED, HIGH);\ndelay(50);', point: { at: { line: 'LOW', to: 'delay' }, say: 'Change this one' }, checks: [{ wait: 1 }], pass: 'Now it blinks very fast.', answer: CODE.replaceAll('1000', '200') }] },
-    { kind: 'challenge', say: 'Make the LED blink **two times**, then wait one second.', checks: [{ wait: 3 }], hints: [...hints], pass: 'You did it! Two quick blinks, then a rest.', answer: { code: CODE } }],
+    { kind: 'challenge', pieces: [], say: 'Make the LED blink **two times**, then wait one second.', checks: [{ wait: 3 }], hints: [...hints], pass: 'You did it! Two quick blinks, then a rest.', answer: { code: CODE } }],
 }

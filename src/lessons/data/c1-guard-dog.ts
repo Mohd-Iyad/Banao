@@ -95,6 +95,13 @@ export const guardDog: Lesson = {
     {
       kind: 'challenge',
       say: 'Two more things. The dog barks too early: change the front door to **closer than 20 cm**. It must also bark when something is at the **back door**. When nobody is there, it must be silent.',
+      pieces: [
+        { code: 'distance < 20', does: 'Asks: is something closer than 20 cm to the front door?' },
+        { code: 'back == LOW', does: 'Asks: is something at the back door? Two `=` signs ask if two things are the same.' },
+        { code: 'else if (question) { }', does: 'One more question, for when the first answer was no. Put your own question between `(` and `)`.' },
+        { code: 'tone(BUZZER, 800);', does: 'The dog barks.' },
+        { code: 'noTone(BUZZER);', does: 'The dog is silent.' },
+      ],
       checks: [
         set({ 'sonar1.cm': 0, 'ir1.near': false }), wait(1.3), see(silent, 'The dog barked, but nobody was at a door.'),
         set({ 'sonar1.cm': 150 }), wait(1.3), see(silent, 'The dog barked at something 150 cm away.'),

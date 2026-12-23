@@ -1,16 +1,14 @@
 // The Extras button on the workbench: examples, hide a fault, build it for real
-import { signal } from '@preact/signals'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goReal } from '../app/place'
 import { project, readOnly } from '../app/store'
 import { Examples } from './Examples.tsx'
+import { GoalBar, GoalDialog } from './Goal'
 import { HideDialog, HuntBar } from './HideFault.tsx'
 import { hunt, watchHunt } from './hunt'
+import { panel } from './panel'
 import '../save/save.css'
 import './extras.css'
-
-/** Which window is open. Any page can set it, for example a "Browse examples" button on the empty table. */
-export const panel = signal<'examples' | 'hide' | null>(null)
 
 export function ExtrasMenu() {
   const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null), close = () => { panel.value = null }
@@ -34,9 +32,12 @@ export function ExtrasMenu() {
     {open && <div class="save-pop" role="menu" aria-label="Extras" ref={menu} onKeyDown={keys}>
       {item('Browse examples', 'Finished circuits to open and change', () => { panel.value = 'examples' })}
       {readOnly.value === null && item('Hide a fault', 'A small mistake for a friend to find', () => { panel.value = 'hide' })}
+      {readOnly.value === null && !!project.value.parts.length && item(project.value.meta.goal ? 'Change the goal' : 'Write a goal', 'A task for others, saved in the file', () => { panel.value = 'goal' })}
       {!!project.value.parts.length && item('Build it for real', 'A page to print: parts, wires and code', goReal)}
     </div>}
     {panel.value === 'examples' && <Examples close={close} from={button.current} />}
     {panel.value === 'hide' && <HideDialog close={close} />}
+    {panel.value === 'goal' && <GoalDialog close={close} />}
+    <GoalBar />
   </div>
 }

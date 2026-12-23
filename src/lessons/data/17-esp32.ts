@@ -125,6 +125,10 @@ export const esp32: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make a **dimmer**. The LED must follow the knob all the way, from off to fully bright. Use `analogWrite`. It goes from 0 to 255 on this board too.',
+      pieces: [
+        { code: 'analogWrite(LED, 255);', does: 'Sets how bright the LED is, from 0 to 255. A box can stand in place of the number.' },
+        { code: 'value / 16', does: 'Makes the knob number 16 times smaller: 0 to 4095 becomes 0 to 255.' },
+      ],
       checks: [
         set({ 'pot1.turn': 0 }), wait(0.8), see(dark('led1'), 'The LED was not off when the knob was all the way left.'),
         set({ 'pot1.turn': 0.25 }), wait(0.8), see({ part: 'led1', key: 'bright', above: 0.05 }, 'The LED was off when the knob was a quarter of the way.'),

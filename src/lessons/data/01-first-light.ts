@@ -139,6 +139,11 @@ export const firstLight: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make a **heartbeat**. The LED blinks two times quickly, 200 on and 200 off. Then it stays off for one second. Then it starts again. You can add more lines inside `loop`. Click **Run** to check your answer.',
+      pieces: [
+        { code: 'digitalWrite(13, HIGH);', does: 'The LED goes on.' },
+        { code: 'digitalWrite(13, LOW);', does: 'The LED goes off.' },
+        { code: 'delay(200);', does: 'The board waits. 200 is short. 1000 is one second.' },
+      ],
       checks: [
         wait(1),
         see({ blinks: 'led1', atLeast: 1 }, 'The LED did not come on in the first second. The two quick blinks come first.'),

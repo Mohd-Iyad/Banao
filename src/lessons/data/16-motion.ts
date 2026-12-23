@@ -125,6 +125,15 @@ export const motionAlarm: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. **Count the visitors.** When a new person comes, print the number of visitors so far: 1, then 2, then 3. One person counts only once. Print nothing when the person leaves.',
+      pieces: [
+        { code: 'int visitors = 0;', does: 'A box that counts visitors. It starts at 0.' },
+        { code: 'moving == HIGH', does: 'Asks: does something move now?' },
+        { code: 'last == LOW', does: 'Asks: was nothing moving before?' },
+        { code: '&&', does: 'Means **and**. Put it between two questions. Both answers must be yes.' },
+        { code: 'visitors = visitors + 1;', does: 'Counts one more visitor.' },
+        { code: 'Serial.println(visitors);', does: 'Prints the number.' },
+      ],
+      where: 'The new box goes at the top, above `setup`. All other lines go inside `loop`.',
       checks: [
         set({ 'pir1.move': true }), wait(1.5), see({ said: '1' }, 'The first visitor came, but no 1 was printed.'),
         see({ said: '1\\s+\\S', not: true }, 'The first visitor was counted more than once.'),

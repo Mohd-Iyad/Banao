@@ -161,6 +161,13 @@ export const distanceAlarm: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Build a **parking helper** for a car. Further than 50 cm: silence. From 15 to 50 cm: short beeps with gaps. Closer than 15 cm: one long sound that does not stop.',
+      pieces: [
+        { code: 'distance > 0 && distance < 15', does: 'Asks: is the car closer than 15 cm? The first half leaves out the 0 that means nothing is there.' },
+        { code: 'else if (question) { }', does: 'One more question, for when the first answer was no.' },
+        { code: 'tone(BUZZER, 500);', does: 'The sound starts.' },
+        { code: 'noTone(BUZZER);', does: 'The sound stops.' },
+        { code: 'delay(150);', does: 'A short wait. Use it for the length of a beep and for the gap.' },
+      ],
       checks: [
         set({ 'sonar1.cm': 120 }), wait(0.8), set({}), wait(1), see({ all: [quiet('buz1'), { blinks: 'buz1', atMost: 0 }] }, 'The buzzer sounded when the wall was 120 cm away.'),
         set({ 'sonar1.cm': 30 }), wait(3.2), see({ any: [sounds('buz1'), { blinks: 'buz1', atLeast: 1 }] }, 'The buzzer was silent when the wall was 30 cm away.'),

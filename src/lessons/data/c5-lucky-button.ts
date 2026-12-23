@@ -135,6 +135,12 @@ export const luckyButton: Lesson = {
     {
       kind: 'challenge',
       say: 'Your game can win, but it cannot lose. Add the loss: when `luck` is not 1, show the **red LED** and play a low sound, `200`. After one second everything goes off, and you can play again.',
+      pieces: [
+        { code: 'else { }', does: 'Goes after the `}` of the question. The lines between its `{` and `}` run only when the answer was no.' },
+        { code: 'digitalWrite(LOSE, HIGH);', does: 'The red LED goes on.' },
+        { code: 'digitalWrite(LOSE, LOW);', does: 'The red LED goes off.' },
+        { code: 'tone(BUZZER, 200);', does: 'The buzzer plays a low sound. A bigger number is a higher sound.' },
+      ],
       checks: [
         set({ 'btn1.down': false }), wait(0.5), see(calm, 'Something was on before anybody pressed the button.'),
         set({ 'btn1.down': true }), wait(0.2), set({ 'btn1.down': false }), wait(0.25),

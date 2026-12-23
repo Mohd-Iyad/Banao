@@ -135,7 +135,11 @@ async function play(l) {
       if (!await passed(250)) {
         await look(`${name}-on`); let held = false; const at = Date.now()
         const here = PARTS[circuit.parts.find(p => p.id === st.point.at.part)?.type]?.controls.find(c => c.kind === 'press'), list = controlsIn(st.until)
-        for (const c of list.length || !here ? list : [{ control: `${st.point.at.part}.${here.id}` }]) held = await control(c) || held
+        if (here && st.until.all?.length > 1 && !list.length) { // "press both buttons, one after the other"
+          const kind = circuit.parts.find(p => p.id === st.point.at.part).type, same = circuit.parts.filter(p => p.type === kind).slice(0, -1)
+          for (const p of same) { await control({ control: `${p.id}.${here.id}` }); await wait(700); await mouse.up() }
+          held = await control({ control: `${circuit.parts.filter(p => p.type === kind).at(-1).id}.${here.id}` })
+        } else for (const c of list.length || !here ? list : [{ control: `${st.point.at.part}.${here.id}` }]) held = await control(c) || held
         const ok = await passed(9000); if (held) { await look(`${name}-held`); await mouse.up() }
         if (!ok) { oops(`${name}: did not pass`); await look(`${name}-stuck`); return page.close() } say(`${name}: passed ${((Date.now() - at) / 1000).toFixed(1)} s after the action`)
       }

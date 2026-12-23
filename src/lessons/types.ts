@@ -41,7 +41,8 @@ export type Step =
   /** `broken` replaces the circuit and/or code when the step starts. The student has to find out why. */
   | { kind: 'fix'; broken: { project?: Project; code?: string }; say: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code?: string } }
   | { kind: 'change'; edits: { say: string; example?: string; point: Point; checks: Check; pass: string; answer: string }[] }
-  | { kind: 'challenge'; say: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code: string } }
+  /** `pieces` is everything new the student may type here, in the names of this circuit, and what each piece does. `where` says where to type, if not inside `loop`. */
+  | { kind: 'challenge'; say: string; pieces: { code: string; does: string }[]; where?: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code: string } }
 
 export interface Lesson {
   id: string

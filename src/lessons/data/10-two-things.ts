@@ -146,6 +146,15 @@ export const twoThings: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make **both** LEDs blink, each at its own speed. The red LED changes every 500. The green LED changes every 200. You do not need the button.',
+      pieces: [
+        { code: 'unsigned long lastGreen = 0;', does: 'A box for the time of the last change. Each LED needs its own.' },
+        { code: 'int green = LOW;', does: 'A box for on or off. Each LED needs its own.' },
+        { code: 'if (millis() - lastGreen > 200) { }', does: 'Asks: is the last change more than 200 ago?' },
+        { code: 'lastGreen = millis();', does: 'Remembers the time of this change.' },
+        { code: 'green = !green;', does: 'On becomes off, and off becomes on.' },
+        { code: 'digitalWrite(GREEN, green);', does: 'Shows it on the green LED.' },
+      ],
+      where: 'The new boxes go at the top, above `setup`. All other lines go inside `loop`.',
       checks: [
         wait(6),
         see({ blinks: 'led1', atLeast: 1 }, 'The red LED does not blink.'), see({ blinks: 'led2', atLeast: 1 }, 'The green LED does not blink.'),

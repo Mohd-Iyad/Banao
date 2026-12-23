@@ -141,6 +141,11 @@ export const temperature: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. The LED tells you to switch on a fan. It must light when the air is **hot, damp, or both**. Hot is more than 30 degrees. Damp is more than 70 percent.',
+      pieces: [
+        { code: 'temp > 30', does: 'Asks: is it hot?' },
+        { code: 'damp > 70', does: 'Asks: is the air damp?' },
+        { code: '||', does: 'Means **or**. Put it between two questions. One yes is enough.' },
+      ],
       checks: [
         set({ 'dht1.temp': 22, 'dht1.hum': 45 }), wait(1.5), see(dark('led1'), 'The LED was on when the air was cool and dry.'),
         set({ 'dht1.temp': 33, 'dht1.hum': 45 }), wait(3), see(lit('led1'), 'The LED was off at 33 degrees. That is hot, even when the air is dry.'),

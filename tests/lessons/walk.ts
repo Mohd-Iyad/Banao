@@ -58,7 +58,7 @@ export function texts(l: Lesson): [where: string, text: string][] {
   }
   l.steps.forEach(s => go(`${l.id} ${s.kind}`, s)); return out
 }
-const TEXT = new Set(['ask', 'choices', 'why', 'say', 'intro', 'then', 'pass', 'label', 'right', 'wrong', 'else'])
+const TEXT = new Set(['ask', 'does', 'where', 'choices', 'why', 'say', 'intro', 'then', 'pass', 'label', 'right', 'wrong', 'else'])
 const SKIP = new Set(['project', 'answer', 'need', 'until', 'expect', 'set', 'at', 'wire', 'part', 'code'])
 
 export function expects(e: Expect): Exclude<Expect, { all: Expect[] } | { any: Expect[] }>[] {

@@ -182,7 +182,7 @@ Every lesson follows one pattern of eight steps **[Call]**:
 5. **Read the code**: each line is explained in plain words while the page points at it, then one quick question.
 6. **Fix** a seeded fault in the wiring, the code or both.
 7. **Change the code**: a small guided edit, then one new idea, shown with an example that is not the challenge's answer.
-8. **Challenge**: meet a goal without step-by-step help. It is checked by behaviour and has three hints.
+8. **Challenge**: meet a goal without step-by-step help. It is checked by behaviour and has three hints. **What you can type** lists every new piece of code it needs, what each piece does, and where it goes. After the third hint, **Type it for me** fills in the answer. **[You]**
 
 - A lesson is complete when the circuit and program meet its checks, not when Run is pressed.
 - Checks look at behaviour, such as "the LED turns on when A0 is above 2.5 V". Any correct solution passes.
@@ -260,7 +260,7 @@ While running, clicking operates parts. Changing the wiring asks to stop first, 
 - Nothing is uploaded or stored online. **[You]**
 - Opening a file never destroys current work: it moves to "My projects". **[Call]**
 - A file never runs by itself; the person presses Run. **[Call]**
-- Instructors prepare an exercise by building it, adding a written goal and exporting it. Automatic checks and seeded faults belong to lesson files only.
+- Instructors prepare an exercise by building it, adding a written goal (**Extras**, then **Write a goal**) and exporting it. The goal stands above the circuit for whoever opens the file. Automatic checks and seeded faults belong to lesson files only.
 
 ### The `.banao` file format
 

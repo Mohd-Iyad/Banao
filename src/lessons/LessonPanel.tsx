@@ -58,6 +58,11 @@ function Hints({ hints, s }: { hints: readonly Hint[]; s: LessonState }) {
 }
 const Verdict = ({ s }: { s: LessonState }) => checking.value || run.value === 'compiling' ? <p class="quiet">Testing your circuit...</p> : s.no ? <No>{s.no}</No> : null
 
+/** What a beginner may type in a challenge, like a box of blocks */
+const Pieces = ({ of, where }: { of: { code: string; does: string }[]; where?: string }) => <section class="pieces" aria-label="What you can type"><h4>What you can type</h4>
+  <dl>{of.map(p => <div key={p.code}><dt><code>{p.code}</code></dt><dd><Rich>{p.does}</Rich></dd></div>)}</dl>
+  <h4>Where to type</h4><p><Rich>{where ?? 'In the code box, inside `loop`, between its `{` and `}`.'}</Rich> Click at the end of a line and press Enter, then type the new line there.</p></section>
+
 function Change({ st, s, l }: { st: Extract<Step, { kind: 'change' }>; s: LessonState; l: Lesson }) {
   const e = st.edits[s.edit], late = useLate(`${s.edit}`)
   if (s.ok) return <><Pass>{e.pass}</Pass><Next>{s.edit < st.edits.length - 1 ? 'Next: one more change' : nextName(l, s)}</Next></>
@@ -93,7 +98,8 @@ function Body({ l, s }: { l: Lesson; s: LessonState }) {
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
   if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} s={s} />}</>
-  return <><Text>{st.say}</Text><p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} /></>
+  return <><Text>{st.say}</Text>{st.kind === 'challenge' && <Pieces of={st.pieces} where={st.where} />}<p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} />
+    {st.kind === 'challenge' && s.hints >= 3 && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}</>
 }
 
 /** After the last step: what to open next, right here */

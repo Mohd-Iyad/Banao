@@ -23,17 +23,17 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 20:20.
+Updated at every step. Last change: 23 December 2026, 20:25.
 
 | What | Who | State |
 |---|---|---|
-| Challenges show what students can type | Claude, for Mohammed Iyad | Started |
-| Hide a fault must not give the answer away. Browse examples on the empty table. Show an exercise's goal | Claude, for Mohammed Iyad | Started |
+| Challenges show what students can type | Claude, for Mohammed Iyad | Done in 0.4.2 |
+| Hide a fault keeps quiet. Browse examples on the empty table. Written goals | Claude, for Mohammed Iyad | Done in 0.4.2 |
 | Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Started |
 | 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Started |
 | Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
 | Signal generator and logic analyser | Claude helper | Started |
-| List of authors and licences, logo check, size check in the build | Claude helper | Started |
+| List of authors and licences, logo check, size check in the build | Claude helper | Built, waiting to be merged |
 | Nano and Mega boards | Claude helper | Started |
 | Scripted student walk-through of all lessons | Claude, for Mohammed Iyad | Waiting for the new lessons |
 
@@ -70,7 +70,7 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Running speed: 2x, 1.5x, 1x, 1/10, 1/100 and line by line
 - [x] Faults explained beside the part
 - [x] Buzzer sound, with a button to switch it off
-- [ ] Empty table: **Start with Blink** and **Open a file** are there. **Browse examples** is missing, and is only in the Extras menu
+- [x] Empty table: **Start with Blink**, **Browse examples** and **Open a file**
 
 ### Advanced mode (sections 5 and 10)
 
@@ -90,9 +90,9 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 
 - [x] Pointing at the exact thing
 - [x] Slow motion with moving current dots
-- [ ] Hide a fault. The game is built, but nothing hides the fault messages and the Problems list during it, so they can give the answer away
+- [x] Hide a fault. While someone is looking, warnings and causes stay hidden. Damaged parts still show
 - [x] Build it for real: one page to print
-- [ ] Show the written goal of an exercise file. It is saved in the file but not shown
+- [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
 
 ### Saving and offline (sections 5 and 7)
 
@@ -333,10 +333,8 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Next steps
 
-1. Stop Hide a fault from giving the answer away.
-2. Add **Browse examples** to the empty table, and show an exercise's goal.
-3. Finish the student walk-through, now with lessons 15 to 18.
-4. Add the list of authors and licences, and the size check.
+1. Finish the student walk-through, now with lessons 15 to 25.
+2. Add the list of authors and licences, and the size check.
 
 ## Log of changes
 
@@ -344,6 +342,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 20:25 | Mohammed Iyad | Version 0.4.2 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Hide a fault no longer shows warnings or causes. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
 | 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |

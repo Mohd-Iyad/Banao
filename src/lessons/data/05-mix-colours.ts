@@ -192,6 +192,14 @@ void loop() {
     {
       kind: 'challenge',
       say: 'Your turn. Make a **party light**. Every half second, the board picks 0, 1 or 2 by chance and prints it. 0 is red, 1 is green, 2 is blue.',
+      pieces: [
+        { code: 'int pick = random(3);', does: 'The board picks 0, 1 or 2. The box `pick` keeps it.' },
+        { code: 'Serial.println(pick);', does: 'Prints the number.' },
+        { code: 'if (pick == 0) { }', does: 'Asks: is it 0? The lines between `{` and `}` run only for yes.' },
+        { code: 'else if (pick == 1) { }', does: 'One more question, for when the first answer was no.' },
+        { code: 'setColor(255, 0, 0);', does: 'Red light. The first number is red, the second is green, the third is blue.' },
+        { code: 'delay(500);', does: 'The board waits for half a second.' },
+      ],
       checks: [
         wait(0.25), see({ said: '\\d' }, 'No number was printed. Print the number that the board picked.'),
         see({ said: '(\\d\\s+){3}', not: true }, 'The colours change too fast. Wait half a second after each.'), see(anyLight, 'The LED was dark.'),

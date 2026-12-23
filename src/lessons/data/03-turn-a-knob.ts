@@ -153,6 +153,13 @@ export const turnAKnob: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make the LED stay **off** until the knob passes **halfway**. After that it should light up. Use `if`, `else` and `analogWrite`. Click **Run** to check your answer.',
+      pieces: [
+        { code: 'value > 512', does: 'Asks: is the knob past halfway?' },
+        { code: 'if (question) { }', does: 'The lines between `{` and `}` run only for yes. Put your own question between `(` and `)`.' },
+        { code: 'else { }', does: 'Goes after the question. Its lines run only for no.' },
+        { code: 'analogWrite(LED, value / 4);', does: 'The LED lights up, brighter when you turn further.' },
+        { code: 'analogWrite(LED, 0);', does: 'The LED is off.' },
+      ],
       checks: [
         set({ 'pot1.turn': 0.05 }), wait(0.5), see(dark('led1'), 'The LED is on when the knob is far left. Below halfway it should be off.'),
         set({ 'pot1.turn': 0.9 }), wait(0.5), see(lit('led1'), 'The LED stayed off when the knob was past halfway.'),

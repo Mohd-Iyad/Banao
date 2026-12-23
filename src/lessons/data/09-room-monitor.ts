@@ -139,6 +139,13 @@ export const roomMonitor: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Add an **alarm**. The buzzer must sound when it is hotter than 35 degrees **or** damper than 80 percent. The LED must go on working as a night light.',
+      pieces: [
+        { code: 'temp > 35', does: 'Asks: is it too hot?' },
+        { code: 'damp > 80', does: 'Asks: is the air too damp?' },
+        { code: 'if (question || question) { }', does: '`||` means **or**. The lines between `{` and `}` run when one answer is yes.' },
+        { code: 'tone(BUZZER, 1000);', does: 'The buzzer sounds.' },
+        { code: 'noTone(BUZZER);', does: 'The buzzer is silent.' },
+      ],
       checks: [
         set({ 'ldr1.light': 1, 'dht1.temp': 24, 'dht1.hum': 50 }), wait(1.4), see(quiet('buz1'), 'The buzzer sounded when the air was fine.'), see(dark('led1'), 'The LED was on when the room was bright.'),
         set({ 'dht1.temp': 40 }), wait(2.8), see(sounds('buz1'), 'The buzzer was silent at 40 degrees.'), see(dark('led1'), 'The LED changed when the air became hot. It should only listen to the light.'),

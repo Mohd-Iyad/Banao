@@ -81,6 +81,11 @@ export const smartDoorbell: Lesson = {
     {
       kind: 'challenge',
       say: 'Now make it a real bell. One short press must start the LED **and** the buzzer. Both go on for **3 seconds**, then both stop by themselves. You need `tone`, `noTone` and a longer wait.',
+      pieces: [
+        { code: 'tone(BUZZER, 800);', does: 'The buzzer starts to ring. It goes on until you stop it.' },
+        { code: 'noTone(BUZZER);', does: 'The buzzer stops.' },
+        { code: 'delay(1000);', does: 'The board waits here. 1000 is one second, 2000 is two seconds. You can change the number.' },
+      ],
       checks: [
         set({ 'btn1.down': false }), wait(1), see(calm, 'The bell rang before anybody pressed the button.'),
         set({ 'btn1.down': true }), wait(0.3), see(lit('led1'), 'The button was pressed, but the LED stayed off.'), see(sounds('buz1'), 'The button was pressed, but the buzzer was silent.'),

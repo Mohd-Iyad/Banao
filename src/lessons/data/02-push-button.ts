@@ -144,6 +144,11 @@ export const pushButton: Lesson = {
     {
       kind: 'challenge',
       say: 'Your turn. Make the LED **blink** while you hold the button. When nobody presses, it must stay off. You know all the words for this: the box `pressed`, `LOW` and `delay`. Click **Run** to check your answer.',
+      pieces: [
+        { code: 'delay(200);', does: 'The board waits for a short moment.' },
+        { code: 'digitalWrite(LED, LOW);', does: 'The LED goes off.' },
+        { code: 'digitalWrite(LED, HIGH);', does: 'The LED goes on.' },
+      ],
       checks: [
         set({ 'btn1.down': false }), wait(3), see({ all: [dark('led1'), { blinks: 'led1', atMost: 0 }] }, 'The LED came on when nobody pressed the button.'),
         set({ 'btn1.down': true }), wait(6),

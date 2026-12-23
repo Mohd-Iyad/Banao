@@ -1,12 +1,11 @@
 // Hide a fault: choosing how hard it is, and the bar above the circuit while someone is looking
 import { createPortal } from 'preact/compat'
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { Rich } from '../app/Rich'
-import { nudge } from '../app/bridge'
-import { screen } from '../app/store'
 import { Dialog } from '../save/Dialog'
 import { cancelHiding, hiding, type Hunt, hunt, nextHint, pointAt, secondsOf, showAnswer, startHunt, stopHunt } from './hunt'
 import type { Level } from './mistakes'
+import { useTopHost } from './topHost'
 
 const CHOICES: [Level, string, string][] = [['easy', 'Easy', 'One wire is wrong'], ['medium', 'Medium', 'A wire or a part is wrong'], ['hard', 'Hard', 'A wire, a part or the code is wrong']]
 
@@ -47,14 +46,7 @@ function Bar({ h }: { h: Hunt }) {
   </section>
 }
 
-/** Sits on top of the circuit and makes the drawing under it smaller, so that it hides nothing */
 export function HuntBar() {
-  const h = hunt.value, [host, setHost] = useState<HTMLElement | null>(null), box = useRef<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    const stage = h && screen.value === 'bench' ? document.querySelector<HTMLElement>('.stage') : null; if (!stage) return
-    const el = document.createElement('div'); el.className = 'ex-hunt-host'; stage.append(el); box.current = el; setHost(el)
-    const o = new ResizeObserver(() => { stage.style.setProperty('--hunt', `${el.offsetHeight}px`); nudge() }); o.observe(el)
-    return () => { o.disconnect(); el.remove(); stage.style.removeProperty('--hunt'); setHost(null); nudge() }
-  }, [!!h, screen.value])
+  const h = hunt.value, host = useTopHost(!!h)
   return h && host ? createPortal(<Bar h={h} />, host) : null
 }
