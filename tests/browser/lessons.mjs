@@ -18,6 +18,8 @@ const all = Object.values(data).flatMap(v => Array.isArray(v) ? v : v?.steps ? [
 await vite.close()
 if (shots) mkdirSync(shots, { recursive: true })
 
+/** What the student types into the box under the Serial monitor */
+const SENDS = { 'talk run': ['r', 'g'], 'talk measure': ['U'] }
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 let bad = 0
 const oops = t => { bad++; console.log(`  !! ${t}`) }
@@ -68,6 +70,7 @@ async function play(l) {
   const same = (a, b) => a.replace(/\s+/g, '') === b.replace(/\s+/g, '')
   /** Types the difference between the code on the page and `text`, line by line */
   async function type(text) {
+    await page.locator('.cm-content').click(); await keyboard.press('Control+Home'); await wait(150) // all lines from the top, or the first ones are not on the page
     const a = (await code()).trimEnd().split('\n'), b = text.trimEnd().split('\n'), eq = (x, y) => x?.trim() === y?.trim()
     const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0)) // longest common lines
     for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = eq(a[i], b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
@@ -84,7 +87,7 @@ async function play(l) {
       if (h.cut) {
         await line(h.at).click(); await keyboard.press('Home'); for (let k = 1; k < h.cut; k++) await keyboard.press('Shift+ArrowDown'); await keyboard.press('Shift+End')
         if (!h.add.length) { await keyboard.press('Delete'); await keyboard.press('Backspace') }
-      } else { await line(h.at - 1).click(); await keyboard.press('End'); await keyboard.press('Enter') }
+      } else if (!h.at) { await line(0).click(); await keyboard.press('Home'); await keyboard.press('Enter'); await keyboard.press('ArrowUp') } else { await line(h.at - 1).click(); await keyboard.press('End'); await keyboard.press('Enter') }
       for (let k = 0; k < h.add.length; k++) { if (k) await keyboard.press('Enter'); await keyboard.type(h.add[k], { delay: 4 }) }
     }
     await keyboard.press('Escape'); const now = await code(); if (!same(now, text)) oops(`typing gave other code than typed:\n${now}`)
@@ -111,7 +114,7 @@ async function play(l) {
 
   console.log(`\n${l.n}. ${l.title} (${l.id}) at ${W}x${H}`)
   await page.goto(url); await page.getByRole('button', { name: "Let's build" }).click({ timeout: 60000 }); await page.getByRole('button', { name: /^Workshop/ }).click()
-  await page.locator('.lcard, .chal button').filter({ has: page.getByText(l.title, { exact: true }) }).first().click(); await page.waitForSelector('.ed-svg [data-part=uno]')
+  await page.locator('.lcard, .chal button').filter({ has: page.getByText(l.title, { exact: true }) }).first().click(); await page.waitForSelector('.ed-svg [data-part]')
 
   for (const [i, st] of l.steps.entries()) {
     const name = `${i + 1}${st.kind}`; say(`-- ${name}`)
@@ -132,14 +135,22 @@ async function play(l) {
     if (st.kind === 'run' || st.kind === 'measure') {
       await look(name); if (!await running()) await run()
       await page.waitForSelector('.status.live', { timeout: 30000 }).catch(() => oops(`${name}: never started`))
-      if (!await passed(250)) {
-        await look(`${name}-on`); let held = false; const at = Date.now()
+      if (st.point.at.el === 'restart') { // save a number with every knob and button there is, then Restart
+        for (const p of [...circuit.parts].sort((a, b) => a.type === 'button' ? 1 : b.type === 'button' ? -1 : 0)) for (const c of PARTS[p.type].controls) if (['potentiometer', 'button'].includes(p.type)) if (await control(c.kind === 'press' ? { control: `${p.id}.${c.id}` } : { control: `${p.id}.${c.id}`, above: 0.6 })) { await wait(400); await mouse.up(); await wait(400) }
+        await look(`${name}-saved`); await page.click('[data-guide=restart]')
+      } else if (st.point.at.el === 'run' && !await passed(250)) { await look(`${name}-on`); await run() }
+      if (!await passed(st.point.at.el ? 4000 : 250)) {
+        await look(`${name}-on`); for (const t of SENDS[`${l.id} ${st.kind}`] ?? []) { await page.locator('.serial-send input').click(); await keyboard.type(t); await page.locator('.serial-send button').click(); await wait(400) }
+        let held = false; const at = Date.now()
         const here = PARTS[circuit.parts.find(p => p.id === st.point.at.part)?.type]?.controls.find(c => c.kind === 'press'), list = controlsIn(st.until)
         if (here && st.until.all?.length > 1 && !list.length) { // "press both buttons, one after the other"
           const kind = circuit.parts.find(p => p.id === st.point.at.part).type, same = circuit.parts.filter(p => p.type === kind).slice(0, -1)
           for (const p of same) { await control({ control: `${p.id}.${here.id}` }); await wait(700); await mouse.up() }
           held = await control({ control: `${circuit.parts.filter(p => p.type === kind).at(-1).id}.${here.id}` })
         } else for (const c of list.length || !here ? list : [{ control: `${st.point.at.part}.${here.id}` }]) held = await control(c) || held
+        if (here && !list.length) for (let k = 0; k < 4 && !await passed(250); k++) { await mouse.up(); await wait(500); held = await control({ control: `${st.point.at.part}.${here.id}` }) } // "a few times"
+        const turn = !list.length && PARTS[circuit.parts.find(p => p.id === st.point.at.part)?.type]?.controls.find(c => c.kind === 'slider')
+        if (turn) for (let k = 0; k <= 60 && !await passed(200); k++) await control({ control: `${st.point.at.part}.${turn.id}`, above: turn.min + (turn.max - turn.min) * k / 60, below: turn.min + (turn.max - turn.min) * k / 60 }) // turns until the page is happy, as a student does
         const ok = await passed(9000); if (held) { await look(`${name}-held`); await mouse.up() }
         if (!ok) { oops(`${name}: did not pass`); await look(`${name}-stuck`); return page.close() } say(`${name}: passed ${((Date.now() - at) / 1000).toFixed(1)} s after the action`)
       }
@@ -151,16 +162,19 @@ async function play(l) {
       await page.locator('[data-choices] button').nth(st.quiz.answer).click(); await look(`${name}-right`); await go()
     }
     if (st.kind === 'fix') {
-      const from = st.broken.project ?? circuit, own = circuit; circuit = from; await look(name, false)
+      const from = structuredClone(st.broken.project ?? circuit), own = circuit; circuit = from; await look(name, false)
       const no = await verdict(`${name} before the repair`); if (no === null) oops(`${name}: passes without a repair`); else say(`it said: ${no}`); await look(`${name}-no`, false)
       for (let k = 0; k < (quick ? 0 : 3); k++) { await page.getByRole('button', { name: /hint$/ }).click(); await look(`${name}-hint${k + 1}`) }
-      if (await running()) await page.click('[data-guide=run]')
+      if (await running()) { await page.click('[data-guide=run]'); await wait(600) }
       if (st.answer.code) await type(st.answer.code)
-      else {
+      if (st.answer.project) {
         const to = st.answer.project
         for (const w of from.wires) { // every wire end that is somewhere else in the answer
           const v = to.wires.find(x => x.id === w.id); if (!v) continue
-          for (const end of ['from', 'to']) if (w[end] !== v[end]) { await drag(await spot(w[end]), await spot(v[end])); await wait(200) }
+          for (const end of ['from', 'to']) if (w[end] !== v[end]) {
+            const there = from.wires.find(x => x.id > w.id && [x.from, x.to].includes(v[end])) // two ends that change places: the other one waits in an empty hole
+            if (there) { await drag(await spot(v[end]), await spot(`${v[end].split(':')[0]}:g29`)); await wait(200); const e2 = there.from === v[end] ? 'from' : 'to'; there[e2] = `${v[end].split(':')[0]}:g29` }
+            await drag(await spot(w[end]), await spot(v[end])); await wait(200) }
         }
         for (const p of from.parts) {
           const q = to.parts.find(x => x.id === p.id), moved = Object.keys(p.leads ?? {}).filter(k => p.leads[k] !== q.leads[k]); if (!moved.length) continue
@@ -176,7 +190,7 @@ async function play(l) {
       }
       await wait(300); await look(`${name}-repaired`, false)
       const r = await verdict(`${name} after the repair`); if (r !== null) { oops(`${name}: the repair was refused: ${r}`); await look(`${name}-stuck`); await page.getByRole('button', { name: 'Skip this step' }).click() } else { await look(`${name}-done`); await go() }
-      circuit = own
+      circuit = st.unseen ? st.answer.project ?? own : own
     }
     if (st.kind === 'change') for (const [k, e] of st.edits.entries()) {
       const g = await look(`${name}-${k + 1}`); if (!g.labels.length) oops(`${name}: change ${k + 1} has no pointer`)

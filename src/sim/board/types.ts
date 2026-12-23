@@ -36,6 +36,11 @@ export interface Board {
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
+  /**
+   * The pins that an instrument looks at, and the pins with a wire. The serial port and the two-wire bus work with whole bytes;
+   * the bits on their pins are only made when they matter: for the serial port with either, for the bus while somebody looks.
+   */
+  show(looked: ReadonlySet<string>, wired: ReadonlySet<string>): void
   /** Current program address in bytes, for finding the code line */
   readonly pc: number
 }

@@ -34,4 +34,5 @@ export function load(type: string): Promise<Model> {
 }
 /** The model if it has already arrived */
 export const got = (type: string) => ready.get(type)
-export const loadAll = () => Promise.all(Object.keys(PARTS).map(load))
+/** Gets these models before they are needed. Any other model comes when its part is first drawn. */
+export const loadModels = (types: Iterable<string>) => Promise.all([...types].filter(t => t in PARTS).map(load))

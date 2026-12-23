@@ -1,13 +1,16 @@
 // One compile, from code to program or problems. Used by the worker in the browser and by tools/precompile.ts in Node.
 import { allMistakes } from './all.ts'
+import { avrMistakes } from './avr.ts'
 import { type BoardType, isEsp, type Prepared, widen } from './boards.ts'
 import { lineMap, ramUsed, readHex, readSections } from './elf.ts'
 import { espMistakes } from './esp.ts'
 import { silentMistakes, tooBig } from './explain.ts'
 import { glideHeaders } from './headers/glide.ts'
+import { cardHeaders } from './headers/card.ts'
 import { gearHeaders } from './headers/gear.ts'
 import { espHeaders, usesTasks } from './headers/esp.ts'
 import { LCD } from './headers/lcd.ts'
+import { megaHeaders } from './headers/mega.ts'
 import { moduleHeaders } from './headers/modules.ts'
 import { moreHeaders } from './headers/more.ts'
 import { shineHeaders } from './headers/shine.ts'
@@ -38,14 +41,14 @@ const withTurns = (code: string) => { const m = /\bvoid\s+(loop)\s*\(\s*(?:void)
 const bigHeaders = async (code: string): Promise<Record<string, string>> => /ArduinoJson\.h/.test(code) ? { 'ArduinoJson.h': (await import('./vendor/ArduinoJson.h?raw')).default } : {}
 
 async function run(tools: Toolchain, code: string, board: BoardType, wide: Prepared | null, onStep?: (s: CompileStep) => void): Promise<RawResult> {
-  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...gearHeaders(code), ...glideHeaders(code), ...(await bigHeaders(code)) }
+  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : board === 'mega' ? megaHeaders() : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...gearHeaders(code), ...cardHeaders(code), ...glideHeaders(code), ...(await bigHeaders(code)) }
   try {
     const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? code : useStd(usesTasks(code) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)
     return { program: { bytes, lines: lineMap(sections, code.split('\n').length), flashUsed: bytes.length, ramUsed: ramUsed(sections) }, times }
   } catch (e) {
     if (e && typeof e === 'object' && 'log' in e) return { log: wide ? narrow(String(e.log), wide.column) : String(e.log) }
-    const missing = String(e).match(/libs\/(\w+)\.uno\.bin\.gz: 404/)?.[1]
+    const missing = String(e).match(/libs\/(\w+)\.(?:uno|mega)\.bin\.gz: 404/)?.[1]
     if (missing) return { missing }
     throw e
   }
@@ -59,7 +62,7 @@ const narrow = (log: string, column: (line: number, col: number) => number) => l
 export async function build(tools: Toolchain, code: string, board: BoardType = 'uno', onStep?: (s: CompileStep) => void): Promise<CompileResult> {
   let steps = onStep // only the first compile is shown
   const { problems, last } = await allMistakes(code, {
-    board, first: c => [...(isEsp(board) ? espMistakes(c, board) : []), ...screenMistakes(c)],
+    board, first: c => [...(isEsp(board) ? espMistakes(c, board) : avrMistakes(c, board)), ...screenMistakes(c)],
     compile: c => { const tell = steps; steps = undefined; return buildRaw(tools, c, board, tell) },
   })
   if (problems.length || !last || !('program' in last)) return { ok: false, problems }

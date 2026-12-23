@@ -10,7 +10,7 @@ import { withTask } from './build'
 import * as E from './engine'
 import type { ExpectContext } from './expect'
 import { test } from './expect'
-import { at, checking, doneIds, lesson, lessonCode, pointed } from './state'
+import { at, checking, doneIds, lesson, lessonCode, pointed, unseen } from './state'
 import type { Check, Step } from './types'
 import { createWatch } from './watch'
 
@@ -50,7 +50,8 @@ const set = (s: E.LessonState) => { at.value = s; pointed.value = null }
 function enter() {
   const l = lesson.peek()!, s = at.peek()!, st = l.steps[s.step]
   if (own.peek()) { stopRun(); openProject(own.peek()!); own.value = null }
-  if (st.kind === 'fix' && !s.ended) {
+  if (st.kind === 'fix' && st.unseen) stopRun()
+  else if (st.kind === 'fix' && !s.ended) {
     stopRun(); own.value = project.peek()
     const p = st.broken.project ?? project.peek(), text = st.broken.code
     openProject(text === undefined ? p : { ...p, code: [{ name: 'sketch.ino', text }] })
@@ -60,6 +61,10 @@ function enter() {
 function move(s: E.LessonState) {
   const was = at.peek()!; if (s === was) return
   cancelCheck()
+  const st = step.peek()
+  if (st?.kind === 'fix' && st.unseen && s.step > was.step && !was.passed[was.step]) { // skipped: the next steps need a circuit that works
+    stopRun(); const p = st.answer.project ?? project.peek(), text = st.answer.code; openProject(text === undefined ? p : { ...p, code: [{ name: 'sketch.ino', text }] })
+  }
   set(s); if (s.step !== was.step || s.ended !== was.ended) enter(); else { lessonCode.value = E.lessonCodeAt(lesson.peek()!, s); seen.value = project.peek() }
 }
 
@@ -119,7 +124,7 @@ export function watchLessons() {
     effect(() => { const s = at.value, l = lesson.value; if (l && s && E.finished(l, s) && !doneIds.peek().includes(l.id)) doneIds.value = [...doneIds.peek(), l.id] }),
     effect(() => { project.value; if (run.value !== 'running') cancelCheck() }),
     effect(() => { // a circuit that is not finished has loose ends: only damage is worth telling
-      const kind = step.value?.kind; if ((kind === 'predict' || kind === 'build') && faults.value.some(f => f.level === 'warn')) faults.value = faults.value.filter(f => f.level !== 'warn')
+      const kind = step.value?.kind; if ((kind === 'predict' || kind === 'build' || unseen.value) && faults.value.some(f => f.level === 'warn')) faults.value = faults.value.filter(f => f.level !== 'warn')
     }),
     effect(() => { // a new thing to do on the wiring: show the wiring
       const s = at.value, key = s && [s.step, s.edit, s.hints, tasks.value.indexOf(false), s.ok].join(); if (key === shown) return

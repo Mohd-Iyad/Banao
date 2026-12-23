@@ -90,6 +90,10 @@ export function vary(p: Project, change: { part?: Part; wire?: [id: string, from
 
 export const wait = (seconds: number): CheckStep => ({ wait: seconds })
 export const set = (values: Record<string, number | boolean>): CheckStep => ({ set: values })
+/** Types text for the board into the box under the Serial monitor, and clicks Send */
+export const send = (text: string): CheckStep => ({ send: text })
+/** Clicks Restart */
+export const restart: CheckStep = { restart: true }
 /** Moves controls and goes on counting blinks and text */
 export const also = (values: Record<string, number | boolean>): CheckStep => ({ set: values, keep: true })
 export const see = (what: Expect, otherwise: string): CheckStep => ({ expect: what, else: otherwise })

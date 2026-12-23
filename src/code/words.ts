@@ -131,6 +131,12 @@ export const WORDS: Word[] = [
   w('RTC_DS3231.begin', 'start the clock', 'Finds the clock on its two wires, and answers no when it is not there.', 'rtc.begin();'),
   w('RTC_DS3231.now', 'what time is it?', 'Gives the date and the time of this moment.', 'DateTime now = rtc.now();'),
   w('RTC_DS3231.adjust', 'set the clock', 'Sets the clock to a year, month, day, hour, minute and second.', 'rtc.adjust(DateTime(2026, 1, 31, 10, 30, 0));'),
+  w('RTC_DS3231.setAlarm1', 'set the first alarm', 'Sets an alarm that pulls the pin SQW LOW, and the last word says which part of the time must fit.', 'rtc.setAlarm1(rtc.now() + TimeSpan(10), DS3231_A1_Second);'),
+  w('RTC_DS3231.setAlarm2', 'set the second alarm', 'Sets one more alarm, and this one knows minutes but no seconds.', 'rtc.setAlarm2(DateTime(2026, 1, 31, 7, 30, 0), DS3231_A2_Hour);'),
+  w('RTC_DS3231.alarmFired', 'did the alarm go off?', 'Answers yes after alarm 1 or 2 went off, until you clear it.', 'if (rtc.alarmFired(1)) { }'),
+  w('RTC_DS3231.clearAlarm', 'stop the alarm', 'Stops alarm 1 or 2 and lets the pin SQW go HIGH, ready for the next time.', 'rtc.clearAlarm(1);'),
+  w('RTC_DS3231.disableAlarm', 'no more alarm', 'Alarm 1 or 2 does not pull the pin SQW LOW any more.', 'rtc.disableAlarm(2);'),
+  w('RTC_DS3231.writeSqwPinMode', 'ticks on SQW', 'Lets the pin SQW tick, such as once a second, or switches the ticks off.', 'rtc.writeSqwPinMode(DS3231_SquareWave1Hz);'),
   w('DateTime', 'a date with a time', 'Holds a date and a time together.', 'DateTime now = rtc.now();'),
   w('DateTime.hour', 'the hour, 0 to 23', 'Gives the hour of this time.', 'int h = now.hour();'),
   w('DateTime.minute', 'the minute, 0 to 59', 'Gives the minute of this time.', 'int m = now.minute();'),
@@ -138,11 +144,32 @@ export const WORDS: Word[] = [
   w('DateTime.day', 'the day of the month', 'Gives the day of the month, from 1 to 31.', 'int d = now.day();'),
   w('DateTime.month', 'the month, 1 to 12', 'Gives the number of the month.', 'int m = now.month();'),
   w('DateTime.year', 'the year', 'Gives the year with all its four digits.', 'int y = now.year();'),
+  w('Encoder', 'a knob with clicks', 'Makes a name for a turning knob: the pins of DT and CLK.', 'Encoder knob(3, 2);'),
+  w('Encoder.read', 'how far it turned', 'Gives a number that goes up by 4 for each click to the right.', 'long steps = knob.read() / 4;'),
+  w('Encoder.write', 'set the count', 'Sets the number from which the knob goes on counting.', 'knob.write(0);'),
   w('TM1637Display', 'a display with 4 digits', 'Makes a name for a number display: the pins of CLK and DIO.', 'TM1637Display display(2, 3);'),
   w('TM1637Display.setBrightness', 'wake it up', 'Sets how bright the digits are, from 0 to 7, and without it they stay dark.', 'display.setBrightness(5);'),
   w('TM1637Display.showNumberDec', 'show a number', 'Shows a number up to 9999, and true puts zeros in front of it.', 'display.showNumberDec(42);'),
   w('TM1637Display.showNumberDecEx', 'show a number with dots', 'Shows a number, and 0b01000000 lights the two dots in the middle.', 'display.showNumberDecEx(1030, 0b01000000, true);'),
   w('TM1637Display.clear', 'all digits off', 'Switches all digits off.', 'display.clear();'),
+  w('shiftOut', 'send 8 digits, one by one', 'Sends a number as 8 digits, each on or off, over a data pin and a clock pin.', 'shiftOut(DATA, CLOCK, MSBFIRST, 0b11110000);'),
+  w('MSBFIRST', 'the left digit goes first', 'Tells shiftOut to send the digit on the left first.', 'shiftOut(DATA, CLOCK, MSBFIRST, 0b11110000);'),
+  w('LSBFIRST', 'the right digit goes first', 'Tells shiftOut to send the digit on the right first.', 'shiftOut(DATA, CLOCK, LSBFIRST, 0b11110000);'),
+  w('SPI', 'a fast way to talk to parts', 'SPI sends 8 digits at once to a chip, a card or a screen, and needs #include <SPI.h> at the top.', 'SPI.transfer(0b11110000);'),
+  w('SPI.begin', 'get the SPI pins ready', 'Gets the pins of SPI ready, and it goes once in setup.', 'SPI.begin();'),
+  w('SPI.transfer', 'send 8 digits', 'Sends a number from 0 to 255 to the part, and gives back what the part answers.', 'SPI.transfer(0b11110000);'),
+  w('SD', 'the memory card', 'Looks after the files on a memory card, and needs #include <SD.h> at the top.', 'SD.begin(10);'),
+  w('SD.begin', 'is the card there?', 'Starts the memory card on this CS pin, and answers no if there is no card.', 'if (!SD.begin(10)) { }'),
+  w('SD.open', 'open a file', 'Opens a file on the card, and with FILE_WRITE it makes a new one or writes on at the end.', 'File file = SD.open("log.txt", FILE_WRITE);'),
+  w('SD.exists', 'is there such a file?', 'Answers yes if the card has a file with this name.', 'if (SD.exists("log.txt")) { }'),
+  w('SD.remove', 'throw a file away', 'Takes a file off the card for good.', 'SD.remove("log.txt");'),
+  w('FILE_WRITE', 'open it to write', 'Opens the file so that you can write into it.', 'File file = SD.open("log.txt", FILE_WRITE);'),
+  w('File', 'an open file', 'Makes a name for a file that you opened on the memory card.', 'File file = SD.open("log.txt");'),
+  w('File.println', 'write a line', 'Writes text or a number into the file, then starts a new line.', 'file.println(value);'),
+  w('File.print', 'write on the same line', 'Writes text or a number into the file and stays on the same line.', 'file.print("Light: ");'),
+  w('File.read', 'take one letter', 'Takes the next letter out of the file.', 'char letter = file.read();'),
+  w('File.available', 'is there more to read?', 'Tells how many letters of the file you have not read yet.', 'while (file.available() > 0) { }'),
+  w('File.close', 'save and close', 'Saves what you wrote and closes the file, and without it the words can be lost.', 'file.close();'),
   w('MFRC522', 'a card reader', 'Makes a name for a card reader: the pins of SDA and RST.', 'MFRC522 reader(10, 9);'),
   w('MFRC522.PCD_Init', 'start the reader', 'Starts the card reader, and it goes once in setup, after the line that starts SPI.', 'reader.PCD_Init();'),
   w('MFRC522.PICC_IsNewCardPresent', 'is there a new card?', 'Answers yes when a card has just come close.', 'if (!reader.PICC_IsNewCardPresent()) return;'),
@@ -152,9 +179,14 @@ export const WORDS: Word[] = [
   w('MPU6050.initialize', 'wake it up', 'Wakes the sensor up, and it goes once in setup, after the line that starts Wire.', 'sensor.initialize();'),
   w('MPU6050.getAcceleration', 'which way is down?', 'Puts three numbers into your variables, and 16384 means that side points straight up.', 'sensor.getAcceleration(&x, &y, &z);'),
   w('MPU6050.getRotation', 'how fast does it turn?', 'Puts three numbers into your variables, and 131 means one degree in a second.', 'sensor.getRotation(&x, &y, &z);'),
+  w('MPU6050.setIntDataReadyEnabled', 'tell me of new numbers', 'Lets the pin INT tell the board each time that new numbers are ready.', 'sensor.setIntDataReadyEnabled(true);'),
+  w('MPU6050.setIntMotionEnabled', 'tell me when it moves', 'Lets the pin INT tell the board when the sensor moves.', 'sensor.setIntMotionEnabled(true);'),
+  w('MPU6050.getIntStatus', 'what is the news?', 'Tells what the pin INT is about, and lets the pin rest again.', 'byte news = sensor.getIntStatus();'),
   w('Adafruit_MPU6050', 'a tilt sensor', 'Makes a name for a tilt sensor, and needs #include <Adafruit_MPU6050.h> at the top.', 'Adafruit_MPU6050 sensor;'),
   w('Adafruit_MPU6050.begin', 'start the sensor', 'Finds the sensor on its two wires, and answers no when it is not there.', 'sensor.begin();'),
   w('Adafruit_MPU6050.getEvent', 'measure now', 'Measures the tilt, the turning and the warmth, all at once.', 'sensor.getEvent(&a, &g, &temp);'),
+  w('Adafruit_MPU6050.setMotionInterrupt', 'tell me when it moves', 'Lets the pin INT tell the board when the sensor moves.', 'sensor.setMotionInterrupt(true);'),
+  w('Adafruit_MPU6050.getMotionInterruptStatus', 'did it move?', 'Answers yes when the sensor has moved since you last asked.', 'if (sensor.getMotionInterruptStatus()) { }'),
   w('FastLED', 'quick colour lights', 'Looks after a row of colour lights, and needs #include <FastLED.h> at the top.', 'FastLED.show();'),
   w('FastLED.addLeds', 'which lights are there?', 'Tells the kind of lights, their pin, your list of colours, and how many there are.', 'FastLED.addLeds<NEOPIXEL, 6>(lights, 8);'),
   w('FastLED.setBrightness', 'make them all dimmer', 'Sets how bright all the lights are, from 0 to 255.', 'FastLED.setBrightness(80);'),
@@ -170,6 +202,15 @@ export const WORDS: Word[] = [
   w('AccelStepper.distanceToGo', 'how far is it still?', 'Tells how many steps are left, and 0 means the motor is there.', 'if (motor.distanceToGo() == 0) { }'),
   w('AccelStepper.currentPosition', 'where is it now?', 'Tells how many steps the motor is away from its start.', 'long place = motor.currentPosition();'),
   w('attachInterrupt', 'jump when a pin changes', 'Runs a function at once when pin 2 or 3 changes, whatever the board is doing.', 'attachInterrupt(digitalPinToInterrupt(2), pressed, FALLING);'),
+  w('digitalPinToInterrupt', 'the interrupt of a pin', 'Tells which interrupt belongs to a pin, and on the Uno only pins 2 and 3 have one.', 'digitalPinToInterrupt(2)'),
+  w('RISING', 'from LOW to HIGH', 'The interrupt comes when the pin goes from LOW to HIGH.', 'attachInterrupt(digitalPinToInterrupt(2), pressed, RISING);'),
+  w('FALLING', 'from HIGH to LOW', 'The interrupt comes when the pin goes from HIGH to LOW.', 'attachInterrupt(digitalPinToInterrupt(2), pressed, FALLING);'),
+  w('Timer1.initialize', 'start the beat', 'Starts a steady beat (1000000 is one second), and needs #include <TimerOne.h> at the top.', 'Timer1.initialize(500000);'),
+  w('Timer1.attachInterrupt', 'what to do on each beat', 'Runs a function on each beat, whatever the board is doing.', 'Timer1.attachInterrupt(tick);'),
+  w('Timer1.setPeriod', 'change the beat', 'Changes the time between two beats, in millionths of a second.', 'Timer1.setPeriod(100000);'),
+  w('Timer1.stop', 'stop the beat', 'Stops the beat until you start it again.', 'Timer1.stop();'),
+  w('EEPROM.get', 'fetch a saved number', 'Copies a number from the lasting memory into a box, and needs #include <EEPROM.h> at the top.', 'EEPROM.get(0, best);'),
+  w('EEPROM.put', 'save a number', 'Saves a number in the lasting memory, so that it is still there after a restart.', 'EEPROM.put(0, best);'),
   w('volatile', 'can change at any time', 'Goes before a variable that an interrupt can change.', 'volatile int count = 0;'),
   w('isnan', 'is it not a number?', 'Answers yes when a sensor gave no proper number.', 'if (isnan(t)) { }'),
 ]
@@ -203,10 +244,17 @@ const ESP8266: Word[] = [
   w('LED_BUILTIN', 'the small light on the board', 'The pin of the small blue light, which is D4, and this light is on when the pin is LOW.', 'pinMode(LED_BUILTIN, OUTPUT);'),
 ]
 const over = (...lists: Word[][]) => [...new Map(lists.flat().map(x => [x.word, x])).values()]
-const FOR: Record<BoardType, Word[]> = { uno: WORDS, esp32: over(WORDS, ESP, ESP32), esp8266: over(WORDS, ESP, ESP8266) }
+const NANO: Word[] = [w('analogRead', 'measure a pin, 0 to 1023', 'Measures the voltage at pins A0 to A7 and gives a number from 0 (0 volts) to 1023 (5 volts).', 'int value = analogRead(A0);')]
+const MEGA: Word[] = [
+  w('analogRead', 'measure a pin, 0 to 1023', 'Measures the voltage at pins A0 to A15 and gives a number from 0 (0 volts) to 1023 (5 volts).', 'int value = analogRead(A0);'),
+  w('Serial1', 'talk to another board', 'A second way to send and receive messages, with TX on pin 18 and RX on pin 19.', 'Serial1.begin(9600);'),
+  w('Serial2', 'talk to another board', 'A third way to send and receive messages, with TX on pin 16 and RX on pin 17.', 'Serial2.begin(9600);'),
+  w('Serial3', 'talk to another board', 'A fourth way to send and receive messages, with TX on pin 14 and RX on pin 15.', 'Serial3.begin(9600);'),
+]
+const FOR: Record<BoardType, Word[]> = { uno: WORDS, nano: over(WORDS, NANO), mega: over(WORDS, MEGA), esp32: over(WORDS, ESP, ESP32), esp8266: over(WORDS, ESP, ESP8266) }
 const LOOKUP = Object.fromEntries(Object.entries(FOR).map(([b, list]) => [b, new Map(list.map(x => [x.word, x]))])) as Record<BoardType, Map<string, Word>>
 /** The words of this board. Some mean something else on another one: HIGH is 5 volts or 3.3 volts. */
 export const wordsOf = (b: BoardType) => FOR[b]
 /** Things with a name of their own. Everything else before a dot was named by the student. */
-export const FIXED = ['Serial', 'WiFi', 'IrReceiver', 'FastLED']
+export const FIXED = ['Serial', 'Serial1', 'Serial2', 'Serial3', 'WiFi', 'IrReceiver', 'FastLED', 'Timer1', 'EEPROM', 'SPI', 'SD']
 export const findWord = (word: string, b: BoardType) => LOOKUP[b].get(word)

@@ -41,5 +41,19 @@ Use the same plain words everywhere. Explain a term the first time it appears.
 | practice Wi-Fi | Banao-WiFi: not real, nothing leaves the page | 18 |
 | status light | an LED that tells how it is going | 18 |
 | IP address | four numbers where other machines find the board | 18 |
+| send box | the box under the Serial monitor, with the button Send | 19 |
+| pattern of a letter | on and off, very fast, on one wire (pin 1) | 19 |
+| `char` | a box for one letter, written between two small marks | 19 |
+| shift register | takes 8 answers one by one and shows them all at once | 20 |
+| DATA, CLOCK, LATCH | the answers; here is the next one; now show them all | 20 |
+| `0b` | a number written with 1 and 0, where 1 is on | 20 |
+| SPI | the fast helper for pins 11 and 13 | 20 |
+| interrupt | the board stops, runs a small part of the code at once, and goes back | 21 |
+| `volatile` | can change at any moment, so always look again | 21 |
+| timer, beat | a small clock inside the chip, and each time it calls | 22 |
+| millionths of a second | what `Timer1` counts in; one second is 1000000 | 22 |
+| EEPROM, place | a second memory that stays after a restart, like a notebook, and where in it a number stands | 23 |
+| symptom | what you see when something does not work | 24 |
+| repair | change one thing, then test again | 24 |
 
 Not used: just, simply, easy, obviously, wrong answer, "you forgot". Feedback says what the board did, never whose fault it is.

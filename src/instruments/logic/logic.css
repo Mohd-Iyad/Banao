@@ -1,0 +1,11 @@
+.lo-screen { grid-column: -2 } .lo-left { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px } .lo-read { grid-column: 1 / -1; min-height: 32px; display: flex; align-items: center; gap: 4px 24px; flex-wrap: wrap; font-size: 14px }
+.lo-names:empty { display: none } .lo-names { list-style: none; margin: 0; padding: 0; position: relative; width: 78px } .lo-names li { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0 } .lo-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lo-screen { cursor: grab } .lo-screen:active { cursor: grabbing }
+.lo-loose { position: absolute; left: 12px; transform: translateY(-50%); background: var(--ink); color: var(--panel); font-size: 13px; font-weight: 600; padding: 1px 8px; pointer-events: none }
+.lo-text { font: 600 15px/1.4 var(--mono); flex: 1 1 260px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .lo-bad .btn { margin-left: 10px }
+.lo .lo-side { grid-template-rows: none; grid-auto-rows: auto; scrollbar-gutter: stable }
+.lo-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px } .lo-points .sc-row { gap: 4px } .lo-points .in-point { flex-wrap: wrap } .lo-points .in-point { flex: 1; min-width: 0 } .lo-points .in-point input { width: 60px; flex: 1 } .lo-off { width: 26px; min-width: 0; padding: 0 }
+.lo-pick { display: flex; align-items: center; gap: 6px; font-size: 14px } .lo-pick select { height: 30px; padding: 0 4px; border: 1px solid var(--control); border-radius: 6px; background: #fff; font-weight: 600 }
+@media (max-width: 1100px) { .lo .lo-left { height: 230px } }
+@media (max-width: 720px) { .lo-names { width: 54px } .lo-names li { flex-direction: column; align-items: start; gap: 0; justify-content: center } .lo-points { grid-template-columns: minmax(0, 1fr) } .lo-side .sc-row { row-gap: 6px } }
+.lo-names .in-tip { width: var(--tag, 22px); height: var(--tag, 22px); font-size: min(14px, calc(var(--tag, 22px) * .75)) }

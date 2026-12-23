@@ -47,7 +47,7 @@ export class Circuit {
   dirty = true
   /** Nothing moves any more, so time can pass without steps */
   steady = false
-  private reactors: Model[]; private movers: Model[]
+  private reactors: Model[]; private movers: Model[]; private pacers: Model[]
   private seen = new Int32Array(1); private mark = 0; private stack: Node[] = []
 
   /** `probe`: power off, with only an ohmmeter's own small voltage between these two pins */
@@ -69,7 +69,7 @@ export class Circuit {
     this.mean = new Float64Array(n); this.frameMean = new Float64Array(n); this.peak = new Float64Array(n); this.seen = new Int32Array(n)
     this.links = Array.from({ length: n }, () => [])
     for (const x of this.paths) { this.links[x.a].push(x); this.links[x.b].push(x) }
-    this.reactors = this.placed.map(x => x.model).filter(m => m.react); this.movers = this.placed.map(x => x.model).filter(m => m.step)
+    this.reactors = this.placed.map(x => x.model).filter(m => m.react); this.movers = this.placed.map(x => x.model).filter(m => m.step); this.pacers = this.placed.map(x => x.model).filter(m => m.pace)
   }
 
   private count = 1
@@ -77,7 +77,9 @@ export class Circuit {
   /** The node of a net, made when the first device touches it */
   private at(r: Ref): Node { const g = this.nets.of(r); let n = this.nodes.get(g); if (n === undefined) this.nodes.set(g, n = this.newNode()); return n }
   nodeOf(group: number): Node | undefined { return this.nodes.get(group) }
-  get dynamic() { return this.engine.dynamic }
+  get dynamic() { return this.engine.dynamic || this.pacers.length > 0 && this.pace() < Infinity }
+  /** Seconds that the next step may take, so that it ends where a signal generator needs it */
+  pace(): number { let s = Infinity; for (const m of this.pacers) s = Math.min(s, m.pace!()); return s }
 
   private add<D>(kind: Kind | 'base', dev: D, a: Node, b: Node, part: string, pinA: string | null, pinB: string | null, get: (d: D) => number): Path & { dev: D } {
     const x = new Path(kind, dev, a, b, part, pinA, pinB, () => get(dev)); this.paths.push(x); return x as Path & { dev: D }
@@ -89,7 +91,7 @@ export class Circuit {
     const group = (pin: string) => nets.groups[nets.of(ref(id, pin))] ?? []
     const inside = (pin: string) => def.joined?.find(g => g.includes(pin)) ?? [pin]
     const outside = (pin: string) => group(pin).map(splitRef).filter(([o, q]) => types.get(o) !== 'breadboard' && !(o === id && inside(pin).includes(q)))
-    const rail = (g: Ref[]) => g.some(r => { const [o, q] = splitRef(r), t = types.get(o); return isBoard(t) ? !codePin(t, q) : t === 'battery9v' || t === 'supply' })
+    const rail = (g: Ref[]) => g.some(r => { const [o, q] = splitRef(r), t = types.get(o); return isBoard(t) ? !codePin(t, q) : t === 'battery9v' || t === 'supply' || t === 'siggen' && q === '-' })
     const around = (g: Ref[], from: string): string[] => rail(g) ? [] : g.map(splitRef).filter(([o]) => o !== from && o !== id && types.get(o) !== 'breadboard')
       .flatMap(([o, q]) => [types.get(o)!, ...(types.get(o) === 'resistor' && from === id ? around(nets.groups[nets.of(ref(o, q === '1' ? '2' : '1'))], o) : [])])
     return {
@@ -140,7 +142,7 @@ export class Circuit {
 
   /** Solve at this instant, letting the parts react to the answer. False if it cannot be solved. */
   settle(): boolean {
-    let again = true
+    let again = true; this.engine.time = this.host.us * 1e-6
     for (let round = 0; again; round++) {
       this.engine.touch()
       if (!this.engine.solve()) return false
@@ -170,6 +172,7 @@ export class Circuit {
     const { v, before, sum, paths } = this
     before.set(v)
     for (const x of paths) x.last = x.amps
+    this.engine.time = this.host.us * 1e-6
     if (!this.engine.step(dt)) return false
     this.pull()
     let most = 0
@@ -183,7 +186,7 @@ export class Circuit {
       x.charge += q; x.energy += (x.amps * (v[x.a] - v[x.b]) + x.last * (before[x.a] - before[x.b])) / 2 * dt
     }
     this.tickTime += dt
-    this.steady = dt > 2e-4 && most < 1e-7
+    this.steady = dt > 2e-4 && most < 1e-7 && !(this.pacers.length && this.pace() < Infinity)
     this.move(dt)
     let changed = false
     for (const m of this.reactors) if (m.react!()) changed = true
@@ -249,7 +252,7 @@ export class Circuit {
 /** What the voltages are measured from: the board's GND, or else the - of the first supply */
 export function groundRef(p: Project): Ref | null {
   const board = boardOf(p); if (board) return ref(board.id, 'GND.1')
-  const s = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply'); return s ? ref(s.id, '-') : null
+  const s = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen'); return s ? ref(s.id, '-') : null
 }
 
 /** One model for each part that has one. Only the first board runs. */

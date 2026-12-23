@@ -2,7 +2,7 @@
 import { computed } from '@preact/signals'
 import { lineText } from '../app/lineText'
 import { searching, selected, shownFaults, shownProblems, view } from '../app/store'
-import { pointed } from '../lessons/state'
+import { pointed, unseen } from '../lessons/state'
 import type { Point } from '../lessons/types'
 
 /** Said all through the game, so that it does not tell whether there is a warning */
@@ -15,6 +15,6 @@ export const wiring = computed<Problem[]>(() => shownFaults.value.map(f => {
 export const inCode = computed<Problem[]>(() => shownProblems.value.map((p, i) => { const line = lineText(p.line); return { key: `c${i}`, kind: 'code', bad: !p.soft, title: p.title, why: p.help, point: line ? { at: { line }, say: 'Look at this line' } : null } }))
 export const summary = computed(() => {
   const n = (k: number, one: string) => k ? `${k} ${one}${k > 1 ? 's' : ''}` : '', soft = inCode.value.filter(p => !p.bad).length
-  return [n(inCode.value.length - soft, 'code problem'), n(soft, 'code warning'), n(wiring.value.length, 'wiring problem')].filter(Boolean).join(', ') || (searching.value ? HIDDEN : 'No problems')
+  return [n(inCode.value.length - soft, 'code problem'), n(soft, 'code warning'), n(wiring.value.length, 'wiring problem')].filter(Boolean).join(', ') || (searching.value || unseen.value ? HIDDEN : 'No problems')
 })
 export function showMe(p: Problem) { if (p.kind === 'wiring') { view.value = '2d'; if (p.select) selected.value = [p.select] } pointed.value = p.point }

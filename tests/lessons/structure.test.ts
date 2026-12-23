@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findLines } from '../../src/code/text'
 import { LESSONS } from '../../src/lessons/data'
+import { begin, secret } from '../../src/lessons/engine'
 import { measured } from '../../src/lessons/expect'
 import type { Check, Expect } from '../../src/lessons/types'
 import { legsAt, refPos } from '../../src/model/geometry'
@@ -12,8 +13,8 @@ import { built, codeOf, expects, pointed, refsIn, stages, step, texts } from './
 const lessons = LESSONS.filter(l => l.kind === 'lesson'), challenges = LESSONS.filter(l => l.kind === 'challenge')
 const KINDS = ['predict', 'build', 'run', 'measure', 'read', 'fix', 'change', 'challenge']
 
-test('eighteen lessons and five challenges, in order', () => {
-  expect(lessons.map(l => l.n)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
+test('25 lessons and five challenges, in order', () => {
+  expect(lessons.map(l => l.n)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
   expect(challenges.map(l => l.n)).toEqual([1, 2, 3, 4, 5])
   expect(new Set(LESSONS.map(l => l.id)).size).toBe(LESSONS.length)
 })
@@ -56,7 +57,7 @@ const known = (p: Project, checks: Check | Expect[]) => {
     else if ('blinks' in x) { if (!partOf(p, x.blinks)) bad.push(`no part ${x.blinks}`) }
     else expect(() => new RegExp(x.said, 'm')).not.toThrow()
   } }
-  for (const c of checks) if ('set' in c) Object.keys(c.set).forEach(control); else if ('expect' in c) look(c.expect); else if (!('wait' in c)) look(c)
+  for (const c of checks) if ('set' in c) Object.keys(c.set).forEach(control); else if ('expect' in c) look(c.expect); else if (!('wait' in c) && !('restart' in c) && !('send' in c)) look(c)
   return bad
 }
 
@@ -151,4 +152,11 @@ describe.each(LESSONS.map(l => [l.id, l] as const))('%s', (_, l) => {
 
 test('a broken circuit differs from the good one, and the answer is different from the start', () => {
   for (const l of LESSONS) for (const s of stages(l)) expect(JSON.stringify([s.project.parts, s.project.wires, codeOf(s.project)]), s.name).not.toBe(JSON.stringify([s.answer.parts, s.answer.wires, codeOf(s.answer)]))
+})
+
+test('a fault nobody has told about stays a secret until it is repaired', () => {
+  const l = LESSONS.find(x => x.id === 'fridge-alarm')!, fix = l.steps.findIndex(s => s.kind === 'fix')
+  const at = { ...begin(l), step: fix, hints: 2 }, done = at.passed.slice(); done[fix] = true
+  expect(secret(l, begin(l))).toBe(true); expect(secret(l, at)).toBe(true); expect(secret(l, { ...at, passed: done })).toBe(false); expect(secret(l, { ...at, step: fix + 1 })).toBe(false)
+  expect(LESSONS.filter(x => x.id !== 'fridge-alarm' && x.id !== 'car-gate').some(x => secret(x, begin(x)))).toBe(false)
 })

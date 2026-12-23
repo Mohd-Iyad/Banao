@@ -23,13 +23,15 @@ const MODES = ['input', 'output', 'pullup', 'pulldown'] as const
 type Timer = () => void
 
 interface Pin { id: string; n: number; mode: typeof MODES[number]; high: boolean; volts?: number; level: boolean; listen: number; /** Clock events of the repeating pulse */ job: { next: Timer | null; end: Timer | null } | null }
-interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; wire: [number, number]; /** An input pin sees a new level */ changed(p: Pin): void }
+interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; wire: [number, number]; /** An input pin sees a new level */ changed(p: Pin): void; /** Other pins are looked at */ look(): void; drive(p: Pin): PinDrive }
 export interface Esp extends Board { /** Pin ids the program uses for the two-wire bus */ readonly wire: [sda: string, scl: string]; stop(): void }
 
 export function createEsp(type: EspBoard, host: BoardHost): Esp {
   const flash = new Uint16Array(FLASH_BYTES / 2).fill(0xffff), ids = SPECS[type].pins, numberOf = (id: string) => type === 'esp32' ? +id : ESP8266_GPIO[id], top = type === 'esp32' ? 4095 : 1023
   const names = new Map(ids.map(id => [numberOf(id), id])), levels = new Map<string, boolean>()
-  let running = false, stopped = false, again = false, lasting = new EEPROMMemoryBackend(LASTING_BYTES)
+  /** The serial port sends on this pin */
+  const sender = 1
+  let bits = false, twoWire = false, running = false, stopped = false, again = false, lasting = new EEPROMMemoryBackend(LASTING_BYTES)
   let chip = build(0)
 
   function build(cycle: number): Chip {
@@ -37,14 +39,18 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
     cpu.SP = RAM_END; cpu.cycles = cycle; cpu.reset = () => restart()
     // The Uno's timers are there for millis() and delay(). Their pins lead nowhere.
     createTimers(cpu, new AVRIOPort(cpu, portBConfig), new AVRIOPort(cpu, portDConfig))
-    const usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => {}), twi = new AVRTWI(cpu, twiConfig, HZ); joinBus(cpu, twi, host); new AVREEPROM(cpu, lasting)
+    /** What the serial port and the two-wire bus do with their pins now */
+    const over = new Map<number, PinDrive>(), put = (n: number, d: PinDrive | null) => { if (d) over.set(n, d); else over.delete(n); const p = pins[n]; if (p) tell(p) }
+    const rest = () => put(sender, bits && usart.sending ? { mode: 'output', high: true } : null)
+    const usart: Usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => rest(), undefined, high => { if (bits) put(sender, { mode: 'output', high }) }, () => !bits), twi = new AVRTWI(cpu, twiConfig, HZ); new AVREEPROM(cpu, lasting)
+    joinBus(cpu, twi, host, { get on() { return twoWire }, set(sda, scl) { [sda, scl].forEach((high, i) => put(wire[i], !twoWire || sda && scl ? null : high ? { mode: 'pullup', high: true } : { mode: 'output', high: false })) } })
     const pins: (Pin | undefined)[] = []; for (const id of ids) pins[numberOf(id)] = { id, n: numberOf(id), mode: 'input', high: false, level: levels.get(id) ?? false, listen: 0, job: null }
     const wire: [number, number] = type === 'esp32' ? [21, 22] : [4, 5], changed: number[] = []
     const interrupt = { address: VECTOR, flagRegister: FLAG, flagMask: 1, enableRegister: ALLOW, enableMask: 1 }
     data[ALLOW] = 1
     const u32 = (at: number) => (data[at] | data[at + 1] << 8 | data[at + 2] << 16 | data[at + 3] << 24) >>> 0
     const now = () => pins[data[PIN]]
-    const tell = (p: Pin) => host.onPin(p.id, driveOf(p), cpu.cycles)
+    const drive = (p: Pin) => over.get(p.n) ?? driveOf(p), tell = (p: Pin) => host.onPin(p.id, drive(p), cpu.cycles)
     const quiet = (p: Pin) => { if (!p.job) return; if (p.job.next) cpu.clearClockEvent(p.job.next); if (p.job.end) cpu.clearClockEvent(p.job.end); p.job = null }
     const hook = (at: number, what: (value: number) => void) => { writeHooks[at] = value => { data[at] = value; what(value); return true } }
 
@@ -88,12 +94,13 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
     })
     hook(RESTART, () => restart()); hook(SDA, n => { wire[0] = n }); hook(SCL, n => { wire[1] = n })
     return {
-      cpu, core: createCore(cpu), usart, pins, wire,
+      cpu, core: createCore(cpu), usart, pins, wire, drive,
+      look() { if (!twoWire) for (const n of wire) if (over.has(n)) put(n, null); rest() },
       changed(p) { if (p.listen === CHANGE || p.listen === (p.level ? RISING : FALLING)) tellChange(p.n) },
     }
   }
   const driveOf = (p: Pin): PinDrive => p.mode === 'output' ? { mode: 'output', high: p.high, ...(p.volts === undefined ? {} : { volts: p.volts }) } : { mode: p.mode, high: p.mode === 'pullup' }
-  const report = () => { for (const p of chip.pins) if (p) host.onPin(p.id, driveOf(p), chip.cpu.cycles) }
+  const report = () => { for (const p of chip.pins) if (p) host.onPin(p.id, chip.drive(p), chip.cpu.cycles) }
   function restart() { again = true; if (running) chip.core.stop(); else rebuild() }
   function rebuild() { again = false; chip = build(chip.cpu.cycles); report() }
 
@@ -111,5 +118,6 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
       const p = chip.pins[numberOf(id)]; if (!p) return; p.level = high; chip.changed(p)
     },
     serialIn(bytes) { chip.usart.receive(bytes) },
+    show(looked, wired) { const id = names.get(sender)!, b = looked.has(id) || wired.has(id), t = chip.wire.some(n => looked.has(names.get(n) ?? '')); if (b === bits && t === twoWire) return; bits = b; twoWire = t; chip.look() },
   }
 }

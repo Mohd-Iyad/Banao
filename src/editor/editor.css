@@ -90,6 +90,7 @@
 .ed-zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px;z-index:4}.ed-flow{margin-right:6px;font-weight:400}
 .ed-hint{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 330px);z-index:7;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--panel);border-radius:8px;padding:6px 6px 6px 14px;line-height:1.3}
 .ed-hint .ed-btn{height:32px;flex:none}
+@container (max-width:680px){.ed-hint{bottom:60px;max-width:calc(100% - 24px)}}
 .ed-empty{position:absolute;inset:60px 20px;display:grid;place-items:center;pointer-events:none}
 .ed-empty>div{display:grid;justify-items:center;gap:16px;border:2px dashed var(--control);border-radius:12px;padding:44px 56px}
 .ed-empty p{margin:0;font-size:22px;font-weight:600}.ed-empty .ed-ui{pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}

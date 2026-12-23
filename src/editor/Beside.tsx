@@ -8,7 +8,7 @@ import type { Fault } from '../sim/protocol'
 import { type Part, type Pt, type Ref, partOf } from '../model/types'
 import { probing, stopPicking, TIPS } from '../instruments/probe'
 import { PARTS } from '../parts'
-import type { ControlDef, PropDef } from '../parts/def'
+import { type ControlDef, type PropDef, range, ranged, turnOf } from '../parts/def'
 import { actions, type Action, chosenParts, chosenProps, chosenWires, propText } from './actions'
 import { COLORS } from './colors'
 import { addWire, onlyOne, setColor, setProp, taken } from './ops'
@@ -121,8 +121,8 @@ function Control({ part, c }: { part: Part; c: ControlDef }) {
   const v = controlValue(part.id, c)
   if (c.kind === 'switch') return <button type="button" class="ed-btn ed-toggle" role="switch" aria-checked={!!v} aria-label={c.name} onClick={() => setControl(part.id, c, !v)}><i /><span>{v ? c.on : c.off}</span></button>
   if (c.kind !== 'slider') return null
-  const n = v as number, text = c.id === 'cm' && n === 0 ? c.low : c.unit ? `${+n.toFixed(2)} ${c.unit}` : `${Math.round((n - c.min) / (c.max - c.min) * 100)}%`
-  return <label class="ed-slide"><span><b>{c.name}</b><output>{text}</output></span><input type="range" min={c.min} max={c.max} step={c.step} value={n} aria-valuetext={text} style={{ '--at': `${(n - c.min) / (c.max - c.min) * 100}%` }} onInput={e => setControl(part.id, c, +e.currentTarget.value)} /><span class="ed-ends"><span>{c.low}</span><span>{c.high}</span></span></label>
+  const n = v as number, text = c.names ? c.names[n] : c.id === 'cm' && n === 0 ? c.low : c.unit ? `${+n.toFixed(2)} ${c.unit}` : `${Math.round((n - c.min) / (c.max - c.min) * 100)}%`
+  return <label class="ed-slide"><span><b>{c.name}</b><output>{text}</output></span><input type="range" {...range(c, n)} aria-valuetext={text} style={{ '--at': `${turnOf(c, n) * 100}%` }} onInput={e => setControl(part.id, c, ranged(c, +e.currentTarget.value))} /><span class="ed-ends"><span>{c.low}</span><span>{c.high}</span></span></label>
 }
 
 const BadMark = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M8 6v4M8 12v.1" stroke="var(--mark)" stroke-width="1.8" stroke-linecap="round" /></svg>
@@ -136,7 +136,9 @@ export function Faults({ why }: { why: boolean }) {
     const small = f.level !== 'part' && !shownNow && near !== key // a warning is only a mark until someone looks at it
     const come = () => setNear(key), go = () => setNear(null)
     const box = (): Box | null => { const q = shown.value, part = f.at.part && partOf(q, f.at.part); if (part) return boxOf(q, PARTS, part); if (f.at.ref) return dot(pointOf(q, PARTS, f.at.ref)); const r = f.at.wire && routes.value.get(f.at.wire); return r ? dot(along(r.pts).at) : null }
-    return <Stick rank={2} key={key} cls={`ed-fault ${f.level === 'part' ? 'bad' : 'warn'}${shownNow || near === key ? ' open' : ''}`} onPointerEnter={come} onPointerLeave={go} onFocusIn={come} onFocusOut={go} side="above" gap={6} box={box}>
+    // A part with its legs on the upper side: a mark above it would lie on the wires that somebody has to move
+    const wiresAbove = () => { const q = shown.value, part = f.at.part && partOf(q, f.at.part); if (!part) return false; const b = boxOf(q, PARTS, part), ys = PARTS[part.type].pins.map(x => pointOf(q, PARTS, `${part.id}:${x.id}`)).flatMap(x => x ? [x[1]] : []); return !!b && ys.length > 0 && ys.reduce((a, y) => a + y, 0) / ys.length < (b.y0 + b.y1) / 2 - 1 }
+    return <Stick rank={2} key={key} cls={`ed-fault ${f.level === 'part' ? 'bad' : 'warn'}${shownNow || near === key ? ' open' : ''}`} onPointerEnter={come} onPointerLeave={go} onFocusIn={come} onFocusOut={go} side={wiresAbove() ? 'below' : 'above'} gap={6} box={box}>
       <div class="ed-row"><button type="button" class="ed-sym" aria-label={f.symptom} aria-expanded={shownNow} onClick={() => setOpen(shownNow ? null : key)}><BadMark />{!small && <span>{f.symptom}</span>}{all.length > 1 && !shownNow && !small && <em>+{all.length - 1}</em>}</button>
         {burned && !readOnly.value && <button type="button" class="ed-btn ed-swap" onClick={() => { setOpen(null); replacePart(burned.at.part!) }}>Replace part</button>}</div>
       {shownNow && <div class="ed-why">{all.map((x, i) => <div key={x.id}>{i > 0 && <b>{x.symptom}</b>}{why ? <p>{x.explain}</p> : i === 0 && <p>Look closely at this part and the wires around it. What do you notice?</p>}</div>)}</div>}
@@ -150,7 +152,7 @@ export function Zoom() {
 }
 /** What to do with the thing in the hand, and a way out that can be clicked */
 export function Hint() {
-  const h = hand.value, want = h ? null : probing.value?.want; let text = want ? `Click the pin or hole for the ${TIPS[want].name.replace(/^./, c => want === 'a' || want === 'b' ? c : c.toLowerCase())}.` : ''
+  const h = hand.value, want = h ? null : probing.value?.want; let text = want ? `Click the pin or hole for ${want[0] === 'l' ? '' : 'the '}${TIPS[want].name.replace(/^./, c => want === 'a' || want === 'b' ? c : c.toLowerCase())}.` : ''
   if (h?.kind === 'wire' && !h.held) text = h.move ? 'Click the pin or hole where this end should go.' : 'Click the pin or hole where the wire should end. Click an empty place to bend it.'
   else if (h?.kind === 'carry' && !h.held) { const one = h.ids.length === 1 ? lower(partName(h.base, PARTS, h.ids[0]).replace(/ \d+$/, '')) : 'parts'; text = h.keys ? 'Arrow keys move it. Enter drops it.' : `Click where the ${one} should go.` }
   return text ? <div class="ed-hint"><span>{text}</span><button type="button" class="ed-btn" onClick={() => { cancel(); stopPicking() }}>Cancel <kbd>Esc</kbd></button></div> : null

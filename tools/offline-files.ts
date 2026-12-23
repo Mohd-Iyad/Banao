@@ -10,14 +10,15 @@ const mark = (build: string) => `\n<meta name="banao-build" content="${build}">`
 /** Not needed to work without internet: old font formats, source maps, checksums */
 const SKIP = /\.(map|woff)$|(^|\/)(\.|sw\.js$|SHA256SUMS$)/
 
-export function offlineFiles(): Plugin {
+/** `later`: files that a first visit does not wait for */
+export function offlineFiles(later: () => Promise<string[]> = async () => []): Plugin {
   let out = ''
   return {
     name: 'banao-offline-files', apply: 'build', enforce: 'post',
     configResolved(c) { out = resolve(c.root, c.build.outDir) },
     closeBundle: {
       order: 'post', sequential: true,
-      handler() {
+      async handler() {
         const sw = join(out, 'sw.js'), index = join(out, 'index.html'); if (!existsSync(sw) || !existsSync(index)) return
         const names = readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => relative(out, join(f.parentPath, f.name)).replaceAll('\\', '/')).filter(n => !SKIP.test(n)).sort()
         const files = names.map(n => {
@@ -25,8 +26,9 @@ export function offlineFiles(): Plugin {
           if (n.endsWith('.gz')) row.push(print(gunzipSync(b)))
           return row
         })
-        const code = readFileSync(sw, 'utf8'), build = print(JSON.stringify(files) + code)
-        if (!code.includes("const BUILD = 'dev'") || !code.includes('const FILES = []')) throw new Error('sw.js has no place for the list of files')
+        const wait = (await later()).filter(n => names.includes(n))
+        const code = readFileSync(sw, 'utf8').replace('const LATER = []', () => `const LATER = ${JSON.stringify(wait)}`), build = print(JSON.stringify(files) + code)
+        if (!code.includes("const BUILD = 'dev'") || !code.includes('const FILES = []') || !code.includes('const LATER = [')) throw new Error('sw.js has no place for the list of files')
         const filled = code.replace("const BUILD = 'dev'", `const BUILD = '${build}'`).replace('const FILES = []', () => `const FILES = ${JSON.stringify(files)}`)
         writeFileSync(sw, filled)
         writeFileSync(index, readFileSync(index, 'utf8').replace(/<head>/i, `$&${mark(build)}`))

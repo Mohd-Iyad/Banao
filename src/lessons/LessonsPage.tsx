@@ -48,7 +48,7 @@ export function LessonsPage() {
     {challenges.length > 0 && <><h2>Challenges</h2><p>Each one uses what the lessons teach. {count(challenges) > 0 && `${count(challenges)} of ${challenges.length} complete.`}</p>
       <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
-    {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
+    {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.'], ['engineer', 'Send signals, keep time, remember, and find hidden faults.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
     <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   </main>
 }

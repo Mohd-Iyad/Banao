@@ -4,13 +4,13 @@
 // fresh instance (gcc keeps global state between runs) with the files written into its MEMFS.
 // Changed for Banao on 23 December 2026: compile() also returns the linked ELF file, for its line numbers.
 // Changed again the same day: the boards esp32 and esp8266 (Banao's stand-in chip), headers beside the sketch can be
-// included with < >, and `onStep` is told which step begins.
+// included with < >, and `onStep` is told which step begins. The nano uses the core and library files made for the uno: it has the same chip.
 
 import { preprocessSketch, CTAGS_ARGS } from './preprocess.js'
 
 export const BOARDS = {
   uno: { mcu: 'atmega328p', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'standard', define: 'ARDUINO_AVR_UNO' },
-  nano: { mcu: 'atmega328p', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'eightanaloginputs', define: 'ARDUINO_AVR_NANO' },
+  nano: { like: 'uno', mcu: 'atmega328p', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'eightanaloginputs', define: 'ARDUINO_AVR_NANO' },
   mega: { mcu: 'atmega2560', arch: 'avr6', nflash: 4, data: '0x800200', variant: 'mega', define: 'ARDUINO_AVR_MEGA2560' },
   // Adafruit Circuit Playground Classic (adafruit:avr:circuitplay32u4cat): 8 MHz, USB ids from its boards.txt
   circuitplay: { mcu: 'atmega32u4', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'circuitplay32u4', define: 'ARDUINO_AVR_CIRCUITPLAY',

@@ -11,6 +11,7 @@ const RULES: Rule[] = [
   { on: ['esp8266'], find: /#\s*include\s*[<"](WiFi\.h)[>"]/, say: 'WiFi.h is for the ESP32.', help: 'On an ESP8266, use ESP8266WiFi.h.', to: 'ESP8266WiFi.h' },
   { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266WiFi\.h)[>"]/, say: 'ESP8266WiFi.h is for the ESP8266.', help: 'On an ESP32, use WiFi.h.', to: 'WiFi.h' },
   { on: ['esp32'], find: /\b(ledcSetup|ledcAttachPin)\s*\(/, say: 'This is the old way to dim on an ESP32.', help: 'New versions use ledcAttach(pin, 5000, 8); once, and then ledcWrite(pin, value); Or use analogWrite(pin, value);' },
+  { on: ['esp32', 'esp8266'], find: /#\s*include\s*[<"](TimerOne\.h)[>"]/, say: 'TimerOne.h does not work on this board.', help: 'On this board, use Ticker.h. For example: Ticker beat; and then beat.attach(0.5, tick);' },
   { on: ['esp8266'], find: /\b(ledc\w+|dacWrite)\s*\(/, say: 'Only the ESP32 can do this.', help: 'On an ESP8266, use analogWrite(pin, value);' },
 ]
 /** Things a real ESP can do and Banao cannot yet */

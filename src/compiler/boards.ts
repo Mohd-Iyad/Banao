@@ -1,9 +1,12 @@
 // What the compiler needs to know about each board
 export type EspBoard = 'esp32' | 'esp8266'
-export type BoardType = 'uno' | EspBoard
-export const isEsp = (b: BoardType): b is EspBoard => b !== 'uno'
+/** Boards with the chip family of the Uno. They run real AVR programs. */
+export type AvrBoard = 'uno' | 'nano' | 'mega'
+export type BoardType = AvrBoard | EspBoard
+export const isEsp = (b: string): b is EspBoard => b === 'esp32' || b === 'esp8266'
+export const isAvr = (b: string): b is AvrBoard => b === 'uno' || b === 'nano' || b === 'mega'
 /** Room for the program and for its lists and words, in bytes. The ESP numbers are those of Banao's stand-in chip; real ones have more. */
-export const ROOM: Record<BoardType, { flash: number; ram: number }> = { uno: { flash: 32256, ram: 2048 }, esp32: { flash: 0x1ff00, ram: 48_000 }, esp8266: { flash: 0x1ff00, ram: 40_000 } }
+export const ROOM: Record<BoardType, { flash: number; ram: number }> = { uno: { flash: 32256, ram: 2048 }, nano: { flash: 30720, ram: 2048 }, mega: { flash: 253952, ram: 8192 }, esp32: { flash: 0x1ff00, ram: 48_000 }, esp8266: { flash: 0x1ff00, ram: 40_000 } }
 
 export interface Prepared { code: string; /** Column in the student's line for a column in the changed line */ column(line: number, col: number): number }
 

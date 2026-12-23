@@ -27,7 +27,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     run = m.id
     try {
       const id = m.id; world = new World(m.project, m.program, { controls: m.controls, seed: m.seed })
-      if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope)
+      if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic)
       pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
     } catch (e) { pace = world = null; post({ failed: String(e), run }) }
     return go()
@@ -43,6 +43,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     case 'serial': world.serial(m.text); break
     case 'replace': world.replacePart(m.part); break
     case 'scope': world.watchWith(m.scope); break
+    case 'logic': world.recordWith(m.logic); break
     case 'meter': world.ammeter(m.between); break
     case 'hidden': pace.hidden(m.hidden); break
   }

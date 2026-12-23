@@ -9,7 +9,7 @@ import { placeOf, turn } from '../model/geometry'
 import { type Pt, type Ref, partOf, splitRef } from '../model/types'
 import { probing, stopPicking } from '../instruments/probe'
 import { PARTS } from '../parts'
-import type { ControlDef } from '../parts/def'
+import { atTurn, type ControlDef, turnOf } from '../parts/def'
 import { duplicateChosen, rotateChosen } from './actions'
 import { Bar, barFocus, Blocked, Empty, Faults, FromTo, Hint, Menu, Panels, Tag, Zoom } from './Beside'
 import { type Hit, pick, pickPin } from './hit'
@@ -46,7 +46,7 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     const pl = placeOf(p, PARTS, part)
     for (const g of def.grab) {
       const d = turn([g.at[0] - def.anchor[0], g.at[1] - def.anchor[1]], pl.deg), c = def.controls.find(x => x.id === g.control), m: Pt = [pl.x + d[0], pl.y + d[1]]
-      if (c && Math.hypot(at[0] - m[0], at[1] - m[1]) <= g.r + 0.15) return { id: part.id, c, middle: m, turn: g.turn, stick: g.stick && { y: def.controls.find(x => x.id === g.stick!.y)!, reach: g.stick.reach, deg: pl.deg }, last: Math.atan2(at[1] - m[1], at[0] - m[0]), value: Number(controlValue(part.id, c)), latch }
+      if (c && Math.hypot(at[0] - m[0], at[1] - m[1]) <= g.r + 0.15) return { id: part.id, c, middle: m, turn: g.turn, stick: g.stick && { y: def.controls.find(x => x.id === g.stick!.y)!, reach: g.stick.reach, deg: pl.deg }, last: Math.atan2(at[1] - m[1], at[0] - m[0]), value: c.kind === 'slider' ? turnOf(c, Number(controlValue(part.id, c))) : 0, latch }
     }
     // While running the whole button works, so that nobody has to aim
     const c = run.peek() === 'running' ? onlyButton(def) : undefined
@@ -91,9 +91,9 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     }
     if (g.c.kind !== 'slider' || !g.turn) return
     const a = Math.atan2(at[1] - g.middle[1], at[0] - g.middle[0]); let d = a - g.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI
-    g.last = a; const range = g.c.max - g.c.min, next = g.value + d * 180 / Math.PI / (g.turn[1] - g.turn[0]) * range
+    g.last = a; const next = g.value + d * 180 / Math.PI / (g.turn[1] - g.turn[0])
     // Turning past the end does not have to be undone before the knob comes back
-    g.value = Math.min(g.c.max, Math.max(g.c.min, next)); setControl(g.id, g.c, g.value)
+    g.value = Math.min(1, Math.max(0, next)); setControl(g.id, g.c, atTurn(g.c, g.value))
   }
 
   /** A stick that is let go springs back to the middle */

@@ -9,11 +9,13 @@ import { UNO, UNO_PINS } from '../../src/parts/uno-layout'
 const to = (n: number, pre = '', from = 1) => Array.from({ length: n - from + 1 }, (_, i) => pre + (i + from))
 const PLAN: Record<string, string[]> = {
   uno: [...to(13, '', 0), ...to(5, 'A', 0), '5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'GND.3', 'AREF', 'IOREF', 'RESET'],
+  nano: [...to(13, '', 0), ...to(7, 'A', 0), '5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'AREF', 'RESET', 'RESET.2'],
+  mega: [...to(53, '', 0), ...to(15, 'A', 0), '5V', '5V.2', '5V.3', '3V3', 'VIN', ...to(5, 'GND.'), 'AREF', 'IOREF', 'RESET'],
   breadboard: [...[...'abcdefghij'].flatMap(r => to(30, r)), ...['tp', 'tn', 'bn', 'bp'].flatMap(r => to(25, r))],
   led: ['A', 'K'], rgbled: ['R', 'K', 'G', 'B'], resistor: ['1', '2'], capacitor: ['1', '2'], inductor: ['1', '2'], diode: ['A', 'K'], ecap: ['+', '-'],
   button: ['1a', '1b', '2a', '2b'], potentiometer: ['VCC', 'SIG', 'GND'], ldr: ['VCC', 'GND', 'DO', 'AO'], ir: ['VCC', 'GND', 'OUT'],
   buzzer: ['+', '-'], servo: ['GND', 'V+', 'SIG'], hcsr04: ['VCC', 'TRIG', 'ECHO', 'GND'], dht11: ['VCC', 'DATA', 'GND'],
-  battery9v: ['+', '-'], motor: ['+', '-'], supply: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['G', 'D', 'S'], pmos: ['G', 'D', 'S'],
+  battery9v: ['+', '-'], motor: ['+', '-'], supply: ['+', '-'], siggen: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['G', 'D', 'S'], pmos: ['G', 'D', 'S'],
   opamp: ['1OUT', '1IN-', '1IN+', 'V-', '2IN+', '2IN-', '2OUT', 'V+'], relay: ['VCC', 'GND', 'IN', 'COM', 'NO', 'NC'],
   esp32: ['VIN', '3V3', 'EN', 'GND.1', 'GND.2', ...['1', '2', '3', '4', '5', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '23', '25', '26', '27', '32', '33', '34', '35', '36', '39']],
   esp8266: [...to(8, 'D', 0), 'A0', 'RX', 'TX', 'VIN', '3V3', '3V3.2', '3V3.3', ...to(4, 'GND.'), 'EN', 'RST', 'CLK', 'CMD', ...to(3, 'SD', 0), 'RSV.1', 'RSV.2'],
@@ -23,6 +25,8 @@ const PLAN: Record<string, string[]> = {
   keypad: [...to(4, 'R'), ...to(4, 'C')], remote: ['OUT', 'GND', 'VCC'], lcd16: ['VSS', 'VDD', 'V0', 'RS', 'RW', 'E', ...to(7, 'D', 0), 'A', 'K'], neopixel: ['GND', 'DIN', '5V', 'GND.2', 'DOUT', '5V.2'],
   matrix: ['VCC', 'GND', 'DIN', 'CS', 'CLK'], stepper: [...to(4, 'IN'), 'GND', 'VCC'], bluetooth: ['EN', 'VCC', 'GND', 'TXD', 'RXD', 'STATE'],
   joystick: ['GND', '5V', 'VRx', 'VRy', 'SW'], fourdigit: ['CLK', 'DIO', 'VCC', 'GND'], rtc: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'], rfid: ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3V3'],
+  hc595: ['QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', 'GND', 'QHS', 'SRCLR', 'SRCLK', 'RCLK', 'OE', 'SER', 'QA', 'VCC'], sdcard: ['GND', 'VCC', 'MISO', 'MOSI', 'SCK', 'CS'],
+  encoder: ['CLK', 'DT', 'SW', 'VCC', 'GND'], dht22: ['VCC', 'DATA', 'GND'], touch: ['GND', 'SIG', 'VCC'], sound: ['VCC', 'GND', 'DO', 'AO'], flame: ['VCC', 'GND', 'DO', 'AO'], rain: ['VCC', 'GND', 'DO', 'AO'],
   tilt: ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
@@ -50,16 +54,20 @@ test('legs are whole holes apart', () => {
 
 // A sensible place for each, and the holes the legs should fill there
 const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
+  nano: ['h3', Object.fromEntries(PARTS.nano.pins.map((q, i) => [q.id, `${i < 15 ? 'h' : 'd'}${i % 15 + 3}`]))],
   led: ['a10', { A: 'a10', K: 'a11' }], rgbled: ['a10', { R: 'a10', K: 'a11', G: 'a12', B: 'a13' }],
   button: ['f10', { '1a': 'f10', '1b': 'e10', '2a': 'f12', '2b': 'e12' }], potentiometer: ['a10', { GND: 'a10', SIG: 'a12', VCC: 'a14' }],
   ldr: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], ir: ['a5', { VCC: 'a5', GND: 'a6', OUT: 'a7' }],
   hcsr04: ['a10', { VCC: 'a10', TRIG: 'a11', ECHO: 'a12', GND: 'a13' }], dht11: ['a5', { VCC: 'a5', DATA: 'a6', GND: 'a7' }],
   buzzer: ['a5', { '+': 'a5', '-': 'a8' }], ecap: ['a5', { '+': 'a5', '-': 'a6' }],
   npn: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], pnp: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], nmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }], pmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }],
+  hc595: ['e10', { QB: 'e10', QC: 'e11', QD: 'e12', QE: 'e13', QF: 'e14', QG: 'e15', QH: 'e16', GND: 'e17', QHS: 'f17', SRCLR: 'f16', SRCLK: 'f15', RCLK: 'f14', OE: 'f13', SER: 'f12', QA: 'f11', VCC: 'f10' }],
   opamp: ['e10', { '1OUT': 'e10', '1IN-': 'e11', '1IN+': 'e12', 'V-': 'e13', '2IN+': 'f13', '2IN-': 'f12', '2OUT': 'f11', 'V+': 'f10' }],
   sevenseg: ['d10', { E: 'd10', D: 'd11', 'COM.1': 'd12', C: 'd13', DP: 'd14', G: 'h10', F: 'h11', 'COM.2': 'h12', A: 'h13', B: 'h14' }],
   switch: ['a5', { 1: 'a5', 2: 'a6', 3: 'a7' }], pir: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }], soil: ['a5', { GND: 'a5', VCC: 'a6', AO: 'a7' }],
   gas: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], lm35: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }],
+  encoder: ['a5', { CLK: 'a5', DT: 'a6', SW: 'a7', VCC: 'a8', GND: 'a9' }], dht22: ['a5', { VCC: 'a5', DATA: 'a6', GND: 'a7' }], touch: ['a5', { GND: 'a5', SIG: 'a6', VCC: 'a7' }],
+  sound: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], flame: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], rain: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }],
   tilt: ['a5', { VCC: 'a5', GND: 'a6', SCL: 'a7', SDA: 'a8', XDA: 'a9', XCL: 'a10', AD0: 'a11', INT: 'a12' }],
 }
 test('legs land in the expected holes', () => {
@@ -82,7 +90,7 @@ test('breadboard columns, lines and part insides are joined correctly', () => {
 })
 
 test('boards have a code pin where the drawing has one, and joined pins are really joined', () => {
-  for (const type of ['uno', 'esp32', 'esp8266']) for (const pin of SPECS[type as 'uno'].pins) expect(PARTS[type].pins.map(p => p.id), type).toContain(pin)
+  for (const type of ['uno', 'nano', 'mega', 'esp32', 'esp8266']) for (const pin of SPECS[type as 'uno'].pins) expect(PARTS[type].pins.map(p => p.id), type).toContain(pin)
   const n = buildNets({ ...emptyProject(), parts: [{ id: 'e', type: 'esp8266', at: [0, 0] }] }, PARTS)
   expect(n.joined('e:3V3', 'e:3V3.3')).toBe(true); expect(n.joined('e:GND.1', 'e:GND.4')).toBe(true); expect(n.joined('e:VIN', 'e:3V3')).toBe(false)
 })

@@ -68,7 +68,7 @@ export const screen: Lesson = {
       kind: 'measure',
       say: 'Turn the knob until the screen shows a number between **250** and **260**. Which voltage is under the Serial monitor?',
       until: { all: [{ ref: u('A0'), above: 1.2, below: 1.29 }, second('2[56]\\d')] },
-      point: at('The voltage of this pin', { ref: u('A0') }), also: { el: 'volts' },
+      point: at('Turn it slowly', { part: 'pot1' }), also: { el: 'volts' },
       pass: 'It is about 1.25 V, a quarter of 5 V. The number is about a quarter of 1023.',
     },
     {

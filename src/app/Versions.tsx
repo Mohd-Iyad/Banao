@@ -4,6 +4,16 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.5.0', date: '23 December 2026', news: [
+    'Seven new lessons, 19 to 25: Serial, shift registers, interrupts, timers, memory, and two projects where you find the fault like a detective',
+    'Two new boards: Nano-compatible and Mega-compatible',
+    'Nine new parts: turning knob with clicks, DHT22, touch, sound, flame and rain sensors, shift register, SD card and signal generator',
+    'A logic analyser that reads Serial, I2C and SPI',
+    'The clock alarms, and the extra pins of the clock, card reader and tilt sensor',
+    'Examples start at once, without waiting for the compiler',
+    'Lesson 12 now shows the oscilloscope it needs',
+    'Credits name who made every picture, model and font',
+  ] },
   { n: '0.4.3', date: '23 December 2026', news: [
     'Every lesson and challenge shows what you can type, what each piece of code does, and where it goes',
     'After the third hint, "Type it for me" fills in the answer of a challenge',

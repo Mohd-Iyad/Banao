@@ -3,14 +3,14 @@ import json, os, sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import boards, gadgets, gear, kit, modules, more, small      # noqa: E402
+import avr, boards, gadgets, gear, inputs, kit, modules, more, small, shift, siggen      # noqa: E402
 
 work, font, *types = sys.argv[sys.argv.index("--") + 1:]
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 data = json.load(open(os.path.join(work, "layout.json"), encoding="utf8"))
 kit.load_palette(data["palette"]); kit.load_font(font)
-makers = {**boards.PARTS, **small.PARTS, **modules.PARTS, **more.PARTS, **gadgets.PARTS, **gear.PARTS}
+makers = {**boards.PARTS, **avr.PARTS, **small.PARTS, **modules.PARTS, **siggen.PARTS, **more.PARTS, **gadgets.PARTS, **gear.PARTS, **inputs.PARTS, **shift.PARTS}
 for t in types:
     m = kit.Model(t, data["parts"][t])
     makers[t](m, data)

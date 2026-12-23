@@ -160,6 +160,55 @@ export const WRONG: Record<string, Try[]> = {
     { why: 'the sounds are swapped', swaps: [['tone(BUZZER, 1000)', 'tone(BUZZER, 201)'], ['tone(BUZZER, 200)', 'tone(BUZZER, 1000)']], says: 'did not fit' },
     { why: 'does not go off', swaps: [['    digitalWrite(LOSE, LOW);\n', ''], ['    digitalWrite(WIN, LOW);\n', '']], says: 'did not end|Both LEDs' },
   ],
+  talk: [
+    { why: 'asks for a big B', swaps: [["letter == 'b'", "letter == 'B'"]], says: 'did not blink' },
+    { why: 'blinks only once', swaps: [['i < 3', 'i < 1']], says: 'fewer than 3' },
+    { why: 'blinks 5 times', swaps: [['i < 3', 'i < 4']], says: 'more than 3' },
+    { why: 'never says done', swaps: [['      Serial.println("done");\n', '']], says: 'did not send' },
+    { why: 'says done after every blink', swaps: [['delay(300);\n      }\n      Serial.println("done");', 'delay(300);\n      Serial.println("done");\n      }']], says: 'more than once' },
+    { why: 'blinks for every letter', swaps: [["letter == 'b'", "letter != '?'"]], says: 'more than|fewer than|did not|still on' },
+    { why: 'the red LED blinks', swaps: [['        digitalWrite(GREEN, HIGH);', '        digitalWrite(RED, HIGH);']], says: 'green LED did not blink' },
+  ],
+  'shift-register': [
+    { why: 'the number never grows', swaps: [['number + 1', 'number']], says: 'far right did not blink' },
+    { why: 'counts in twos', swaps: [['number + 1', 'number + 2']], says: 'far right did not blink' },
+    { why: 'counts backwards', swaps: [['number + 1', 'number - 1']], says: 'too often|far left' },
+    { why: 'much too slow', swaps: [['delay(200)', 'delay(1000)']], says: 'change with every number' },
+    { why: 'much too fast', swaps: [['delay(200)', 'delay(50)']], says: 'too fast' },
+    { why: 'never shows it', swaps: [['  digitalWrite(LATCH, HIGH);\n', '']], says: 'far right did not blink' },
+  ],
+  interrupts: [
+    { why: 'the interrupt only leaves a note', swaps: [['  digitalWrite(YELLOW, LOW);\n  digitalWrite(GREEN, HIGH);\n}', '  digitalWrite(GREEN, HIGH);\n}']], says: 'still on after the press' },
+    { why: 'loop does not ask', swaps: [['  if (pressed == LOW) {\n    digitalWrite(YELLOW, HIGH);\n  }', '  digitalWrite(YELLOW, HIGH);']], says: 'started again' },
+    { why: 'forgets the press', swaps: [['  delay(1000);\n}', '  delay(1000);\n  pressed = LOW;\n}']], says: 'started again' },
+    { why: 'green is not switched on', swaps: [['  digitalWrite(GREEN, HIGH);\n', '']], says: 'green LED stayed off' },
+    { why: 'asks the button in loop', swaps: [['  attachInterrupt(digitalPinToInterrupt(BUTTON), notice, RISING);\n', ''], ['void loop() {\n', 'void loop() {\n  if (digitalRead(BUTTON) == HIGH) {\n    notice();\n  }\n']], says: 'still on after the press|green LED stayed off' },
+  ],
+  timers: [
+    { why: 'the knob does nothing', swaps: [['Timer1.setPeriod(time)', 'Timer1.setPeriod(100000)']], says: 'all the way right' },
+    { why: 'the wrong way round', swaps: [['100000, 1000000', '1000000, 100000']], says: 'all the way left' },
+    { why: 'thousandths in place of millionths', swaps: [['100000, 1000000', '100, 1000']], says: 'too fast|slow' },
+    { why: 'reads the knob only at the start', swaps: [['  long time = map(analogRead(KNOB), 0, 1023, 100000, 1000000);\n  Timer1.setPeriod(time);\n', ''], ['Timer1.initialize(250000)', 'Timer1.initialize(map(analogRead(KNOB), 0, 1023, 100000, 1000000))']], says: 'all the way right' },
+  ],
+  remember: [
+    { why: 'saves every score', swaps: [['score > saved', 'score >= 0']], says: 'only 20' },
+    { why: 'does not write it down', swaps: [['      EEPROM.put(PLACE, saved);\n', '']], says: 'gone' },
+    { why: 'saves but does not change the box', swaps: [['      saved = score;\n      EEPROM.put(PLACE, saved);', '      EEPROM.put(PLACE, score);'], ['println(saved);\n    }', 'println(score);\n    }']], says: 'only 20' },
+    { why: 'lower scores win', swaps: [['score > saved', 'score < saved']], says: 'first player' },
+    { why: 'does not look it up', swaps: [['  EEPROM.get(PLACE, saved);\n', '']], says: 'gone' },
+  ],
+  'fridge-alarm': [
+    { why: 'both together', swaps: [['  delay(1000);\n  digitalWrite(LED, LOW);\n  tone(BUZZER, 1000);\n', '  tone(BUZZER, 1000);\n  delay(1000);\n  digitalWrite(LED, LOW);\n']], says: 'together' },
+    { why: 'the LED stays on', swaps: [['  delay(1000);\n  digitalWrite(LED, LOW);\n', '  delay(1000);\n']], says: 'still on after 1 second' },
+    { why: 'no sound in the test', swaps: [['  digitalWrite(LED, LOW);\n  tone(BUZZER, 1000);\n', '  digitalWrite(LED, LOW);\n']], says: 'silent' },
+    { why: 'the test is in loop', swaps: [['void loop() {\n', 'void loop() {\n  digitalWrite(LED, HIGH);\n  delay(1000);\n  digitalWrite(LED, LOW);\n']], says: '.' },
+  ],
+  'car-gate': [
+    { why: 'always says it', swaps: [['distance > 400', 'distance > 0']], says: '100 cm away' },
+    { why: 'the wrong way round', swaps: [['distance > 400', 'distance < 400']], says: 'did not print' },
+    { why: 'prints both', swaps: [['  } else {\n    Serial.println(distance);\n  }', '  }\n  Serial.println(distance);']], says: 'still printed a number' },
+    { why: 'never prints the number', swaps: [['  } else {\n    Serial.println(distance);\n  }', '  }']], says: 'did not print the number' },
+  ],
 }
 
 export const RIGHT: Record<string, { why: string; swaps?: Swap[]; code?: string }[]> = {
@@ -178,4 +227,8 @@ export const RIGHT: Record<string, { why: string; swaps?: Swap[]; code?: string 
   'lucky-button': [{ why: '0 means a win', swaps: [['luck == 1', 'luck == 0']] }, { why: 'waits until the button is let go', swaps: [['    noTone(BUZZER);\n  }\n}', '    noTone(BUZZER);\n    while (digitalRead(BUTTON) == HIGH) {\n      delay(1);\n    }\n  }\n}']] }],
   relay: [{ why: 'waits for ever in loop', swaps: [['void loop() {\n', 'void loop() {\n  delay(1000);\n']] }],
   'flyback-diode': [{ why: 'counts from 1', swaps: [['int i = 0; i < 5', 'int i = 1; i <= 5']] }],
+  interrupts: [{ why: 'loop switches green on as well', swaps: [['void loop() {\n', 'void loop() {\n  if (pressed == HIGH) {\n    digitalWrite(GREEN, HIGH);\n  }\n']] }],
+  timers: [{ why: 'without a box for the time', swaps: [['  long time = map(analogRead(KNOB), 0, 1023, 100000, 1000000);\n  Timer1.setPeriod(time);', '  Timer1.setPeriod(map(analogRead(KNOB), 0, 1023, 100000, 1000000));']] }],
+  remember: [{ why: 'puts the score first', swaps: [['      saved = score;\n      EEPROM.put(PLACE, saved);', '      EEPROM.put(PLACE, score);\n      saved = score;']] }],
+  'car-gate': [{ why: 'asks the other way', swaps: [['  if (distance > 400) {\n    Serial.println("Nothing there");\n  } else {\n    Serial.println(distance);\n  }', '  if (distance <= 400) {\n    Serial.println(distance);\n  } else {\n    Serial.println("Nothing there");\n  }']] }],
 }

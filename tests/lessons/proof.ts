@@ -35,6 +35,8 @@ async function faultsIn(project: Project, checks: Check) {
   const look = () => { for (const f of w.faults()) seen.add(`${f.kind} ${f.at.part ?? ''}: ${f.symptom} ${f.explain}`) }
   for (const s of checks) {
     if ('set' in s) for (const [name, v] of Object.entries(s.set)) { const i = name.indexOf('.'); w.control(name.slice(0, i), name.slice(i + 1), v) }
+    if ('restart' in s) w.reset()
+    if ('send' in s) w.serial(s.send + '\n')
     if ('wait' in s) for (let left = s.wait; left > 0 && budget > 0; left -= 0.5, budget -= 0.5) { w.run(w.cycle + Math.round(Math.min(left, 0.5) * HZ)); w.frame(); look() }
   }
   return [...seen]
@@ -46,14 +48,23 @@ const HANDS: Record<string, (t: number) => Record<string, number | boolean>> = {
   'light-hunt run': t => ({ 'btn1.down': t % 1 > 0.5, 'btn2.down': t % 1 < 0.5 }),
   'motor-speed measure': t => ({ 'pot1.turn': Math.min(1, t / 8) }), 'turn-a-knob measure': t => ({ 'pot1.turn': Math.min(1, t / 8) }), 'screen measure': t => ({ 'pot1.turn': Math.min(1, t / 12) }), 'esp32 measure': t => ({ 'pot1.turn': Math.min(1, t / 8) }),
   'motion-alarm measure': t => ({ 'pir1.move': t < 2 }), 'wifi measure': t => ({ 'btn1.down': t > 4 && t < 5 }),
+  'interrupts measure': t => ({ 'btn1.down': t > 1 }), 'interrupts run': t => ({ 'btn1.down': t > 1 && t < 1.2 }), 'remember run': t => ({ 'pot1.turn': 0.7, 'btn1.down': t > 1 && t < 1.2 }),
 }
+/** Letters the student sends, one every second */
+const SENDS: Record<string, string> = { 'talk run': 'rg', 'talk measure': 'U' }
+/** When the student clicks Restart */
+const AGAIN: Record<string, number> = { 'remember run': 2 }
 /** Seconds until a Run or Measure step is done, or null after 12 seconds. Before Run there is no program and nobody has touched a control. */
 async function reach(project: Project, until: Expect, name: string, running = true) {
   const w = createWorld(project, running ? await compile(project) : null, { seed: 7 }), watch = createWatch(); let said = ''
   const move = (c: Record<string, number | boolean>) => { for (const [n, v] of Object.entries(c)) { const i = n.indexOf('.'); if (w.controlOf(n) !== v) w.control(n.slice(0, i), n.slice(i + 1), v) } }
   if (running) for (const e of expects(until)) if ('control' in e) move({ [e.control]: 'is' in e ? e.is as boolean : e.above === undefined ? e.below! * 0.7 : e.below === undefined ? e.above * 1.05 : (e.above + e.below) / 2 })
   const look = { state: watch.state, volts: (r: string) => watch.volts(w.nets.of(r)), control: (n: string) => w.controlOf(n), get said() { return said }, blinks: watch.blinks, joined: w.nets.joined }
-  for (; w.t < (running ? 12 : 1); ) { if (running && HANDS[name]) move(HANDS[name](w.t)); w.run(w.cycle + 0.02 * HZ); const f = w.frame(); watch.add(f); said += f.serial; if (test(until, look)) return w.t }
+  let again = AGAIN[name] ?? Infinity, sent = 0; const letters = running ? SENDS[name] ?? '' : ''
+  for (; w.t < (running ? 12 : 1); ) {
+    if (sent < letters.length && w.t > sent + 0.5) w.serial(letters[sent++] + '\n')
+    if (running && w.t > again) { again = Infinity; w.reset(); said = '' }
+    if (running && HANDS[name]) move(HANDS[name](w.t)); w.run(w.cycle + 0.02 * HZ); const f = w.frame(); watch.add(f); said += f.serial; if (test(until, look)) return w.t }
   return null
 }
 

@@ -17,6 +17,13 @@ import { screen } from './15-screen'
 import { motionAlarm } from './16-motion'
 import { esp32 } from './17-esp32'
 import { wifi } from './18-wifi'
+import { talk } from './19-talk'
+import { shift } from './20-shift'
+import { interrupts } from './21-interrupts'
+import { timers } from './22-timers'
+import { remember } from './23-remember'
+import { fridgeAlarm } from './24-fridge-alarm'
+import { carGate } from './25-car-gate'
 import { guardDog } from './c1-guard-dog'
 import { roomWatch } from './c2-room-watch'
 import { lightHunt } from './c3-light-hunt'
@@ -28,5 +35,6 @@ export const LESSONS: Lesson[] = [
   firstLight, pushButton, turnAKnob, nightLight, mixColours, temperature, distanceAlarm, moveAServo, roomMonitor,
   twoThings, motorSwitch, flybackDiode, motorSpeed, relayLesson,
   screen, motionAlarm, esp32, wifi,
+  talk, shift, interrupts, timers, remember, fridgeAlarm, carGate,
   guardDog, roomWatch, lightHunt, smartDoorbell, luckyButton,
 ]

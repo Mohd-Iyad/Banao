@@ -22,13 +22,15 @@ function Later({ name, load }: { name: string; load(): Promise<ComponentType> })
   return bad ? <div class="in-empty" role="alert"><p>The {name.toLowerCase()} could not be downloaded. Check the internet connection.</p><button type="button" class="btn small" onClick={go}>Try again</button></div> : <p class="in-empty">Getting the {name.toLowerCase()} ready...</p>
 }
 const Supply = () => <Later name="Power supply" load={() => import('./Supply').then(m => m.Supply)} />
+const Generator = () => <Later name="Signal generator" load={() => import('./Generator').then(m => m.Generator)} />
+const Logic = () => <Later name="Logic analyser" load={() => import('./logic/Logic').then(m => m.Logic)} />
 const Scope = () => <Later name="Oscilloscope" load={() => import('./scope/Scope').then(m => m.Scope)} />
 const Drawing = () => <Later name="Schematic" load={() => import('./Schematic').then(m => m.Schematic)} />
 
 interface Props { advanced?: boolean; /** In a lesson's Fix and Challenge steps: say what is wrong, but not why */ hideCauses?: boolean }
 /** The bottom bar. Its tray opens below the circuit and never covers it. */
 export default function InstrumentsBar({ advanced = mode.value === 'advanced', hideCauses = false }: Props) {
-  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['scope', 'Oscilloscope'], ['schematic', 'Schematic']] as [Tab, string][] : [])]
+  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['generator', 'Signal generator'], ['scope', 'Oscilloscope'], ['logic', 'Logic analyser'], ['schematic', 'Schematic']] as [Tab, string][] : [])]
   const now = tab.value === 'problems' || tabs.some(([t]) => t === tab.value) ? tab.value : 'meter', big = now in tall.value, high = !!tall.value[now], last = useRef<Tab>('meter'), row = useRef<HTMLDivElement>(null), n = summary.value
   useEffect(() => { const stops = [startSteady(), startMeter(), watchPicking()]; return () => stops.forEach(f => f()) }, [])
   useEffect(() => { if (now !== tab.peek()) tab.value = now; if (now !== 'problems') last.current = now }, [now])
@@ -46,7 +48,7 @@ export default function InstrumentsBar({ advanced = mode.value === 'advanced', h
         {big && <button type="button" class="btn small in-size" onClick={() => { tall.value = { ...tall.value, [now]: !high } }}>{high ? 'Smaller' : 'Bigger'}</button>}</>}
     </div>
     {open && <div class={`in-tray${high ? ' tall' : ''}`} id="in-tray" role={now === 'problems' ? 'region' : 'tabpanel'} aria-labelledby={`in-tab-${now}`}>
-      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'scope' ? <Scope /> : <Drawing />}
+      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'generator' ? <Generator /> : now === 'logic' ? <Logic /> : now === 'scope' ? <Scope /> : <Drawing />}
     </div>}
   </div>
 }

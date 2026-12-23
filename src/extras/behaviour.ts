@@ -40,7 +40,7 @@ export function script(p: Project, now: Controls = {}): Phase[] {
     const name = `${part.id}.${c.id}`, was = now[name] ?? (c.kind === 'press' ? false : c.default)
     if (c.kind === 'press') out.push({ set: { [name]: true }, seconds: 0.4 }, { set: { [name]: false }, seconds: PARTS[part.type].controls.length > 3 ? 0.4 : each })
     else if (c.kind === 'switch') out.push({ set: { [name]: !was }, seconds: each }, { set: { [name]: was }, seconds: 0.2 })
-    else if (part.type !== 'supply') {
+    else if (part.type !== 'supply' && part.type !== 'siggen') {
       const ends = part.type === 'hcsr04' ? [8, 35, 200] : [c.min + (c.max - c.min) * 0.06, c.max - (c.max - c.min) * 0.06]
       for (const v of ends) out.push({ set: { [name]: +v.toFixed(3) }, seconds: each })
       out.push({ set: { [name]: was }, seconds: 0.2 })
@@ -70,12 +70,12 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
     case 'fourdigit': return [[`${id}.bars`, n('bright') ? [...String(s.segs ?? '')].reduce((a, c) => a + ones(c), 0) : 0, 0.5]]
     case 'stepper': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
     case 'bluetooth': return [[`${id}.said`, String(s.said ?? '').replace(/\s/g, '').length, 0.5]]
-    case 'uno': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
+    case 'uno': case 'nano': case 'mega': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
     default: return []
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, nano: () => 0.2, mega: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 

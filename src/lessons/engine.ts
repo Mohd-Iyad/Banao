@@ -52,9 +52,13 @@ export const judged = (l: Lesson, s: LessonState, r: { ok: true } | { ok: false;
 
 export const tasksDone = (st: Step, c: ExpectContext): boolean[] => st.kind === 'build' ? st.tasks.map(t => test(t.need, c)) : []
 
+const unseenAt = (l: Lesson) => l.steps.findIndex(s => s.kind === 'fix' && s.unseen)
+/** The page must not tell that something is wrong with the wiring: the student is still looking for it. Hints point at the place, and a warning sign would cover the hole to use. */
+export const secret = (l: Lesson, s: LessonState): boolean => { const f = unseenAt(l); return s.step <= f && !s.passed[f] }
+
 /** The code that "Reset code" brings back */
 export function lessonCodeAt(l: Lesson, s: LessonState): string {
-  const st = l.steps[s.step], start = l.start.code[0]?.text ?? ''
+  const st = l.steps[s.step], f = unseenAt(l), fix = f >= 0 && s.step > f ? l.steps[f] : null, start = (fix?.kind === 'fix' ? fix.answer.code : undefined) ?? l.start.code[0]?.text ?? ''
   if (st.kind === 'fix') return st.broken.code ?? st.broken.project?.code[0]?.text ?? start
   return st.kind === 'change' && s.edit > 0 ? st.edits[s.edit - 1].answer : start
 }

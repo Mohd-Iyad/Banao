@@ -26,9 +26,9 @@ function kinds(p: Project, defs: Defs, of: (r: Ref) => number, terms: Map<number
   const out = new Map<number, Net>(), taken = new Set<string>(), named = new Map<number, Net>()
   const once = (text: string) => { let t = text, i = 2; while (taken.has(t)) t = `${text || 'GND'} ${i++}`; taken.add(t); return t }
   const give = (r: Ref, kind: Kind, text: string) => { const n = of(r); if (n >= 0 && !named.has(n)) named.set(n, { kind, text: once(text) }) }
-  const of_ = (type: string) => p.parts.filter(x => x.type === type && defs[type]), boards = p.parts.filter(x => isBoard(x.type) && defs[x.type]), battery = of_('battery9v'), supply = of_('supply')
+  const of_ = (type: string) => p.parts.filter(x => x.type === type && defs[type]), boards = p.parts.filter(x => isBoard(x.type) && defs[x.type]), battery = of_('battery9v'), supply = of_('supply'), wave = of_('siggen')
   for (const u of boards) give(ref(u.id, 'GND.1'), 'ground', '')
-  for (const s of [...battery, ...supply]) give(ref(s.id, '-'), 'ground', '')
+  for (const s of [...battery, ...supply, ...wave]) give(ref(s.id, '-'), 'ground', '')
   for (const u of boards) if (isBoard(u.type)) for (const q of plusPins(u.type)) give(ref(u.id, q), 'power', q === '3V3' ? '3.3V' : q)
   for (const s of battery) give(ref(s.id, '+'), 'power', '9V')
   for (const s of supply) give(ref(s.id, '+'), 'power', 'V+')
@@ -76,7 +76,7 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
     const def = defs[part.type], name = nameOf(p.parts, part, def), value = valueOf(part, def), at = place.get(part.id)!, face = (s: Shape) => at.right ? s : mirror(s)
     if (!isTwo(part.type)) return face(shapeOf(part, def, name, value))
     const [a, b] = endsOf(part.type).map(e => kindOf(ref(part.id, e[0])).kind), [na, nb] = endsOf(part.type).map(e => of(ref(part.id, e[0]))), rank = { power: 0, signal: 1, open: 2, ground: 3 }
-    const upright = a === 'power' || b === 'power' || a === 'ground' || b === 'ground' || part.type === 'battery9v' || part.type === 'supply'
+    const upright = a === 'power' || b === 'power' || a === 'ground' || b === 'ground' || part.type === 'battery9v' || part.type === 'supply' || part.type === 'siggen'
     return face(two(part, name, value, upright, upright ? rank[b] < rank[a] : a === 'open' && b === 'signal' || b === 'signal' && nb === at.via && na !== at.via))
   }
   const shapes = new Map(order.map(id => [id, make(partOf(p, id)!)]))

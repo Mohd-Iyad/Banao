@@ -50,7 +50,7 @@ const turns: Expect = { part: 'motor1', key: 'rpm', above: 2000 }
 
 export const flybackDiode: Lesson = {
   id: 'flyback-diode', kind: 'lesson', n: 12, title: 'Tame the spark', about: 'See why every motor needs a diode', shows: ['diode', 'motor'],
-  teaches: ['for'],
+  teaches: ['for'], scope: true,
   start,
   steps: [
     {
@@ -70,7 +70,7 @@ export const flybackDiode: Lesson = {
     },
     {
       kind: 'measure',
-      say: 'Open **Instruments** and turn on the oscilloscope. It draws a voltage as a line over time. Put probe A on hole **i20**, the switched side of the motor. How high does the line go?',
+      say: 'Open **Instruments** and click **Oscilloscope**. It draws a voltage as a line over time. Click **Pick** next to the yellow **A**, then click hole **i20**, the switched side of the motor. How high does the line go?',
       until: { all: [turns, { ref: h('i20'), above: 0.5 }] },
       point: at('Put probe A here', { ref: h('i20') }), also: { el: 'instruments' },
       pass: 'The line has a flat top, a little above 9 V. The diode catches the spike and leads it back.',

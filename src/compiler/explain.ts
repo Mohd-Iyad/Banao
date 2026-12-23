@@ -1,5 +1,5 @@
 // Turns what gcc says into plain words for students, pointing at the line where the mistake really is.
-import { type BoardType, ROOM } from './boards.ts'
+import { type BoardType, isAvr, ROOM } from './boards.ts'
 import { bracketProblem } from './brackets.ts'
 import { checks, swap, type Found } from './checks.ts'
 import { scan, type Name, type Scan, type Token } from './scan.ts'
@@ -143,6 +143,7 @@ const MADE_WITH: Record<string, string> = {
   RTC_DS3231: 'It needs no brackets: RTC_DS3231 rtc;', RTC_DS1307: 'It needs no brackets: RTC_DS1307 rtc;', Adafruit_MPU6050: 'It needs no brackets: Adafruit_MPU6050 sensor;', MPU6050: 'It needs no brackets: MPU6050 sensor;',
   DateTime: 'It needs a year, month, day, hour, minute and second: DateTime(2026, 1, 31, 10, 30, 0)',
   TM1637Display: 'It needs the pins of CLK and DIO: TM1637Display display(2, 3);', MFRC522: 'It needs the pins of SDA and RST: MFRC522 reader(10, 9);',
+  Encoder: 'It needs the pins of DT and CLK: Encoder knob(3, 2);',
   AccelStepper: 'It needs the kind and four pins: AccelStepper motor(AccelStepper::FULL4WIRE, 8, 10, 9, 11);',
   IRrecv: 'It needs the pin of the receiver: IRrecv receiver(11);',
 }
@@ -160,8 +161,8 @@ class Explainer {
   explain(): Known | null {
     const { m, t, prev, s } = this, x = m.text, L = m.line; let r: RegExpMatchArray | null
     const macro = this.macro(); if (macro) return macro
-    if (r = x.match(/^(\S+): No such file or directory/)) return this.board === 'uno' && /^(ESP8266)?WiFi\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
-      : this.board === 'uno' && r[1] === 'ESP32Servo.h' ? { line: L, title: `Line ${L}: ESP32Servo.h is for the ESP32.`, help: 'On this board, use Servo.h.', fix: { label: 'Change it to Servo.h', line: L, text: '#include <Servo.h>' } } : { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
+    if (r = x.match(/^(\S+): No such file or directory/)) return isAvr(this.board) && /^(ESP8266)?WiFi\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
+      : isAvr(this.board) && r[1] === 'ESP32Servo.h' ? { line: L, title: `Line ${L}: ESP32Servo.h is for the ESP32.`, help: 'On this board, use Servo.h.', fix: { label: 'Change it to Servo.h', line: L, text: '#include <Servo.h>' } } : { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
     if (r = x.match(/^size of array '(\w+)' is too large/)) return { line: L, title: `Line ${L}: the list ${r[1]} is too big.`, help: `All lists and words together must fit in ${ROOM[this.board].ram} bytes on this board, and one list in 32767.`, word: r[1] }
     const cased = this.keywordCase(); if (cased) return cased
     if (r = x.match(/^'([^']+)' was not declared/)) return this.unknown(r[1])
@@ -241,7 +242,7 @@ class Explainer {
         ? { line: L, title: `Line ${L} uses ${name} before it is made.`, help: `${name} is made on line ${n.line}. Move that line up, above line ${L}.`, alone: true, word: name }
         : { line: L, title: `Line ${L}: ${name} cannot be used here.`, help: `It was made on line ${n.line}, so it only works inside the { } around that line. Make it at the top, above setup, to use it everywhere.`, alone: true, word: name }
     }
-    const other = this.board === 'uno' && notOnUno(name); if (other) return { line: L, title: `Line ${L}: ${name} ${other[0]}`, help: other[1], alone: true, word: name }
+    const other = isAvr(this.board) && notOnUno(name); if (other) return { line: L, title: `Line ${L}: ${name} ${other[0]}`, help: other[1], alone: true, word: name }
     const boardWords = call ? [...Object.keys(this.fns), ...KEYWORDS, ...TYPES] : [...this.fixed, 'Serial', ...TYPES, ...KEYWORDS, ...Object.keys(this.fns)]
     const g = closest(name, [...this.visible(), ...boardWords, ...Object.keys(this.libs)])
     return this.word(t, name, g, call ? `Check the spelling. If it is your own part, the code also needs void ${name}() { }` : s.tokens[at + 1]?.v === '.' ? `Check the spelling. Or make it first, for example: Servo ${name};` : `Check the spelling. If it is words to show, put them in "quotes". If it is your own name for a number, make it first: int ${name} = 0;`)

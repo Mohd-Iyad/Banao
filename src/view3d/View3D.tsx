@@ -5,17 +5,18 @@ import { Raycaster, Vector3 } from 'three'
 import { controls, frame, project, run, selected, view } from '../app/store'
 import { partName } from '../editor/words'
 import { controlValue, setControl } from '../editor/state'
-import type { ControlDef } from '../parts/def'
+import { lessonParts } from '../lessons/parts'
+import { atTurn, type ControlDef, turnOf } from '../parts/def'
 import { PARTS } from '../parts'
 import { calm } from '../parts/live'
 import { axes, between, fit, hold, type Limits, type Look, pan, toTable, zoomAt } from './camera'
 import { Circuit } from './circuit'
-import { load, loadAll } from './models'
+import { load, loadModels } from './models'
 import { Stage } from './stage'
 import './view3d.css'
 
-/** Gets the part models before they are needed */
-export const preload = () => loadAll()
+/** Gets the models of the parts in lessons before they are needed. The worker of the finished site stores the others soon after. */
+export const preload = async () => loadModels(lessonParts((await import('../lessons/data/index.ts')).LESSONS))
 
 /** Where the viewer was looking from, if they moved. Kept while the wiring view is open. */
 let kept: Look | null = null
@@ -113,7 +114,7 @@ class Viewer {
       const id = on!.id, { c } = grab
       if (c.kind === 'slider' && grab.grab.turn) {
         const [from, to] = grab.grab.turn, k = { x: grab.x, y: grab.y, height: grab.height }
-        this.held = { kind: 'knob', id, c, ...k, per: (c.max - c.min) / (to - from), angle: this.angle(x, y, k), value: controlValue(id, c) as number }; this.canvas.classList.add('moving'); return
+        this.held = { kind: 'knob', id, c, ...k, per: 1 / (to - from), angle: this.angle(x, y, k), value: turnOf(c, controlValue(id, c) as number) }; this.canvas.classList.add('moving'); return
       }
       if (c.kind === 'press') { this.held = { kind: 'press', id, c }; setControl(id, c, true); return }
       if (c.kind === 'switch') { setControl(id, c, !controlValue(id, c)); return }
@@ -130,7 +131,7 @@ class Viewer {
     const h = this.held; if (!h) { this.pointer = { x, y }; if (!this.raf) this.raf = requestAnimationFrame(this.tick); return }
     if (h.kind === 'knob') {
       const a = this.angle(x, y, h), by = ((a - h.angle + 540) % 360) - 180; h.angle = a; h.value += by * h.per
-      setControl(h.id, h.c, Math.min(h.c.max, Math.max(h.c.min, h.value))); const over = (h.c.max - h.c.min) * .15; h.value = Math.min(h.c.max + over, Math.max(h.c.min - over, h.value))
+      setControl(h.id, h.c, atTurn(h.c, Math.min(1, Math.max(0, h.value)))); h.value = Math.min(1.15, Math.max(-.15, h.value))
     } else if (h.kind !== 'press') {
       const dx = x - h.x, dy = y - h.y; h.x = x; h.y = y
       this.to(h.kind === 'turn' ? hold({ ...this.look, turn: this.look.turn + dx * .4, tilt: this.look.tilt + dy * .3 }, this.limits) : pan(this.look, dx, dy, this.w, this.h, this.limits))

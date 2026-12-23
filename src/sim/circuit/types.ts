@@ -5,7 +5,7 @@ export type Node = number
 
 export interface Resistor { a: Node; b: Node; ohms: number }
 /** Voltage source with series resistance. With `limit`, it holds the current at the limit instead (constant current), like a bench supply. */
-export interface Source { pos: Node; neg: Node; volts: number; ohms: number; limit?: number; on: boolean; amps: number; limiting: boolean }
+export interface Source { pos: Node; neg: Node; volts: number; ohms: number; limit?: number; on: boolean; amps: number; limiting: boolean; /** Volts at a moment in seconds, for a signal generator. Only for sources without a limit. */ wave?: (t: number) => number }
 /** Shockley diode with series resistance; `vz` makes it a zener. LEDs are diodes with their own is/n/rs. */
 export interface Diode { a: Node; k: Node; is: number; n: number; rs: number; vz?: number; amps: number; open: boolean }
 export interface Capacitor { a: Node; b: Node; farads: number; volts: number; amps: number }
@@ -25,6 +25,8 @@ export interface CircuitEngine {
   bjt(c: Node, b: Node, e: Node, o: { type: 'npn' | 'pnp'; is: number; bf: number; br: number }): Bjt
   mosfet(d: Node, g: Node, s: Node, o: { type: 'n' | 'p'; vth: number; k: number; rds: number }): Mosfet
   opamp(p: Node, n: Node, out: Node, vp: Node, vn: Node, gain?: number): OpAmp
+  /** The present moment in seconds, for sources with a `wave`. step() moves it on. */
+  time: number
   /** A value changed: solve again next time */
   touch(): void
   /** True if there is anything that changes with time by itself (capacitor, inductor) */

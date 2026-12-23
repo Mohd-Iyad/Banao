@@ -13,7 +13,7 @@ import * as s from './state'
 import { crosses, DIVS, measure, ROWS, stepOf, TIMES, TRIGGER_AT, type Wave, VOLTS } from './wave'
 
 /** Something on the screen that can be dragged, or moved with the arrow keys */
-function Handle({ cls, name, says, value, dir, move, step, style, children }: { cls: string; name: string; says: string; value: number; dir: 'x' | 'y'; /** 0 to 1 across or down the screen */ move(to: number): void; step(by: number): void; style: Record<string, string>; children?: ComponentChildren }) {
+export function Handle({ cls, name, says, value, dir, move, step, style, children }: { cls: string; name: string; says: string; value: number; dir: 'x' | 'y'; /** 0 to 1 across or down the screen */ move(to: number): void; step(by: number): void; style: Record<string, string>; children?: ComponentChildren }) {
   const drag = (e: PointerEvent) => { if (!(e.buttons & 1)) return; const b = (e.currentTarget as Element).closest('.sc-screen')!.getBoundingClientRect(); move(Math.min(1, Math.max(0, dir === 'x' ? (e.clientX - b.left) / b.width : (e.clientY - b.top) / b.height))) }
   return <button type="button" role="slider" class={`sc-handle ${cls}`} aria-label={name} aria-valuenow={value} aria-valuetext={says} aria-orientation={dir === 'x' ? 'horizontal' : 'vertical'} title={`${name}: ${says}. Drag, or use the arrow keys`} style={style}
     onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); e.preventDefault() }} onPointerMove={drag}
@@ -69,10 +69,10 @@ function Readings() {
   </div>
 }
 
-function Seg<T extends string | number>({ name, tip, value, set, list }: { name: string; tip: string; value: T; set(v: T): void; list: [T, string][] }) {
+export function Seg<T extends string | number>({ name, tip, value, set, list }: { name: string; tip: string; value: T; set(v: T): void; list: [T, string][] }) {
   return <div class="seg small" role="group" aria-label={name} data-tip={tip}>{list.map(([v, label]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => set(v)}>{label}</button>)}</div>
 }
-function Step({ name, tip, text, by, first, last }: { name: string; tip: string; text: string; by(n: 1 | -1): void; first: boolean; last: boolean }) {
+export function Step({ name, tip, text, by, first, last }: { name: string; tip: string; text: string; by(n: 1 | -1): void; first: boolean; last: boolean }) {
   return <div class="sc-step" role="group" aria-label={name} data-tip={tip}><button type="button" class="btn small" aria-label={`Less: ${name}`} disabled={first} onClick={() => by(-1)}>-</button><output>{text}</output><button type="button" class="btn small" aria-label={`More: ${name}`} disabled={last} onClick={() => by(1)}>+</button></div>
 }
 const HELP = 'Point at a control to see what it does.'

@@ -9,7 +9,7 @@ export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -43,6 +43,7 @@ export interface Frame {
   serial: string
   faults: Fault[]
   scope?: ScopeTrace
+  logic?: LogicChunk
 }
 
 export interface ScopeSettings {
@@ -56,6 +57,11 @@ export interface ScopeSettings {
 }
 /** 10 divisions wide. lo/hi are the lowest and highest volts in each of `n` columns, so narrow spikes are never lost. */
 export interface ScopeTrace { n: number; lo: Float32Array[]; hi: Float32Array[]; triggered: boolean; held: boolean }
+
+/** The points of the logic analyser, up to 8 */
+export interface LogicSettings { on: boolean; points: (Ref | null)[] }
+/** What happened on each point between two moments, in simulated seconds: how it was at the start, and every time it changed. `fresh`: this does not follow on from the chunk before. `loose`: nothing holds the point. */
+export interface LogicChunk { from: number; to: number; fresh: boolean; start: boolean[]; loose: boolean[]; edges: Float64Array[] }
 
 export type Measure = { kind: 'ohms' | 'continuity'; a: Ref; b: Ref }
 export type MeasureResult = { ok: true; ohms: number } | { ok: false; why: string }
@@ -73,6 +79,7 @@ export interface SimApi {
   serial(text: string): void
   replacePart(part: string): void
   scope(s: ScopeSettings): void
+  logic(s: LogicSettings): void
   /** Meter used as an ammeter: put it between two pins (null takes it out). Reading comes back in frame.amps['meter']. */
   ammeter(between: [Ref, Ref] | null): void
   /** Resistance with the power off. Only while stopped. */

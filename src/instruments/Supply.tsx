@@ -3,20 +3,20 @@ import { startRun } from '../app/actions'
 import { project, run, selected, view } from '../app/store'
 import { controlValue, setControl } from '../editor/state'
 import { partName, readValue } from '../editor/words'
-import type { ControlDef } from '../parts/def'
+import { type ControlDef, range, ranged } from '../parts/def'
 import { PARTS } from '../parts'
 import { show } from './format'
 import { slow } from './steady'
 
-type Slider = Extract<ControlDef, { kind: 'slider' }>
+export type Slider = Extract<ControlDef, { kind: 'slider' }>
 const [VOLTS, LIMIT, ON] = ['volts', 'limit', 'on'].map(id => PARTS.supply.controls.find(c => c.id === id)!) as [Slider, Slider, Extract<ControlDef, { kind: 'switch' }>]
 
-function Number_({ id, c, name, tip }: { id: string; c: Slider; name: string; tip: string }) {
+export function Number_({ id, c, name, tip }: { id: string; c: Slider; name: string; tip: string }) {
   const v = controlValue(id, c) as number, [text, setText] = useState<string | null>(null), key = `sup-${id}-${c.id}`
   const use = () => { const n = text === null ? null : readValue(text, c.unit); if (n !== null) setControl(id, c, n); setText(null) }
   return <div class="in-num" title={tip}><label for={key}>{name}</label>
     <span class="in-field"><input id={key} inputMode="decimal" value={text ?? String(+v.toFixed(2))} onFocus={e => { setText(e.currentTarget.value); e.currentTarget.select() }} onInput={e => setText(e.currentTarget.value)} onBlur={use} onKeyDown={e => { if (e.key === 'Enter') { use(); e.currentTarget.blur() } if (e.key === 'Escape') setText(null) }} /><b>{c.unit}</b></span>
-    <input type="range" aria-label={name} min={c.min} max={c.max} step={c.step} value={v} aria-valuetext={`${v} ${c.unit}`} onInput={e => setControl(id, c, +e.currentTarget.value)} /><small>{tip}</small></div>
+    <input type="range" aria-label={name} {...range(c, v)} aria-valuetext={`${v} ${c.unit}`} onInput={e => setControl(id, c, ranged(c, +e.currentTarget.value))} /><small>{tip}</small></div>
 }
 
 function One({ id }: { id: string }) {
@@ -34,5 +34,5 @@ function One({ id }: { id: string }) {
 }
 export function Supply() {
   const all = project.value.parts.filter(p => p.type === 'supply')
-  return all.length ? <div class="in-supplies">{all.map(p => <One key={p.id} id={p.id} />)}</div> : <p class="in-empty">There is no power supply in this circuit. Find <b>Power supply</b> in the parts list and put it on the table.</p>
+  return all.length ? <div class="in-supplies">{all.map(p => <One key={p.id} id={p.id} />)}</div> : <div class="in-empty"><p>There is no power supply in this circuit. Find <b>Power supply</b> in the parts list and put it on the table.</p></div>
 }

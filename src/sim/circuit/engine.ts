@@ -74,6 +74,10 @@ class Engine implements CircuitEngine {
   private v = new Float64Array(1)
   private vNew = new Float64Array(1)
 
+  time = 0
+  /** Sources whose volts change by themselves */
+  private waves: SourcePart[] = []
+
   private rebuild = true
   private dirty = true
   private ok = false
@@ -103,7 +107,7 @@ class Engine implements CircuitEngine {
     if (!this.dirty) return this.ok
     this.work = 0
     this.refresh()
-    const key = this.simple ? this.lookUp() : -1
+    const key = this.simple && !this.waves.length ? this.lookUp() : -1
     if (key >= 0 && this.recall(key)) return this.end(true)
     const ok = this.instant()
     if (ok && key >= 0) this.remember(key)
@@ -147,7 +151,11 @@ class Engine implements CircuitEngine {
   }
 
   step(dt: number): boolean {
-    if (!this.dynamic || !(dt > 0)) return this.solve()
+    if (!this.dynamic || !(dt > 0)) {
+      if (dt > 0) this.time += dt
+      if (this.waves.length) this.dirty = true
+      return this.solve()
+    }
     if (!this.dirty && !this.ok) return false
     this.work = 0
     if (this.dirty) this.refresh()
@@ -235,13 +243,9 @@ class Engine implements CircuitEngine {
       red.reduce(this.base, this.leak)
       this.stageGh = -1
     }
-    red.clearRhs()
-    for (let i = 0; i < plain.length; i++) {
-      const s = plain[i], volts = s.volts - s.volts === 0 ? s.volts : 0
-      const amps = used[nr + i] * volts
-      if (amps !== 0) { red.inject(s.pos, amps); red.inject(s.neg, -amps) }
-    }
-    red.forward(this.rhs)
+    this.waves = plain.filter((s) => s.wave && s.on)
+    for (const s of this.waves) s.volts = s.wave!(this.time)
+    this.feed()
     for (const d of this.diodes) d.refresh()
     for (const t of this.bjts) t.refresh()
     for (const t of this.mosfets) t.refresh()
@@ -251,6 +255,19 @@ class Engine implements CircuitEngine {
     this.dirty = false
     this.smooth = false
   }
+
+  /** What the sources push into the circuit */
+  private feed(): void {
+    const { plain, used, red } = this, nr = this.resistors.length
+    red.clearRhs()
+    for (let i = 0; i < plain.length; i++) {
+      const s = plain[i], volts = s.volts - s.volts === 0 ? s.volts : 0
+      const amps = used[nr + i] * volts
+      if (amps !== 0) { red.inject(s.pos, amps); red.inject(s.neg, -amps) }
+    }
+    red.forward(this.rhs)
+  }
+  private feedAt(t: number): void { for (const s of this.waves) s.volts = s.wave!(t); this.feed() }
 
   // ---- One moment in time ----
 
@@ -464,6 +481,7 @@ class Engine implements CircuitEngine {
     // Accuracy is judged against the biggest recent value, not against what is left of it
     for (const c of caps) c.big = Math.max(Math.abs(c.y0), c.big / 2)
     for (const c of coils) c.big = Math.max(Math.abs(c.y0), c.big / 2)
+    const waves = this.waves.length > 0, end = this.time + dt
     let left = dt, h = Math.min(dt, this.hNext), failed = 0
     for (let count = 0; left > 0; count++) {
       if (count >= MANY && !failed) h = Math.max(h, left / MANY)
@@ -471,10 +489,12 @@ class Engine implements CircuitEngine {
       const gh = G * h
       for (const c of caps) c.ref = c.y0
       for (const c of coils) c.ref = c.y0
+      if (waves) this.feedAt(end - left + gh)
       let good = this.settle(gh, h < 1e-9 || failed > 3)
       if (good) {
         for (const c of caps) { c.y1 = c.read(x, gh); c.f1 = c.f2; c.ref = c.y0 + (h - gh) * c.f1 }
         for (const c of coils) { c.y1 = c.read(x, gh); c.f1 = c.f2; c.ref = c.y0 + (h - gh) * c.f1 }
+        if (waves) this.feedAt(end - left + h)
         good = this.settle(gh, h < 1e-9 || failed > 3)
       }
       if (!good) {
@@ -503,6 +523,7 @@ class Engine implements CircuitEngine {
       h *= Math.max(0.3, Math.min(5, change))
     }
     this.hNext = h
+    this.time = end
     return true
   }
 

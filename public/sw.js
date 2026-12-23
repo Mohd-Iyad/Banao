@@ -1,13 +1,15 @@
-// Lets Banao work without internet. tools/offline-files.ts fills in BUILD and FILES when the site is built.
+// Lets Banao work without internet. tools/offline-files.ts fills in BUILD, FILES and LATER when the site is built.
 // Every stored file is kept under its path and a fingerprint of its contents, so this worker can only ever use files of its own build.
 const BUILD = 'dev'
 /** [path, size, fingerprint, fingerprint when a server has already unpacked a .gz file] */
 const FILES = []
+/** 3D models of parts that no lesson uses */
+const LATER = []
 
 const STORE = 'banao-files', NOTES = 'banao-notes', NEWER = './newer-build', FALLBACK_AFTER = 2500
 const known = new Map(FILES.map(f => [f[0], f])), at = new URL('./', self.location).href
-/** Names with a fingerprint in them never change. The compiler and programs are large, so they are fetched after the page works. */
-const lasting = path => path.startsWith('assets/'), later = path => /^(compiler|programs)\//.test(path)
+/** Names with a fingerprint in them never change. The compiler, the programs and the models that no lesson uses are fetched after the page works. */
+const lasting = path => path.startsWith('assets/'), later = path => /^(compiler|programs)\//.test(path) || LATER.includes(path)
 const keyOf = f => `${at}${f[0]}?banao=${f[2]}`
 const buildOf = html => /<meta name="banao-build" content="(\w+)">/.exec(html)?.[1]
 

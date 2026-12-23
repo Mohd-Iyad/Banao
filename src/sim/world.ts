@@ -8,7 +8,7 @@ import type { PartState } from '../parts/def'
 import { boardOf } from '../parts/boards'
 import { type BoardModel, hash } from '../parts/models/uno'
 import type { OnBus, Trouble } from '../parts/models/types'
-import { isEsp } from '../compiler/boards'
+import { isAvr, isEsp } from '../compiler/boards'
 import { createEsp } from './board/esp'
 import { type BoardSpec, SPECS } from './board/specs'
 import { createUno } from './board/uno'
@@ -17,7 +17,8 @@ import { Circuit, makeModels } from './electric'
 import { Troubles, cannotSolve, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
 import { Lines } from './lines'
-import type { Fault, Frame, PinState, ScopeSettings } from './protocol'
+import { type Line, Logic } from './logic'
+import type { Fault, Frame, LogicSettings, PinState, ScopeSettings } from './protocol'
 import { Scope } from './scope'
 
 export const HZ = 16_000_000
@@ -58,7 +59,7 @@ export class World {
   private bytes: number[] = []; private heard = false; private text = new TextDecoder()
   private pins: Record<string, { drive: PinDrive; high: boolean; since: number; up: number }> = {}
   private frameAt = 0
-  private scope: Scope | null = null
+  private scope: Scope | null = null; private logic: Logic | null = null; private points: (Ref | null)[] = []
   private spikes = new Map<string, number>()
 
   constructor(readonly project: Project, program: Program | null, private options: WorldOptions = {}) {
@@ -77,9 +78,9 @@ export class World {
         onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() },
         onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(),
       }
-      this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host)
+      this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host, isAvr(this.spec.type) ? this.spec.type : 'uno')
       this.idleLevels(); for (const id of this.spec.pins) this.board.setLevel(id, this.uno.pin(id).level)
-      this.board.load(program.bytes)
+      this.show(); this.board.load(program.bytes)
       if (this.dead) { this.awake = false; this.wakeAt = Infinity }
     }
   }
@@ -99,7 +100,7 @@ export class World {
     }, this.models, { meter: meter?.between })
     if (charges) this.circuit.setCharges(charges)
     this.others = this.circuit.placed.some(x => x.model.react && x.model !== this.uno)
-    this.look()
+    this.look(); this.show(); this.logic?.relink(this.lineOf())
   }
   /** Pins that listen to the circuit, or parts that react to it, need the circuit to be solved at once */
   private look() { this.quick = this.others || !!this.uno?.wired.some(p => p.drive.mode !== 'output') }
@@ -127,7 +128,7 @@ export class World {
     while (this.at < cycle) {
       const left = (cycle - this.at) / HZ
       if (!c.dynamic || c.steady) { c.idle(left); this.at = cycle; this.watch(left); return true }
-      const top = this.scope ? Math.max(1e-6, Math.min(LONGEST_STEP, this.scope.step)) : LONGEST_STEP, dt = left < this.h * 1.3 && left <= top ? left : Math.min(this.h, top)
+      const top = Math.min(this.scope ? Math.max(1e-6, Math.min(LONGEST_STEP, this.scope.step)) : LONGEST_STEP, c.pace()), dt = left < this.h * 1.3 && left <= top ? left : Math.min(this.h, top)
       if (!c.step(dt)) { this.stuck = true; this.board?.stop(); return false }
       this.at = dt === left ? cycle : this.at + dt * HZ
       this.h = Math.min(this.h * 2, LONGEST_STEP); this.watch(dt)
@@ -159,13 +160,13 @@ export class World {
 
   private onPin(pin: string, d: PinDrive, cycle: number) {
     const uno = this.uno!, x = this.pins[pin], c = cycle + this.lag, wired = !!uno.pin(pin).out
-    if (wired || this.scope) this.reach(c)
+    const seen = this.scope || this.logic; if (wired || seen) this.reach(c)
     const was = x.drive; x.drive = d
     if (x.high) x.up += Math.max(0, c - x.since); x.since = Math.max(x.since, c); x.high = d.mode === 'input' ? uno.pin(pin).level : d.high
     uno.drive(pin, d); this.lookSoon()
-    if (!wired) { if (d.mode === 'pullup' || d.mode === 'pulldown') { const high = d.mode === 'pullup'; uno.pin(pin).level = high; this.tell(pin, high) } if (this.scope) this.watch(0); return }
+    if (!wired) { if (d.mode === 'pullup' || d.mode === 'pulldown') { const high = d.mode === 'pullup'; uno.pin(pin).level = high; this.tell(pin, high) } if (seen) this.watch(0); return }
     if (was.mode !== d.mode) this.look()
-    if (this.quick || this.scope) this.settle()
+    if (this.quick || seen) this.settle()
   }
 
   private readVolts(pin: string, cycle: number): number {
@@ -190,7 +191,7 @@ export class World {
       let next = Math.min(until, this.nextTick, this.events[0]?.at ?? Infinity)
       const c = this.circuit
       if (c.dirty && !this.settle()) break
-      if (this.quick && c.dynamic && !c.steady) next = Math.min(next, this.now + Math.max(1, Math.ceil(Math.min(this.h, this.wait) * HZ)))
+      if (this.quick && c.dynamic && !c.steady) next = Math.min(next, this.now + Math.max(1, Math.ceil(Math.min(this.h, this.wait, c.pace()) * HZ)))
       if (this.board && this.dead !== !this.awake) this.sleepOrWake()
       if (this.board && !this.awake) next = Math.min(next, Math.max(this.now + 1, this.wakeAt))
       const go = this.board && this.awake ? this.runBoard(next, untilLine) : next
@@ -254,7 +255,7 @@ export class World {
     let now: OnBus | null = null
     return {
       open: (address, write) => {
-        const wire = this.board && 'wire' in this.board ? this.board.wire as [string, string] : ['A4', 'A5'], on = (id: string, pin: string, to: string) => !!to && this.nets.joined(ref(id, pin), ref(this.unoPart!.id, to))
+        const wire = this.board && 'wire' in this.board ? this.board.wire as [string, string] : this.spec.wire ?? ['A4', 'A5'], on = (id: string, pin: string, to: string) => !!to && this.nets.joined(ref(id, pin), ref(this.unoPart!.id, to))
         this.reach(this.board!.cycle + this.lag)
         now = this.circuit.placed.find(({ part, model: m }) => m.bus && m.bus.address() === address && m.bus.ready() && on(part.id, m.bus.sda, wire[0]) && on(part.id, m.bus.scl, wire[1]))?.model.bus ?? null
         now?.open?.(); return !!now && (write || !!now.read)
@@ -303,9 +304,26 @@ export class World {
     this.meter = between && { between, without: wire?.id ?? null }
     const q = this.circuit.charges(); this.connect(q); this.at = this.now
   }
-  watchWith(s: ScopeSettings | null) { this.reach(this.now); this.scope = s?.on && (s.a || s.b) ? new Scope(s) : null; if (this.scope) this.watch(0) }
+  watchWith(s: ScopeSettings | null) { this.reach(this.now); this.scope = s?.on && (s.a || s.b) ? new Scope(s) : null; this.show(); if (this.scope) this.watch(0) }
+  recordWith(s: LogicSettings | null) {
+    this.reach(this.now); this.points = s?.on ? s.points.map(r => r && this.nets.of(r) >= 0 ? r : null) : []; const any = this.points.some(Boolean); this.show()
+    if (any && this.circuit.dirty) this.settle()
+    this.logic = any ? new Logic(this.lineOf(), this.spec.low, this.spec.high, this.at / HZ) : null
+  }
+  /** How to read each point quickly, time after time */
+  private lineOf(): (Line | null)[] {
+    const { circuit: c } = this
+    return this.points.map(r => { if (!r) return null; const n = c.nodeOf(c.nets.of(r)), pin = this.lonePin(this.nets.of(r)); return { read: n !== undefined ? () => c.v[n] : () => this.voltsAt(r), loose: () => n !== undefined ? c.floating(n) : !pin || this.pins[pin].drive.mode === 'input' } })
+  }
+  /** Tell the board which of its pins matter to somebody */
+  private show() {
+    if (!this.board) return
+    const at = (r: Ref | null | undefined) => r ? (this.nets.groups[this.nets.of(r)] ?? []).map(splitRef).filter(([id]) => id === this.unoPart!.id).map(([, q]) => q) : []
+    this.board.show(new Set([this.scope?.set.a, this.scope?.set.b, ...this.points].flatMap(at)), new Set(this.uno!.wired.map(p => p.id)))
+  }
 
   private watch(dt: number) {
+    this.logic?.add(dt, this.at / HZ)
     const s = this.scope; if (!s) return
     const g = s.set.ground ? this.voltsAt(s.set.ground) : 0
     s.add(dt, s.set.a ? this.voltsAt(s.set.a) - g : 0, s.set.b ? this.voltsAt(s.set.b) - g : 0)
@@ -357,6 +375,7 @@ export class World {
     this.bytes = []; this.heard = false; this.frameAt = now
     const f: Frame = { t: this.t, speed: 1, line: this.line, trail: this.lines?.trail() ?? [], pins, parts, volts, wires: this.stuck ? {} : this.flow(into), amps: this.stuck ? {} : amps, serial, faults: this.faults() }
     if (this.scope) f.scope = this.scope.trace()
+    if (this.logic) f.logic = this.logic.take(this.at / HZ)
     return f
   }
 }

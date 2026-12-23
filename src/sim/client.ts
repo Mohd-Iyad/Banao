@@ -4,11 +4,11 @@ import * as store from '../app/store'
 import type { Project, Ref } from '../model/types'
 import { cannotSolve } from './faults'
 import type { FromWorker, Job, ToWorker } from './messages'
-import type { Fault, Frame, ScopeSettings, SimApi, Speed } from './protocol'
+import type { Fault, Frame, LogicSettings, ScopeSettings, SimApi, Speed } from './protocol'
 
 const SERIAL_MAX = 20_000
 let runner: Worker | null = null, helper: Worker | null = null, checking: { worker: Worker; fail(e: Error): void } | null = null, run = 0, jobs = 0
-let speed: Speed = 1, scope: ScopeSettings | null = null, meter: [Ref, Ref] | null = null
+let speed: Speed = 1, scope: ScopeSettings | null = null, logic: LogicSettings | null = null, meter: [Ref, Ref] | null = null
 const waiting = new Map<number, { done(x: unknown): void; fail(e: Error): void }>()
 
 const start = (listen: (m: FromWorker) => void) => { const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => listen(e.data as FromWorker); return w }
@@ -51,7 +51,7 @@ function checkAlone<T>(job: Job): Promise<T> {
 export const sim: SimApi = {
   run(project, program) {
     run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.faults.value = []; store.run.value = 'running' })
-    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6) })
+    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, logic, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6) })
   },
   // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
   stop() { tell({ do: 'stop' }); run++; store.run.value = 'stopped' },
@@ -69,6 +69,7 @@ export const sim: SimApi = {
     batch(() => { if (f?.parts[part]?.broken) store.frame.value = { ...f, parts: { ...f.parts, [part]: { ...f.parts[part], broken: false } } }; store.faults.value = store.faults.peek().filter(x => x.at.part !== part || x.kind !== 'burned') })
   },
   scope(s) { scope = s; tell({ do: 'scope', scope: s }) },
+  logic(s) { logic = s; tell({ do: 'logic', logic: s }) },
   ammeter(between) { meter = between; tell({ do: 'meter', between }) },
   measure: (project, m) => ask({ do: 'measure', project, measure: m, controls: store.controls.peek() }),
   check: (project, program, check) => checkAlone({ do: 'check', project, program, check }),

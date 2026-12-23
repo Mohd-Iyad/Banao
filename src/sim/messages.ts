@@ -2,7 +2,7 @@
 import type { Program } from '../compiler/types'
 import type { Check } from '../lessons/types'
 import type { Project, Ref } from '../model/types'
-import type { Frame, Measure, ScopeSettings, Speed } from './protocol'
+import type { Frame, LogicSettings, Measure, ScopeSettings, Speed } from './protocol'
 
 export type Controls = Record<string, number | boolean>
 export type Job =
@@ -10,7 +10,7 @@ export type Job =
   | { do: 'measure'; project: Project; measure: Measure; controls: Controls }
   | { do: 'inspect'; project: Project }
 export type ToWorker =
-  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number }
+  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number }
   | { do: 'stop' } | { do: 'restart' } | { do: 'next' }
   /** The page has shown a frame and is ready for another */
   | { do: 'shown' }
@@ -19,6 +19,7 @@ export type ToWorker =
   | { do: 'serial'; text: string }
   | { do: 'replace'; part: string }
   | { do: 'scope'; scope: ScopeSettings }
+  | { do: 'logic'; logic: LogicSettings }
   | { do: 'meter'; between: [Ref, Ref] | null }
   | { do: 'hidden'; hidden: boolean }
   | { do: 'job'; id: number; job: Job }

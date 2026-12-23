@@ -1,4 +1,5 @@
 // Everything a person needs to build the circuit on a real table, worked out from the project itself
+import { isAvr } from '../compiler/boards'
 import { buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
@@ -17,7 +18,7 @@ export interface RealBuild {
 }
 
 /** These come with wires of their own */
-const OWN = new Set(['battery9v', 'motor', 'supply'])
+const OWN = new Set(['battery9v', 'motor', 'supply', 'siggen'])
 const type = (p: Project, r: Ref) => p.parts.find(x => x.id === splitRef(r)[0])?.type ?? ''
 const prop = (x: Part, id: string) => x.props?.[id] ?? PARTS[x.type]?.props.find(d => d.id === id)?.default
 const uF = (v: number) => v >= 1 ? `${v} µF` : v >= 0.001 ? `${+(v * 1000).toPrecision(3)} nF` : `${+(v * 1e6).toPrecision(3)} pF`
@@ -26,6 +27,8 @@ const model = (x: Part, good: string, other: string) => prop(x, 'model') === 'lo
 function need(x: Part): Omit<Need, 'count'>[] {
   switch (x.type) {
     case 'uno': return [{ name: 'Uno board', detail: 'An Arduino Uno, or a board that works like it' }, { name: 'USB cable that fits the board' }]
+    case 'nano': return [{ name: 'Nano board', detail: 'An Arduino Nano, or a board that works like it, with its pins soldered on' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
+    case 'mega': return [{ name: 'Mega 2560 board', detail: 'An Arduino Mega 2560, or a board that works like it' }, { name: 'USB cable that fits the board' }]
     case 'esp32': return [{ name: 'ESP32 dev board, 30 pins', detail: 'Often sold as DevKit V1' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'esp8266': return [{ name: 'ESP8266 dev board', detail: 'Often sold as NodeMCU' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'breadboard': return [{ name: 'Breadboard', detail: 'Half size, 400 holes' }]
@@ -47,6 +50,7 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'motor': return [{ name: 'Small DC motor', detail: 'With wires on it' }]
     case 'battery9v': return [{ name: '9 V battery' }, { name: 'Battery clip with wires' }]
     case 'supply': return [{ name: 'Power supply with a voltage knob', rare: true }]
+    case 'siggen': return [{ name: 'Signal generator with a cable that ends in two clips', rare: true }]
     case 'npn': return [{ name: 'NPN transistor, such as 2N2222' }]
     case 'pnp': return [{ name: 'PNP transistor, such as 2N2907' }]
     case 'nmos': return [{ name: 'N-type MOSFET', detail: cap(model(x, ', such as IRLZ44N', ', such as IRFZ44N')), rare: true }]
@@ -69,9 +73,17 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'matrix': return [{ name: 'Dot display, 8 x 8, with the chip MAX7219' }]
     case 'stepper': return [{ name: 'Stepper motor 28BYJ-48 with its driver board', detail: 'The kind for 5 V. The board has the chip ULN2003' }]
     case 'bluetooth': return [{ name: 'Bluetooth module, HC-05 or HC-06' }, { name: 'Android phone with a "Bluetooth terminal" app', detail: 'An iPhone cannot talk to this module' }]
+    case 'encoder': return [{ name: 'Rotary encoder module, 5 pins', detail: 'Often sold as KY-040. It turns for ever, a potentiometer does not' }]
+    case 'dht22': return [{ name: 'Temperature sensor, DHT22', detail: 'The kind on a small board, 3 pins. It is white' }]
+    case 'touch': return [{ name: 'Touch sensor module, TTP223, 3 pins' }]
+    case 'sound': return [{ name: 'Sound sensor module, 4 pins', detail: 'Often sold as KY-037 or KY-038' }]
+    case 'flame': return [{ name: 'Flame sensor module, 4 pins', detail: 'Often sold as KY-026' }]
+    case 'rain': return [{ name: 'Rain sensor module, with its plate and 4 pins' }]
     case 'joystick': return [{ name: 'Joystick module, 5 pins', detail: 'Often sold as KY-023' }]
     case 'fourdigit': return [{ name: 'Number display, 4 digits, with 4 pins', detail: 'With the chip TM1637, and two dots in the middle' }]
     case 'rtc': return [{ name: 'Clock module, DS3231' }, { name: 'Coin battery for the clock', detail: 'CR2032 or LIR2032: read what fits your module' }]
+    case 'hc595': return [{ name: 'Shift register chip, 74HC595', detail: 'The kind with 16 legs that fits a breadboard' }]
+    case 'sdcard': return [{ name: 'SD card module (micro SD)', detail: 'The kind that takes 5 V' }, { name: 'Micro SD card', detail: '32 GB or less, formatted as FAT32' }]
     case 'rfid': return [{ name: 'Card reader, RC522, with a card and a tag', detail: 'Pins soldered on' }]
     case 'tilt': return [{ name: 'Tilt sensor module, MPU-6050', detail: 'Often sold as GY-521. Pins soldered on' }]
     default: return [{ name: x.type.slice(0, 40), detail: 'This Banao does not know this part' }]
@@ -90,7 +102,7 @@ function needs(p: Project): Need[] {
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
     if (own.has(w.id)) continue
-    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
+    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid', 'sdcard'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
   }
   add({ name: 'Jumper wire, pin to pin' }, plain); add({ name: 'Jumper wire, pin to socket' }, socket)
   return out
@@ -106,7 +118,7 @@ function how(x: Part, p: Project): string {
     case 'ecap': return 'The stripe on its side marks the short - leg.'
     case 'button': return 'Push it in across the middle gap. If it does not fit, turn it a quarter.'
     case 'potentiometer': return 'The middle leg is the signal.'
-    case 'ldr': case 'ir': case 'hcsr04': case 'dht11': case 'pir': case 'soil': case 'gas': return 'Read the names printed beside the pins. On your sensor they can be in another order.'
+    case 'ldr': case 'ir': case 'hcsr04': case 'dht11': case 'pir': case 'soil': case 'gas': case 'encoder': case 'dht22': case 'touch': case 'sound': case 'flame': case 'rain': return 'Read the names printed beside the pins. On your sensor they can be in another order.'
     case 'buzzer': return 'The + is marked on top. It is the longer leg.'
     case 'npn': case 'pnp': return 'The order of the legs is not the same for every kind. Look at the drawing on the packet.'
     case 'nmos': case 'pmos': return 'Hold it with the writing towards you. From left to right the legs are G, D, S.'
@@ -115,7 +127,7 @@ function how(x: Part, p: Project): string {
     case 'relay': return 'It stays on the table. Read the names printed on it: they can be in another order.'
     case 'motor': return 'It stays on the table. If it spins the wrong way, swap its two wires.'
     case 'battery9v': return 'It stays on the table. Clip it on last.'
-    case 'supply': return 'It stays on the table, switched off.'
+    case 'supply': case 'siggen': return 'It stays on the table, switched off.'
     case 'esp32': return 'Put it down with the USB socket on the left. It may print D4 where Banao says 4, and VP, VN, RX0, TX0, RX2, TX2 for pins 36, 39, 3, 1, 16 and 17.'
     case 'esp8266': return 'Put it down with the USB socket on the left, and read the names printed beside the pins.'
     case 'oled': return 'It stays on the table. Read the names of the pins: on some screens GND and VCC have changed places.'
@@ -134,15 +146,18 @@ function how(x: Part, p: Project): string {
     case 'joystick': return 'It stays on the table. Hold it with the pins on the left, as in the drawing. Turned another way, up, down, left and right change places.'
     case 'fourdigit': return 'It stays on the table. Read the names printed beside the pins: they can be in another order.'
     case 'rtc': return 'It stays on the table. Put its battery in with the + side up, so that it keeps the time.'
+    case 'hc595': return `It goes across the middle gap. The dot marks the leg in ${at('QB') || 'the first hole'}. OE goes to GND, and SRCLR to 5V.`
+    case 'sdcard': return 'It stays on the table. Push the card in before you plug in the USB cable. A real card keeps its files when the power is off.'
     case 'rfid': return 'It stays on the table. Its pins have no 5 V: the power goes to 3.3V. Hold the card flat, less than 3 cm above it.'
     case 'tilt': return 'Push it in with the names towards you. When it lies flat, it feels no tilt.'
-    case 'uno': return 'Put it down with the USB socket on the left, as in the drawing.'
-    case 'breadboard': return `Hole a1 ${p.parts.some(y => isBoard(y.type)) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
+    case 'nano': return `It goes across the middle gap, with the USB socket on the left. ${at('12') ? `Pin 12 goes in ${at('12')}. ` : ''}Push both sides down slowly and evenly.`
+    case 'uno': case 'mega': return 'Put it down with the USB socket on the left, as in the drawing.'
+    case 'breadboard': return `Hole a1 ${p.parts.some(y => isBoard(y.type) && !y.leads) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
     default: return ''
   }
 }
 function places(p: Project): Placed[] {
-  const rank = (x: Part) => isBoard(x.type) ? 0 : x.type === 'breadboard' ? 1 : x.leads ? 2 : 3
+  const rank = (x: Part) => isBoard(x.type) && !x.leads ? 0 : x.type === 'breadboard' ? 1 : isBoard(x.type) ? 1.5 : x.leads ? 2 : 3
   return [...p.parts].sort((a, b) => rank(a) - rank(b)).map(x => ({
     id: x.id, name: cap(short(p, x.id)), how: how(x, p),
     legs: (PARTS[x.type]?.pins ?? []).flatMap((q): [string, string][] => x.leads?.[q.id] ? [[q.name, end(p, x.leads[q.id]).replace(/ on the breadboard$/, '')]] : []),
@@ -150,15 +165,15 @@ function places(p: Project): Placed[] {
 }
 
 const plus = (p: Project, r: Ref) => { const [, pin] = splitRef(r), t = type(p, r); return isBoard(t) ? pin === 'IOREF' || plusPins(t).includes(pin.replace(/\.\d$/, '')) : (t === 'battery9v' || t === 'supply') && pin === '+' }
-const minus = (p: Project, r: Ref) => { const [, pin] = splitRef(r), t = type(p, r); return isBoard(t) ? pin.startsWith('GND') : (t === 'battery9v' || t === 'supply') && pin === '-' }
+const minus = (p: Project, r: Ref) => { const [, pin] = splitRef(r), t = type(p, r); return isBoard(t) ? pin.startsWith('GND') : (t === 'battery9v' || t === 'supply' || t === 'siggen') && pin === '-' }
 
 function joints(p: Project): RealBuild['joints'] {
   const own = ownWires(p), nets = buildNets(p, PARTS), kind = p.wires.map(w => {
     const g = nets.groups[nets.of(w.from)] ?? []
-    if ([w.from, w.to].some(r => ['battery9v', 'supply'].includes(type(p, r)) && splitRef(r)[1] === '+')) return 3
+    if ([w.from, w.to].some(r => ['battery9v', 'supply', 'siggen'].includes(type(p, r)) && splitRef(r)[1] === '+')) return 3
     return g.some(r => minus(p, r)) ? 0 : g.some(r => plus(p, r)) ? 1 : 2
   })
-  const supply = p.parts.some(x => x.type === 'battery9v') ? 'battery' : 'power supply', first = (r: Ref) => isBoard(type(p, r)) ? 0 : /^[tb][pn]/.test(splitRef(r)[1]) ? 1 : 2; let n = 0
+  const supply = p.parts.some(x => x.type === 'battery9v') ? 'battery' : !p.parts.some(x => x.type === 'supply') && p.parts.some(x => x.type === 'siggen') ? 'signal generator' : 'power supply', first = (r: Ref) => isBoard(type(p, r)) ? 0 : /^[tb][pn]/.test(splitRef(r)[1]) ? 1 : 2; let n = 0
   const words: [string, string][] = [
     ['Ground wires', 'These are the way back for the electricity.'], ['Power wires', 'These bring the + to the parts.'], ['The other wires', 'These carry the signals.'], [`Last: the ${supply}`, 'Check everything above once more before you add this.'],
   ]
@@ -169,7 +184,7 @@ function joints(p: Project): RealBuild['joints'] {
 
 function warnings(p: Project): string[] {
   const has = (...t: string[]) => p.parts.some(x => t.includes(x.type)), nets = buildNets(p, PARTS), out: string[] = [], legs = (x: Part) => PARTS[x.type].pins.map(q => nets.groups[nets.of(`${x.id}:${q.id}`)])
-  const uno = !!boardOf(p), esp = has('esp32', 'esp8266'), battery = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply')
+  const uno = !!boardOf(p), esp = has('esp32', 'esp8266'), battery = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen')
   out.push(`Unplug the ${uno ? 'USB cable' : 'battery'}${uno && battery ? ` and the ${short(p, battery.id)}` : ''} before you move a wire or a part.`)
   const pinned = p.parts.find(x => x.type === 'motor' && legs(x).some(g => g.some(r => codePin(type(p, r), splitRef(r)[1]))))
   if (pinned) out.push('Do not build this as it is. The motor is wired straight to a pin of the board, and that can damage the board. It needs a MOSFET or a relay.')
@@ -185,6 +200,8 @@ function warnings(p: Project): string[] {
     if (battery.type === 'battery9v') out.push(`${uno ? `The + of the battery never goes to ${esp ? '3V3' : '5V, 3.3V'} or a number pin. It is too strong for them. ` : ''}Do not let the two battery wires touch each other: they get very hot.`)
     else out.push('Set the voltage and a low amp limit first. Then connect the wires.')
   }
+  if (has('flame')) out.push('Test the flame sensor only with a grown-up. The light of a TV remote works too, without any fire.')
+  if (has('rain')) out.push('Only the plate may get wet. Keep the small board and the Arduino dry.')
   if (has('gas')) out.push('The gas sensor gets hot. Do not trust it to keep you safe: a real gas alarm is a different thing.')
   if (has('relay')) out.push('Use the relay only with batteries. Never connect it to the electricity from the wall. That can kill.')
   if (has('neopixel')) out.push('Eight lights on full white want 0.4 A. That is all a USB cable can give, so start with setBrightness(50).')
@@ -193,15 +210,15 @@ function warnings(p: Project): string[] {
   if (has('rtc')) out.push('Keep the coin battery of the clock away from small children. Never try to charge a CR2032.')
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
-  if (p.wires.some(w => [w.from, w.to].some(r => (type(p, r) === 'uno' && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
+  if (p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
   return out
 }
 
-const SERIAL: Record<string, string> = { uno: '0 and 1', esp32: '1 and 3', esp8266: 'TX and RX' }
-const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
+const SERIAL: Record<string, string> = { uno: '0 and 1', nano: '0 and 1', mega: '0 and 1', esp32: '1 and 3', esp8266: 'TX and RX' }
+const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', nano: 'Arduino Nano', mega: 'Arduino Mega or Mega 2560', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
 /** Libraries that do not come with the Arduino IDE: the header, and the name in the Library Manager */
-const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]U8[gx][28]lib\.h/, '"U8g2" by oliver and install it'], [/[<"]Bounce2\.h/, '"Bounce2" and install it'], [/[<"]ezButton\.h/, '"ezButton" and install it'], [/[<"]NewPing\.h/, '"NewPing" and install it'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
-  [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'],
+const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]U8[gx][28]lib\.h/, '"U8g2" by oliver and install it'], [/[<"]Bounce2\.h/, '"Bounce2" and install it'], [/[<"]ezButton\.h/, '"ezButton" and install it'], [/[<"]TimerOne\.h/, '"TimerOne" and install it'], [/[<"]NewPing\.h/, '"NewPing" and install it'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
+  [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'], [/[<"]Encoder\.h/, '"Encoder" by Paul Stoffregen and install it'],
   [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
 function upload(code: string, board: string): string[] {
   const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = board === 'esp32' ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
@@ -242,9 +259,15 @@ const TROUBLE: Record<string, [string, string]> = {
   matrix: ['The dot display stays dark', 'Check DIN, CS and CLK. The code must call shutdown(0, false).'],
   stepper: ['The motor hums, but does not turn', 'In the code the pins go in the order IN1, IN3, IN2, IN4.'],
   bluetooth: ['The phone cannot talk to the board', 'TXD goes to the pin that listens (RX), and RXD to the one that talks (TX). Only one phone at a time can join.'],
+  encoder: ['The number goes the wrong way', 'Swap the wires of CLK and DT.'],
+  dht22: ['It prints "nan"', 'Check its three wires, and that the code says DHT22 and not DHT11.'],
+  sound: ['It does not hear a clap', 'Turn the small screw on it slowly, until its light just goes out.'],
+  flame: ['It sees fire in the sun', 'Sunlight and old light bulbs look like fire to it. Turn it away from the window.'],
   joystick: ['The joystick moves the wrong way', 'Turn it so that its pins are on the left, or swap the wires of VRx and VRy.'],
   fourdigit: ['The number display stays dark', 'Are CLK and DIO swapped? The code must call setBrightness.'],
   rtc: ['The clock shows the wrong time', 'Set it once with rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); in setup. Then take that line out again.'],
+  hc595: ['The wrong LEDs light up', 'Check SER, SRCLK and RCLK. Two of them are often swapped. OE must go to GND, and SRCLR to 5V.'],
+  sdcard: ['The card is not found', 'Check MISO, MOSI, SCK and CS. Then take the card out and push it in again. It must be formatted as FAT32.'],
   rfid: ['The reader does not see the card', 'Check all seven wires. SDA goes to pin 10 on an Uno, and RST to the pin in the code.'],
   tilt: ['The tilt numbers are all 0', 'Check that SDA and SCL are not swapped.'],
   relay: ['The relay clicks, but nothing else happens', 'Check the wires on COM and NO.'],
@@ -256,7 +279,7 @@ function trouble(p: Project): RealBuild['trouble'] {
   return [
     uno ? ['Nothing happens at all', 'Is the ON light of the board lit? If not, try another USB cable: some can only charge.'] : ['Nothing happens at all', 'Is the battery full? Push every leg and wire in all the way.'],
     ...Object.keys(TROUBLE).filter(t => p.parts.some(x => x.type === t)).map(t => TROUBLE[t]),
-    ...uno ? [['The upload fails', `Choose another port, and take the wires off pins ${SERIAL[board!.type]}.${board!.type === 'uno' ? '' : ' If it keeps saying "Connecting", hold the BOOT or FLASH button on the board.'}`] as [string, string]] : [],
+    ...uno ? [['The upload fails', `Choose another port, and take the wires off pins ${SERIAL[board!.type]}.${board!.type === 'nano' ? ' For many boards you must also open Tools, Processor, and choose ATmega328P (Old Bootloader).' : isAvr(board!.type) ? '' : ' If it keeps saying "Connecting", hold the BOOT or FLASH button on the board.'}`] as [string, string]] : [],
     ...rate ? [['The Serial Monitor shows strange signs', `Choose ${rate} baud at the bottom of it.`] as [string, string]] : [],
   ]
 }

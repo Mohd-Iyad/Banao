@@ -49,6 +49,7 @@ export class ResistorPart implements Resistor {
 export class SourcePart implements Source {
   amps = 0; limiting = false
   limit?: number
+  wave?: (t: number) => number
   p = 0; q = 0
   private hold = 0
   private i = 0

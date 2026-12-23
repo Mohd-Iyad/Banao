@@ -1,10 +1,14 @@
-// The Uno-compatible board: an ATmega328P built from avr8js parts, with our own instruction loop, timers and serial port.
+// The boards that work like the Uno: an ATmega328P (Uno, Nano) or an ATmega2560 (Mega) built from avr8js parts, with our own instruction loop,
+// timers and serial ports. What differs between the chips is in chips.ts.
 import {
-  ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend, PCINT0, PCINT1, PCINT2,
-  adcConfig, portBConfig, portCConfig, portDConfig, spiConfig, twiConfig, watchdogConfig, type ADCMuxInput, type AVRClock,
+  ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend,
+  type ADCMuxInput, type AVRClock,
 } from 'avr8js'
+import type { AvrBoard } from '../../compiler/boards'
 import { joinBus } from './bus'
+import { CHIPS } from './chips'
 import { createCore, type Core } from './core'
+import { SPECS } from './specs'
 import { createTimers } from './timer'
 import type { Board, BoardHost, PinDrive } from './types'
 import { createUsart, type Usart } from './usart'
@@ -15,43 +19,36 @@ export interface Uno extends Board {
 }
 
 const HZ = 16_000_000
-const FLASH_BYTES = 0x8000
-const RAM_END = 0x8ff
-const EEPROM_BYTES = 1024
 const MCUSR = 0x54, PCICR = 0x68
 const POWER_ON = 1, RESET_BUTTON = 2, WATCHDOG = 8
 const ADSC = 0x40, ADEN_ADATE = 0xa0
-
-const PORTS = [
-  { config: portBConfig, pins: ['8', '9', '10', '11', '12', '13'] },
-  { config: portCConfig, pins: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'] },
-  { config: portDConfig, pins: ['0', '1', '2', '3', '4', '5', '6', '7'] },
-]
-const PINS = [...Array.from({ length: 14 }, (_, i) => String(i)), 'A0', 'A1', 'A2', 'A3', 'A4', 'A5']
-const PLACES = new Map(PORTS.flatMap(({ pins }, port) => pins.map((pin, bit) => [pin, { port, bit }] as const)))
 
 const INPUT: PinDrive = Object.freeze({ mode: 'input', high: false })
 const PULLUP: PinDrive = Object.freeze({ mode: 'pullup', high: true })
 const OUTPUT_LOW: PinDrive = Object.freeze({ mode: 'output', high: false })
 const OUTPUT_HIGH: PinDrive = Object.freeze({ mode: 'output', high: true })
 
-interface Chip { cpu: CPU; core: Core; usart: Usart; ports: AVRIOPort[]; report(): void }
+interface Built { cpu: CPU; core: Core; usarts: Usart[]; ports: AVRIOPort[]; report(): void; /** Other pins are looked at */ look(): void }
 
-export function createUno(host: BoardHost): Uno {
+export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
+  const { flashBytes: FLASH_BYTES, eepromBytes: EEPROM_BYTES, ports: PORTS, ...plan } = CHIPS[type], PINS = SPECS[type].pins
+  const PLACES = new Map(PORTS.flatMap(({ pins }, port) => pins.flatMap((pin, bit) => pin ? [[pin, { port, bit }] as const] : [])))
   const flash = new Uint16Array(FLASH_BYTES / 2).fill(0xffff)
   let eeprom = new EEPROMMemoryBackend(EEPROM_BYTES)
   /** What the host was last told about each port: which pins drive, and which are high or pulled up */
   const told = PORTS.map(() => ({ output: 0, high: 0 }))
   const levels = new Map<string, boolean>()
+  const SENDER = plan.usarts[0].tx, WIRE = SPECS[type].wire ?? ['A4', 'A5']
+  let bits = false, twoWire = false
   let running = false
   let resetCause = 0
   let stopped = false
   let chip = build(POWER_ON, 0)
 
   /** A reset builds the chip again, so no register or half-finished job can survive it */
-  function build(cause: number, cycle: number): Chip {
+  function build(cause: number, cycle: number): Built {
     const cpu = new CPU(flash, 0x10000 - 0x100)
-    cpu.SP = RAM_END
+    cpu.SP = plan.ramEnd
     cpu.cycles = cycle
     cpu.data[MCUSR] = cause
     // avr8js's watchdog calls this from inside a clock event: finish that first, then reset
@@ -59,51 +56,68 @@ export function createUno(host: BoardHost): Uno {
 
     const ports = PORTS.map(({ config }) => new AVRIOPort(cpu, config))
     fixPinChange(cpu, ports)
-    createTimers(cpu, ports[0], ports[2])
-    const usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => reports[2]())
+    const portAt = (at: number) => ports[Math.max(0, PORTS.findIndex(p => p.config.PORT === at))]
+    createTimers(cpu, ports[0], ports[2], plan.timers, portAt)
+    /** What a serial port that is wired to parts puts on its pin now */
+    const sends = plan.usarts.map(() => true)
+    const usarts = plan.usarts.map(({ config, rx, tx }, n) => {
+      const mine = [...new Set([PLACES.get(rx)!.port, PLACES.get(tx)!.port])], tell = () => mine.forEach(i => reports[i]())
+      return createUsart(cpu, n ? () => {} : byte => host.onSerial(byte, cpu.cycles), tell, config, high => { if (n || bits) sends[n] = high; tell() }, n ? undefined : () => !bits)
+    })
     attachAdc(cpu)
-    new AVREEPROM(cpu, eeprom)
-    joinBus(cpu, new AVRTWI(cpu, twiConfig, HZ), host)
-    new AVRSPI(cpu, spiConfig, HZ)
-    new AVRWatchdog(cpu, watchdogConfig, { frequency: HZ } as AVRClock)
+    new AVREEPROM(cpu, eeprom, plan.eeprom)
+    /** The levels of the two-wire bus while it is talking, or null */
+    let lines: boolean[] | null = null
+    const wires = WIRE.map(id => PLACES.get(id)!), moved = () => new Set(wires.map(w => w.port)).forEach(i => reports[i]())
+    joinBus(cpu, new AVRTWI(cpu, plan.twi, HZ), host, { get on() { return twoWire }, set(sda, scl) { lines = twoWire && !(sda && scl) ? [sda, scl] : null; moved() } })
+    new AVRSPI(cpu, plan.spi, HZ)
+    new AVRWatchdog(cpu, plan.watchdog, { frequency: HZ } as AVRClock)
 
     const reports = ports.map((port, i) => {
       const { config, pins } = PORTS[i]
       const driven = port as unknown as { lastValue: number }
+      const talks = plan.usarts.flatMap(({ rx, tx }, n) => [{ n, at: PLACES.get(rx)!, listens: true }, { n, at: PLACES.get(tx)!, listens: false }]).filter(x => x.at.port === i).map(x => ({ ...x, mask: 1 << x.at.bit }))
       return () => {
         let output = cpu.data[config.DDR], high = driven.lastValue & output | cpu.data[config.PORT] & ~output
-        // The serial port takes over pin 0 as an input and pin 1 as an output that rests high
-        if (i === 2 && usart.receiving) { output &= ~1; high = high & ~1 | cpu.data[config.PORT] & 1 }
-        if (i === 2 && usart.sending) { output |= 2; high |= 2 }
+        // A serial port takes over one pin as an input and another as an output that rests high.
+        // The listening pin of ports 1 to 3 is held high very weakly, so that a pin with no wire does not fill the port with noise.
+        for (const { n, mask, listens } of talks) {
+          if (listens) { if (usarts[n].receiving) { output &= ~mask; high = high & ~mask | (n ? mask : cpu.data[config.PORT] & mask) } }
+          else if (usarts[n].sending) { output |= mask; high = sends[n] ? high | mask : high & ~mask }
+        }
+        // A wire of the bus is pulled down, or let go so that a resistor pulls it up
+        if (lines) wires.forEach(({ port, bit }, k) => { if (port !== i) return; const mask = 1 << bit; if (lines![k]) { output &= ~mask; high |= mask } else { output |= mask; high &= ~mask } })
         const before = told[i], changed = (output ^ before.output) | (high ^ before.high)
         before.output = output
         before.high = high
         for (let bit = 0; bit < pins.length; bit++) {
           const mask = 1 << bit
-          if (changed & mask) host.onPin(pins[bit], output & mask ? (high & mask ? OUTPUT_HIGH : OUTPUT_LOW) : high & mask ? PULLUP : INPUT, cpu.cycles)
+          const pin = pins[bit]
+          if (changed & mask && pin) host.onPin(pin, output & mask ? (high & mask ? OUTPUT_HIGH : OUTPUT_LOW) : high & mask ? PULLUP : INPUT, cpu.cycles)
         }
       }
     })
     ports.forEach((port, i) => {
       port.addListener(reports[i])
-      PORTS[i].pins.forEach((pin, bit) => { if (levels.get(pin)) port.setPin(bit, true) })
+      PORTS[i].pins.forEach((pin, bit) => { if (pin && levels.get(pin)) port.setPin(bit, true) })
     })
-    return { cpu, core: createCore(cpu), usart, ports, report: () => reports.forEach(r => r()) }
+    plan.usarts.forEach(({ rx }, n) => { if (n) usarts[n].hear(levels.get(rx) ?? true) })
+    return { cpu, core: createCore(cpu, plan.firstRam), usarts, ports, report: () => reports.forEach(r => r()), look() { if (!bits) sends[0] = true; if (!twoWire) lines = null; reports.forEach(r => r()) } }
   }
 
   function attachAdc(cpu: CPU): void {
-    const adc = new AVRADC(cpu, adcConfig)
+    const adcConfig = plan.adc, adc = new AVRADC(cpu, adcConfig)
     const { data } = cpu
     let input: ADCMuxInput
     let volts = 0
     const sample = () => {
-      if (input.type === ADCMuxInputType.SingleEnded) volts = input.channel < 6 ? host.readVolts('A' + input.channel, cpu.cycles) : 0
+      if (input.type === ADCMuxInputType.SingleEnded) volts = PINS.includes('A' + input.channel) ? host.readVolts('A' + input.channel, cpu.cycles) : 0
       else if (input.type === ADCMuxInputType.Constant) volts = input.voltage
       else volts = 0.378125 // the chip's own temperature sensor at 25 C
     }
     const finish = () => {
       // AREF is not connected to anything, so it sits at the 5 V supply like AVcc
-      const reference = adc.referenceVoltageType === ADCReference.Internal1V1 ? 1.1 : 5
+      const reference = adc.referenceVoltageType === ADCReference.Internal1V1 ? 1.1 : adc.referenceVoltageType === ADCReference.Internal2V56 ? 2.56 : 5
       // The tiny extra keeps solver rounding (2.4999999 V) from costing one step
       adc.completeADCRead(Math.max(0, Math.min(1023, Math.floor((volts / reference) * 1024 + 1e-4))))
       const status = data[adcConfig.ADCSRA]
@@ -162,18 +176,20 @@ export function createUno(host: BoardHost): Uno {
       levels.set(pin, high)
       const at = PLACES.get(pin)
       if (at) chip.ports[at.port].setPin(at.bit, high)
+      plan.usarts.forEach(({ rx }, n) => { if (n && rx === pin) chip.usarts[n].hear(high) })
     },
-    serialIn(bytes) { chip.usart.receive(bytes) },
+    serialIn(bytes) { chip.usarts[0].receive(bytes) },
+    show(looked, wired) { const b = looked.has(SENDER) || wired.has(SENDER), t = WIRE.some(id => looked.has(id)); if (b === bits && t === twoWire) return; bits = b; twoWire = t; chip.look() },
   }
 }
 
 /** avr8js forgets a waiting pin change when any PCMSK register is written, and never looks at PCICR */
 function fixPinChange(cpu: CPU, ports: AVRIOPort[]): void {
-  for (const { PCMSK } of [PCINT0, PCINT1, PCINT2]) delete cpu.writeHooks[PCMSK]
+  for (const PCMSK of [0x6b, 0x6c, 0x6d]) delete cpu.writeHooks[PCMSK]
   cpu.writeHooks[PCICR] = value => {
     for (const port of ports) {
-      const { PCINT } = port as unknown as { PCINT: Parameters<CPU['updateInterruptEnable']>[0] }
-      cpu.updateInterruptEnable(PCINT, value)
+      const { PCINT } = port as unknown as { PCINT: Parameters<CPU['updateInterruptEnable']>[0] | null }
+      if (PCINT) cpu.updateInterruptEnable(PCINT, value)
     }
   }
 }

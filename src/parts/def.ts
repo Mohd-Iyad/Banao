@@ -21,9 +21,17 @@ export type PropDef =
 
 /** Something a person can operate while the circuit runs. The value is a number (0 to 1 unless min/max say otherwise) or a boolean. */
 export type ControlDef =
-  | { id: string; name: string; kind: 'slider'; default: number; min: number; max: number; step: number; unit: string; low: string; high: string }
-  | { id: string; name: string; kind: 'press'; /** Sign on the button */ short?: string }
+  | { id: string; name: string; kind: 'slider'; default: number; min: number; max: number; step: number; unit: string; low: string; high: string; /** Only a few places, each with its own name */ names?: string[]; /** Each turn multiplies the value, for numbers from very small to very big */ log?: boolean }
+  | { id: string; name: string; kind: 'press'; /** Sign on the button */ short?: string; /** What to do, in place of "Hold to press" */ say?: string }
   | { id: string; name: string; kind: 'switch'; default: boolean; on: string; off: string }
+
+type Slider = Extract<ControlDef, { kind: 'slider' }>
+/** Where a slider or knob stands for a value, 0 to 1, and the value for a place. Sliders that multiply give round numbers. */
+export const turnOf = (c: Slider, v: number) => c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / (c.max - c.min)
+export const atTurn = (c: Slider, t: number) => c.log ? +(c.min * (c.max / c.min) ** t).toPrecision(2) : c.min + t * (c.max - c.min)
+/** The numbers for an <input type="range"> */
+export const range = (c: Slider, v: number) => c.log ? { min: 0, max: 1, step: .005, value: turnOf(c, v) } : { min: c.min, max: c.max, step: c.step, value: v }
+export const ranged = (c: Slider, v: number) => c.log ? atTurn(c, v) : v
 
 /** What a part looks like right now, sent from the simulation. Keys are listed in each part's `stateKeys`. */
 export type PartState = Record<string, number | string | boolean>

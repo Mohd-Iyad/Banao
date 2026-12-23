@@ -125,7 +125,7 @@ export const distanceAlarm: Lesson = {
       hints: hints(
         { say: 'The sensor never hears the word shout. Look at its two signal wires.', point: at('These two wires', { refs: [h('e9'), h('e10')] }) },
         { say: 'Read the names on the sensor. Follow each wire to the board, and compare with the first two lines of the code.', point: at('Compare with these lines', { line: 'TRIG =', to: 'ECHO =' }) },
-        { say: 'The two wires have changed places. Pin **9** belongs to TRIG in column **10**. Pin **10** belongs to ECHO in column **9**.', point: at('Swap these two ends', { refs: [h('e9'), h('e10')] }) },
+        { say: 'The two wires have changed places. Pin **9** belongs to TRIG in column **10**. Pin **10** belongs to ECHO in column **9**. A hole holds only one wire, so first move one end to an empty hole.', point: at('Swap these two ends', { refs: [h('e9'), h('e10')] }) },
       ),
       pass: 'Fixed. TRIG tells the sensor to shout. ECHO brings back the answer. They cannot change places.',
       answer: { project: done },

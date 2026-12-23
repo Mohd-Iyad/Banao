@@ -1,5 +1,7 @@
 // The board as an electrical part: its supplies, and what each pin does to the circuit. The chip itself is in sim/board.
+import type { AvrBoard } from '../../compiler/boards'
 import { SPECS } from '../../sim/board/specs'
+import { onlyMeasures } from '../boards'
 import type { PinDrive } from '../../sim/board/types'
 import type { Diode, Resistor, Source } from '../../sim/circuit/types'
 import type { Branch, Kit, Model, Trouble } from './types'
@@ -9,8 +11,7 @@ const PIN_OHMS = 25, PULLUP_OHMS = 35_000
 /** Limits of the chip: 40 mA for one pin, 200 mA for all of them */
 const PIN_AMPS = 0.04, ALL_AMPS = 0.2
 const USB_AMPS = 0.5, V3_AMPS = 0.05
-const PINS = SPECS.uno.pins
-const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35', 'keypad', 'remote', 'joystick', 'rtc', 'tilt'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'fourdigit', 'rfid']
+const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35', 'keypad', 'remote', 'joystick', 'rtc', 'tilt', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'fourdigit', 'rfid', 'hc595', 'sdcard']
 const INPUT: PinDrive = { mode: 'input', high: false }
 
 export interface BoardPin { id: string; drive: PinDrive; out: Branch<Source> | null; level: boolean; worst: number; worstVolts: number; toRail?: Branch<Diode>; toGround?: Branch<Diode> }
@@ -51,7 +52,9 @@ export function floatingHelp(pin: string, near: string[], output: boolean): Trou
   return { ...base, symptom: `Pin ${pin} is not switching anything.`, explain: output ? `The code has not made it an output. In setup(), write pinMode(${pin}, OUTPUT);` : `This pin can only listen. Use another pin to switch things.` }
 }
 
-export function uno(): Model {
+/** The Uno-compatible board, and the two others that work like it */
+export const avrBoard = (type: AvrBoard) => (): Model => {
+  const PINS = SPECS[type].pins
   let kit: Kit, usb: Branch<Source>, v3: Branch<Source> | null = null, vin: Branch<Resistor> | null = null
   let broken = false, why = '', held = false, total = 0, sagging = false
   const pins = new Map<string, BoardPin>(PINS.map(id => [id, { id, drive: INPUT, out: null, level: false, worst: 0, worstVolts: 0 }])), all = [...pins.values()]
@@ -73,7 +76,7 @@ export function uno(): Model {
     pin: id => pins.get(id)!,
     build(k) {
       kit = k
-      const risky = k.present('battery9v', 'supply', 'motor', 'inductor')
+      const risky = k.present('battery9v', 'supply', 'siggen', 'motor', 'inductor')
       usb = k.source('5V', 'GND.1', 5, 0.15, USB_AMPS); usb.dev.on = !broken
       v3 = k.used('3V3') ? k.source('3V3', 'GND.1', 3.3, 0.3, 0.15) : null; if (v3) v3.dev.on = !broken
       vin = k.used('VIN') ? k.resistor('VIN', 'GND.1', 1e6) : null
@@ -113,14 +116,16 @@ export function uno(): Model {
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take 40 mA, so a real board could be damaged.` })
         else if (worst > PIN_AMPS) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take 40 mA. ${kit.neighbours(p.id).includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
         // What the pin itself sends into a sagging supply does not come from outside
-        const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
+        const own = Math.max(0, -p.out!.meanAmps), up = p.toRail ? Math.max(0, p.toRail.meanAmps - own) : 0, down = p.toGround?.meanAmps ?? 0
+        // A signal can go too far both ways: the worse side counts
+        const extra = up >= down ? up : -down
         // While the supply jumps up and down, the pins are a moment behind it
         if (Math.abs(extra) > (sagged ? 5e-3 : 1e-4)) {
           kit.trouble({ kind: 'too-much-voltage', level: 'part', pin: p.id, symptom: `${name} is getting a voltage it cannot take.`, explain: extra > 0 ? 'More than 5 V is going into it. A pin can only take 0 to 5 V.' : 'Less than 0 V is going into it. A pin can only take 0 to 5 V.' })
           if (hurt.add(Math.abs(extra) > 0.03 ? 1 : 0, dt) > 0.8) return die(`${extra > 0 ? 'More than 5 V' : 'Less than 0 V'} went into pin ${p.id}.`)
         }
         if (model.running && !held && p.drive.mode === 'input' && p.id !== '0' && kit.floating(p.id)) {
-          const t = floatingHelp(p.id, kit.neighbours(p.id), true); if (t) kit.trouble(t)
+          const t = floatingHelp(p.id, kit.neighbours(p.id), !onlyMeasures(type, p.id)); if (t) kit.trouble(t)
         }
       }
       if (total > ALL_AMPS) kit.trouble({ kind: 'too-much-current', level: 'part', size: total, symptom: 'The board pins are giving too much electricity.', explain: `All pins together are giving ${amps(total)}, and the board can only take 200 mA. Use fewer parts, or give them their own power.` })

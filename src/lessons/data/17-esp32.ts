@@ -62,7 +62,7 @@ export const esp32: Lesson = {
       kind: 'measure',
       say: 'Turn the knob until the voltage is about **1.65 V**. That is half of 3.3 V. Which number does the board print?',
       until: { all: [{ ref: e('34'), above: 1.55, below: 1.75 }, { said: '^(19|20|21)\\d\\d\\s*$' }] },
-      point: at('The voltage of this pin', { ref: e('34') }), also: { el: 'volts' },
+      point: at('Turn it to 1.65 V', { part: 'pot1' }), also: { el: 'volts' },
       pass: 'It is about 2048. This board counts to 4095, so its steps are finer. A real ESP32 can be a little off.',
     },
     {

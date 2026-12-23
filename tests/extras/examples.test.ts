@@ -10,7 +10,7 @@ import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(35); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(35); expect(EXAMPLE_SKETCHES.length).toBe(31) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(44); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(44); expect(EXAMPLE_SKETCHES.length).toBe(38) })
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
   it('compiles, does something and has no faults', async () => {
@@ -41,5 +41,7 @@ describe('the new parts do what the example says', () => {
   it('stopwatch', async () => { const { w, after } = await start('stopwatch'); expect(after(0.5).parts.num1.segs).toBe('3fbf3f3f'); w.control('btn1', 'down', true); after(0.1); w.control('btn1', 'down', false); after(2); w.control('btn1', 'down', true); const a = after(0.2).parts.num1.segs; w.control('btn1', 'down', false); expect(a).toMatch(/^3fdb/); expect(after(1).parts.num1.segs).toBe(a) })
   it('card-door', async () => { const { w, after } = await start('card-door'); after(0.5); w.control('reader1', 'tag', true); const no = after(1); expect(no.serial).toContain('5A C7 08 36'); expect(Number(no.parts.servo1.angle)).toBeLessThan(5); w.control('reader1', 'tag', false); w.control('reader1', 'card', true); const yes = after(1); expect(yes.serial).toContain('Welcome'); expect(Number(yes.parts.servo1.angle)).toBeCloseTo(90, -1); expect(Number(after(3).parts.servo1.angle)).toBeLessThan(5) })
   it('steady-hand', async () => { const { w, after } = await start('steady-hand'), arm = () => Number(after(1).parts.servo1.angle); const flat = arm(); expect(flat).toBeCloseTo(90, -1); w.control('tilt1', 'side', 40); expect(arm() - flat).toBeCloseTo(-40, -1); w.control('tilt1', 'side', -40); expect(arm() - flat).toBeCloseTo(40, -1) })
+  it('eight-lights', async () => { const { after } = await start('eight-lights'), on = () => { const f = after(0.02); return [1, 2, 3, 4, 5, 6, 7, 8].filter(n => Number(f.parts[`led${n}`].bright) > 0.05).join('') }, seen: string[] = []; after(0.03); for (let i = 0; i < 15; i++) { seen.push(on()); after(0.06) } expect(seen.join('')).toBe('123456787654321') })
+  it('heat-diary', async () => { const { w, after } = await start('heat-diary'); w.control('heat1', 'temp', 31); const f = after(3.5); expect(String(f.parts.card1.list)).toMatch(/HEAT.TXT.*3 s: 3[01]\.\d C/); expect(f.faults).toEqual([]) })
   it('soft-swing', async () => { const { after } = await start('soft-swing'), a = [0.3, 0.3, 1, 4].map(s => Number(after(s).parts.motor1.angle)); expect(a[1] - a[0]).toBeGreaterThan(a[0]); expect(a[2]).toBeGreaterThan(50); expect(a[3]).toBeLessThan(180) })
 })

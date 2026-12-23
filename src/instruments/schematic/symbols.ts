@@ -15,9 +15,9 @@ export const textBox = (t: Text): Box => { const w = t.s.length * CHAR, x = t.an
 const NAMES: Record<string, string> = {
   uno: 'Uno board', led: 'LED', rgbled: 'RGB LED', resistor: 'Resistor', button: 'Button', potentiometer: 'Knob', ldr: 'Light sensor', ir: 'Infrared sensor', buzzer: 'Buzzer', servo: 'Servo', hcsr04: 'Distance sensor', dht11: 'DHT11 sensor',
   battery9v: 'Battery', supply: 'Power supply', motor: 'Motor', relay: 'Relay', npn: 'NPN transistor', pnp: 'PNP transistor', nmos: 'MOSFET (N)', pmos: 'MOSFET (P)', diode: 'Diode', capacitor: 'Capacitor', ecap: 'Capacitor', inductor: 'Coil', opamp: 'Op-amp',
-  esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
+  nano: 'Nano board', mega: 'Mega board', esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
   keypad: 'Keypad', remote: 'IR receiver', lcd16: 'Screen', neopixel: 'Light stick', matrix: 'Dot display', stepper: 'Stepper motor', bluetooth: 'Bluetooth',
-  joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor',
+  siggen: 'Signal generator', joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor', hc595: 'Shift register', sdcard: 'SD card', encoder: 'Clicking knob', dht22: 'DHT22 sensor', touch: 'Touch sensor', sound: 'Sound sensor', flame: 'Flame sensor', rain: 'Rain sensor',
 }
 /** "LED", or "LED 2" when there are more */
 export function nameOf(parts: Part[], part: Part, def?: PartDef): string {
@@ -50,6 +50,7 @@ const TWO: Record<string, { art: string; tall: number; ends: [string[], string[]
   button: { tall: 18, ends: [['1a', '1b'], ['2a', '2b']], art: p('M0 0H17M43 0H60M17 -8H43M30 -8V-17M24 -17H36') + '<circle cx="19.5" cy="0" r="2.5"/><circle cx="40.5" cy="0" r="2.5"/>' },
   battery9v: { tall: 14, ends: [['+'], ['-']], art: p('M0 0H20M40 0H60M20 -13V13M26.5 -6V6M33.5 -13V13M40 -6V6M10 -12V-6M7 -9H13') },
   supply: { tall: 24, ends: [['+'], ['-']], art: p('M0 0H15M45 0H60M24 -4V4M20 0H28M36 -4V4' + arrow(47, -20, 31, -36)) + '<circle cx="30" cy="0" r="15"/>' },
+  siggen: { tall: 16, ends: [['+'], ['-']], art: p('M0 0H15M45 0H60M7 -11V-5M4 -8H10M21 0a4.5 6 0 0 1 9 0a4.5 6 0 0 0 9 0') + '<circle cx="30" cy="0" r="15"/>' },
   motor: { tall: 16, ends: [['+'], ['-']], letter: 'M', art: p('M0 0H15M45 0H60M7 -11V-5M4 -8H10') + '<circle cx="30" cy="0" r="15"/>' },
   buzzer: { tall: 18, ends: [['+'], ['-']], art: p('M0 0H22M38 0H60M22 0V-6M38 0V-6M7 -11V-5M4 -8H10') + p('M16 -6H44A14 12 0 0 1 16 -6z', 'fill') },
 }
@@ -113,6 +114,7 @@ export function shapeOf(part: Part, def: PartDef, name: string, value: string): 
       const amp = (y: number) => p(`M30 ${y - 22}V${y + 22}L78 ${y}z`, 'fill') + p(`M34 ${y - 10}h7M37.5 ${y - 13.5}v7M34 ${y + 10}h7`)
       return titled(block(id, name, { l: [one('+', '1IN+'), one('-', '1IN-'), one('+', '2IN+'), one('-', '2IN-')], r: [one('1', '1OUT'), one('2', '2OUT')], t: [one('V+')], b: [one('V-')] }, { l: [0, 20, 60, 80], r: [10, 70] }, 100, amp(10) + amp(70)), name)
     }
+    case 'hc595': { const r = ['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map(q => one(q)); return titled(block(id, name, { l: [one('SER'), one('SRCLK'), one('RCLK'), one('OE'), one('SRCLR')], r: [...r, one('QH*', 'QHS')], t: [one('VCC')], b: [one('GND')] }, { l: [0, 40, 80, 120, 160], r: [...r.map((_, i) => i * 20), 160] }, 120), name) }
     case 'relay': return titled(block(id, name, { l: [one('IN')], r: [one('NO'), one('COM'), one('NC')], t: [one('VCC')], b: [one('GND')] }, { l: [20], r: [0, 20, 40] }, 130, p('M84 20L70 4M70 0h16M70 40h16') + '<circle cx="86" cy="20" r="2.5"/><rect x="40" y="8" width="14" height="24"/>' + p('M40 26L54 14M54 20H68', 'thin')), name)
     case 'sevenseg': { const l = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP'].map(q => one(q)), com = [{ pins: ['COM.1', 'COM.2'], label: 'COM' }], plus = setting(part, def, 'common') === 'anode'; return titled(block(id, name, { l, r: [], t: plus ? com : [], b: plus ? [] : com }, { l: l.map((_, i) => i * 20), r: [] }, 100), name) }
     case 'l298n': { const l = ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].map(q => one(q)); return titled(block(id, name, { l, r: ['OUT1', 'OUT2', 'OUT3', 'OUT4'].map(q => one(q)), t: [one('12V'), one('5V')], b: [one('GND')] }, { l: l.map((_, i) => i * 20), r: [10, 30, 70, 90] }, 150), name) }

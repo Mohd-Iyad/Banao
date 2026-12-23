@@ -66,7 +66,7 @@ export const rtc: PartDef = {
   help: 'Knows the date and the time, even when the board has no power, because it has its own battery. Here it starts with the time of your computer.',
   size: [19, 13], anchor: [0, 0], mount: 'base',
   pins: [
-    side('32K', 4, '32K (fast ticks)', 'Ticks 32768 times a second. You can leave it empty.', 'signal'), side('SQW', 5, 'SQW (alarm)', 'For alarms. You can leave it empty.', 'signal'),
+    side('32K', 4, '32K (fast ticks)', 'On a real clock it ticks 32768 times a second. Here it stays HIGH, because so many ticks would slow everything down. You can leave it empty.', 'signal'), side('SQW', 5, 'SQW (alarm)', 'Goes LOW when an alarm goes off, or ticks from 1 to 8192 times a second, as the code asks. For an alarm, connect it to a pin that can interrupt, like 2 on an Uno.', 'signal'),
     side('SCL', 6, 'SCL (clock)', 'Keeps time for the data. ' + SCL, 'signal'), side('SDA', 7, 'SDA (data)', 'The time comes out here. ' + SDA, 'signal'),
     side('VCC', 8, 'VCC (power)', 'Power for the clock. It works with 3.3 volts and with 5 volts.', 'power'), side('GND', 9, 'GND (ground)', ground, 'ground'),
   ],
@@ -89,7 +89,7 @@ export const rfid: PartDef = {
     side('SCK', 5, 'SCK (clock)', 'Keeps time for the data. Connect it to 13 on an Uno, 18 on an ESP32, or D5 on an ESP8266.', 'signal'),
     side('MOSI', 6, 'MOSI (data in)', 'The board talks here. Connect it to 11 on an Uno, 23 on an ESP32, or D7 on an ESP8266.', 'signal'),
     side('MISO', 7, 'MISO (data out)', 'The reader answers here. Connect it to 12 on an Uno, 19 on an ESP32, or D6 on an ESP8266.', 'digital'),
-    side('IRQ', 8, 'IRQ (news)', 'You can leave it empty.', 'signal'), side('GND', 9, 'GND (ground)', ground, 'ground'),
+    side('IRQ', 8, 'IRQ (news)', 'Goes LOW when a card answers, if the code asks for it. Connect it to a pin that can interrupt, like 2 on an Uno, with INPUT_PULLUP. You can leave it empty.', 'signal'), side('GND', 9, 'GND (ground)', ground, 'ground'),
     side('RST', 10, 'RST (start again)', 'LOW switches the reader off. Connect it to a digital pin, like 9.', 'signal'), side('3V3', 11, '3.3V (power)', 'Power for the reader. Connect it to 3V3. With 5V it breaks.', 'power'),
   ],
   props: [], controls: [
@@ -116,7 +116,7 @@ export const tilt: PartDef = {
     ['VCC', 'VCC (power)', 'Power for the sensor. Connect it to 5V on an Uno, or to 3V3 on an ESP board.', 'power'], ['GND', 'GND (ground)', ground, 'ground'],
     ['SCL', 'SCL (clock)', 'Keeps time for the data. ' + SCL, 'signal'], ['SDA', 'SDA (data)', 'The numbers come out here. ' + SDA, 'signal'],
     ['XDA', 'XDA (more parts)', 'For another sensor. You can leave it empty.', 'signal'], ['XCL', 'XCL (more parts)', 'For another sensor. You can leave it empty.', 'signal'],
-    ['AD0', 'AD0 (address)', 'Empty: the sensor answers to 0x68. Connected to VCC: it answers to 0x69.', 'signal'], ['INT', 'INT (news)', 'You can leave it empty.', 'signal'],
+    ['AD0', 'AD0 (address)', 'Empty: the sensor answers to 0x68. Connected to VCC: it answers to 0x69.', 'signal'], ['INT', 'INT (news)', 'Tells the board that new numbers are ready, or that the sensor moves, if the code asks for it. Connect it to a pin that can interrupt, like 2 on an Uno. You can leave it empty.', 'signal'],
   ] as [string, string, string, PinDef['role']][]).map(([id, name, help, role], i) => ({ id, name, help, role, at: [1 + i, 8.5] })),
   props: [], controls: [
     { id: 'side', name: 'Tilt to the side', kind: 'slider', default: 0, min: -90, max: 90, step: 1, unit: '°', low: 'Left', high: 'Right' },

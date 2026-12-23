@@ -1,4 +1,5 @@
 // Names people read and type: parts, pins and values.
+import { isEsp } from '../compiler/boards'
 import { boardOf, isBoard } from '../parts/boards'
 import type { Defs } from '../model/geometry'
 import { type Part, type Project, type Ref, type Wire, partOf, ref, splitRef } from '../model/types'
@@ -43,7 +44,7 @@ function everyPin(p: Project, defs: Defs): Known[] {
 }
 export type Found = { ok: true; ref: Ref } | { ok: false; why: string }
 /** A pin name to show as an example: "uno 13", "esp32 4" */
-export const samplePin = (p: Project) => { const b = boardOf(p); return `${b?.id ?? 'uno'} ${b && b.type !== 'uno' ? b.type === 'esp32' ? '4' : 'D5' : '13'}` }
+export const samplePin = (p: Project) => { const b = boardOf(p); return `${b?.id ?? 'uno'} ${b && isEsp(b.type) ? b.type === 'esp32' ? '4' : 'D5' : '13'}` }
 /** Understands "uno 13", "13", "a10", "breadboard 2 a10", "led long leg", "gnd" */
 export function findPin(p: Project, defs: Defs, text: string): Found {
   const q = squash(text), said = text.trim(); if (!q) return { ok: false, why: `Type a pin, like "${samplePin(p)}" or "a10"` }

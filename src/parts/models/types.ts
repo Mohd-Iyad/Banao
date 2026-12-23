@@ -86,6 +86,8 @@ export interface Model {
   tick?(dt: number): void
   /** After each small time step, for things with their own motion. Return true after changing a device. */
   step?(dt: number): boolean
+  /** For a part whose volts change by themselves: seconds until the next moment that must be worked out. Infinity while nothing changes. */
+  pace?(): number
   /** A person changed one of the controls */
   control?(id: string): void
   /** What the part looks like now. Called once a frame. */

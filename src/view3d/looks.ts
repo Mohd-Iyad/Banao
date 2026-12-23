@@ -5,14 +5,18 @@ import type { PartState } from '../parts/def'
 import { BARS, BAR_SIZE, lcdText, oledDots } from '../parts/displays'
 import { DOT } from '../parts/letters'
 import { digits } from '../parts/digits'
+import { hertz, picture } from '../parts/siggen'
 import { PHONE, PHONE_SIZE, phoneText } from '../parts/gadgets'
 import { BUTTONS, PAD } from '../parts/keys'
 import { DIGIT_SIZE, downhill, fourDigits, held, leaning } from '../parts/gear'
 import { GRID, gridDots, LCD16_AT, pixel, PIXELS } from '../parts/more-lights'
+import { clickTurn } from '../parts/hands'
+import { DROPS } from '../parts/module-sensors'
 import { KNOB } from '../parts/inputs'
 import { calm, num, seen } from '../parts/live'
 import { armTurn } from '../parts/movement'
-import { BLUE, COPPER, CREAM, FROST, GLOW, LEAF, PLASTIC, RED, type Tones, YELLOW } from '../parts/palette'
+import { CARD_OUT, cardList, LIST } from '../parts/spi-parts'
+import { BLUE, COPPER, CREAM, FROST, GLOW, INK, LEAF, PLASTIC, RED, type Tones, YELLOW } from '../parts/palette'
 import { BAND_COLOR, bandsOf } from '../parts/resistor-code'
 
 /** A colour between two others */
@@ -88,6 +92,10 @@ export const LOOKS: Record<string, Look> = {
     p.strokes([{ d: digits(reading(on ? volts : 0, 2), 24, 24, 21), color: '#A8F5C4' }, { d: digits(reading(amps, 3), 24, 53, 21), color: YELLOW[0] }])
     lamp(p, 'output', on ? 1 : 0, true); lamp(p, 'limiting', s.limiting ? 1 : 0, false)
   },
+  siggen(p, s) {
+    const on = !!s.on, green = '#A8F5C4'
+    p.strokes([{ d: hertz(num(s.hz, 1000)), color: green }, { d: picture(num(s.shape), !!s.cut), color: on ? YELLOW[0] : YELLOW[2] }]); lamp(p, 'output', on ? 1 : 0, true); lamp(p, 'cut', s.cut ? 1 : 0, false)
+  },
   keypad(p, s) { for (const k of PAD) p.sink('state_' + k.id, s[k.id] ? .25 : 0) },
   remote(p, s) {
     for (const k of BUTTONS) p.sink('state_' + k.id, s[k.id] ? .22 : 0)
@@ -108,7 +116,13 @@ export const LOOKS: Record<string, Look> = {
   joystick(p, s) { p.slide('state_stick', ...leaning(s)); p.sink('state_stick', s.down ? .3 : 0) },
   fourdigit(p, s) { p.strokes([{ d: s.broken ? '' : fourDigits(s), color: blend(PLASTIC[1], GLOW.red, .5 + .5 * seen(s.bright)), size: DIGIT_SIZE }]) },
   rtc(p, s) { redLamp(p, 'on', s.on ? 1 : 0) },
+  sdcard(p, s) { p.slide('state_card', s.card === false || s.card === 0 ? CARD_OUT : 0); p.strokes([{ d: s.broken ? '' : cardList(s), color: INK, size: DOT.size * LIST.size }]) },
   rfid(p, s) { redLamp(p, 'on', s.on ? 1 : 0); for (const id of ['card', 'tag'] as const) { p.slide('state_' + id, ...held(s, id)); p.sink('state_' + id, s[id] ? -1.6 : 0) } },
+  encoder(p, s) { p.turn('state_knob', clickTurn(s.pos)); p.sink('state_knob', s.down ? .3 : 0) },
+  touch(p, s) { p.show('state_touch', !!s.touch); lamp(p, 'on', s.on ? 1 : 0, true) },
+  sound(p, s) { p.show('state_loud', num(s.loud) > .02); lamp(p, 'on', s.on ? 1 : 0, true) },
+  flame(p, s) { const f = clamp(num(s.fire)); p.show('state_fire', f > .02); p.glow('state_fire', '#FF9A3D', f); lamp(p, 'on', s.on ? 1 : 0, true) },
+  rain(p, s) { const w = clamp(num(s.wet)); DROPS.forEach((_, i) => p.show(`state_drop${i}`, w * DROPS.length > i + .16)); lamp(p, 'on', s.on ? 1 : 0, true) },
   tilt(p, s) { const { deg, steep } = downhill(s); p.turn('state_arrow', deg); p.show('state_arrow', steep > .02) },
   bluetooth(p, s) {
     for (const k of PHONE) p.sink('state_' + k.id, s[k.id] ? .2 : 0)
@@ -117,3 +131,4 @@ export const LOOKS: Record<string, Look> = {
 }
 LOOKS.pmos = LOOKS.nmos
 LOOKS.esp8266 = LOOKS.esp32
+LOOKS.nano = LOOKS.mega = LOOKS.uno

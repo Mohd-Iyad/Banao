@@ -24,7 +24,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 1. Very light in the browser, with most of what a heavy simulator offers. **This is the main priority. [You]**
 2. One simulator with two modes: Workshop (guided lessons and seeded faults) and Advanced (a free workbench). **[You]**
 3. Students edit and run real Arduino C++. **[Call]**
-4. Arduino first. The lessons use the Uno; the ESP32 and ESP8266 boards are on the workbench and in the examples. **[You]**
+4. Arduino first. The lessons use the Uno, except 17 and 18, which use the ESP32. The Nano, Mega and ESP8266 boards are on the workbench and in the examples. **[You]**
 5. Advanced mode includes MOSFETs, resistors, an oscilloscope, a power supply and similar. **[You]**
 6. Precise 2D wiring, with 3D for exploring. **[You]**
 7. Component models made in Blender, in the light style of the reference site. **[You]**
@@ -37,7 +37,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 - Wiring in the 3D view
 - Real internet for the ESP boards: web pages, MQTT, cloud services, Bluetooth (see section 15)
 - Any backend, database or online storage of projects
-- Function generator, logic analyser, imported SPICE models, AC analysis, RF
+- Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
 
 **Anti-goals: it has failed if**
@@ -513,7 +513,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 
 **Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
-**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. Then a joystick, a display with four digits, a clock module, a card reader with two cards and a tilt sensor, with their libraries, and FastLED and AccelStepper. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Still to come: lessons for levels 5, 6, 8 and 9, more Arduino boards, and the postponed instruments.
+**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. Then a joystick, a display with four digits, a clock module, a card reader with two cards and a tilt sensor, with their libraries, and FastLED and AccelStepper. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Version 0.5.0 added lessons 19 to 25, the Nano-compatible and Mega-compatible boards, a rotary encoder, DHT22, touch, sound, flame and rain sensors, a shift register, an SD card, a signal generator and a logic analyser. The Mega model may have 7000 triangles, because of its many pins.
 
 ## 11. Quality checks
 
@@ -521,8 +521,8 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 - Every lesson is tested automatically: the model answer passes, each seeded fault fails, and the starting circuit does not pass by accident. Each challenge's model answer uses only code already taught.
 - Randomly wired circuits must never freeze the engine or produce invalid numbers.
 - Exporting and reopening a project gives an identical project. Damaged and hostile files are rejected safely.
-- Every image, model, sound and font has a listed author and licence, and no other company's logo appears on any model or screen.
-- Weight and model budgets are checked on every build.
+- Every image, model, sound and font has a listed author and licence, in `src/app/credits.ts`. The build fails if a shipped file or code package is not listed, and the Credits page shows the list. No other company's logo appears on any model or screen; this is checked by eye.
+- Weight and model budgets are checked on every build by `tools/check-build.ts`, which prints a table and fails above a limit. The first visit counts everything the site stores before the compiler. Models of parts that no lesson uses come after it.
 - A sample of lessons per stage is built on real hardware and compared.
 - Before a stage is called finished, it is tried on the reference laptop, on campus Wi-Fi, and with a small group of students from 5th to 10th grade.
 
@@ -567,7 +567,9 @@ The owner asked for both boards in revision 5. **[You]** The club uses the ESP32
 - `double` has 32 bits.
 - `analogRead` is a straight line with one range; a real ESP32 is less exact near both ends.
 
-**Out of scope for now [Call]:** the features in the first two lines above, other ESP32 kinds (S2, S3, C3), lessons for the ESP boards, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
+**Lessons.** Lesson 17 introduces the ESP32 and lesson 18 its Wi-Fi.
+
+**Out of scope for now [Call]:** the features in the first two lines above, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

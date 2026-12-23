@@ -44,7 +44,7 @@ export const esp = (type: EspBoard) => (): Model => {
     pin: id => pins.get(id)!,
     build(k) {
       kit = k
-      const plug = k.node(), risky = k.used('VIN') || k.present('battery9v', 'supply', 'motor', 'inductor')
+      const plug = k.node(), risky = k.used('VIN') || k.present('battery9v', 'supply', 'siggen', 'motor', 'inductor')
       usb = k.source(plug, 'GND.1', USB_VOLTS, 0.15, USB_AMPS); usb.dev.on = !broken
       k.diode(plug, 'VIN', { is: 1e-6, n: 1, rs: 0.1 })
       v3 = k.source('3V3', 'GND.1', top, 0.1, V3_AMPS); v3.dev.on = !broken
@@ -88,7 +88,9 @@ export const esp = (type: EspBoard) => (): Model => {
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take ${amps(limit)}, so a real board could be damaged.` })
         else if (worst > limit) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take ${amps(limit)}. ${near.includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
         // What the pin itself sends into a sagging supply does not come from outside
-        const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
+        const own = Math.max(0, -p.out!.meanAmps), up = p.toRail ? Math.max(0, p.toRail.meanAmps - own) : 0, down = p.toGround?.meanAmps ?? 0
+        // A signal can go too far both ways: the worse side counts
+        const extra = up >= down ? up : -down
         // A short pulse counts too: ECHO is only high for a moment
         if (Math.abs(extra) > (sagged ? 5e-3 : 1e-3)) strain.set(p.id, { extra, until: kit.us + 300_000 })
         const strained = strain.get(p.id)

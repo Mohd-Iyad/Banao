@@ -1,23 +1,28 @@
 import type { PartDef } from './def'
 import { uno } from './uno'
+import { mega, nano } from './avr-boards'
 import { esp32, esp8266 } from './esp'
 import { breadboard } from './breadboard'
 import { led, rgbled } from './lights'
 import { capacitor, diode, ecap, inductor, resistor } from './basic'
 import { lcd1602, oled, sevenseg } from './displays'
 import { button, potentiometer, slideSwitch } from './inputs'
-import { dht11, hcsr04, ir, ldr } from './sensors'
+import { dht11, dht22, hcsr04, ir, ldr } from './sensors'
 import { bluetooth, stepper } from './gadgets'
+import { encoder } from './hands'
+import { flame, rain, sound, touch } from './module-sensors'
 import { fourdigit, joystick, rfid, rtc, tilt } from './gear'
 import { keypad, remote } from './keys'
 import { lcd16, matrix, neopixel } from './more-lights'
 import { gas, lm35, pir, soil } from './more-sensors'
 import { buzzer, motor, servo } from './movement'
 import { battery9v, supply } from './power'
+import { siggen } from './siggen'
+import { hc595, sdcard } from './spi-parts'
 import { l298n, nmos, npn, opamp, pmos, pnp, relay } from './switching'
 
 /** Every kind of part, by type */
 export const PARTS: Record<string, PartDef> = {
-  uno, esp32, esp8266, breadboard, led, rgbled, neopixel, sevenseg, fourdigit, matrix, lcd1602, lcd16, oled, resistor, button, switch: slideSwitch, potentiometer, joystick, keypad, remote, bluetooth, ldr, ir, hcsr04, dht11, lm35, pir, soil, gas, tilt, rtc, rfid, buzzer, servo, stepper,
-  battery9v, supply, motor, l298n, relay, npn, pnp, nmos, pmos, diode, capacitor, ecap, inductor, opamp,
+  uno, nano, mega, esp32, esp8266, breadboard, led, rgbled, neopixel, sevenseg, fourdigit, matrix, lcd1602, lcd16, oled, resistor, button, switch: slideSwitch, potentiometer, encoder, joystick, keypad, remote, bluetooth, ldr, ir, hcsr04, dht11, dht22, lm35, pir, touch, sound, flame, rain, soil, gas, tilt, rtc, rfid, sdcard, buzzer, servo, stepper,
+  battery9v, supply, siggen, motor, l298n, relay, npn, pnp, nmos, pmos, diode, capacitor, ecap, inductor, opamp, hc595,
 }

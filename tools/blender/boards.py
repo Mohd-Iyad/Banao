@@ -20,18 +20,12 @@ def socket_box(node, b, z1, wall, cavity, opening):
 LIFT_X = .2
 
 
-def uno(m, data):
-    u, n = data["uno"], m.body
-    b = u["board"]
-    pcb = board(n, b["x"], b["y"], b["w"], b["h"], b["r"], 0, TOP, "board", holes=[(x, y, 5) for x, y in u["mountHoles"]])
-    m.words(pcb, TOP, nudge=lambda t: (0, -2.6 if t["up"] and t["y"] > 100 else -4 if t["s"] == "Reset" else 0))
-    for i in u["pwm"]:      # the little ~ under the pins that can dim
-        x = m.pin(i)[0] * 10
-        for a, y0, c, y1 in ((-3, 30.4, -1.2, 29), (-1.2, 29, 1.2, 30.2), (1.2, 30.2, 3, 28.8)):
-            pcb.mark([(x+a, y0 - .6), (x+c, y1 - .6), (x+c, y1 + .6), (x+a, y0 + .6)], TOP, "cream")
-    g = u["logo"]; logo(pcb, data["logo"], g["x"], g["y"], TOP, 15.2, "cream")
+SOCKETS = TOP + 1.9 * MM     # top of the socket strips
 
-    # USB and power sockets, open towards the left edge
+
+def left_side(m, u):
+    """What the Uno and the Mega share: sockets for USB and power, Reset, regulator, USB chip and crystal."""
+    n = m.body
     s = u["usb"]; y, h, zt = s["y"], s["h"], TOP + 22
     socket_box(n, dict(s, x=.75), zt, "metal", "socket", [(y+5, TOP+4), (y+5, zt-9), (y+11, zt-4), (y+h-11, zt-4), (y+h-5, zt-9), (y+h-5, TOP+4)][::-1])
     s = u["power"]; zt = TOP + 33
@@ -61,16 +55,10 @@ def uno(m, data):
     c = u["crystal"]; it = n.item()
     it.box(c["x"], c["y"], c["w"], c["h"], TOP, TOP + 2, "metal", r=6.4, n=4); it.box(c["x"]+1.6, c["y"]+1.6, c["w"]-3.2, c["h"]-3.2, TOP + 2, TOP + 10.6, "metal", r=4.8, n=4, bevel=.7)
 
-    c = u["mainChip"]; x, y, w = c["x"], c["y"], c["w"]; z = TOP + 13
-    lg = n.item()
-    for i in range(14):
-        for far in (0, 1):
-            a, yy = x + 5.4 + i*8.4, y + far*(c["h"] - 4.4)
-            lg.box(a, yy, 3.2, 4.4, TOP, TOP + 7, "metal")
-    it = n.item(); it.box(x, y+4, w, 30, TOP + 2.4, z, "plastic", bevel=1.2)
-    it.mark([(x+1.2, y+14)] + [(x + 1.2 + 5*math.cos(math.radians(t)), y + 19 + 5*math.sin(math.radians(t))) for t in range(-75, 90, 30)] + [(x+1.2, y+24)], z, "socket")
-    it.mark(disc(134, 143.6, 1.6, 8), z, "metal.dark")
 
+def strips(m, u):
+    """Small parts, the pins for a programmer, the lights and the socket strips."""
+    n = m.body
     for x, y in u["smallParts"]:
         chip_resistor(n, x, y, TOP)
     p = u["progHeader"]; n.item().box(p["x"], p["y"], p["w"], p["h"], TOP, TOP + 7, "plastic", bevel=.7)
@@ -81,14 +69,40 @@ def uno(m, data):
     for k, l in u["lights"].items():
         lamp(m, k, l["x"], l["y"], l["w"], l["h"], TOP, "lamp_on" if k == "ON" else "lamp")
 
-    z = TOP + 1.9*MM
+    z = SOCKETS
     for s in u["sockets"]:
         (x, y), k = s["at"], len(s["pins"]); it = n.item()
         it.box(x-5.6, y-5.6, k*10 + 1.2, 11.2, TOP, z, "plastic", bevel=.5)
         for i in range(k):
             it.mark(rrect(x + i*10 - 2.9, y - 2.9, 5.8, 5.8), z, "rim"); it.mark(rrect(x + i*10 - 1.9, y - 1.9, 3.8, 3.8), z + .08, "socket")
-    m.pins_at(z)
     m.extras["glow"] = {k: "#5BE38F" if k == "ON" else "#FFC53D" for k in u["lights"]}
+
+
+def uno(m, data):
+    u, n = data["uno"], m.body
+    b = u["board"]
+    pcb = board(n, b["x"], b["y"], b["w"], b["h"], b["r"], 0, TOP, "board", holes=[(x, y, 5) for x, y in u["mountHoles"]])
+    m.words(pcb, TOP, nudge=lambda t: (0, -2.6 if t["up"] and t["y"] > 100 else -4 if t["s"] == "Reset" else 0))
+    for i in u["pwm"]:      # the little ~ under the pins that can dim
+        x = m.pin(i)[0] * 10
+        for a, y0, c, y1 in ((-3, 30.4, -1.2, 29), (-1.2, 29, 1.2, 30.2), (1.2, 30.2, 3, 28.8)):
+            pcb.mark([(x+a, y0 - .6), (x+c, y1 - .6), (x+c, y1 + .6), (x+a, y0 + .6)], TOP, "cream")
+    g = u["logo"]; logo(pcb, data["logo"], g["x"], g["y"], TOP, 15.2, "cream")
+
+    left_side(m, u)
+
+    c = u["mainChip"]; x, y, w = c["x"], c["y"], c["w"]; z = TOP + 13
+    lg = n.item()
+    for i in range(14):
+        for far in (0, 1):
+            a, yy = x + 5.4 + i*8.4, y + far*(c["h"] - 4.4)
+            lg.box(a, yy, 3.2, 4.4, TOP, TOP + 7, "metal")
+    it = n.item(); it.box(x, y+4, w, 30, TOP + 2.4, z, "plastic", bevel=1.2)
+    it.mark([(x+1.2, y+14)] + [(x + 1.2 + 5*math.cos(math.radians(t)), y + 19 + 5*math.sin(math.radians(t))) for t in range(-75, 90, 30)] + [(x+1.2, y+24)], z, "socket")
+    it.mark(disc(134, 143.6, 1.6, 8), z, "metal.dark")
+
+    strips(m, u)
+    m.pins_at(SOCKETS)
 
 
 def breadboard(m, data):

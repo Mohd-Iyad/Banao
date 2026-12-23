@@ -121,6 +121,8 @@ class SPIClass {
 #ifdef BANAO_ESP
   uint8_t sck, miso, mosi;
   void clock(uint8_t v) { bzDigitalWrite(sck, v); } void data(uint8_t v) { bzDigitalWrite(mosi, v); } uint8_t see() { return bzDigitalRead(miso); }
+#elif defined(__AVR_ATmega2560__)
+  void clock(uint8_t v) { if (v) PORTB |= 2; else PORTB &= ~2; } void data(uint8_t v) { if (v) PORTB |= 4; else PORTB &= ~4; } uint8_t see() { return PINB >> 3 & 1; }
 #else
   void clock(uint8_t v) { if (v) PORTB |= 32; else PORTB &= ~32; } void data(uint8_t v) { if (v) PORTB |= 8; else PORTB &= ~8; } uint8_t see() { return PINB >> 4 & 1; }
 #endif
@@ -280,6 +282,6 @@ static IRrecv IrReceiver;
 
 /** The files that this code asks for */
 export const shineHeaders = (code: string): Record<string, string> => ({
-  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\bSPI\.h|MFRC522\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
+  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\b(?:SPI|SD|FS)\.h|MFRC522\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
   ...(/IRremote\.h/.test(code) && { 'IRremote.h': REMOTE, 'IRremote.hpp': REMOTE }),
 })

@@ -76,14 +76,15 @@ export const hcsr04: MakeModel = () => {
   }
 }
 
-/** DHT11 module: the board pulls DATA low for a while, then the sensor answers with 40 bits on the same wire */
-export const dht11: MakeModel = () => {
+/** DHT11 and DHT22 modules: the board pulls DATA low for a while, then the sensor answers with 40 bits on the same wire */
+const dht = (fine: boolean): MakeModel => () => {
   let kit: Kit, pull: Branch<Source>, low = false, since = 0, busy = false, job = 0
   const power = powered({ name: 'temperature sensor', min: 3.3, max: 5.5, signals: ['DATA'] })
   const answer = () => {
     const mine = ++job; busy = true
-    const hum = Math.round(clamp(kit.control('hum'), 0, 99)), t = clamp(kit.control('temp'), 0, 60), tenths = Math.round(t * 10)
-    const bytes = [hum, 0, Math.floor(tenths / 10), tenths % 10]; bytes.push(bytes.reduce((a, b) => a + b) & 255)
+    const hum = kit.control('hum'), tenths = Math.round((fine ? clamp(kit.control('temp'), -40, 80) : clamp(kit.control('temp'), 0, 60)) * 10), part = Math.round(clamp(hum, 0, 100) * 10), size = Math.abs(tenths)
+    // The fine one sends tenths in two bytes, and the highest bit says that it is below zero
+    const bytes = fine ? [part >> 8, part & 255, size >> 8 | (tenths < 0 ? 128 : 0), size & 255] : [Math.round(clamp(hum, 0, 99)), 0, Math.floor(tenths / 10), tenths % 10]; bytes.push(bytes.reduce((a, b) => a + b) & 255)
     // Times of each change: down, up, down, up...
     const steps = [30, 80, 80]; for (const b of bytes) for (let i = 7; i >= 0; i--) steps.push(50, b >> i & 1 ? 70 : 26)
     steps.push(50)
@@ -100,7 +101,7 @@ export const dht11: MakeModel = () => {
       const ok = power.ok(kit)
       if (!ok && busy) { job++; busy = false; pull.dev.on = false; return true }
       const v = kit.volts('DATA') - kit.volts('GND'), next = low ? v < HIGH : v < LOW
-      if (next !== low) { low = next; if (low) since = kit.us; else if (ok && !busy && kit.us - since >= 10_000) answer() }
+      if (next !== low) { low = next; if (low) since = kit.us; else if (ok && !busy && kit.us - since >= (fine ? 800 : 10_000)) answer() }
       return false
     },
     tick(dt) { power.tick(kit, dt) },
@@ -109,3 +110,4 @@ export const dht11: MakeModel = () => {
     repair() { power.repair(); kit.touch() },
   }
 }
+export const dht11 = dht(false), dht22 = dht(true)

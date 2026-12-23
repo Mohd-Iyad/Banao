@@ -102,6 +102,8 @@ p.serial-send { color: var(--ink2); font-size: 14px }
 /* When there is little room: readings on one line, then no send box. The divider brings them back. */
 @container (max-height: 200px) { .serial-reads > div { display: flex; align-items: baseline; gap: 8px; padding: 3px 12px; white-space: nowrap; overflow: hidden; font-size: 13px } .serial-reads b { font-size: 15px } }
 @container (max-height: 160px) { .serial-send { display: none } }
+/* With the oscilloscope open there is little room, and it shows the voltage already. So the send box takes the place of the readings. */
+@container (max-height: 160px) and (min-height: 100px) { body:has(.sc-row) .serial-reads { display: none } body:has(.sc-row) .serial-body { overflow: hidden } body:has(.sc-row) .serial-send { display: flex } }
 /* A graph needs the height more than the other pieces do */
 @container (max-height: 290px) {
   .serial:has(.serial-graph) .serial-send { display: none }

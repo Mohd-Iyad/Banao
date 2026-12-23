@@ -10,6 +10,7 @@ import { ohmsText } from '../parts/resistor-code'
 import type { BoardType } from '../compiler/boards'
 import { boardOf, codePin, isBoard } from '../parts/boards'
 import { ESP } from '../parts/esp-layout'
+import { MEGA } from '../parts/avr-layout'
 import { UNO } from '../parts/uno-layout'
 import { SPECS } from '../sim/board/specs'
 import { cap, end as endOf, the } from './say'
@@ -42,9 +43,10 @@ const typeOf = (p: Project, r: Ref) => p.parts.find(x => x.id === splitRef(r)[0]
 /** Pins that lie side by side on a board. Pins for the computer and for the board's own memory are never the wrong place. */
 function strips(type: string | undefined): string[][] {
   if (type === 'esp32' || type === 'esp8266') return ESP.pins[type].map(s => s.map(q => codePin(type, q) || /^(3V3|VIN|GND)/.test(q) ? q : ''))
+  if (type === 'mega') return [...MEGA.sockets.map(s => s.pins), ...[0, 1].map(k => MEGA.end.pins.filter((_, i) => i % 2 === k))]
   return type === 'uno' ? UNO.sockets.map(s => s.pins) : []
 }
-const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'] }
+const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], nano: ['0', '1'], mega: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'] }
 /** "hole **a5**", "**pin 13**", "the **red wire (+)** of the motor" */
 const name = (p: Project, r: Ref) => {
   const alone = (t: string) => p.parts.filter(x => x.type === t).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
@@ -87,7 +89,7 @@ function wires(p: Project): Mistake[] {
   return out
 }
 
-const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt'])
+const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'hc595', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'])
 function parts(p: Project): Mistake[] {
   const out: Mistake[] = []
   p.parts.forEach((x, at) => {
@@ -112,7 +114,7 @@ function parts(p: Project): Mistake[] {
       const [i1, i2] = [a, b].map(e => p.wires.findIndex(w => w.id === e.wire)), [w1, w2] = [p.wires[i1], p.wires[i2]]
       out.push({ kind: 'swapped', edits: [{ what: 'wire', at: i1, was: w1, now: moved(p, w1, a.end, b.r) }, { what: 'wire', at: i2, was: w2, now: moved(p, w2, b.end, a.r) }],
         hints: [near(p, x, 'the wires around'), { say: 'Two wires have changed places.' }, { say: `They are two of the wires of ${n}. Read the names of its legs.`, point: here }],
-        answer: { say: `The wires for **${a.pin}** and **${b.pin}** of ${n} were swapped. Swap them back.`, point: { at: { refs: [a.r, b.r] }, say: 'Swap these two' } } })
+        answer: { say: `The wires for **${a.pin}** and **${b.pin}** of ${n} were swapped. Swap them back: first move one end to an empty hole.`, point: { at: { refs: [a.r, b.r] }, say: 'Swap these two' } } })
     }))
   })
   return out

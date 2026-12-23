@@ -98,7 +98,44 @@ public:
 };
 `
 
+/** The Uno's 16-bit timer counts up and down again, so one beat is twice the number in ICR1. Longest beat: about 8.4 seconds. */
+const TIMERONE = `#pragma once
+#include <Arduino.h>
+/** The two pins that this timer can drive */
+#ifdef __AVR_ATmega2560__
+#define BZ_T1A 11
+#define BZ_T1B 12
+#else
+#define BZ_T1A 9
+#define BZ_T1B 10
+#endif
+static void (*volatile bzBeat)(); static uint8_t bzPace;
+ISR(TIMER1_OVF_vect) { if (bzBeat) bzBeat(); }
+class TimerOne {
+public:
+  void initialize(unsigned long us = 1000000) { TCCR1B = _BV(WGM13); TCCR1A = 0; bzPace = 0; setPeriod(us); start(); }
+  void setPeriod(unsigned long us) {
+    unsigned long n = us > 8388480UL ? 67107840UL : us * (F_CPU / 2000000UL); uint8_t pace = 1; if (!n) n = 1;
+    while (n > 65535UL) { n >>= pace < 3 ? 3 : 2; pace++; }
+    uint8_t was = SREG; cli(); ICR1 = n; if (TCNT1 > n) TCNT1 = n;
+    if (pace != bzPace) { bzPace = pace; TCCR1B = _BV(WGM13) | pace; }
+    SREG = was;
+  }
+  void start() { uint8_t was = SREG; cli(); TCNT1 = 0; TIFR1 = _BV(TOV1); SREG = was; resume(); }
+  void restart() { start(); } void resume() { TCCR1B = _BV(WGM13) | bzPace; } void stop() { TCCR1B = _BV(WGM13); }
+  void attachInterrupt(void (*f)()) { uint8_t was = SREG; cli(); bzBeat = f; TIFR1 = _BV(TOV1); TIMSK1 = _BV(TOIE1); SREG = was; }
+  void attachInterrupt(void (*f)(), unsigned long us) { setPeriod(us); attachInterrupt(f); }
+  void detachInterrupt() { TIMSK1 = 0; }
+  void setPwmDuty(uint8_t pin, unsigned int duty) { unsigned int n = ((unsigned long)ICR1 * duty) >> 10; if (pin == BZ_T1A) OCR1A = n; else if (pin == BZ_T1B) OCR1B = n; }
+  void pwm(uint8_t pin, unsigned int duty) { if (pin != BZ_T1A && pin != BZ_T1B) return; pinMode(pin, OUTPUT); setPwmDuty(pin, duty); TCCR1A |= pin == BZ_T1A ? _BV(COM1A1) : _BV(COM1B1); }
+  void pwm(uint8_t pin, unsigned int duty, unsigned long us) { setPeriod(us); pwm(pin, duty); }
+  void disablePwm(uint8_t pin) { if (pin == BZ_T1A) TCCR1A &= ~_BV(COM1A1); else if (pin == BZ_T1B) TCCR1A &= ~_BV(COM1B1); }
+};
+static TimerOne Timer1;
+`
+
 /** The files that this code asks for */
 export const moreHeaders = (code: string): Record<string, string> => ({ ...(/EEPROM\.h/.test(code) && { 'EEPROM.h': EEPROM }), ...(/NewPing\.h/.test(code) && { 'NewPing.h': NEWPING }), ...(/Bounce2\.h/.test(code) && { 'Bounce2.h': BOUNCE }), ...(/ezButton\.h/.test(code) && { 'ezButton.h': EZBUTTON }),
+  ...(/TimerOne\.h/.test(code) && { 'TimerOne.h': TIMERONE }),
   // No part uses these wires yet, but many sketches name the file without using it
   ...(/SPI\.h/.test(code) && !/\bSPI(?:\.(?!h\b)|Class|Settings)/.test(code) && { 'SPI.h': '#pragma once\n' }) })

@@ -182,7 +182,7 @@ public:
     bool in_ = false; for (SoftwareSerial *s = first; s; s = s->next) in_ |= s == this; if (!in_) { next = first; first = this; }
     bzAttach(rx, look, flip ? RISING : FALLING); return true;
 #else
-    if (first == this) return false;
+    if (first == this || !digitalPinToPCICR(rx)) return false; // on a Mega not every pin can listen
     if (first) first->stopListening(); first = this; head = tail = 0; lost = false;
     *digitalPinToPCICR(rx) |= _BV(digitalPinToPCICRbit(rx)); *digitalPinToPCMSK(rx) |= _BV(digitalPinToPCMSKbit(rx)); return true;
 #endif

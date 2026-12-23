@@ -1,5 +1,5 @@
 // The parts that run code, and what their pins are for. Everything that asks "is this a board?" asks here.
-import type { BoardType } from '../compiler/boards'
+import { type BoardType, isAvr } from '../compiler/boards'
 import type { Part, Project } from '../model/types'
 import { espPin, ESP8266_GPIO, SPECS } from '../sim/board/specs'
 
@@ -10,10 +10,12 @@ export const boardType = (p: Project): BoardType => (boardOf(p)?.type ?? 'uno') 
 /** Pins that the code can use */
 export const codePin = (type: string | undefined, pin: string) => isBoard(type) && SPECS[type].pins.includes(pin)
 /** Pins that can measure a voltage */
-export const canMeasure = (type: string | undefined, pin: string) => codePin(type, pin) && (type === 'uno' ? pin[0] === 'A' : espPin(type as BoardType, type === 'esp32' ? +pin : ESP8266_GPIO[pin]).analog)
+export const canMeasure = (type: string | undefined, pin: string) => codePin(type, pin) && (isAvr(type!) ? pin[0] === 'A' : espPin(type as BoardType, type === 'esp32' ? +pin : ESP8266_GPIO[pin]).analog)
 /** Supply pins, the strongest first */
-export const plusPins = (type: BoardType) => type === 'uno' ? ['5V', '3V3', 'VIN'] : ['VIN', '3V3']
+export const plusPins = (type: BoardType) => isAvr(type) ? ['5V', '3V3', 'VIN'] : ['VIN', '3V3']
 /** The pin to take power from, for a part that needs at least this many volts */
-export const powerPin = (type: string | undefined, volts: number) => !isBoard(type) || type === 'uno' ? '5V' : volts > 3.3 ? 'VIN' : '3V3'
+export const powerPin = (type: string | undefined, volts: number) => !isBoard(type) || isAvr(type) ? '5V' : volts > 3.3 ? 'VIN' : '3V3'
+/** Pins that can only measure: they never switch or read HIGH and LOW */
+export const onlyMeasures = (type: string | undefined, pin: string) => type === 'nano' && (pin === 'A6' || pin === 'A7')
 /** A pin that can measure, for tips */
 export const measurePin = (type: string | undefined) => type === 'esp32' ? '34' : 'A0'

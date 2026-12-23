@@ -50,7 +50,7 @@ test('the letters of the screen are made of the right dots', () => {
 test('missing or damaged numbers never reach the drawing', () => {
   for (const type of Object.keys(PARTS).filter(t => PARTS[t].live)) for (const v of [undefined, NaN, Infinity, 'x']) {
     const d = drawn(type); d.live(Object.fromEntries(PARTS[type].stateKeys.map(k => [k, v])) as PartState)
-    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a', 'p-stick', 'p-bars', 'p-card', 'p-tilt']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
+    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a', 'p-stick', 'p-bars', 'p-card', 'p-tilt', 'p-loud', 'p-fire', 'p-touch']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
   }
 })
 

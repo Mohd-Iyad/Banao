@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.4.3.
+Last updated: 23 December 2026, version 0.5.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,33 +12,33 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.4.3 |
-| Lessons | 18, in 3 groups, and 5 challenges |
-| Boards | Uno-compatible, ESP32, ESP8266 |
-| Parts | 49, counting the boards and the breadboard. Each has a drawing and a 3D model |
-| Example circuits | 35 |
+| Version | 0.5.0 |
+| Lessons | 25, in 4 groups, and 5 challenges |
+| Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
+| Parts | 60, counting the boards and the breadboard. Each has a drawing and a 3D model |
+| Example circuits | 44 |
 | Type check and build | Pass, on version 0.4.3 |
 | Tests | All 3,246 pass on version 0.4.3. Two have time limits and needed a second run on their own, because the computer was busy |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 20:47.
+Updated at every step. Last change: 23 December 2026, 21:03.
 
 | What | Who | State |
 |---|---|---|
 | Challenges show what students can type | Claude, for Mohammed Iyad | Done in 0.4.3 |
 | Browse examples on the empty table. Written goals | Claude, for Mohammed Iyad | Done in 0.4.3 |
 | Hide a fault must not give the answer away | Sallu-k | Done in 0.4.2 |
-| Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Built and looked at in both views, waiting to be merged |
-| 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Built and checked, waiting for the last tests |
-| Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Built and checked, waiting for the last tests |
-| Signal generator and logic analyser | Claude helper | Built and checked, waiting for the last tests |
-| List of authors and licences, logo check, size check in the build | Claude helper | Built, waiting to be merged |
-| Nano and Mega boards | Claude helper | Built and looked at in both views, waiting to be merged |
-| Ready-made programs for the example circuits | Claude, for Mohammed Iyad | Built and checked, waiting for the last tests |
-| Clock alarms, and the pins SQW, 32K, IRQ and INT | Claude helper | Started |
-| Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Running now |
+| Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Done in 0.5.0 |
+| 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Done in 0.5.0 |
+| Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Done in 0.5.0 |
+| Signal generator and logic analyser | Claude helper | Done in 0.5.0 |
+| List of authors and licences, logo check, size check in the build | Claude helper | Done in 0.5.0 |
+| Nano and Mega boards | Claude helper | Done in 0.5.0 |
+| Ready-made programs for the example circuits | Claude, for Mohammed Iyad | Done in 0.5.0 |
+| Clock alarms, and the pins SQW, IRQ and INT | Claude helper | Done in 0.5.0 |
+| Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Done in 0.5.0 |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
 
@@ -56,8 +56,8 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Eight steps in every lesson, teaching before challenging
 - [x] The five challenges also explain their code, then change it in small steps, before asking for something new
 - [x] The page points at the exact button, pin, hole or line
-- [ ] Lessons for level 5 (UART and SPI), level 6 (interrupts, timers, EEPROM) and level 9 (projects with an unseen fault)
-- [ ] Student walk-through of every lesson. It was started, then paused
+- [x] Lessons 19 to 25: Serial, shift register, interrupts, timers, memory, and two projects with an unseen fault
+- [x] A scripted student plays all 25 lessons and 5 challenges with the mouse and keyboard, from the first step to the last [tests/browser/lessons.mjs]
 
 ### Workspace (section 5)
 
@@ -86,8 +86,11 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Libraries: Servo, DHT, Wire, EEPROM, NewPing, Bounce2, ezButton, LiquidCrystal_I2C, Adafruit_SSD1306, U8g2 and U8x8
 - [x] Libraries: Keypad, Stepper, IRremote, Adafruit_NeoPixel, LedControl, LiquidCrystal, SoftwareSerial, SPI, ArduinoJson, and Serial2 on the ESP32
 - [x] Libraries: RTClib, TM1637Display, MFRC522, MPU6050, Adafruit_MPU6050, FastLED and AccelStepper
-- [ ] More Arduino boards, function generator, logic analyser
-- [ ] Clock alarms, and the pins SQW, 32K, IRQ and INT of the new modules. They are drawn, but do nothing
+- [x] Nano-compatible and Mega-compatible boards
+- [x] Rotary encoder, DHT22, touch, sound, flame and rain sensors, 74HC595, SD card and signal generator
+- [x] Logic analyser that reads Serial, I2C and SPI
+- [x] Libraries: Encoder, SD and TimerOne
+- [x] Clock alarms, and the pins SQW, IRQ and INT. The pin 32K stays HIGH: so many ticks would slow everything down
 
 ### What makes Banao different (section 5)
 
@@ -107,11 +110,11 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 ### Rules and quality (sections 3, 11 and 13)
 
 - [x] GPL-3.0 licence, public source, Credits page, README
-- [ ] No Arduino or other company logo. None found in a text search of the part drawings or a look at the parts list. The new 3D models have not been looked at one by one
-- [ ] A list of who made every image, model, sound and font, and a build that fails if one is missing
-- [ ] A build that fails when the whole site gets too big. Only the compiler download has a size test
+- [x] No Arduino or other company logo. All models and drawings were looked at
+- [x] A list of who made every image, model, sound and font, on the Credits page. The build fails if one is missing
+- [x] A build that fails when the site gets too heavy. The first visit is 1.19 MB of the 5 MB allowed
 - [ ] Circuit results compared with ngspice (needs a download the owner agrees to)
-- [ ] Ready-made programs for the example circuits, so the first Run is quicker
+- [x] Ready-made programs for the example circuits on the Uno, so the first Run is quicker
 
 ### Only the club can check these
 
@@ -126,9 +129,7 @@ Also not checked yet: Firefox, screen readers, a real printer.
 
 | design.md or the owner's request | The app | What to do |
 |---|---|---|
-| Section 15 says lessons for the ESP boards are out of scope | Lessons 17 and 18 use the ESP32 | Update section 15 |
 | Revision 5 marks the ESP boards as the owner's request **[You]** | The owner's earlier decision was "ESP32 later" | **Owner to confirm** |
-| Section 11 says every file has a listed author and licence, and section 3 says a missing one fails the build | There is no such check | Build the check |
 
 ## What the owner asked Sallu-k for, and what has arrived
 
@@ -336,8 +337,9 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Next steps
 
-1. Finish the student walk-through, now with lessons 15 to 25.
-2. Add the list of authors and licences, and the size check.
+1. The checks that only the club can do: real students, a club laptop, campus Wi-Fi and real parts.
+2. Compare circuit results with ngspice, when the owner agrees to the download.
+3. Look at Banao in Firefox, with a screen reader and on a real printer.
 
 ## Log of changes
 
@@ -345,6 +347,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 21:20 | Mohammed Iyad | Version 0.5.0 | Lessons 19 to 25 [src/lessons/data]. Nano-compatible and Mega-compatible boards [src/sim/board, src/parts/avr-boards.ts]. Nine parts, with drawings, 3D models and libraries. Signal generator and logic analyser [src/instruments]. Clock alarms and the pins SQW, INT and IRQ. Ready-made programs for the Uno examples. List of makers and licences, and a build that checks it and the size [src/app/credits.ts, tools/check-build.ts]. 3D models of parts that no lesson uses load after the page works. Fixed: lesson 12 had no oscilloscope, a warning mark covered the wires to repair, the "Click the pin" message was squeezed on narrow windows, and lessons 15 and 17 pointed at a pin instead of the knob |
 | 20:35 | Mohammed Iyad | Version 0.4.3 | Every lesson and challenge has **What you can type**: each new piece of code, what it does, and where to type it. After the third hint, **Type it for me** fills in the answer. Skipping a code step now fills in its code, because the next step needs it [src/lessons]. Browse examples on the empty table. Written goals [src/extras/Goal.tsx] |
 | 20:14 | Sallu-k | Version 0.4.2 | Hide a fault no longer gives the answer away. The bar says "Warnings are hidden" all through the game, so that it does not tell whether there is one. Everything shows again when the fault is found, the answer is shown or the game stops [src/app/store.ts, src/extras/hunt.ts] |
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |

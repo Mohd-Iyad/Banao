@@ -3,6 +3,7 @@
 // Results are the same (tests/board/core.test.ts) except where avr8js differs from the ATmega328P datasheet:
 // CBI takes 2 cycles, entering an interrupt takes 4, one instruction runs after SEI and RETI before the next
 // interrupt, and four rare flag mistakes are gone (half-carry, NEG of -128, FMULSU, and Z after 0 - 255 - 1).
+// A chip with more than 128 KB for programs (the ATmega2560) keeps 3 bytes for each way back, one cycle longer.
 import type { CPU } from 'avr8js'
 
 /** Clock events and interrupts are private in avr8js's types */
@@ -17,30 +18,31 @@ export interface Core {
   stop(): void
 }
 
-const SPL = 93, SPH = 94, SREG = 95
-const FIRST_RAM = 0x100
+const SPL = 93, SPH = 94, SREG = 95, RAMPZ = 91, EIND = 92
 
 const enum Op {
   Nop, Add, Adc, Adiw, Sub, Subi, Sbc, Sbci, Sbiw, And, Andi, Or, Ori, Eor, Com, Neg, Inc, Dec, Asr, Lsr, Ror, Swap,
   Mul, Muls, Mulsu, Fmul, Fmuls, Fmulsu, Cp, Cpc, Cpi, Cpse, Sbrc, Sbrs, Sbic, Sbis, Brbs, Brbc,
   Rjmp, Jmp, Ijmp, Rcall, Call, Icall, Ret, Reti, Mov, Movw, Ldi, Lds, Ldx, LdxInc, LdxDec, LddY, LdyInc, LdyDec, LddZ, LdzInc, LdzDec,
   Sts, Stx, StxInc, StxDec, StdY, StyInc, StyDec, StdZ, StzInc, StzDec, Lpm, LpmInc, In, Out, Push, Pop, Sbi, Cbi, Bset, Bclr, Bst, Bld, Wdr,
+  /** Only on the big chip: jumps and reads past the first 128 KB and 64 KB */
+  Eijmp, Eicall, Elpm, ElpmInc,
   /** One past the end of flash: go on from the start */
   Wrap,
 }
 
 const isTwoWords = (w: number) => (w & 0xfe0f) === 0x9000 || (w & 0xfe0f) === 0x9200 || (w & 0xfe0c) === 0x940c
 
-interface Decoded { ops: Uint8Array; as: Uint8Array; bs: Uint16Array }
+interface Decoded { ops: Uint8Array; as: Uint8Array; bs: Uint16Array | Uint32Array }
 
 function decode(flash: Uint16Array): Decoded {
   const FLASH_WORDS = flash.length, PC_MASK = FLASH_WORDS - 1
-  const ops = new Uint8Array(FLASH_WORDS + 2), as = new Uint8Array(FLASH_WORDS + 2), bs = new Uint16Array(FLASH_WORDS + 2)
+  const ops = new Uint8Array(FLASH_WORDS + 2), as = new Uint8Array(FLASH_WORDS + 2), bs = FLASH_WORDS > 0x10000 ? new Uint32Array(FLASH_WORDS + 2) : new Uint16Array(FLASH_WORDS + 2)
   ops[FLASH_WORDS] = ops[FLASH_WORDS + 1] = Op.Wrap
   for (let pc = 0; pc < FLASH_WORDS; pc++) {
     const w = flash[pc], next = flash[(pc + 1) & PC_MASK]
     const d = (w >> 4) & 31, r = (w & 15) | ((w >> 5) & 16), hi = ((w >> 4) & 15) + 16, k = (w & 15) | ((w >> 4) & 0xf0)
-    const bit = 1 << (w & 7), skip = (isTwoWords(next) ? 2 : 1) << 8, io = ((w >> 3) & 31) + 32
+    const bit = 1 << (w & 7), skip = (isTwoWords(next) ? 2 : 1) << 8, io = ((w >> 3) & 31) + 32, far = (next | ((w >> 3) & 0x3e | w & 1) << 16) & PC_MASK
     const q = (w & 7) | ((w >> 7) & 0x18) | ((w >> 8) & 0x20)
     const set = (op: Op, a = 0, b = 0) => { ops[pc] = op; as[pc] = a; bs[pc] = b }
     switch (w >> 12) {
@@ -72,6 +74,8 @@ function decode(flash: Uint16Array): Decoded {
             case 0x2: set(store ? Op.StzDec : Op.LdzDec, d); break
             case 0x4: if (!store) set(Op.Lpm, d); break
             case 0x5: if (!store) set(Op.LpmInc, d); break
+            case 0x6: if (!store) set(Op.Elpm, d); break
+            case 0x7: if (!store) set(Op.ElpmInc, d); break
             case 0x9: set(store ? Op.StyInc : Op.LdyInc, d); break
             case 0xa: set(store ? Op.StyDec : Op.LdyDec, d); break
             case 0xc: set(store ? Op.Stx : Op.Ldx, d); break
@@ -80,12 +84,15 @@ function decode(flash: Uint16Array): Decoded {
             case 0xf: set(store ? Op.Push : Op.Pop, d); break
           }
         } else if ((w & 0xfe00) === 0x9400) {
-          if ((w & 0xfe0e) === 0x940c) set(Op.Jmp, 0, next & PC_MASK)
-          else if ((w & 0xfe0e) === 0x940e) set(Op.Call, 0, next & PC_MASK)
+          if ((w & 0xfe0e) === 0x940c) set(Op.Jmp, 0, far)
+          else if ((w & 0xfe0e) === 0x940e) set(Op.Call, 0, far)
           else if ((w & 0xff8f) === 0x9408) set(Op.Bset, 1 << ((w >> 4) & 7))
           else if ((w & 0xff8f) === 0x9488) set(Op.Bclr, 1 << ((w >> 4) & 7))
           else if (w === 0x9409) set(Op.Ijmp)
           else if (w === 0x9509) set(Op.Icall)
+          else if (w === 0x9419) set(Op.Eijmp)
+          else if (w === 0x9519) set(Op.Eicall)
+          else if (w === 0x95d8) set(Op.Elpm, 0)
           else if (w === 0x9508) set(Op.Ret)
           else if (w === 0x9518) set(Op.Reti)
           else if (w === 0x95a8) set(Op.Wdr)
@@ -138,11 +145,12 @@ function shifted(R: number, c: number, old: number): number {
   return (old & 0xe0) | c | (R === 0 ? 2 : 0) | (n << 2) | (v << 3) | (c << 4)
 }
 
-/** The CPU must have 64 KB of data memory, so that a wild pointer never leaves the array */
-export function createCore(cpu: CPU): Core {
+/** The CPU must have 64 KB of data memory, so that a wild pointer never leaves the array. `firstRam`: where its registers end. */
+export function createCore(cpu: CPU, firstRam = 0x100): Core {
   const inner = cpu as unknown as Internals
   const { data, readHooks, writeHooks, progBytes } = cpu
-  const { ops, as, bs } = decode(cpu.progMem), FLASH_WORDS = cpu.progMem.length, PC_MASK = FLASH_WORDS - 1, LAST_BYTE = Math.min(0xffff, FLASH_WORDS * 2 - 1)
+  const { ops, as, bs } = decode(cpu.progMem), FLASH_WORDS = cpu.progMem.length, PC_MASK = FLASH_WORDS - 1, LAST_BYTE = Math.min(0xffff, FLASH_WORDS * 2 - 1), FAR_BYTE = FLASH_WORDS * 2 - 1
+  const wide = FLASH_WORDS > 0x10000, more = wide ? 1 : 0, FIRST_RAM = firstRam
   let stopped = false
   /** One instruction still has to run before the next interrupt */
   let hold = false
@@ -167,9 +175,10 @@ export function createCore(cpu: CPU): Core {
     const sp = data[SPL] | (data[SPH] << 8)
     data[sp] = cpu.pc & 0xff
     data[(sp - 1) & 0xffff] = cpu.pc >> 8
-    setSp(sp - 2)
+    if (wide) data[(sp - 2) & 0xffff] = cpu.pc >> 16
+    setSp(sp - 2 - more)
     data[SREG] &= 0x7f
-    cpu.cycles += 4
+    cpu.cycles += 4 + more
     cpu.pc = interrupt.address
     if (!interrupt.constant) cpu.clearInterrupt(interrupt as Parameters<CPU['clearInterrupt']>[0])
   }
@@ -241,12 +250,14 @@ export function createCore(cpu: CPU): Core {
         case Op.Rjmp: pc = b; n -= 2; break
         case Op.Jmp: pc = b; n -= 3; break
         case Op.Ijmp: pc = (data[30] | (data[31] << 8)) & PC_MASK; n -= 2; break
-        case Op.Rcall: call(pc); pc = b; n -= 3; break
-        case Op.Call: call(pc + 1); pc = b; n -= 4; break
-        case Op.Icall: call(pc); pc = (data[30] | (data[31] << 8)) & PC_MASK; n -= 3; break
-        case Op.Ret: { const sp = (data[SPL] | (data[SPH] << 8)) + 2; setSp(sp); pc = ((data[(sp - 1) & 0xffff] << 8) | data[sp & 0xffff]) & PC_MASK; n -= 4; break }
+        case Op.Rcall: call(pc); pc = b; n -= 3 + more; break
+        case Op.Call: call(pc + 1); pc = b; n -= 4 + more; break
+        case Op.Icall: call(pc); pc = (data[30] | (data[31] << 8)) & PC_MASK; n -= 3 + more; break
+        case Op.Eijmp: pc = (data[30] | (data[31] << 8) | (data[EIND] << 16)) & PC_MASK; n -= 2; break
+        case Op.Eicall: call(pc); pc = (data[30] | (data[31] << 8) | (data[EIND] << 16)) & PC_MASK; n -= 4; break
+        case Op.Ret: pc = back(); n -= 4 + more; break
         case Op.Reti: {
-          const sp = (data[SPL] | (data[SPH] << 8)) + 2; setSp(sp); pc = ((data[(sp - 1) & 0xffff] << 8) | data[sp & 0xffff]) & PC_MASK; n -= 4
+          pc = back(); n -= 4 + more
           data[SREG] |= 0x80
           if (cpu.nextInterrupt < 0) break
           hold = true; cpu.pc = pc; cpu.cycles = end - n; return
@@ -256,6 +267,8 @@ export function createCore(cpu: CPU): Core {
         case Op.Ldi: data[a] = b; n--; break
         case Op.Lpm: data[a] = progBytes[(data[30] | (data[31] << 8)) & LAST_BYTE]; n -= 3; break
         case Op.LpmInc: { const z = data[30] | (data[31] << 8); data[a] = progBytes[z & LAST_BYTE]; data[30] = z + 1; data[31] = (z + 1) >> 8; n -= 3; break }
+        case Op.Elpm: data[a] = progBytes[(data[30] | (data[31] << 8) | (data[RAMPZ] << 16)) & FAR_BYTE]; n -= 3; break
+        case Op.ElpmInc: { const z = data[30] | (data[31] << 8) | (data[RAMPZ] << 16); data[a] = progBytes[z & FAR_BYTE]; data[30] = z + 1; data[31] = (z + 1) >> 8; data[RAMPZ] = (z + 1) >> 16; n -= 3; break }
         case Op.Push: { const sp = data[SPL] | (data[SPH] << 8); data[sp] = data[a]; setSp(sp - 1); n -= 2; break }
         case Op.Pop: { const sp = (data[SPL] | (data[SPH] << 8)) + 1; setSp(sp); data[a] = data[sp & 0xffff]; n -= 2; break }
         case Op.Bclr: data[SREG] &= ~a; n--; break
@@ -351,7 +364,13 @@ export function createCore(cpu: CPU): Core {
     const sp = data[SPL] | (data[SPH] << 8)
     data[sp] = back & 255
     data[(sp - 1) & 0xffff] = back >> 8
-    setSp(sp - 2)
+    if (wide) data[(sp - 2) & 0xffff] = back >> 16
+    setSp(sp - 2 - more)
+  }
+  /** Where the last call came from */
+  function back(): number {
+    const sp = (data[SPL] | (data[SPH] << 8)) + 2 + more; setSp(sp)
+    return ((wide ? data[(sp - 2) & 0xffff] << 16 : 0) | (data[(sp - 1) & 0xffff] << 8) | data[sp & 0xffff]) & PC_MASK
   }
 
   return {

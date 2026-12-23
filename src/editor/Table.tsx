@@ -173,11 +173,11 @@ export function InHand() {
 }
 
 const LEAN = { red: 24, black: -24, a: 24, b: -24, ground: 150 }
-/** Tips of the meter and the oscilloscope, on the pins they touch */
+/** Tips of the meter, the oscilloscope and the logic analyser, on the pins they touch */
 export function Probes() {
   const p = shown.value
   return <g class="ed-probes">{probes.value.map(t => {
-    const at = pointOf(p, PARTS, t.ref), lean = LEAN[t.want] + wayOut(p, PARTS, t.ref); if (!at) return null
+    const at = pointOf(p, PARTS, t.ref), lean = (LEAN[t.want as keyof typeof LEAN] ?? (+t.label % 2 ? 24 : -24)) + wayOut(p, PARTS, t.ref); if (!at) return null
     const dark = t.want === 'black' || t.want === 'ground' || t.want === 'red'
     return <g key={t.want} transform={`translate(${X(at[0])} ${X(at[1])}) rotate(${lean})`}><path d="M0 0L-1.2 -9H1.2z" fill="var(--metal)" /><path d="M-1.8 -9H1.8L5 -15V-31a5 5 0 0 0 -10 0V-15z" fill={t.color} /><text transform={`translate(0 -23) rotate(${-lean})`} y="3.2" font-size={t.label.length > 1 ? 5 : 9} fill={dark ? 'var(--panel)' : 'var(--ink)'}>{t.label}</text></g>
   })}</g>

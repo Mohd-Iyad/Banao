@@ -89,3 +89,15 @@ export const dht11: PartDef = {
     [0, 1, 2, 3, 4].flatMap(r => [0, 1, 2].map(c => rect(12.4 + c * 12.4, 14 + r * 9, 10.4, 4.6, 1.4, '#30466F'))).join('') + headerDown(['VCC', 'DATA', 'GND'], 20, 92, 110) + scorch(30, 38, 1.2),
   live: showBroken,
 }
+
+/** The same board with a finer sensor in a white case */
+export const dht22: PartDef = {
+  ...dht11, type: 'dht22', name: 'Fine temperature and humidity sensor (DHT22)', words: ['temperature', 'humidity', 'weather', 'hot', 'cold', 'frost', 'thermometer', 'dht22', 'am2302'],
+  help: 'Like the DHT11, but it also shows tenths of a degree, and works in frost. Write DHT22 in the code. It has a new number every two seconds.',
+  controls: [
+    { id: 'temp', name: 'Temperature', kind: 'slider', default: 21.5, min: -40, max: 80, step: .1, unit: '°C', low: 'Icy cold', high: 'Very hot' },
+    { id: 'hum', name: 'Humidity', kind: 'slider', default: 50, min: 0, max: 100, step: .1, unit: '%', low: 'Dry', high: 'Wet' },
+  ],
+  draw: () => pcb(.75, .75, 58.5, 98, 4, BOARD) + rect(5, 4, 50, 62, 3.5, FROST[0], INK) + rect(6.4, 60, 47.2, 4.6, 1.6, FROST[2]) +
+    [0, 1, 2, 3, 4, 5].flatMap(r => [0, 1, 2, 3].map(c => rect(10 + c * 10.6, 9 + r * 8.4, 8.2, 4.2, 1.4, '#4A5168'))).join('') + headerDown(['VCC', 'DATA', 'GND'], 20, 92, 110) + scorch(30, 38, 1.2),
+}

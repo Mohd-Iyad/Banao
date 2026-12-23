@@ -1,4 +1,4 @@
-// Timers 0, 1 and 2 of the ATmega328P. avr8js has timers, but they wake up on every count; these work out the
+// Timers 0, 1 and 2 of the ATmega328P, and timers 0 to 5 of the ATmega2560, whose 16-bit ones have a third output. avr8js has timers, but they wake up on every count; these work out the
 // next count where something happens and sleep until then. They also differ in what the datasheet says:
 // fast PWM stays high for value + 1 counts (avr8js: value), writing TIFR clears only the bits written,
 // and a counter that is already past its top runs on to its maximum.
@@ -33,11 +33,12 @@ type Interrupt = Parameters<CPU['clearInterrupt']>[0]
 /** One compare output: the value it compares with, and the pin it can drive */
 interface Channel { value: number; next: number; action: number; interrupt: Interrupt; port: AVRIOPort; pin: number }
 
-export function createTimers(cpu: CPU, b: AVRIOPort, d: AVRIOPort): void {
-  for (const config of [timer0Config, timer1Config, timer2Config]) createTimer(cpu, config, b, d)
+/** `portAt` finds a port by the address of its PORT register. A chip like the Uno's only needs ports B and D. */
+export function createTimers(cpu: CPU, b: AVRIOPort, d: AVRIOPort, configs: TimerConfig[] = [timer0Config, timer1Config, timer2Config], portAt = (at: number) => at === portBConfig.PORT ? b : d): void {
+  for (const config of configs) createTimer(cpu, config, portAt)
 }
 
-function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort): void {
+function createTimer(cpu: CPU, config: TimerConfig, portAt: (at: number) => AVRIOPort): void {
   const { data, writeHooks, readHooks } = cpu
   const wide = config.bits === 16
   const MAX = wide ? 0xffff : 0xff
@@ -45,9 +46,10 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
   const interrupt = (address: number, flagMask: number, enableMask: number): Interrupt =>
     ({ address, flagMask, enableMask, flagRegister: config.TIFR, enableRegister: config.TIMSK })
   const channel = (address: number, flag: number, enable: number, port: number, pin: number): Channel =>
-    ({ value: 0, next: 0, action: 0, interrupt: interrupt(address, flag, enable), port: port === portBConfig.PORT ? b : d, pin })
+    ({ value: 0, next: 0, action: 0, interrupt: interrupt(address, flag, enable), port: portAt(port), pin })
   const A = channel(config.compAInterrupt, config.OCFA, config.OCIEA, config.compPortA, config.compPinA)
   const B = channel(config.compBInterrupt, config.OCFB, config.OCIEB, config.compPortB, config.compPinB)
+  const C = config.OCRC ? channel(config.compCInterrupt, config.OCFC, config.OCIEC, config.compPortC, config.compPinC) : null
   const overflow = interrupt(config.ovfInterrupt, config.TOV, config.TOIE)
 
   let now: Mode = modes[0]
@@ -60,7 +62,7 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
   let scheduled = false
 
   const top = () => (now.top === 'ocrA' ? A.value : now.top === 'icr' ? icr : now.top)
-  const load = () => { A.value = A.next; B.value = B.next }
+  const load = () => { A.value = A.next; B.value = B.next; if (C) C.value = C.next }
   const drive = (c: Channel, how: number) => c.port.timerOverridePin(c.pin, how)
 
   /** Counts until the next one where a flag, a pin or a compare value changes. 0 = never. */
@@ -68,11 +70,12 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
     const t = top()
     if (now.shape === 'phase') {
       if (t === 0) return 0
-      if (up) return Math.min(t > count ? t - count : 1, A.value > count ? A.value - count : MAX, B.value > count ? B.value - count : MAX)
-      return Math.min(count > 0 ? count : 1, A.value < count ? count - A.value : MAX, B.value < count ? count - B.value : MAX)
+      const n = up ? Math.min(t > count ? t - count : 1, A.value > count ? A.value - count : MAX, B.value > count ? B.value - count : MAX)
+        : Math.min(count > 0 ? count : 1, A.value < count ? count - A.value : MAX, B.value < count ? count - B.value : MAX)
+      return !C ? n : up ? Math.min(n, C.value > count ? C.value - count : MAX) : Math.min(n, C.value < count ? count - C.value : MAX)
     }
     const wrap = (count <= t ? t : MAX) - count + 1
-    return Math.min(wrap, untilMatch(A), untilMatch(B))
+    const n = Math.min(wrap, untilMatch(A), untilMatch(B)); return C ? Math.min(n, untilMatch(C)) : n
   }
   function untilMatch(c: Channel): number {
     if (c.value > count) return c.value - count
@@ -105,6 +108,7 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
       }
       if (count === A.value) matched(A)
       if (count === B.value) matched(B)
+      if (C && count === C.value) matched(C)
       return
     }
     const t = top(), limit = count <= t ? t : MAX, before = count
@@ -113,6 +117,7 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
       if (now.shape === 'fast') {
         if (A.action >= 2 && before === A.value) act(A)
         if (B.action >= 2 && before === B.value) act(B)
+        if (C && C.action >= 2 && before === C.value) act(C)
       }
     } else {
       count += n - limit - 1
@@ -121,10 +126,12 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
       if (now.shape === 'fast') {
         if (A.action >= 2) drive(A, A.action === 2 ? HIGH : LOW)
         if (B.action >= 2) drive(B, B.action === 2 ? HIGH : LOW)
+        if (C && C.action >= 2) drive(C, C.action === 2 ? HIGH : LOW)
       }
     }
     if (count === A.value) matched(A)
     if (count === B.value) matched(B)
+    if (C && count === C.value) matched(C)
   }
 
   /** Brings the counter up to the present. Pins change at the cycle of their count. True if the next wake-up is out of date. */
@@ -167,6 +174,7 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
     const pwm = now.shape === 'fast' || now.shape === 'phase'
     setAction(A, (a >> 6) & 3, pwm && typeof now.top === 'number')
     setAction(B, (a >> 4) & 3, pwm)
+    if (C) setAction(C, (a >> 2) & 3, pwm)
   }
   function setAction(c: Channel, action: number, toggleReserved: boolean): void {
     const before = c.action
@@ -177,11 +185,12 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
     if (now.shape === 'fast' || now.shape === 'phase') return
     if (value & 0x80 && A.action) act(A)
     if (value & 0x40 && B.action) act(B)
+    if (C && value & 0x20 && C.action) act(C)
   }
 
   // Counting edges of pin 4 (timer 0) or 5 (timer 1)
-  const external = config.externalClockPort === portDConfig.PORT
-  const listeners = (d as unknown as { externalClockListeners: (((level: boolean) => void) | null)[] }).externalClockListeners
+  const external = config.externalClockPort !== 0
+  const listeners = (portAt(config.externalClockPort) as unknown as { externalClockListeners: (((level: boolean) => void) | null)[] }).externalClockListeners
   const listen = (select: number) => { listeners[config.externalClockPin] = select >= 6 ? level => { if (level === (select === 7)) step() } : null }
   function step(): void {
     const wanted = untilNext()
@@ -202,7 +211,7 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
     up = true
     if ((count === 0 && now.load === 'bottom') || (count === top() && now.load === 'top')) load()
   })
-  for (const [register, c] of [[config.OCRA, A], [config.OCRB, B]] as const) {
+  for (const [register, c] of [[config.OCRA, A], [config.OCRB, B], ...C ? [[config.OCRC, C] as const] : []] as const) {
     writeHooks[register] = change(value => {
       c.next = lowByte(value)
       if (now.load === 'now' || (now.shape === 'phase' && top() === 0)) c.value = c.next
@@ -219,16 +228,17 @@ function createTimer(cpu: CPU, config: TimerConfig, b: AVRIOPort, d: AVRIOPort):
     if (external) listen(select)
     return true
   })
+  const interrupts = [overflow, A.interrupt, B.interrupt, ...C ? [C.interrupt] : []]
   writeHooks[config.TIFR] = value => {
-    for (const i of [overflow, A.interrupt, B.interrupt]) cpu.clearInterruptByFlag(i, value)
+    for (const i of interrupts) cpu.clearInterruptByFlag(i, value)
     return true
   }
   writeHooks[config.TIMSK] = value => {
-    for (const i of [overflow, A.interrupt, B.interrupt]) cpu.updateInterruptEnable(i, value)
+    for (const i of interrupts) cpu.updateInterruptEnable(i, value)
   }
   if (wide) {
     const keepHigh = (value: number, _old: number, addr: number) => { high = value; data[addr] = value; return true }
-    for (const register of [config.TCNT, config.OCRA, config.OCRB, config.ICR]) writeHooks[register + 1] = keepHigh
+    for (const register of [config.TCNT, config.OCRA, config.OCRB, config.ICR, ...C ? [config.OCRC] : []]) writeHooks[register + 1] = keepHigh
     writeHooks[config.ICR] = change(value => { icr = lowByte(value) })
     writeHooks[config.TCCRC] = change(force)
   }

@@ -25,11 +25,11 @@ describe("the student's own names", () => {
 })
 
 describe('suggestions', () => {
-  it('wait for three letters', () => { expect(labels('di')).toEqual([]); expect(labels('dig')).toEqual(['digitalWrite', 'digitalRead']) })
+  it('wait for three letters', () => { expect(labels('di')).toEqual([]); expect(labels('dig')).toEqual(['digitalWrite', 'digitalRead', 'digitalPinToInterrupt']) })
   it('correct capitals', () => expect(labels('digitalwri')[0]).toBe('digitalWrite'))
   it('put exact starts first, then words inside names', () => {
     expect(labels('Ser')).toEqual(expect.arrayContaining(['Serial', 'Serial.begin']))
-    expect(labels('wri')).toEqual(['digitalWrite', 'analogWrite'])
+    expect(labels('wri')).toEqual(['digitalWrite', 'analogWrite', 'FILE_WRITE'])
     expect(labels('println')).toEqual(['Serial.println'])
   })
   it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN', 'LedControl', 'FastLED']); expect(labels('kno')).toEqual(['knobPin']) })

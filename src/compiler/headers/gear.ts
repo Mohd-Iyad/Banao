@@ -86,8 +86,27 @@ public:
   }
 };
 class RTC_DS1307 : public BzClock { public: uint8_t isrunning() { return !(look(0) >> 7); } };
+enum Ds3231SqwPinMode { DS3231_OFF = 0x1C, DS3231_SquareWave1Hz = 0x00, DS3231_SquareWave1kHz = 0x08, DS3231_SquareWave4kHz = 0x10, DS3231_SquareWave8kHz = 0x18 };
+enum Ds3231Alarm1Mode { DS3231_A1_PerSecond = 0x0F, DS3231_A1_Second = 0x0E, DS3231_A1_Minute = 0x0C, DS3231_A1_Hour = 0x08, DS3231_A1_Date = 0x00, DS3231_A1_Day = 0x10 };
+enum Ds3231Alarm2Mode { DS3231_A2_PerMinute = 0x7, DS3231_A2_Minute = 0x6, DS3231_A2_Hour = 0x4, DS3231_A2_Date = 0x0, DS3231_A2_Day = 0x8 };
 class RTC_DS3231 : public BzClock {
+  void flip(uint8_t at, uint8_t bits, bool on) { uint8_t v = look(at); put(at, on ? v | bits : v & ~bits); }
+  /** Minute, hour and day are the same in both alarms. The top bit of each says that it does not matter. */
+  bool alarm(uint8_t at, const DateTime &t, uint8_t mode, bool day, uint8_t bit) {
+    if (!(look(0x0E) & 4)) return false;
+    uint8_t w = t.dayOfTheWeek();
+    put(at, pack(t.minute()) | (mode & 1) << 7); put(at + 1, pack(t.hour()) | (mode & 2) << 6); put(at + 2, (day ? 0x40 | (w ? w : 7) : pack(t.day())) | (mode & 4) << 5);
+    flip(0x0E, bit, true); return true;
+  }
 public:
+  /** Says no while SQW gives a square wave */
+  bool setAlarm1(const DateTime &t, Ds3231Alarm1Mode m) { if (!(look(0x0E) & 4)) return false; put(7, pack(t.second()) | (m & 1) << 7); return alarm(8, t, m >> 1 & 7, m & 0x10, 1); }
+  bool setAlarm2(const DateTime &t, Ds3231Alarm2Mode m) { return alarm(0x0B, t, m & 7, m & 8, 2); }
+  void disableAlarm(uint8_t n) { flip(0x0E, 1 << (n - 1), false); } void clearAlarm(uint8_t n) { flip(0x0F, 1 << (n - 1), false); }
+  bool alarmFired(uint8_t n) { return look(0x0F) >> (n - 1) & 1; }
+  Ds3231SqwPinMode readSqwPinMode() { uint8_t m = look(0x0E) & 0x1C; return m & 4 ? DS3231_OFF : (Ds3231SqwPinMode)m; }
+  void writeSqwPinMode(Ds3231SqwPinMode m) { put(0x0E, (look(0x0E) & ~0x1C) | m); }
+  void enable32K() { flip(0x0F, 8, true); } void disable32K() { flip(0x0F, 8, false); } bool isEnabled32K() { return look(0x0F) >> 3 & 1; }
   bool lostPower() { return look(0x0F) >> 7; }
   void adjust(const DateTime &t) { BzClock::adjust(t); put(0x0F, look(0x0F) & 0x7F); }
   float getTemperature() { return (int8_t)look(0x11) + (look(0x12) >> 6) * 0.25f; }
@@ -159,7 +178,7 @@ public:
   enum StatusCode : uint8_t { STATUS_OK, STATUS_ERROR, STATUS_COLLISION, STATUS_TIMEOUT, STATUS_NO_ROOM, STATUS_INTERNAL_ERROR, STATUS_INVALID, STATUS_CRC_WRONG, STATUS_MIFARE_NACK = 0xFF };
   enum PICC_Type : uint8_t { PICC_TYPE_UNKNOWN, PICC_TYPE_ISO_14443_4, PICC_TYPE_ISO_18092, PICC_TYPE_MIFARE_MINI, PICC_TYPE_MIFARE_1K, PICC_TYPE_MIFARE_4K, PICC_TYPE_MIFARE_UL };
   enum PICC_Command : uint8_t { PICC_CMD_REQA = 0x26, PICC_CMD_WUPA = 0x52, PICC_CMD_HLTA = 0x50, PICC_CMD_MF_AUTH_KEY_A = 0x60, PICC_CMD_MF_AUTH_KEY_B = 0x61, PICC_CMD_MF_READ = 0x30, PICC_CMD_MF_WRITE = 0xA0 };
-  enum PCD_Register : uint8_t { CommandReg = 0x02, ComIrqReg = 0x08, DivIrqReg = 0x0A, ErrorReg = 0x0C, Status2Reg = 0x10, FIFODataReg = 0x12, FIFOLevelReg = 0x14, ControlReg = 0x18, BitFramingReg = 0x1A, ModeReg = 0x22, TxControlReg = 0x28, TxASKReg = 0x2A, CRCResultRegH = 0x42, CRCResultRegL = 0x44, VersionReg = 0x6E };
+  enum PCD_Register : uint8_t { CommandReg = 0x02, ComIEnReg = 0x04, DivIEnReg = 0x06, ComIrqReg = 0x08, DivIrqReg = 0x0A, ErrorReg = 0x0C, Status1Reg = 0x0E, Status2Reg = 0x10, FIFODataReg = 0x12, FIFOLevelReg = 0x14, ControlReg = 0x18, BitFramingReg = 0x1A, ModeReg = 0x22, TxControlReg = 0x28, TxASKReg = 0x2A, CRCResultRegH = 0x42, CRCResultRegL = 0x44, VersionReg = 0x6E };
   enum PCD_Command : uint8_t { PCD_Idle, PCD_CalcCRC = 3, PCD_Transceive = 12, PCD_MFAuthent = 14, PCD_SoftReset };
   typedef struct { uint8_t size, uidByte[10], sak; } Uid;
   typedef struct { uint8_t keyByte[6]; } MIFARE_Key;
@@ -242,6 +261,8 @@ protected:
   bool put(uint8_t at, uint8_t v) { wire->beginTransmission(addr); wire->write(at); wire->write(v); return wire->endTransmission() == 0; }
   uint8_t look(uint8_t at) { ask(at, 1); return wire->read(); }
   void ask(uint8_t at, uint8_t n) { wire->beginTransmission(addr); wire->write(at); wire->endTransmission(false); wire->requestFrom(addr, n); }
+  /** Change only some bits of a place */
+  void part(uint8_t at, uint8_t mask, uint8_t v) { put(at, (look(at) & ~mask) | (v & mask)); }
   int16_t next() { uint8_t hi = wire->read(); return (uint16_t)hi << 8 | (uint8_t)wire->read(); }
   BzSix(uint8_t a = 0x68) : wire(&Wire), addr(a) {}
 };
@@ -259,15 +280,52 @@ const TILT = `#pragma once
 #define MPU6050_GYRO_FS_500 1
 #define MPU6050_GYRO_FS_1000 2
 #define MPU6050_GYRO_FS_2000 3
+#define MPU6050_DLPF_BW_256 0
+#define MPU6050_DLPF_BW_188 1
+#define MPU6050_DLPF_BW_98 2
+#define MPU6050_DLPF_BW_42 3
+#define MPU6050_DLPF_BW_20 4
+#define MPU6050_DLPF_BW_10 5
+#define MPU6050_DLPF_BW_5 6
+#define MPU6050_DHPF_RESET 0
+#define MPU6050_DHPF_5 1
+#define MPU6050_DHPF_2P5 2
+#define MPU6050_DHPF_1P25 3
+#define MPU6050_DHPF_0P63 4
+#define MPU6050_DHPF_HOLD 7
+#define MPU6050_INTMODE_ACTIVEHIGH 0
+#define MPU6050_INTMODE_ACTIVELOW 1
+#define MPU6050_INTDRV_PUSHPULL 0
+#define MPU6050_INTDRV_OPENDRAIN 1
+#define MPU6050_INTLATCH_50USPULSE 0
+#define MPU6050_INTLATCH_WAITCLEAR 1
+#define MPU6050_INTCLEAR_STATUSREAD 0
+#define MPU6050_INTCLEAR_ANYREAD 1
+#define MPU6050_INTERRUPT_MOT_BIT 6
+#define MPU6050_INTERRUPT_DATA_RDY_BIT 0
 class MPU6050 : BzSix {
 public:
   MPU6050(uint8_t a = 0x68) : BzSix(a) {}
   void initialize() { put(0x6B, 1); setFullScaleGyroRange(0); setFullScaleAccelRange(0); }
   bool testConnection() { return (look(0x75) >> 1 & 0x3F) == 0x34; }
   void setSleepEnabled(bool on) { put(0x6B, on ? 0x41 : 1); }
-  void setFullScaleAccelRange(uint8_t r) { put(0x1C, r << 3); } void setFullScaleGyroRange(uint8_t r) { put(0x1B, r << 3); }
+  void setFullScaleAccelRange(uint8_t r) { part(0x1C, 0x18, r << 3); } void setFullScaleGyroRange(uint8_t r) { put(0x1B, r << 3); }
   void getMotion6(int16_t *ax, int16_t *ay, int16_t *az, int16_t *gx, int16_t *gy, int16_t *gz) { ask(0x3B, 14); *ax = next(); *ay = next(); *az = next(); next(); *gx = next(); *gy = next(); *gz = next(); }
   void getAcceleration(int16_t *x, int16_t *y, int16_t *z) { ask(0x3B, 6); *x = next(); *y = next(); *z = next(); } void getRotation(int16_t *x, int16_t *y, int16_t *z) { ask(0x43, 6); *x = next(); *y = next(); *z = next(); }
+  void setRate(uint8_t r) { put(0x19, r); } uint8_t getRate() { return look(0x19); }
+  void setDLPFMode(uint8_t m) { part(0x1A, 7, m); } uint8_t getDLPFMode() { return look(0x1A) & 7; }
+  void setDHPFMode(uint8_t m) { part(0x1C, 7, m); } uint8_t getDHPFMode() { return look(0x1C) & 7; }
+  void setMotionDetectionThreshold(uint8_t t) { put(0x1F, t); } uint8_t getMotionDetectionThreshold() { return look(0x1F); }
+  void setMotionDetectionDuration(uint8_t t) { put(0x20, t); } uint8_t getMotionDetectionDuration() { return look(0x20); }
+  void setInterruptMode(bool low) { part(0x37, 0x80, low << 7); } bool getInterruptMode() { return look(0x37) >> 7; }
+  void setInterruptDrive(bool open) { part(0x37, 0x40, open << 6); } bool getInterruptDrive() { return look(0x37) >> 6 & 1; }
+  void setInterruptLatch(bool on) { part(0x37, 0x20, on << 5); } bool getInterruptLatch() { return look(0x37) >> 5 & 1; }
+  void setInterruptLatchClear(bool any) { part(0x37, 0x10, any << 4); } bool getInterruptLatchClear() { return look(0x37) >> 4 & 1; }
+  void setIntEnabled(uint8_t v) { put(0x38, v); } uint8_t getIntEnabled() { return look(0x38); }
+  void setIntMotionEnabled(bool on) { part(0x38, 0x40, on << 6); } bool getIntMotionEnabled() { return look(0x38) >> 6 & 1; }
+  void setIntDataReadyEnabled(bool on) { part(0x38, 1, on); } bool getIntDataReadyEnabled() { return look(0x38) & 1; }
+  /** Looking at the news also takes them away */
+  uint8_t getIntStatus() { return look(0x3A); } bool getIntMotionStatus() { return look(0x3A) >> 6 & 1; } bool getIntDataReadyStatus() { return look(0x3A) & 1; }
   int16_t getTemperature() { ask(0x41, 2); return next(); }
   int16_t getAccelerationX() { ask(0x3B, 2); return next(); } int16_t getAccelerationY() { ask(0x3D, 2); return next(); } int16_t getAccelerationZ() { ask(0x3F, 2); return next(); }
   int16_t getRotationX() { ask(0x43, 2); return next(); } int16_t getRotationY() { ask(0x45, 2); return next(); } int16_t getRotationZ() { ask(0x47, 2); return next(); }
@@ -280,15 +338,21 @@ const TILT_ADA = `#pragma once
 typedef enum { MPU6050_RANGE_2_G, MPU6050_RANGE_4_G, MPU6050_RANGE_8_G, MPU6050_RANGE_16_G } mpu6050_accel_range_t;
 typedef enum { MPU6050_RANGE_250_DEG, MPU6050_RANGE_500_DEG, MPU6050_RANGE_1000_DEG, MPU6050_RANGE_2000_DEG } mpu6050_gyro_range_t;
 typedef enum { MPU6050_BAND_260_HZ, MPU6050_BAND_184_HZ, MPU6050_BAND_94_HZ, MPU6050_BAND_44_HZ, MPU6050_BAND_21_HZ, MPU6050_BAND_10_HZ, MPU6050_BAND_5_HZ } mpu6050_bandwidth_t;
+typedef enum { MPU6050_HIGHPASS_DISABLE, MPU6050_HIGHPASS_5_HZ, MPU6050_HIGHPASS_2_5_HZ, MPU6050_HIGHPASS_1_25_HZ, MPU6050_HIGHPASS_0_63_HZ, MPU6050_HIGHPASS_UNUSED, MPU6050_HIGHPASS_HOLD } mpu6050_highpass_t;
 class Adafruit_MPU6050 : BzSix {
 public:
   bool begin(uint8_t a = MPU6050_I2CADDR_DEFAULT, TwoWire *w = &Wire, int32_t = 0) {
     addr = a; wire = w; wire->begin(); if (look(0x75) != 0x68) return false;
     put(0x6B, 1); delay(1); setAccelerometerRange(MPU6050_RANGE_2_G); setGyroRange(MPU6050_RANGE_500_DEG); return true;
   }
-  void setAccelerometerRange(mpu6050_accel_range_t r) { put(0x1C, r << 3); } mpu6050_accel_range_t getAccelerometerRange() { return (mpu6050_accel_range_t)(look(0x1C) >> 3 & 3); }
+  void setAccelerometerRange(mpu6050_accel_range_t r) { part(0x1C, 0x18, r << 3); } mpu6050_accel_range_t getAccelerometerRange() { return (mpu6050_accel_range_t)(look(0x1C) >> 3 & 3); }
   void setGyroRange(mpu6050_gyro_range_t r) { put(0x1B, r << 3); } mpu6050_gyro_range_t getGyroRange() { return (mpu6050_gyro_range_t)(look(0x1B) >> 3 & 3); }
   void setFilterBandwidth(mpu6050_bandwidth_t b) { put(0x1A, b); } mpu6050_bandwidth_t getFilterBandwidth() { return (mpu6050_bandwidth_t)(look(0x1A) & 7); }
+  void setHighPassFilter(mpu6050_highpass_t f) { part(0x1C, 7, f); } mpu6050_highpass_t getHighPassFilter() { return (mpu6050_highpass_t)(look(0x1C) & 7); }
+  void setSampleRateDivisor(uint8_t d) { put(0x19, d); } uint8_t getSampleRateDivisor() { return look(0x19); }
+  void setInterruptPinPolarity(bool low) { part(0x37, 0x80, low << 7); } void setInterruptPinLatch(bool held) { part(0x37, 0x20, held << 5); }
+  void setMotionInterrupt(bool on) { part(0x38, 0x40, on << 6); } bool getMotionInterruptStatus() { return look(0x3A) >> 6 & 1; }
+  void setMotionDetectionThreshold(uint8_t t) { put(0x1F, t); } void setMotionDetectionDuration(uint8_t t) { put(0x20, t); }
   bool enableSleep(bool on) { return put(0x6B, on ? 0x41 : 1); }
   /** In metres per second squared, radians per second, and degrees */
   bool getEvent(sensors_event_t *a, sensors_event_t *g, sensors_event_t *t) {
@@ -299,8 +363,29 @@ public:
 };
 `
 
+/** Counts 4 for each click. Pins that can interrupt are never missed; the others are looked at in read(). */
+const KNOB = `#pragma once
+#include <Arduino.h>
+class Encoder {
+  uint8_t a, b, at; volatile int32_t n; Encoder *next;
+  static Encoder *&all() { static Encoder *first = nullptr; return first; }
+  static void woken() { for (Encoder *e = all(); e; e = e->next) e->look(); }
+  uint8_t place() { return digitalRead(a) ? digitalRead(b) ? 0 : 1 : digitalRead(b) ? 3 : 2; }
+  void look() { uint8_t now = place(), by = (now - at) & 3; if (by == 1) n++; else if (by == 3) n--; at = now; }
+  void wake(uint8_t pin) { int i = digitalPinToInterrupt(pin); if (i != NOT_AN_INTERRUPT) attachInterrupt(i, woken, CHANGE); }
+public:
+  Encoder(uint8_t one, uint8_t two) : a(one), b(two), n(0) {
+    pinMode(a, INPUT_PULLUP); pinMode(b, INPUT_PULLUP); delayMicroseconds(2000); at = place(); next = all(); all() = this;
+    wake(a); wake(b);
+  }
+  int32_t read() { noInterrupts(); look(); int32_t v = n; interrupts(); return v; }
+  int32_t readAndReset() { noInterrupts(); look(); int32_t v = n; n = 0; interrupts(); return v; }
+  void write(int32_t v) { noInterrupts(); look(); n = v; interrupts(); }
+};
+`
+
 /** The files that this code asks for */
 export const gearHeaders = (code: string): Record<string, string> => ({
-  ...(/RTClib\.h/.test(code) && { 'RTClib.h': CLOCK }), ...(/TM1637Display\.h/.test(code) && { 'TM1637Display.h': DIGITS }), ...(/MFRC522\.h/.test(code) && { 'MFRC522.h': CARDS }),
+  ...(/RTClib\.h/.test(code) && { 'RTClib.h': CLOCK }), ...(/TM1637Display\.h/.test(code) && { 'TM1637Display.h': DIGITS }), ...(/MFRC522\.h/.test(code) && { 'MFRC522.h': CARDS }), ...(/\bEncoder\.h/.test(code) && { 'Encoder.h': KNOB }),
   ...(/MPU6050\.h/.test(code) && { 'bz_six.h': SIX, 'MPU6050.h': TILT, 'Adafruit_MPU6050.h': TILT_ADA }),
 })

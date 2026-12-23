@@ -20,7 +20,7 @@ export function stages(l: Lesson): Stage[] {
   for (const s of l.steps) {
     if (s.kind === 'fix') {
       const good = withCode(s.answer.project ?? now, s.answer.code ?? codeOf(now))
-      out.push({ name: `${l.id} fix`, project: withCode(s.broken.project ?? now, s.broken.code ?? codeOf(now)), checks: s.checks, answer: good, pass: s.pass })
+      out.push({ name: `${l.id} fix`, project: withCode(s.broken.project ?? now, s.broken.code ?? codeOf(now)), checks: s.checks, answer: good, pass: s.pass }); if (s.unseen) now = good
     }
     if (s.kind === 'change') for (const [i, e] of s.edits.entries()) {
       out.push({ name: `${l.id} edit ${i + 1}`, project: now, checks: e.checks, answer: withCode(now, e.answer), pass: e.pass }); now = withCode(now, e.answer)
@@ -42,6 +42,7 @@ export function pointed(l: Lesson): Pointed[] {
     if (s.kind === 'run' || s.kind === 'measure') add(at, now, s.point, s.kind === 'measure' && s.also ? { at: s.also, say: '' } : undefined)
     if (s.kind === 'read') { for (const p of s.parts) out.push({ where: at, target: p.at, project: now }); add(at, now, s.quiz.point) }
     if (s.kind === 'fix') add(at, withCode(s.broken.project ?? now, s.broken.code ?? codeOf(now)), ...s.hints.map(h => h.point))
+    if (s.kind === 'fix' && s.unseen) now = withCode(s.answer.project ?? now, s.answer.code ?? codeOf(now))
     if (s.kind === 'change') for (const e of s.edits) { add(at, now, e.point); now = withCode(now, e.answer) }
     if (s.kind === 'challenge') add(at, now, ...s.hints.map(h => h.point))
   }

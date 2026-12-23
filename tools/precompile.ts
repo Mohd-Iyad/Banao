@@ -1,4 +1,4 @@
-// Compiles sketches ahead of time into public/programs, so unedited lesson code runs before the compiler arrives.
+// Compiles sketches ahead of time into public/programs, so unedited code of lessons and examples runs before the compiler arrives.
 // Run with: node tools/precompile.ts
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -8,6 +8,7 @@ import type { BoardType } from '../src/compiler/boards.ts'
 import { build, buildRaw, type Toolchain } from '../src/compiler/build.ts'
 import { programKey } from '../src/compiler/key.ts'
 import { pack } from '../src/compiler/ready.ts'
+import type { Example } from '../src/extras/examples.ts'
 import type { Lesson } from '../src/lessons/types.ts'
 import type { Project } from '../src/model/types.ts'
 
@@ -59,6 +60,8 @@ export function lessonSketches(lessons: Lesson[]): (Sketch & { mayFail?: boolean
     return out
   })
 }
+/** The examples on an Uno, for the same reason */
+export const exampleSketches = (examples: Example[]): Sketch[] => examples.filter(e => e.project.parts.some(p => p.type === 'uno')).map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))
 /** The board is always the first part of a lesson */
 export const isEspLesson = (l: Lesson) => l.start.parts[0]?.type !== 'uno'
 /** Lesson files import each other without ".ts", as Vite allows and Node does not */
@@ -71,6 +74,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const good: Sketch[] = [], left: string[] = []
   for (const s of lessonSketches(await readLessons())) if (!s.mayFail || (await nodeCompile(s.code)).ok) good.push(s); else left.push(s.name)
   if (left.length) console.log(`Not made ready, because they have a mistake on purpose: ${left.join(', ')}`)
+  good.push(...exampleSketches((await import(new URL('../src/extras/examples.ts', import.meta.url).href) as { EXAMPLES: Example[] }).EXAMPLES))
   const keys = await precompile(good)
   console.log(`${keys.length} programs from ${good.length} sketches written to ${fileURLToPath(programs)}`)
 }
