@@ -23,7 +23,7 @@ export function createWatch() {
       if (frames.length && f.t < frames.at(-1)!.t) clear()
       frames = [...frames.filter(x => x.t > f.t - SPAN), f]
       for (const [id, s] of Object.entries(f.parts)) {
-        const v = level(s), was = high.get(id)
+        const v = level(s), was = high.get(id) ?? (f.t < SPAN ? false : undefined) // everything is dark before a run
         if (!was && v > 0.3) { high.set(id, true); if (was === false) count.set(id, (count.get(id) ?? 0) + 1) } else if (v < 0.1) high.set(id, false)
       }
     },

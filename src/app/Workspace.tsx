@@ -25,7 +25,7 @@ export function Workspace() {
         <div class="drawer" data-guide="parts"><Piece from="../editor/PartsDrawer.tsx" name="PartsDrawer" what="The parts" /></div></> : <LessonPanel />}
     </aside>
     <main class="stage" aria-label="Circuit">
-      <div class="view2d" hidden={view.value !== '2d'}><Piece from="../editor/Canvas.tsx" name="Canvas" what="The wiring area" /></div>
+      <div class="view2d" hidden={view.value !== '2d'}><Piece from="./Wiring.tsx" name="Wiring" what="The wiring area" /></div>
       {(opened3D || view.value === '3d') && <div class="view3d" hidden={view.value !== '3d'}><Piece from="../view3d/View3D.tsx" name="View3D" what="The 3D view" with={{ active: view.value === '3d' }} /></div>}
       <div class="over"><div class="seg" role="group" aria-label="View" data-guide="view">
         <button type="button" aria-pressed={view.value === '2d'} onClick={() => { view.value = '2d' }}>Wiring</button><button type="button" aria-pressed={view.value === '3d'} onClick={() => { view.value = '3d' }}>3D view</button></div></div>
@@ -33,7 +33,7 @@ export function Workspace() {
     <section class="code" aria-label="Code and Serial monitor">
       <RunRow />
       <button type="button" class="btn small code-toggle" aria-expanded={codeOpen} onClick={() => setCode(!codeOpen)}>{codeOpen ? 'Hide the code' : 'Show the code'}</button>
-      <div class="codebox" data-guide="code"><Piece from="../code/CodePanel.tsx" name="CodePanel" what="The code box" with={{ resetTo: lessonCode.value, volts: useVolts() }} /></div>
+      <div class="codebox"><Piece from="../code/CodePanel.tsx" name="CodePanel" what="The code box" with={{ resetTo: lessonCode.value, volts: useVolts() }} /></div>
     </section>
     <FootBar />
   </div>

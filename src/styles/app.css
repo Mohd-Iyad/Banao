@@ -45,7 +45,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 @media (min-width: 1700px) { .work.bench { --side: 320px } }
 .left { grid-area: left; background: var(--panel); border-right: 1px solid var(--edge); overflow: auto; padding: 16px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
 .bench .left { padding: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) }
-.drawer { min-height: 0; overflow: auto; grid-row: 2 }
+.drawer { min-height: 0; overflow: auto; grid-row: 2; padding: 12px }
 .drawer-toggle, .code-toggle { display: none }
 .stage { grid-area: stage; position: relative; background: var(--canvas); overflow: hidden; min-width: 0 }
 .view2d, .view3d { position: absolute; inset: 0 }
@@ -67,22 +67,16 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 
 .foot { grid-area: foot; background: var(--desk); border-top: 1px solid var(--edge); min-width: 0 }
 .footrow { height: var(--bar); display: flex; align-items: center; gap: 10px; padding: 0 12px }
-.problems { position: relative }
 .btn.has { background: var(--warn-t); border-color: var(--warn); color: var(--warn) }
-.problist { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 7; width: 380px; max-height: 320px; overflow: auto; list-style: none; padding: 6px; background: var(--panel); border: 1px solid var(--control); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 26 44 / .2) }
-.problist button { display: grid; width: 100%; text-align: left; border: 0; background: none; border-radius: 6px; padding: 8px 10px; line-height: 1.35 }
-.problist button:hover { background: var(--tint) }
-.problist small { font-size: 13px; color: var(--ink2) }
-.problist em { font-style: normal; font-weight: 600; color: var(--action); margin-top: 2px }
-.tray { height: var(--tray); border-top: 1px solid var(--edge); background: var(--panel); overflow: hidden }
 .piece-note { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; color: var(--ink2); text-align: center }
+.foot .piece-note { display: flex; align-items: center; justify-content: flex-start; height: auto; min-height: var(--bar); padding: 4px 12px }
 
 .point, .tip { position: absolute; background: var(--action); color: var(--panel); font-weight: 600; font-size: 15px; line-height: 19px; padding: 8px 12px; border-radius: 6px; border: 1.5px solid var(--ink); white-space: nowrap }
 .point::after, .tip::after { content: ""; position: absolute; width: 10px; height: 10px; background: inherit; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; left: calc(var(--at, 50%) - 6.5px); top: calc(var(--at, 50%) - 6.5px) }
-.point.above::after, .tip.above::after { top: auto; bottom: -6.5px; transform: rotate(45deg) }
-.point.below::after, .tip.below::after { top: -6.5px; transform: rotate(225deg) }
-.point.left::after { left: auto; right: -6.5px; transform: rotate(-45deg) }
-.point.right::after { left: -6.5px; transform: rotate(135deg) }
+.point.to-above::after, .tip.to-above::after { top: auto; bottom: -6.5px; transform: rotate(45deg) }
+.point.to-below::after, .tip.to-below::after { top: -6.5px; transform: rotate(225deg) }
+.point.to-left::after { left: auto; right: -6.5px; transform: rotate(-45deg) }
+.point.to-right::after { left: -6.5px; transform: rotate(135deg) }
 .tiphost { position: fixed; inset: 0; z-index: 12; pointer-events: none }
 .tip { background: var(--ink); max-width: 340px; width: max-content; white-space: normal; pointer-events: auto; display: flex; align-items: center; gap: 12px }
 .tip button { height: 28px; border: 0; border-radius: 4px; background: var(--panel); color: var(--ink); font-weight: 600; padding: 0 10px; white-space: nowrap; flex: none }
@@ -99,11 +93,11 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .cable { stroke: var(--action); stroke-width: 3.4 }
 
 .loading { position: fixed; inset: 0; background: var(--desk); z-index: 20; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; transition: opacity .24s ease-out }
-.loading.out { opacity: 0; pointer-events: none }
+.loading.out { opacity: 0; transition-delay: .16s; pointer-events: none }
 .loading .logo { height: 70px }
 .loading .wire { width: min(620px, 80vw); overflow: visible }
 .loading .cut { overflow: hidden }
-.loading .cable { stroke: none; transition: transform .24s ease-out }
+.loading .cable { stroke: none; transition: transform .16s ease-out }
 .loading p { font-size: 18px; min-height: 27px }
 .loading p + p { font-size: 15px; color: var(--ink2); min-height: 23px }
 

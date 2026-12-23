@@ -9,7 +9,7 @@ import { at, pointed } from '../lessons/state'
 import type { Point, Target } from '../lessons/types'
 import { splitRef } from '../model/types'
 import { PARTS } from '../parts'
-import { type Box, dottedRoute, panelRoute, type Placed, placeLabel, type Side, wrap } from './place'
+import { type Box, dottedRoute, keepWhole, panelRoute, type Placed, placeLabel, type Side, wrap } from './place'
 
 interface Ring { box: Box; round?: boolean; tight?: boolean }
 interface Label extends Placed { w: number; h: number; lines: string[] }
@@ -55,13 +55,14 @@ function draw(a: Aim): Drawing | null {
   }
   const named = main.map(f => add(f, f.say)); marks.forEach(f => add(f, f.say))
   const also = a.also && find({ at: a.also, say: '' }); if (also) rings.push(also.ring)
-  if (a.ring) { const b = el(a.ring === 'next' ? '.left [data-next]' : '.left [data-choices]'); if (b) rings.push({ box: grow(b, 3) }) }
+  if (a.ring) { const b = el(a.ring === 'next' ? '.left [data-next]' : '.left [data-choices]'); if (b) rings.push({ box: grow(b, a.ring === 'next' ? 3 : 7) }) }
+  for (const r of rings) if (!r.round) r.box = keepWhole(r.box, screenBox)
   const out: Drawing = { rings, labels }, first = main[0]
   if (first) {
     const plug = el('.steps .now .plug'), step = el('.steps .now'), stage = el('.stage'), lane = (stage?.y ?? 48) + 56
-    const inside = panel && plug && step ? panelRoute(plug, step, panel) : null, problems = pointed.value ? el('[data-guide="problems"]') : null
-    const from = inside?.out ?? (panel && plug ? { x: panel.x + panel.w - 1, y: Math.max(panel.y + 20, Math.min(panel.y + panel.h - 20, plug.y + 12)) } : problems && { x: problems.x + problems.w, y: problems.y + 4 })
-    if (from && first.ring.box.x > from.x) { out.solid = inside?.d; out.dotted = dottedRoute(from, first.ring.box, named[0], lane) }
+    const route = panel && plug && step ? panelRoute(plug, step, panel) : null, problems = pointed.value ? el('[data-guide="problems"]') : null
+    const from = route?.out ?? (panel && plug ? { x: panel.x + panel.w - 1, y: Math.max(panel.y + 20, Math.min(panel.y + panel.h - 20, plug.y + 12)) } : problems && { x: problems.x + problems.w, y: problems.y + 4 })
+    if (from && first.ring.box.x > from.x) { out.solid = route?.d; out.dotted = dottedRoute(from, first.ring.box, named[0], lane) }
   }
   return rings.length ? out : null
 }
@@ -95,6 +96,6 @@ export function Guide() {
       {pic.solid && <><path class="cable-edge" d={pic.solid} /><path class="cable" d={pic.solid} /></>}
       {pic.rings.map((r, i) => <g key={i}>{!r.tight && shape(r, 'ring-back')}{shape(r, 'ring')}</g>)}
     </svg>
-    {pic.labels.map((l, i) => <div key={i} class={`point ${l.side}`} style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px`, '--at': `${l.arrow}px` }}>{l.lines.map((t, j) => <div key={j}>{t}</div>)}</div>)}
+    {pic.labels.map((l, i) => <div key={i} class={`point to-${l.side}`} style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px`, '--at': `${l.arrow}px` }}>{l.lines.map((t, j) => <div key={j}>{t}</div>)}</div>)}
   </div>
 }

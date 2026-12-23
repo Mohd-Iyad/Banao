@@ -7,12 +7,13 @@ import { exists, fetchPiece } from './pieces'
 interface Item { say: string; weight: number; load: () => Promise<unknown>; /** The simulator can start without it */ extra?: boolean }
 const piece = (say: string, weight: number, ...paths: string[]): Item[] => paths.some(exists) ? [{ say, weight, load: () => Promise.all(paths.map(fetchPiece)) }] : []
 const FACES = ['400 16px "Atkinson Hyperlegible Next"', '600 16px "Atkinson Hyperlegible Next"', '700 16px "Atkinson Hyperlegible Next"', '400 14px "Atkinson Hyperlegible Mono"', '600 14px "Atkinson Hyperlegible Mono"']
-const D3 = '../view3d/View3D.tsx'
+const D3 = '../view3d/View3D.tsx', BAR = '../instruments/InstrumentsBar.tsx'
 
 const items: Item[] = [
   { say: 'the letters', weight: 1, load: () => Promise.all(FACES.map(f => document.fonts.load(f, 'Aa0Ω'))).catch(() => {}) },
-  ...piece('the wiring area', 3, '../editor/Canvas.tsx', '../editor/PartsDrawer.tsx'),
+  ...piece('the wiring area', 3, './Wiring.tsx', '../editor/PartsDrawer.tsx'),
   ...piece('the code box', 4, '../code/CodePanel.tsx'),
+  ...(exists(BAR) ? [{ say: 'the instruments', weight: 1, load: () => fetchPiece(BAR).catch(() => {}) }] : []), // the bar has its own Try again
   ...piece('your files', 1, '../save/FileMenu.tsx', '../extras/ExtrasMenu.tsx'),
   ...(exists('../lessons/data/index.ts') ? [{ say: 'the lessons', weight: 2, load: async () => { const m = await fetchPiece('../lessons/data/index.ts'); if (!lessons.value.length) lessons.value = m!.LESSONS as Lesson[] } }] : []),
   // The 3D view is drawn only when it is opened. Its files come now, so that it opens at once and works without internet.

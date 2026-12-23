@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Box, cross, placeLabel, wrap } from '../../src/guide/place'
+import { keepWhole, type Box, cross, placeLabel, wrap } from '../../src/guide/place'
 
 const screen: Box = { x: 0, y: 0, w: 1366, h: 768 }, size = { w: 140, h: 38 }
 const inside = (b: Box) => b.x >= 8 && b.y >= 8 && b.x + b.w <= 1358 && b.y + b.h <= 760
@@ -34,4 +34,10 @@ describe('long labels', () => {
   const width = (s: string) => s.length * 8
   it('wrap at words', () => { expect(wrap('Click this end of the wire to pick it up', 200, width)).toEqual(['Click this end of the', 'wire to pick it up']) })
   it('short ones stay on one line', () => { expect(wrap('Click Run', 200, width)).toEqual(['Click Run']) })
+})
+describe('rings', () => {
+  it('stay whole when their target touches the edge of the screen', () => {
+    expect(keepWhole({ x: 1000, y: 700, w: 369, h: 80 }, { x: 0, y: 0, w: 1366, h: 768 })).toEqual({ x: 1000, y: 700, w: 361, h: 63 })
+    expect(keepWhole({ x: -4, y: 100, w: 50, h: 20 }, { x: 0, y: 0, w: 1366, h: 768 })).toEqual({ x: 5, y: 100, w: 41, h: 20 })
+  })
 })

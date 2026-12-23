@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks'
 
 type Module = Record<string, unknown>
 const files = import.meta.glob<Module>([
-  '../editor/Canvas.tsx', '../editor/PartsDrawer.tsx', '../code/CodePanel.tsx', '../view3d/View3D.tsx', '../instruments/InstrumentsBar.tsx',
+  './Wiring.tsx', '../editor/PartsDrawer.tsx', '../code/CodePanel.tsx', '../view3d/View3D.tsx', '../instruments/InstrumentsBar.tsx',
   '../save/FileMenu.tsx', '../extras/ExtrasMenu.tsx', '../extras/RealPage.tsx', '../lessons/data/index.ts', './Credits.tsx',
 ])
 const loaded = new Map<string, Module>()

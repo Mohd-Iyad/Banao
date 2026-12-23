@@ -23,13 +23,13 @@ function LessonWire({ count }: { count: number }) {
 function LessonCard({ l }: { l: Lesson }) {
   const done = doneIds.value.includes(l.id), next = nextLesson.value?.id === l.id
   return <button type="button" class={`lcard${done ? ' did' : ''}${next ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
-    {next && <span class="point above here" aria-hidden="true">{doneIds.value.length ? 'Open this one next' : 'Start here'}</span>}
+    {next && <span class="point to-above here" aria-hidden="true">{doneIds.value.length ? 'Open this one next' : 'Start here'}</span>}
     <span class="num">{done ? <Tick /> : l.n}</span>
     <span><b>{l.title}</b><small>{l.about}</small>{done ? <small class="okay">Complete</small> : next && <small class="go">Open lesson</small>}</span>
     <span class="th" aria-hidden="true">{l.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span>
   </button>
 }
-const Cards = ({ of }: { of: Lesson[] }) => <div class="lgrid"><LessonWire count={of.length} />{of.map(l => <LessonCard key={l.id} l={l} />)}</div>
+const Cards = ({ of }: { of: Lesson[] }) => <div class={`lgrid${of.findIndex(l => l.id === nextLesson.value?.id) < 3 && of.some(l => l.id === nextLesson.value?.id) ? ' room' : ''}`}><LessonWire count={of.length} />{of.map(l => <LessonCard key={l.id} l={l} />)}</div>
 
 export function LessonsPage() {
   const by = (g: ReturnType<typeof group>) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), motors = by('motors'), challenges = by('challenges')

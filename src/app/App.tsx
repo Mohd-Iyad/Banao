@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { preloadCompiler } from '../compiler/client'
 import { Guide } from '../guide/Guide'
 import { watchLessons } from '../lessons/controller'
+import { lesson } from '../lessons/state'
 import { LessonsPage } from '../lessons/LessonsPage'
 import { toggleRun, watchCode } from './actions'
 import { Loading } from './Loading'
@@ -14,9 +15,10 @@ import { TopBar } from './TopBar'
 import { Welcome } from './Welcome'
 import { Workspace } from './Workspace'
 
-const FADE = 240
+/** The plug arrives in 160 ms, then the screen fades. The page below can be used at once. */
+const FADE = 400
 export function App() {
-  const s = screen.value, [open, setOpen] = useState(false), [curtain, setCurtain] = useState(true)
+  const s = screen.value, l = lesson.value, [open, setOpen] = useState(false), [curtain, setCurtain] = useState(true)
   const start = () => setOpen(was => { if (!was) { begin(); setTimeout(() => setCurtain(false), FADE); setTimeout(preloadCompiler, FADE) } return true })
   useEffect(() => { loadAll().then(start, () => {}) }, [])
   useEffect(() => {
@@ -27,7 +29,7 @@ export function App() {
     }
     addEventListener('keydown', key, true); return () => { removeEventListener('keydown', key, true); stops.forEach(f => f()) }
   }, [])
-  useEffect(() => { document.title = s === 'lesson' ? 'Lesson: Banao' : s === 'bench' ? 'Workbench: Banao' : 'Banao: build and code circuits' }, [s])
+  useEffect(() => { document.title = s === 'lesson' && l ? `${l.title} - Banao` : s === 'bench' ? 'Workbench - Banao' : s === 'credits' ? 'Credits - Banao' : 'Banao: build and code circuits' }, [s, l])
   return <>
     {open && (s === 'hello' ? <Welcome /> : <div class="app">
       <TopBar />

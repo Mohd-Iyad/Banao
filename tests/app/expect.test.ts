@@ -61,4 +61,8 @@ describe('watch', () => {
     expect(w.blinks('led1')).toBe(3)
     w.add(frame(0, 0)); expect(w.blinks('led1')).toBe(0)
   })
+  it('counts a light that is on from the first moment of a run, but not one that was on before counting began', () => {
+    const w = createWatch(); ;[1, 1, 0, 1].forEach((b, i) => w.add(frame(0.01 + i * 0.03, b))); expect(w.blinks('led1')).toBe(2)
+    w.clear(); w.add(frame(1, 1)); expect(w.blinks('led1')).toBe(0)
+  })
 })

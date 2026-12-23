@@ -123,14 +123,16 @@ function Control({ part, c }: { part: Part; c: ControlDef }) {
 const BadMark = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M8 6v4M8 12v.1" stroke="var(--mark)" stroke-width="1.8" stroke-linecap="round" /></svg>
 /** Faults beside the part or pin they are about. `why` false: only what a person can see, not the cause. */
 export function Faults({ why }: { why: boolean }) {
-  const [open, setOpen] = useState<string | null>(null), p = project.value, groups = new Map<string, Fault[]>()
+  const [open, setOpen] = useState<string | null>(null), [near, setNear] = useState<string | null>(null), p = project.value, groups = new Map<string, Fault[]>()
   for (const f of faults.value) { const k = f.at.part ?? (f.at.ref ? f.at.ref.slice(0, f.at.ref.indexOf(':')) + (partOf(p, f.at.ref.slice(0, f.at.ref.indexOf(':')))?.leads ? '' : f.at.ref) : f.at.wire ?? ''); groups.set(k, [...groups.get(k) ?? [], f]) }
   if (hand.value && hand.value.kind !== 'wire') return null
   return <>{[...groups].map(([key, all]) => {
     all.sort((a, b) => +(b.level === 'part') - +(a.level === 'part')); const f = all[0], shownNow = open === key, burned = all.find(x => x.kind === 'burned' && x.at.part)
+    const small = f.level !== 'part' && !shownNow && near !== key // a warning is only a mark until someone looks at it
+    const come = () => setNear(key), go = () => setNear(null)
     const box = (): Box | null => { const q = shown.value, part = f.at.part && partOf(q, f.at.part); if (part) return boxOf(q, PARTS, part); if (f.at.ref) return dot(pointOf(q, PARTS, f.at.ref)); const r = f.at.wire && routes.value.get(f.at.wire); return r ? dot(along(r.pts).at) : null }
-    return <Stick rank={2} key={key} cls={`ed-fault ${f.level === 'part' ? 'bad' : 'warn'}${shownNow ? ' open' : ''}`} side="above" gap={6} box={box}>
-      <div class="ed-row"><button type="button" class="ed-sym" aria-expanded={shownNow} onClick={() => setOpen(shownNow ? null : key)}><BadMark /><span>{f.symptom}</span>{all.length > 1 && !shownNow && <em>+{all.length - 1}</em>}</button>
+    return <Stick rank={2} key={key} cls={`ed-fault ${f.level === 'part' ? 'bad' : 'warn'}${shownNow || near === key ? ' open' : ''}`} onPointerEnter={come} onPointerLeave={go} onFocusIn={come} onFocusOut={go} side="above" gap={6} box={box}>
+      <div class="ed-row"><button type="button" class="ed-sym" aria-label={f.symptom} aria-expanded={shownNow} onClick={() => setOpen(shownNow ? null : key)}><BadMark />{!small && <span>{f.symptom}</span>}{all.length > 1 && !shownNow && !small && <em>+{all.length - 1}</em>}</button>
         {burned && !readOnly.value && <button type="button" class="ed-btn ed-swap" onClick={() => { setOpen(null); replacePart(burned.at.part!) }}>Replace part</button>}</div>
       {shownNow && <div class="ed-why">{all.map((x, i) => <div key={x.id}>{i > 0 && <b>{x.symptom}</b>}{why ? <p>{x.explain}</p> : i === 0 && <p>Look closely at this part and the wires around it. What do you notice?</p>}</div>)}</div>}
     </Stick>

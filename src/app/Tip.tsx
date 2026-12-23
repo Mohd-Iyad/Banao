@@ -17,7 +17,7 @@ export function Tip() {
     const later = setTimeout(() => addEventListener('pointerdown', away, true)) // not the click that opened it
     return () => { clearTimeout(later); removeEventListener('keydown', key, true); removeEventListener('resize', close); removeEventListener('pointerdown', away, true) }
   }, [t])
-  return <div class="tiphost" role="status">{t && <div ref={box} class={`tip ${at?.side ?? ''}`} style={at ? { left: `${at.x}px`, top: `${at.y}px`, '--at': `${at.arrow}px` } : { visibility: 'hidden' }}>
+  return <div class="tiphost" role="status">{t && <div ref={box} class={`tip to-${at?.side}`} style={at ? { left: `${at.x}px`, top: `${at.y}px`, '--at': `${at.arrow}px` } : { visibility: 'hidden' }}>
     <span>{t.text}</span>{t.action && <button type="button" onClick={() => { const go = t.action!.do; tip.value = null; go() }}>{t.action.label}</button>}
   </div>}</div>
 }

@@ -21,10 +21,9 @@ const PAGE: Credit[] = [
 ]
 const BOARD: Credit[] = [
   { name: 'avr8js', what: 'Behaves like the chip on the board', licence: 'MIT', text: avr8js, from: 'https://github.com/wokwi/avr8js' },
-  { name: 'avr-gcc and binutils', what: 'Turn code into a program for the board, right here in the browser', licence: 'GNU General Public License 3.0 or later', from: 'https://gcc.gnu.org' },
+  { name: 'avr-gcc-wasm, by edrys-labs', what: 'avr-gcc and binutils. They turn code into a program for the board, right here in the browser', licence: 'GNU General Public License 3.0', from: 'https://github.com/edrys-labs/avr-gcc-wasm' },
   { name: 'avr-libc', what: 'Basic functions for the chip', licence: 'Modified BSD licence', from: 'https://github.com/avrdudes/avr-libc' },
   { name: 'Arduino core for AVR, with the Servo and Wire libraries', what: 'Words such as digitalWrite and delay', licence: 'GNU Lesser General Public License 2.1 or later', from: 'https://github.com/arduino/ArduinoCore-avr' },
-  { name: 'LiquidCrystal and LiquidCrystal I2C', what: 'Write on small screens', licence: 'Open source, see the project page', from: 'https://github.com/arduino-libraries/LiquidCrystal' },
   { name: 'DHT sensor library, by Adafruit', what: 'Reads the temperature and humidity sensor', licence: 'MIT', from: 'https://github.com/adafruit/DHT-sensor-library' },
   { name: 'Adafruit Unified Sensor', what: 'Used by the DHT sensor library', licence: 'Apache License 2.0', from: 'https://github.com/adafruit/Adafruit_Sensor' },
 ]
@@ -37,7 +36,8 @@ const Part = ({ title, children }: { title: string; children: ComponentChildren 
 export default function Credits() {
   return <main class="credits">
     <button type="button" class="btn" onClick={goLessons}>All lessons</button>
-    <Part title="About Banao"><p>Banao is made for the AITM IoT club. Its drawings, 3D models, lessons and sounds are its own work. Banao is free software under the GNU General Public License 3.0.</p>
+    <Part title="About Banao"><p>Banao is made for the AITM IoT club. Its drawings, 3D models, lessons and sounds are its own work.</p>
+      <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>
     <Part title="The page"><List of={PAGE} /></Part>
     <Part title="The board and its code"><List of={BOARD} /></Part>

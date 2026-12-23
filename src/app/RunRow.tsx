@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Speed } from '../sim/protocol'
 import { sim } from '../sim/client'
+import { checking } from '../lessons/state'
 import { restart, runNote, setSpeed, started, toggleRun } from './actions'
 import { statusOf } from './status'
 import { compiler, frame, run, speed } from './store'
@@ -15,10 +16,10 @@ function useSlow() {
 }
 
 export function RunRow() {
-  const on = run.value !== 'stopped', s = statusOf(run.value, compiler.value, frame.value, speed.value, useSlow(), !!started.value, runNote.value)
+  const on = run.value !== 'stopped', testing = on && checking.value, now = statusOf(run.value, compiler.value, frame.value, speed.value, useSlow(), !!started.value, runNote.value), s = testing ? { tone: 'live', text: 'Testing your circuit...' } : now
   return <div class="runbar" role="group" aria-label="Run the circuit">
     <button type="button" class={`btn run ${on ? 'stop' : 'main'}`} data-guide="run" title={`${on ? 'Stop' : 'Run'} (Ctrl+Enter)`} onClick={toggleRun}>{on ? 'Stop' : 'Run'}</button>
-    <button type="button" class="btn" title="Start the board from the beginning" onClick={restart}>Restart</button>
+    <button type="button" class="btn" title="Start the board from the beginning" disabled={testing} onClick={restart}>Restart</button>
     <div class={`status ${s.tone}`}><span class="dot" /><span>{s.text}</span></div>
     <span class="sr" role="status">{s.text.replace(/\d+:\d+|\d+%/, '')}</span>
     <div class="speed"><span id="speed-name">Speed</span>

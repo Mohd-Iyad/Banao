@@ -26,6 +26,7 @@ export async function startRun() {
     if (!problems.value.length) runNote.value = compiler.value.phase === 'failed' ? 'The compiler could not be downloaded. Check the internet, then click Run again.' : 'The code could not be prepared. Click Run to try again.'
     return
   }
+  problems.value = result.warnings ?? []
   started.value = { n: (started.value?.n ?? 0) + 1, project: project.value, program: result.program }
   sim.speed(speed.value); sim.run(project.value, result.program); run.value = 'running'
 }

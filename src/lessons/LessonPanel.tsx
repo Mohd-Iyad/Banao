@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { goBench, goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { Rich, Text } from '../app/Rich'
-import { problems, project, run } from '../app/store'
+import { project, run } from '../app/store'
 import { splitRef, type Ref } from '../model/types'
 import { PARTS } from '../parts'
 import * as C from './controller'
 import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
-import { at, checking, lesson, lessons, nextLesson } from './state'
+import { at, checking, group, lesson, lessons, nextLesson } from './state'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
 
@@ -55,7 +55,7 @@ function Hints({ hints, s }: { hints: readonly Hint[]; s: LessonState }) {
   return <>{hints.slice(0, s.hints).map((h, i) => <div class="hint" key={i} role={i === s.hints - 1 ? 'status' : undefined}><b>Hint {i + 1}</b> <Rich>{h.say}</Rich></div>)}
     {s.hints < 3 && <div class="choices"><button type="button" class="btn" onClick={C.hint}>{s.hints ? 'Another hint' : 'Give me a hint'}</button></div>}</>
 }
-const Verdict = ({ s }: { s: LessonState }) => checking.value ? <p class="quiet" role="status">Checking your answer...</p> : s.no ? <No>{s.no}</No> : null
+const Verdict = ({ s }: { s: LessonState }) => checking.value ? <p class="quiet">Testing your circuit...</p> : s.no ? <No>{s.no}</No> : null
 
 function Change({ st, s, l }: { st: Extract<Step, { kind: 'change' }>; s: LessonState; l: Lesson }) {
   const e = st.edits[s.edit], late = useLate(`${s.edit}`)
@@ -78,7 +78,8 @@ function Read({ st, s, l }: { st: Extract<Step, { kind: 'read' }>; s: LessonStat
 
 function Body({ l, s }: { l: Lesson; s: LessonState }) {
   const st = l.steps[s.step], running = run.value === 'running'
-  if (problems.value.length && !s.ok) { const p = problems.value[0]; return <><p>The code has a small mistake, so it cannot run yet.</p><p>Look at <b>line {p.line}</b>. {p.title}</p></> }
+  const p = C.mistake.value
+  if (p && !s.ok) return <><p>The code has a small mistake, so it cannot run yet.</p><p>Look at <b>line {p.line}</b>. {p.title}</p></>
   if (st.kind === 'predict') return <><Text>{st.ask}</Text><Choices of={st} s={s} />
     {s.ok && <>{s.picked === st.answer ? <Pass>{`You are right. ${st.why}`}</Pass> : <div class="learn" role="status"><Text>{`Good try. ${st.why}`}</Text></div>}<Next>{nextName(l, s)}</Next></>}</>
   if (st.kind === 'build') return <><Build st={st} />{s.ok && <><Pass>The circuit is ready.</Pass><Next>{nextName(l, s)}</Next></>}</>
@@ -107,8 +108,8 @@ export function LessonPanel() {
   const l = lesson.value, s = at.value, now = useRef<HTMLLIElement>(null)
   useEffect(() => { now.current?.scrollIntoView({ block: 'nearest' }) }, [s?.step, s?.ok, s?.hints, s?.no])
   if (!l || !s) return null
-  const total = lessons.value.filter(x => x.kind === l.kind).length
-  return <><div class="crumb">{l.kind === 'lesson' ? `Lesson ${l.n} of ${total}` : 'Challenge'}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
+  const kind = group(l), mates = lessons.value.filter(x => group(x) === kind).sort((a, b) => a.n - b.n), place = `${mates.indexOf(l) + 1} of ${mates.length}`
+  return <><div class="crumb">{kind === 'lessons' ? `Lesson ${place}` : kind === 'motors' ? `Motors and power ${place}` : 'Challenge'}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
     <h2>{l.title}</h2>
     <ol class="steps">{l.steps.map((st, i) => {
       const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]

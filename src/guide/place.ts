@@ -9,6 +9,12 @@ const GAP = 11, EDGE = 8, TIP = 16
 export const cross = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), v))
 
+/** A ring is drawn 4 px wide on both sides of its line, so it keeps 5 px from the edge of the screen */
+export function keepWhole(b: Box, screen: Box): Box {
+  const x = Math.max(b.x, screen.x + 5), y = Math.max(b.y, screen.y + 5)
+  return { x, y, w: Math.min(b.x + b.w, screen.x + screen.w - 5) - x, h: Math.min(b.y + b.h, screen.y + screen.h - 5) - y }
+}
+
 /** The first side with a free place; if there is none, the one that covers least. It never covers the target if any side has room. */
 export function placeLabel(ring: Box, size: { w: number; h: number }, screen: Box, avoid: Box[], sides: Side[]): Placed {
   const cx = ring.x + ring.w / 2, cy = ring.y + ring.h / 2, all: Side[] = [...sides, ...(['below', 'above', 'left', 'right'] as const).filter(s => !sides.includes(s))]
