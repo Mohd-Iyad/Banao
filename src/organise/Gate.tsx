@@ -20,8 +20,8 @@ export function Gate() {
     <div class="org-head"><div><h2>Plan a workshop or a class</h2><p>Choose lessons and send one link to your group. Print a plan for the day, all the answers and certificates.</p></div>
       <button type="button" class="btn" onClick={goHome}>Home page</button></div>
     <div class="gate-ways">
-      <form onSubmit={go}><h3>I have a code</h3>
-        <label class="org-field"><b>Your organiser code</b><input ref={input} class="gate-code" value={code} maxLength={LENGTH + 6} placeholder="ABCDE-23456" autocomplete="off" autocapitalize="characters" spellcheck={false}
+      <form onSubmit={go}>
+        <label class="org-field"><b>I have an organiser code</b><input ref={input} class="gate-code" value={code} maxLength={LENGTH + 6} placeholder="ABCDE-23456" autocomplete="off" autocapitalize="characters" spellcheck={false}
           aria-invalid={wrong} aria-describedby="gate-say" onInput={e => { setCode(e.currentTarget.value.toUpperCase()); if (wrong) setState('ask') }} /></label>
         <p id="gate-say" class={wrong ? 'gate-bad' : ''} role="status">{state === 'busy' ? 'Checking...' : wrong ? SAY[state] : `The page stays open in this tab for ${HOURS} hours. After that it asks for the code again.`}</p>
         <button class="btn main" aria-disabled={state === 'busy'}>Open the organiser page</button>

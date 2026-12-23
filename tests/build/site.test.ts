@@ -21,7 +21,8 @@ it('asks for the models of lesson parts first, stores the others later, and then
   const context = await browser.newContext(), page = await context.newPage(); await page.goto(site.url)
   await page.getByRole('button', { name: "Let's build" }).waitFor({ timeout: 40000 })
   const models = () => new Set(site.asked.filter(p => p.startsWith('models/')).map(p => p.slice(7, -4))), later = all.filter(t => !early.has(t))
-  expect([...models()].sort()).toEqual(all.filter(t => early.has(t)).sort())
+  // The home page opens before the 3D files are here. They follow by themselves, and only those of the lessons.
+  await expect.poll(() => [...models()].sort(), { timeout: 20000 }).toEqual(all.filter(t => early.has(t)).sort())
   console.log('Asked before the first button:', new Set(site.asked).size, 'files. Not in the list:', [...new Set(site.asked)].filter(p => !readFileSync(resolve(out, 'sw.js'), 'utf8').includes(`"${p}"`)))
   await page.getByRole('button', { name: "Let's build" }).click() // now the compiler comes, and after it the rest
   await expect.poll(() => later.every(t => models().has(t)), { timeout: 60000 }).toBe(true)

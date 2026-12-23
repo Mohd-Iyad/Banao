@@ -39,6 +39,6 @@ export function App() {
       <Guide />
     </div>)}
     <Tip />
-    {curtain && <Loading leaving={open} onSkip={start} />}
+    {curtain && <Loading leaving={open} />}
   </>
 }

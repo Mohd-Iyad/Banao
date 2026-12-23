@@ -149,3 +149,5 @@
 .upnext.won { border-color: var(--ok); background: var(--ok-t) }
 .lessons .teach { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 56px; padding: 16px 0 0; border-top: 1px solid var(--edge) }
 .lessons .teach + .fine { margin-top: 24px }
+
+.steps .complete { margin: 4px 0 0 } .steps .complete b { display: block; font-size: 20px; line-height: 1.25 } .steps .complete span { color: var(--ink2) }

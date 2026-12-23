@@ -25,11 +25,12 @@ function useVolts() {
 }
 
 type Panel = ComponentType<{ want?: string | null }>
+const getPanel = () => import('../instruments/SensorPanel')
 let SensorPanel: Panel | null = null
 /** The side panel, downloaded ahead of the first Run */
 function useSensors() {
   const [, again] = useState(0), on = working.value && withControls(project.value).length > 0
-  useEffect(() => { if (!SensorPanel) import('../instruments/SensorPanel').then(m => { SensorPanel = m.SensorPanel; again(n => n + 1) }, () => { /* tried again at the next Run */ }) }, [on])
+  useEffect(() => { if (!SensorPanel) getPanel().then(m => { SensorPanel = m.SensorPanel; again(n => n + 1) }, () => { /* tried again at the next Run */ }) }, [on])
   const to = aim.value.points[0]?.at, want = to && 'el' in to && to.el.startsWith('control:') ? to.el.slice(8) : null
   return { on, want, View: on && !closed.value ? SensorPanel : null }
 }

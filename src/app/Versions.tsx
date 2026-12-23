@@ -4,6 +4,16 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.9.0', date: '24 December 2026', news: [
+    'The parts on the home page work: press the yellow button',
+    'Certificates come from an organiser: at once when a student finishes, with the organiser\'s own picture if there is one, and a ready message for email or WhatsApp',
+    'A finished lesson lights a lamp and shows how far you are',
+    'Dragging the line between two panels is smooth, the examples open faster, and running the code again takes half the time',
+    'The marked line is always the one that runs, also during a long delay',
+    'The Serial monitor shows every number your code prints on a line, not only the last one',
+    'The circuit keeps its place in low windows, and "Show my circuit" brings it back when it is out of sight',
+    'A double click on a wire no longer deletes it, and a double click on Run no longer stops it',
+  ] },
   { n: '0.8.1', date: '24 December 2026', news: [
     'Drag the line between two panels to make them bigger or smaller. Click it twice for the usual size',
     'The organiser page shows what Banao Pro will be',

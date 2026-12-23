@@ -19,7 +19,13 @@ export function clean(x: unknown): Sizes {
 export const sized = (panel: Panel, now: number, more: number, spare: number) => Math.round(Math.max(LEAST[panel], Math.min(now + Math.max(0, spare), now + more)))
 
 export const sizes = signal<Sizes>({})
-const show = (k: Panel, n?: number) => { const s = document.documentElement.style; if (n === undefined) s.removeProperty(`--own-${k}`); else s.setProperty(`--own-${k}`, `${n}px`) }
+/** One rule of its own, only for the boxes that use the sizes. On the whole page every change would lay out thousands of drawings again. */
+let rule: CSSStyleDeclaration | null = null
+function own() {
+  if (!rule) { const s = new CSSStyleSheet(); s.insertRule('.work, .bay, .in-tray {}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; rule = (s.cssRules[0] as CSSStyleRule).style }
+  return rule
+}
+const show = (k: Panel, n?: number) => { const s = own(); if (n === undefined) s.removeProperty(`--own-${k}`); else s.setProperty(`--own-${k}`, `${n}px`) }
 export function setSize(k: Panel, n?: number) { const next = { ...sizes.peek() }; if (n === undefined) delete next[k]; else next[k] = n; sizes.value = next; show(k, n) }
 export function keepSizes() { try { localStorage.setItem(KEY, JSON.stringify(sizes.peek())) } catch { /* only until the page closes */ } }
 if (typeof document !== 'undefined') { try { sizes.value = clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')) } catch { /* the usual sizes */ } for (const [k, n] of Object.entries(sizes.peek())) show(k as Panel, n) }

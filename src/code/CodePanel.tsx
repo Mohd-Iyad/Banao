@@ -17,11 +17,13 @@ const share = signal(USUAL)
 
 export interface CodePanelProps { volts?: Volts; /** The lesson's own code. Shows "Reset code" when the student's code is different. */ resetTo?: string | null }
 
+/** Not in one line with "then": the build would leave a style sheet that does not arrive without an answer */
+const getBlocks = () => import('../blocks/BlocksView')
 let View: ComponentType<{ volts?: Volts }> | null = null
 /** Blockly is large, so it is only downloaded when somebody opens the blocks */
 function Blocks({ volts }: { volts?: Volts }) {
   const [, again] = useState(0), [failed, setFailed] = useState(false)
-  const load = () => { setFailed(false); import('../blocks/BlocksView').then(m => { View = m.BlocksView; again(n => n + 1) }, () => setFailed(true)) }
+  const load = () => { setFailed(false); getBlocks().then(m => { View = m.BlocksView; again(n => n + 1) }, () => setFailed(true)) }
   useEffect(() => { if (!View) load() }, [])
   if (View) return <View volts={volts} />
   return <><div class="code-bar"><Switch /></div>{failed

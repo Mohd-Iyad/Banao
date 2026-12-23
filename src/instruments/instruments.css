@@ -139,3 +139,6 @@
   .in-tabs { flex-wrap: wrap }
   .in-tabs button { min-height: 38px }
 }
+
+/* A low window, or a laptop that is zoomed in: the circuit keeps its place */
+@media (max-height: 560px) { .in-tray, .in-tray.tall { height: min(var(--own-tray, 210px), 46vh) } }

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
-import { canSkip3D, loading } from './load'
+import { loading } from './load'
 import { Logo } from './Logo'
 
 /** The Guide Wire is the bar: its plug reaches the socket when everything has arrived */
-export function Loading({ onSkip, leaving }: { onSkip: () => void; leaving: boolean }) {
-  const { part, done, total, say, state } = loading.value, [slow, setSlow] = useState(false), x = 40 + part * 516, [arrived, setArrived] = useState(false)
+export function Loading({ leaving }: { leaving: boolean }) {
+  const { part, done, total, say, state } = loading.value, x = 40 + part * 516, [arrived, setArrived] = useState(false)
   useEffect(() => { if (state !== 'ready') return; const t = setTimeout(() => setArrived(true), 160); return () => clearTimeout(t) }, [state])
-  useEffect(() => { const t = setTimeout(() => setSlow(true), 10_000); return () => clearTimeout(t) }, [])
   return <main class={`loading${leaving ? ' out' : ''}`}>
     <Logo lit={arrived} />
     <svg class="wire" viewBox="0 0 620 60" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}>
@@ -23,6 +22,5 @@ export function Loading({ onSkip, leaving }: { onSkip: () => void; leaving: bool
       <p>{state === 'failed' ? 'Check the internet connection, then try again.' : state === 'ready' ? '' : `Loading ${say}, ${done} of ${total}`}</p>
     </div>
     {state === 'failed' && <button class="btn main" ref={b => b?.focus()} onClick={() => location.reload()}>Try again</button>}
-    {state === 'loading' && slow && canSkip3D.value && <button class="btn" onClick={onSkip}>Start without 3D</button>}
   </main>
 }

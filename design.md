@@ -175,7 +175,7 @@ The footer has the licence on the left, the version in the middle and the develo
 - The organiser page opens with a code that the owner gives out. The site holds a fingerprint of each code and never the code itself. After a right code the page stays open for ten hours in that tab, also after a reload; a new tab asks again. Links for students need no code, and show only the chosen lessons until all are done. A Pro plan has its place on that page and is not released yet. Without a server this is a polite lock: a programmer could walk around it. **[You]**
 - The page opens from the home page. Choose lessons or a ready-made set, then copy one link. Students who open it see only those lessons, in order.
 - It prints a plan with times, all the answers for helpers, and a certificate to write names on. The times are estimates.
-- When all lessons of the workshop (or the nine first lessons) have a tick, students can print a certificate. The name is typed there and is never stored or sent. Anyone can make one, so it is a keepsake and not a proof. **[Call]**
+- Only an organiser gives certificates. See "Certificates" below.
 
 ### Live classes [You]
 
@@ -186,6 +186,15 @@ The footer has the licence on the left, the version in the middle and the develo
 - The server checks the organiser code, so nobody can open or watch a live class without one. The planner page itself is open source, so a programmer could still show it to themselves; it only prints plans. **[Call]**
 - Children use this, so it keeps as little as possible: a first name, the lesson, the step and the ticks, deleted when the class ends or a few days after the workshop. **[Call]**
 - Upstash Redis was chosen because the site already runs on Vercel and a free database can be connected there. **[Call]**
+
+### Certificates [You]
+
+- They belong to a live class. When every lesson has a tick, the student types the name for the certificate. An email or a WhatsApp number is asked for as well, the student's or a parent's, and both may stay empty. **[Call]**
+- The certificate comes by itself on the student's screen, or waits for a button if the organiser prefers that.
+- The site sends no emails, because that needs an outside service. The organiser gets buttons that open their own mail program or WhatsApp with the message already written, and a button that copies it. The text can be changed.
+- The certificate of Banao is always there. An organiser can use a picture of their own instead and click the place where the name goes. The picture is made smaller in the browser before it is sent.
+- Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days.
+- The email and the number are seen only by the organiser and are deleted when the class ends. The name on the certificate, the workshop, the lessons and the date stay for the 60 days. **[Call]**
 
 ### Sizes of the panels [You]
 
@@ -418,13 +427,15 @@ When space runs out, the serial monitor becomes a tab, then the drawer becomes i
 ```
 
 - The wire grows with the real download. When it reaches the socket, a small LED lights and the simulator opens.
-- After 10 seconds on a slow connection, it offers to start without 3D.
+- It does not wait for the 3D view. Those files arrive behind the open home page.
 - If something fails, it says what and offers **Try again**.
 - Compiler progress then shows quietly in the running status, above the code.
 
 ### Motion
 
 Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle except a slow, gentle pulse on the ring that shows a student where to click. People who prefer reduced motion get still versions.
+
+The parts on the home page run for three seconds once in a tab, and again whenever somebody presses the yellow button or a part. A finished lesson lights a lamp once. Nothing counts down, nothing pretends to be scarce, and no number is invented: many of the people here are children. **[Call]**
 
 ## 7. How it works
 

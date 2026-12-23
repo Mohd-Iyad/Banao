@@ -1,6 +1,6 @@
 // The student has finished every lesson: the certificate, and where to send it
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { PartPic } from '../app/PartPic'
+import { Spark } from '../app/Spark'
 import { why } from './ask'
 import { certLink } from './message'
 import { claim, seat } from './student'
@@ -10,7 +10,7 @@ export function Finish({ title }: { title: string }) {
   const s = seat.value, live = !!s?.me && (!s.over || !!s.cert)
   return <section class="upnext won finish"><div><h2>{title ? `You finished ${title}` : 'You finished every lesson'}</h2>
     {!live ? <p>Every lesson has a tick. Show this page to your teacher to get your certificate.</p> : s!.cert ? <Ready code={s!.cert} /> : s!.asked ? <p role="status">Your teacher has your name. Your certificate shows up here as soon as it is given.</p> : <Claim first={s!.name} />}</div>
-    <span class="pics" aria-hidden="true"><PartPic type="led" /></span></section>
+    <Spark wire={false} /></section>
 }
 function Ready({ code }: { code: string }) {
   const b = useRef<HTMLAnchorElement>(null)

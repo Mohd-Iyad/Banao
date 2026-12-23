@@ -6,8 +6,9 @@ import { Dialog } from './Dialog'
 import { clearAll, current, deleteProject, goBackTo, listProjects, listVersions, openSaved, renameProject, undoDelete, type Opened } from './store'
 import { ago, clock } from './words'
 
-function Drawing({ picture: { parts, wires } }: { picture: Picture }) {
-  const all = [...parts, ...wires].flatMap(x => x.at); if (!all.length) return <div class="save-pic empty">Empty</div>
+function Drawing({ picture }: { picture?: Picture }) {
+  // A damaged record must not close the way to the other projects
+  const { parts, wires } = Array.isArray(picture?.parts) && Array.isArray(picture.wires) ? picture : { parts: [], wires: [] }, all = [...parts, ...wires].flatMap(x => x.at); if (!all.length) return <div class="save-pic empty">Empty</div>
   const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x = Math.min(...xs) - 2, y = Math.min(...ys) - 2, w = Math.max(...xs) - x + 2, h = Math.max(...ys) - y + 2
   const line = (at: [number, number][]) => at.map(p => p.join()).join(' ')
   return (

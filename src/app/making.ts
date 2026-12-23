@@ -13,6 +13,10 @@ export const WORDS: Record<Stage, string> = {
 /** Shortest time on the screen, in ms: long enough to read each step, about two and a half seconds in all */
 const HOLD: Record<Stage, number> = { wait: 0, check: 650, build: 750, join: 550, made: 900, start: 550 }
 
+/** Somebody who has seen the steps once does not need to wait for them again */
+const AGAIN = .35
+let seen = false
+
 /** Shows the steps of one Run, one after the other. `mine`: this Run is still the newest one. */
 export function presenter(mine: () => boolean) {
   let line = Promise.resolve(), last: Stage = 'wait'
@@ -20,7 +24,7 @@ export function presenter(mine: () => boolean) {
   return {
     step(stage: Stage) {
       if (stage === last) return; last = stage
-      line = line.then(async () => { if (!mine()) return; making.value = { stage }; await new Promise(r => setTimeout(r, HOLD[stage])) })
+      line = line.then(async () => { if (!mine()) return; making.value = { stage }; await new Promise(r => setTimeout(r, HOLD[stage] * (seen ? AGAIN : 1))); if (stage === 'start') seen = true })
     },
     /** All steps so far have been on the screen */
     shown: () => line,

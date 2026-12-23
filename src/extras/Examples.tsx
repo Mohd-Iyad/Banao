@@ -1,6 +1,7 @@
 import { tell } from '../save/actions'
 import { Dialog } from '../save/Dialog'
 import { saveNow } from '../save/store'
+import { useEffect, useState } from 'preact/hooks'
 import { goBench } from '../app/place'
 import { instrumentsOpen, scope } from '../app/store'
 import { pointed } from '../lessons/state'
@@ -18,8 +19,11 @@ async function open(e: Example, close: () => void, at: Element | null) {
 
 /** Finished projects to open on the workbench. What was there goes to My projects. */
 export function Examples({ close, from }: { close: () => void; from: Element | null }) {
+  // The names are there at once, the pictures follow a few at a time
+  const [n, setN] = useState(0)
+  useEffect(() => { if (n >= EXAMPLES.length) return; const r = requestAnimationFrame(() => setN(n + 3)); return () => cancelAnimationFrame(r) }, [n])
   return <Dialog title="Examples" wide close={close}>
     <p class="save-lead">Finished circuits that work. Open one, run it, then change it. Your own work stays in My projects.</p>
-    <ul class="ex-gallery">{EXAMPLES.map(e => <li key={e.id}><button type="button" data-example={e.id} onClick={() => void open(e, close, from)}><span class="ex-pic"><Drawing project={e.project} /></span><b>{e.project.meta.title}</b><span>{e.about}</span></button></li>)}</ul>
+    <ul class="ex-gallery">{EXAMPLES.map((e, i) => <li key={e.id}><button type="button" data-example={e.id} onClick={() => void open(e, close, from)}><span class="ex-pic">{i < n && <Drawing project={e.project} />}</span><b>{e.project.meta.title}</b><span>{e.about}</span></button></li>)}</ul>
   </Dialog>
 }
