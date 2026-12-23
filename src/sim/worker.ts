@@ -11,7 +11,7 @@ import { World } from './world'
 
 let world: World | null = null, pace: Pace | null = null, run = 0, timer: ReturnType<typeof setTimeout> | undefined
 const post = (m: FromWorker) => postMessage(m)
-const keep = new Map<string, unknown>(); let table = -1, asked = 0
+const keep = new Map<string, unknown>(); let table = -1, asked = 0, pages: Record<string, string> = {}
 /** Comes back sooner than setTimeout, which waits at least 4 ms */
 const soon = new MessageChannel(); let queued = false
 soon.port1.onmessage = () => { queued = false; go() }
@@ -25,13 +25,15 @@ const doJob = (j: Job) => j.do === 'check' ? check(j.project, j.program, j.check
 
 onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
   if (m.do === 'job') { try { post({ job: m.id, result: doJob(m.job) }) } catch (e) { post({ job: m.id, error: String(e) }) } return }
+  if (m.do === 'pasted') { pages = m.pages; return }
   if (m.do === 'run') {
     run = m.id
     try {
       const id = m.id; if (m.table !== table) { keep.clear(); table = m.table }
       const mine = world = new World(m.project, m.program, {
         controls: m.controls, seed: m.seed, keep,
-        net(what, text) { if (what === 2) post({ page: text, run: id }); else { const n = ++asked, still = () => world === mine && n === asked; void fetchPage(text, self.location.protocol === 'https:', still).then(r => { if (still()) mine.page(r.code, r.body) }) } },
+        talk: talk => post({ talk, run: id }),
+        net(what, text) { if (what === 2) post({ page: text, run: id }); else { const n = ++asked, still = () => world === mine && n === asked; void fetchPage(text, self.location.protocol === 'https:', still, pages).then(r => { if (!still()) return; mine.page(r.code, r.body); if (r.shut) post({ shut: r.shut, run: id }) }) } },
       })
       if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic)
       pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
@@ -46,6 +48,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     case 'shown': pace.shown(); return
     case 'speed': pace.speed(m.speed); break
     case 'control': world.control(m.part, m.control, m.value); break
+    case 'message': world.message(m.topic, m.text); break
     case 'visit': world.visit(m.text); break
     case 'serial': world.serial(m.text); break
     case 'replace': world.replacePart(m.part); break

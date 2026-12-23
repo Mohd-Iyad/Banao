@@ -7,7 +7,7 @@ import {
 import type { AvrBoard } from '../../compiler/boards'
 import { joinBus } from './bus'
 import { CHIPS } from './chips'
-import { createCore, type Core } from './core'
+import { createCore, type Core, roomOf } from './core'
 import { SPECS } from './specs'
 import { createTimers } from './timer'
 import type { Board, BoardHost, PinDrive } from './types'
@@ -42,7 +42,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
   let bits = false, twoWire = false
   let running = false
   let resetCause = 0
-  let stopped = false
+  let dataEnd = 0, stopped = false
   let chip = build(POWER_ON, 0)
 
   /** A reset builds the chip again, so no register or half-finished job can survive it */
@@ -102,7 +102,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
       PORTS[i].pins.forEach((pin, bit) => { if (pin && levels.get(pin)) port.setPin(bit, true) })
     })
     plan.usarts.forEach(({ rx }, n) => { if (n) usarts[n].hear(levels.get(rx) ?? true) })
-    return { cpu, core: createCore(cpu, plan.firstRam), usarts, ports, report: () => reports.forEach(r => r()), look() { if (!bits) sends[0] = true; if (!twoWire) lines = null; reports.forEach(r => r()) } }
+    return { cpu, core: createCore(cpu, plan.firstRam, { end: dataEnd, full: () => host.onFull?.() }), usarts, ports, report: () => reports.forEach(r => r()), look() { if (!bits) sends[0] = true; if (!twoWire) lines = null; reports.forEach(r => r()) } }
   }
 
   function attachAdc(cpu: CPU): void {
@@ -150,7 +150,9 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
     get cycle() { return chip.cpu.cycles },
     pins: PINS,
     get pc() { return (chip.cpu.pc * 2) % FLASH_BYTES },
-    load(program) {
+    room: heap => roomOf(chip.cpu, heap),
+    load(program, end = 0) {
+      dataEnd = end
       chip.core.stop()
       const bytes = new Uint8Array(flash.buffer)
       bytes.fill(0xff)

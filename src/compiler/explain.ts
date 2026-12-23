@@ -126,7 +126,7 @@ function linkProblem(s: Scan, log: string): Found[] {
 type Known = Found & { /** True even when other mistakes came first */ alone?: boolean; /** The word it is about */ word?: string }
 
 /** Words of the ESP boards that the Uno does not have */
-const notOnUno = (name: string): [string, string] | null => /^(ledc\w+|dacWrite|analogReadMilliVolts|touchRead|IRAM_ATTR|INPUT_PULLDOWN|WiFi|WL_CONNECTED|HTTPClient|(ESP8266)?WebServer|ESP)$/.test(name) ? ['only works on an ESP board.', name.startsWith('ledc') ? 'On this board, use analogWrite(pin, value);' : 'This board does not have it.']
+const notOnUno = (name: string): [string, string] | null => /^(ledc\w+|dacWrite|analogReadMilliVolts|touchRead|IRAM_ATTR|INPUT_PULLDOWN|WiFi|WL_CONNECTED|HTTPClient|PubSubClient|(ESP8266)?WebServer|ESP)$/.test(name) ? ['only works on an ESP board.', name.startsWith('ledc') ? 'On this board, use analogWrite(pin, value);' : 'This board does not have it.']
   : /^D\d$/.test(name) ? ['is a pin name of the ESP8266 board.', `On this board, write only the number: ${name.slice(1)}`] : null
 
 /** What goes between the brackets when one of these is made */
@@ -161,7 +161,7 @@ class Explainer {
   explain(): Known | null {
     const { m, t, prev, s } = this, x = m.text, L = m.line; let r: RegExpMatchArray | null
     const macro = this.macro(); if (macro) return macro
-    if (r = x.match(/^(\S+): No such file or directory/)) return isAvr(this.board) && /^((ESP8266)?(WiFi|WebServer|HTTPClient)|WiFiClient(Secure)?)\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
+    if (r = x.match(/^(\S+): No such file or directory/)) return isAvr(this.board) && /^((ESP8266)?(WiFi|WebServer|HTTPClient)|PubSubClient|WiFiClient(Secure)?)\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
       : isAvr(this.board) && r[1] === 'ESP32Servo.h' ? { line: L, title: `Line ${L}: ESP32Servo.h is for the ESP32.`, help: 'On this board, use Servo.h.', fix: { label: 'Change it to Servo.h', line: L, text: '#include <Servo.h>' } } : { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
     if (r = x.match(/^size of array '(\w+)' is too large/)) return { line: L, title: `Line ${L}: the list ${r[1]} is too big.`, help: `All lists and words together must fit in ${ROOM[this.board].ram} bytes on this board, and one list in 32767.`, word: r[1] }
     const cased = this.keywordCase(); if (cased) return cased

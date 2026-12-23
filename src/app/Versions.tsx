@@ -4,6 +4,14 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.7.0', date: '24 December 2026', news: [
+    'ESP32 and ESP8266 boards send and receive messages with MQTT (PubSubClient): see them in Instruments, on the tab "Messages"',
+    'Messages stay on your computer, or go through a free public server if you choose that',
+    'If a site does not let your code read a page, you can paste the text of the page yourself',
+    'Banao tells you when the memory of the board is almost full, or has run out',
+    'New example: "Messages with MQTT"',
+    'In lessons, the code stays marked while you type',
+  ] },
   { n: '0.6.0', date: '24 December 2026', news: [
     'ESP32 and ESP8266 code can open web pages from the real internet',
     'ESP32 and ESP8266 code can make its own web page: see it in Instruments, on the tab "Web page"',

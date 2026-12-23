@@ -16,7 +16,7 @@ export interface CodeProblem {
 }
 /** [first byte address, line], sorted by address. Addresses outside the student's code map to line 0. */
 export type LineMap = [address: number, line: number][]
-export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number }
+export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number; /** Addresses: the end of the variables, and the place that says how far the rest has grown (0 if there is none) */ memory?: { end: number; heap: number } }
 export type CompileResult = { ok: true; program: Program; /** Things worth telling although the code runs */ warnings?: CodeProblem[] } | { ok: false; problems: CodeProblem[] }
 /** What the compiler is doing: looking for mistakes, building the program, joining it with the board's own code */
 export type CompileStep = 'check' | 'build' | 'join'

@@ -34,7 +34,7 @@ const Part = ({ title, children }: { title: string; children: ComponentChildren 
 export default function Credits() {
   return <main class="credits">
     <button type="button" class="btn" onClick={goHome}>Home page</button>
-    <Part title="About Banao"><p>Banao is made for the AITM IoT club. Its drawings, 3D models, lessons and sounds are its own work.</p>
+    <Part title="About Banao"><p>Banao is a free simulator for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. Its drawings, 3D models, lessons and sounds are its own work.</p>
       <p>Made by Mohammed Iyad, with help from Salsabeel K.</p>
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>

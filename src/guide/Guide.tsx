@@ -58,7 +58,7 @@ function draw(a: Aim): Drawing | null {
   const main = a.points.map((p, i) => i === begun && two ? null : find(two ? { ...p, say: `${i + 1}. ${p.say}` } : p)).filter(f => !!f), marks = a.marks.map(find).filter(f => !!f), rings = [...main, ...marks].map(f => f.ring), labels: Label[] = []
   const add = (f: Found, text: string) => {
     const lines = wrap(text, MAX, width), size = { w: Math.ceil(Math.max(...lines.map(width))) + 28, h: lines.length * LINE + 19 }
-    const l: Label = { ...placeLabel(f.ring.box, size, screenBox, [...buttons, ...f.keep ?? [], ...labels, ...rings.filter(r => r !== f.ring).map(r => r.box)], f.sides), ...size, lines }; labels.push(l); return l
+    const l: Label = { ...placeLabel(f.ring.box, size, screenBox, [...buttons, ...f.keep ?? [], ...[...labels, ...rings.filter(r => r !== f.ring).map(r => r.box)].flatMap(b => [b, b, b, b, b, b])], f.sides), ...size, lines }; labels.push(l); return l
   }
   const named = main.map(f => add(f, f.say)); marks.forEach(f => add(f, f.say))
   const also = a.also && find({ at: a.also, say: '' }); if (also) rings.push(also.ring)

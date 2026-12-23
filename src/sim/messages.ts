@@ -2,6 +2,7 @@
 import type { Program } from '../compiler/types'
 import type { Check } from '../lessons/types'
 import type { Project, Ref } from '../model/types'
+import type { Talk } from './mqtt'
 import type { Frame, LogicSettings, Measure, ScopeSettings, Speed } from './protocol'
 
 export type Controls = Record<string, number | boolean>
@@ -13,6 +14,10 @@ export type ToWorker =
   | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number; /** Another number is another circuit: what was kept is forgotten */ table: number }
   /** Somebody opens a page of the board */
   | { do: 'visit'; text: string }
+  /** Somebody else sends a message to the board */
+  | { do: 'message'; topic: string; text: string }
+  /** The text of a page that the browser may not read, pasted by hand */
+  | { do: 'pasted'; pages: Record<string, string> }
   | { do: 'stop' } | { do: 'restart' } | { do: 'next' }
   /** The page has shown a frame and is ready for another */
   | { do: 'shown' }
@@ -25,4 +30,4 @@ export type ToWorker =
   | { do: 'meter'; between: [Ref, Ref] | null }
   | { do: 'hidden'; hidden: boolean }
   | { do: 'job'; id: number; job: Job }
-export type FromWorker = { page: string; run: number } | { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }
+export type FromWorker = { page: string; run: number } | { talk: Talk; run: number } | /** This page did not open */ { shut: string; run: number } | { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }

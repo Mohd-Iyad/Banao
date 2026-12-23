@@ -146,12 +146,16 @@ function shifted(R: number, c: number, old: number): number {
 }
 
 /** The CPU must have 64 KB of data memory, so that a wild pointer never leaves the array. `firstRam`: where its registers end. */
-export function createCore(cpu: CPU, firstRam = 0x100): Core {
+/** Bytes between what the program keeps and what it is busy with. The address where the first ends stands at `heap`, 0 if it keeps nothing. */
+export const roomOf = ({ data }: CPU, heap: number): number | null => { const top = data[heap] | data[heap + 1] << 8; return top ? (data[SPL] | data[SPH] << 8) - top : null }
+
+/** `memory`: where the variables of the program end, and what to do when the work of the program runs over them */
+export function createCore(cpu: CPU, firstRam = 0x100, memory?: { end: number; full(): void }): Core {
   const inner = cpu as unknown as Internals
   const { data, readHooks, writeHooks, progBytes } = cpu
   const { ops, as, bs } = decode(cpu.progMem), FLASH_WORDS = cpu.progMem.length, PC_MASK = FLASH_WORDS - 1, LAST_BYTE = Math.min(0xffff, FLASH_WORDS * 2 - 1), FAR_BYTE = FLASH_WORDS * 2 - 1
   const wide = FLASH_WORDS > 0x10000, more = wide ? 1 : 0, FIRST_RAM = firstRam
-  let stopped = false
+  let stopped = false, END = memory?.end ?? 0
   /** One instruction still has to run before the next interrupt */
   let hold = false
   /** When the next clock event was due as the current burst began */
@@ -366,6 +370,7 @@ export function createCore(cpu: CPU, firstRam = 0x100): Core {
     data[(sp - 1) & 0xffff] = back >> 8
     if (wide) data[(sp - 2) & 0xffff] = back >> 16
     setSp(sp - 2 - more)
+    if (sp < END) { END = 0; memory!.full() } // once is enough
   }
   /** Where the last call came from */
   function back(): number {

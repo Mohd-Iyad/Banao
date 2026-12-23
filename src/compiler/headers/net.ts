@@ -84,6 +84,52 @@ public:
   String arg(long i) { return i >= 0 && i < count ? values[i] : String(); } String argName(long i) { return i >= 0 && i < count ? names[i] : String(); } long args() { return count; }
 };
 `
+/** Sends and hears messages (MQTT). The practice server is src/sim/mqtt.ts. Takes the same words as the PubSubClient library for real boards. */
+const MQTT = (wifi: string) => `#pragma once
+#include <${wifi}>
+#include <WiFiClient.h>
+#define MQTT_CONNECTION_LOST (-3)
+#define MQTT_CONNECT_FAILED (-2)
+#define MQTT_DISCONNECTED (-1)
+#define MQTT_CONNECTED 0
+class PubSubClient {
+  typedef void (*Hear)(char *, uint8_t *, unsigned long);
+  String server; Hear hear; long now; unsigned long most;
+  void put(const String &s) { bzNetPut(s); BZ8(0xF1) = 4; }
+public:
+  PubSubClient() : hear(0), now(MQTT_DISCONNECTED), most(256) {}
+  PubSubClient(WiFiClient &) : hear(0), now(MQTT_DISCONNECTED), most(256) {}
+  template <class S> PubSubClient(S to, long, WiFiClient &) : server(to), hear(0), now(MQTT_DISCONNECTED), most(256) {}
+  template <class S> PubSubClient(S to, long, Hear h, WiFiClient &) : server(to), hear(h), now(MQTT_DISCONNECTED), most(256) {}
+  PubSubClient &setServer(const char *to, long) { server = to; return *this; }
+  PubSubClient &setServer(IPAddress to, long) { server = String((long)to[0]) + "." + String((long)to[1]) + "." + String((long)to[2]) + "." + String((long)to[3]); return *this; }
+  PubSubClient &setCallback(Hear h) { hear = h; return *this; } PubSubClient &setClient(WiFiClient &) { return *this; }
+  PubSubClient &setKeepAlive(long) { return *this; } PubSubClient &setSocketTimeout(long) { return *this; }
+  bool setBufferSize(unsigned long n) { most = n; return n > 0; } unsigned long getBufferSize() { return most; }
+  bool connect(const char *) {
+    if (!server.length() || !WiFi.isConnected()) { now = MQTT_CONNECT_FAILED; return false; }
+    delay(40); while (BZ8(0xF6)) { bzNetGet(BZ8(0xF7)); bzNetGet(BZ8(0xF7)); } put(String("C\\n") + server); now = MQTT_CONNECTED; return true;
+  }
+  bool connect(const char *id, const char *, const char *) { return connect(id); }
+  bool connect(const char *id, const char *, long, bool, const char *) { return connect(id); }
+  bool connect(const char *id, const char *, const char *, const char *, long, bool, const char *) { return connect(id); }
+  void disconnect() { if (now == MQTT_CONNECTED) put("D"); now = MQTT_DISCONNECTED; }
+  bool connected() { if (now == MQTT_CONNECTED && !WiFi.isConnected()) { now = MQTT_CONNECTION_LOST; put("D"); } return now == MQTT_CONNECTED; }
+  long state() { return now; }
+  bool subscribe(const char *topic, long = 0) { if (!connected()) return false; put(String("S\\n") + topic); return true; }
+  bool unsubscribe(const char *topic) { if (!connected()) return false; put(String("U\\n") + topic); return true; }
+  bool publish(const char *topic, const char *text, bool keep = false) {
+    if (!connected() || strlen(topic) + strlen(text) + 7 > most) return false;
+    bzNetPut(String(keep ? "P\\n1\\n" : "P\\n0\\n") + topic + "\\n"); bzNetPut(text); BZ8(0xF1) = 4; return true;
+  }
+  bool publish(const char *topic, const uint8_t *text, unsigned long n, bool keep = false) { String s; while (n--) s += (char)*text++; return publish(topic, s.c_str(), keep); }
+  bool loop() {
+    if (!connected()) return false;
+    if (BZ8(0xF6)) { String topic = bzNetGet(BZ8(0xF7)), text = bzNetGet(BZ8(0xF7)); if (hear && topic.length() + text.length() + 7 <= most) hear((char *)topic.c_str(), (uint8_t *)text.c_str(), text.length()); }
+    return true;
+  }
+};
+`
 export const netHeaders = (board: EspBoard): Record<string, string> => board === 'esp32'
-  ? { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'HTTPClient.h': HTTP('WiFi.h'), 'WebServer.h': SERVER('WiFi.h', 'WebServer') }
-  : { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'ESP8266HTTPClient.h': HTTP('ESP8266WiFi.h'), 'ESP8266WebServer.h': SERVER('ESP8266WiFi.h', 'ESP8266WebServer') }
+  ? { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'HTTPClient.h': HTTP('WiFi.h'), 'WebServer.h': SERVER('WiFi.h', 'WebServer'), 'PubSubClient.h': MQTT('WiFi.h') }
+  : { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'ESP8266HTTPClient.h': HTTP('ESP8266WiFi.h'), 'ESP8266WebServer.h': SERVER('ESP8266WiFi.h', 'ESP8266WebServer'), 'PubSubClient.h': MQTT('ESP8266WiFi.h') }

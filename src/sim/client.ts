@@ -4,6 +4,7 @@ import * as store from '../app/store'
 import type { Project, Ref } from '../model/types'
 import { cannotSolve } from './faults'
 import type { FromWorker, Job, ToWorker } from './messages'
+import type { Talk } from './mqtt'
 import { readReply } from './net'
 import type { Fault, Frame, LogicSettings, ScopeSettings, SimApi, Speed, WebReply } from './protocol'
 
@@ -24,9 +25,14 @@ function hear(m: FromWorker) {
   if (!('run' in m) || m.run !== run) return
   if ('failed' in m) return broke()
   if ('page' in m) { const r = readReply(m.page); visits.get(r.id)?.(r); return }
+  if ('talk' in m) return heard(m.talk)
+  if ('shut' in m) { if (!(m.shut in store.shutPages.peek())) store.shutPages.value = { ...store.shutPages.peek(), [m.shut]: null }; return }
   live().postMessage({ do: 'shown' } satisfies ToWorker)
   show(m.frame)
 }
+const MOST_TALKS = 100; let talked = 0
+const heard = (t: Talk, by?: 'you' | 'other') => { store.talks.value = [...store.talks.peek(), { ...t, n: ++talked, ...(by && { by }) }].slice(-MOST_TALKS) }
+const pages = () => tell({ do: 'pasted', pages: Object.fromEntries(Object.entries(store.shutPages.peek()).filter((e): e is [string, string] => e[1] !== null)) })
 const same = (a: Fault[], b: Fault[]) => a.length === b.length && a.every((f, i) => f.id === b[i].id && f.explain === b[i].explain && f.level === b[i].level)
 const show = (f: Frame) => batch(() => {
   store.frame.value = f
@@ -55,7 +61,8 @@ function checkAlone<T>(job: Job): Promise<T> {
 
 export const sim: SimApi = {
   run(project, program) {
-    run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.faults.value = []; store.run.value = 'running' })
+    run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.talks.value = []; store.faults.value = []; store.run.value = 'running' })
+    pages()
     tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, logic, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
   },
   // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
@@ -69,6 +76,8 @@ export const sim: SimApi = {
     tell({ do: 'control', part, control, value })
   },
   serial(text) { tell({ do: 'serial', text }) },
+  message(topic, text, by = 'you') { heard({ do: 'send', topic, text }, by); tell({ do: 'message', topic, text }) },
+  paste(url, text) { store.shutPages.value = { ...store.shutPages.peek(), [url]: text }; pages() },
   visit(method, path, body = '') {
     const id = ++visitors
     return new Promise(done => {

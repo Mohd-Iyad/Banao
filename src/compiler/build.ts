@@ -2,7 +2,7 @@
 import { allMistakes } from './all.ts'
 import { avrMistakes } from './avr.ts'
 import { type BoardType, isEsp, type Prepared, widen } from './boards.ts'
-import { lineMap, ramUsed, readHex, readSections } from './elf.ts'
+import { lineMap, memoryOf, ramUsed, readHex, readSections } from './elf.ts'
 import { espMistakes } from './esp.ts'
 import { silentMistakes, tooBig } from './explain.ts'
 import { glideHeaders } from './headers/glide.ts'
@@ -45,7 +45,7 @@ async function run(tools: Toolchain, code: string, board: BoardType, wide: Prepa
   try {
     const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? code : useStd(usesTasks(code) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)
-    return { program: { bytes, lines: lineMap(sections, code.split('\n').length), flashUsed: bytes.length, ramUsed: ramUsed(sections) }, times }
+    return { program: { bytes, lines: lineMap(sections, code.split('\n').length), flashUsed: bytes.length, ramUsed: ramUsed(sections), memory: memoryOf(elf, sections) }, times }
   } catch (e) {
     if (e && typeof e === 'object' && 'log' in e) return { log: wide ? narrow(String(e.log), wide.column) : String(e.log) }
     const missing = String(e).match(/libs\/(\w+)\.(?:uno|mega)\.bin\.gz: 404/)?.[1]

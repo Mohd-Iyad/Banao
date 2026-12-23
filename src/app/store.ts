@@ -4,6 +4,7 @@ import type { CodeProblem, CompilerState } from '../compiler/types'
 import { buildNets } from '../model/nets'
 import { emptyProject, type Project } from '../model/types'
 import { PARTS } from '../parts'
+import type { Talk } from '../sim/mqtt'
 import type { Fault, Frame, ScopeSettings, Speed } from '../sim/protocol'
 
 export type Screen = 'load' | 'hello' | 'lessons' | 'lesson' | 'bench' | 'credits' | 'real'
@@ -57,6 +58,10 @@ export const setCode = (text: string) => edit(p => text === (p.code[0]?.text ?? 
 export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); project.value = p; lastKey = '' }) }
 export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); project.value = p; lastKey = '' }) }
 /** Show another project. Undo history starts again. */
+/** What went through the message server since Run, newest last */
+export const talks = signal<(Talk & { n: number; by?: 'you' | 'other' })[]>([])
+/** Pages that the browser may not read for the sketch: the address, and the text that somebody pasted, or null */
+export const shutPages = signal<Record<string, string | null>>({})
 /** Goes up when another circuit comes on the table */
 export const table = signal(0)
-export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }
+export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; talks.value = []; shutPages.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }

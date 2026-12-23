@@ -1,4 +1,4 @@
-// Lessons are data. A club member can write one without touching the simulator.
+// Lessons are data. Anybody can write one without touching the simulator.
 import type { Project, Ref } from '../model/types'
 
 /** Something to look for. Used live ("until") and in hidden checks. Numbers are averages over the last 100 ms. */

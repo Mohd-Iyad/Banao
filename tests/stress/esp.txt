@@ -62,7 +62,7 @@ void loop(){ server.handleClient(); }
 void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); HTTPClient h; h.begin("http://example.com"); int c=h.GET(); Serial.println(c); h.end(); }
 void loop(){}
 === mqtt | esp | 4
-! not in Banao: PubSubClient
+> 1 got hi
 #ifdef ESP32
 #include <WiFi.h>
 #else
@@ -70,8 +70,9 @@ void loop(){}
 #endif
 #include <PubSubClient.h>
 WiFiClient w; PubSubClient c(w);
-void setup(){}
-void loop(){}
+void got(char* t, byte* p, unsigned int n){ Serial.print("got "); Serial.write(p, n); Serial.println(); }
+void setup(){ Serial.begin(115200); WiFi.begin("Banao-WiFi",""); while(WiFi.status()!=WL_CONNECTED) delay(100); c.setServer("broker.emqx.io",1883); c.setCallback(got); String id="esp-"+String(random(0xffff),HEX); Serial.print(c.connect(id.c_str())); Serial.print(" "); c.subscribe("a/+"); c.publish("a/b","hi"); }
+void loop(){ c.loop(); }
 === preferences | esp32 | 0.5
 > count 1
 #include <Preferences.h>

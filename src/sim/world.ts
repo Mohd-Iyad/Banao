@@ -14,6 +14,7 @@ import { type BoardSpec, SPECS } from './board/specs'
 import { createUno } from './board/uno'
 import type { Board, BoardHost, Cannot, PinDrive } from './board/types'
 import { Circuit, makeModels } from './electric'
+import { MessageServer, type Talk } from './mqtt'
 import { Troubles, cannotSolve, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
 import { Lines } from './lines'
@@ -24,13 +25,15 @@ import { Scope } from './scope'
 export const HZ = 16_000_000
 const TICK = HZ / 200, US = HZ / 1e6
 /** Time steps after a change, in seconds */
+/** The C library stops giving memory when 128 bytes are left */
+const SPARE = 160
 const FIRST_STEP = 2e-5, LONGEST_STEP = 1e-3
 /** After losing power the chip waits this long before it starts */
 const WAKE = 65 * 1000 * US
 /** At full speed the running line is looked for after the program does something: at most this often, for this many instructions */
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
-export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
+export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
 interface Later { at: number; do: () => void }
 
 export class World {
@@ -77,10 +80,11 @@ export class World {
       const host: BoardHost = {
         onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() },
         onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(), onNet: options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))),
+        onMessage: b => this.messages.hear(new TextDecoder().decode(b)), onFull: () => { this.fullAt = this.t; this.over = true },
       }
       this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host, isAvr(this.spec.type) ? this.spec.type : 'uno')
       this.idleLevels(); for (const id of this.spec.pins) this.board.setLevel(id, this.uno.pin(id).level)
-      this.show(); this.board.load(program.bytes)
+      this.show(); this.heap = program.memory?.heap ?? 0; this.board.load(program.bytes, program.memory?.end)
       if (this.dead) { this.awake = false; this.wakeAt = Infinity }
     }
   }
@@ -243,7 +247,10 @@ export class World {
   /** What the code asked of a pin that the pin cannot do */
   private cannot = new Map<string, Cannot>()
   private cannots() {
-    if (this.t - this.noPage < 3) this.troubles.add(this.unoPart!, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then it can still work on a real board.' }, this.t)
+    if (this.t - this.noPage < 3) this.troubles.add(this.unoPart!, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then open Instruments, Blocked page, and paste the text of the page there.' }, this.t)
+    if (this.heap && !this.over && (this.board?.room(this.heap) ?? Infinity) < SPARE) this.fullAt = this.t
+    if (this.t - this.fullAt < 5) this.troubles.add(this.unoPart!, { kind: 'memory', level: 'warn', ...(this.over ? { symptom: 'The program ran out of memory.', explain: 'The board now does strange things, or starts again and again. Look for a function that calls itself without end, or for a very large list. A real board does the same.' }
+      : { symptom: 'The memory of the board is almost full.', explain: 'Soon the program loses text or does strange things, as on a real board. Look for a String that grows each time, such as text += "x" in loop, and make it empty again: text = "".' }) }, this.t)
     for (const [pin, why] of this.cannot) this.troubles.add(this.unoPart!, {
       kind: 'wrong-pin', level: 'warn', pin, ...(why === 'output' ? { symptom: `Pin ${pin} cannot switch anything.`, explain: `Pin ${pin} of this board can only listen. Move the wire to another pin, like 4 or 5, and change the number in the code.` }
         : why === 'analog' ? { symptom: `Pin ${pin} cannot measure.`, explain: `analogRead does not work on pin ${pin}. Use ${this.spec.type === 'esp8266' ? 'A0' : 'pin 32, 33, 34 or 35'} instead.` }
@@ -302,6 +309,13 @@ export class World {
   /** Somebody opens a page of the board */
   visit(text: string) { const b = new TextEncoder().encode(text); this.board?.netIn?.(2, Uint8Array.from([b.length & 255, b.length >> 8, ...b])) }
   private noPage = -Infinity
+  /** When memory last ran out, and if the program ran over its own variables */
+  private fullAt = -Infinity; private over = false; private heap = 0
+  /** A sketch can send thousands of messages a second. The page only shows some. */
+  private toldAt = 0; private told = 0
+  private messages = new MessageServer(b => this.board?.netIn?.(4, b), t => { if (this.t - this.toldAt > 0.1) { this.toldAt = this.t; this.told = 0 } if (++this.told <= 10) this.options.talk?.(t) })
+  /** Somebody else sends a message */
+  message(topic: string, text: string) { this.messages.send(topic, text) }
   /** The reset button on the board */
   reset() { this.board?.reset() }
   replacePart(id: string) { this.models.get(id)?.repair?.(); this.troubles.forget(id); this.circuit.dirty = true }

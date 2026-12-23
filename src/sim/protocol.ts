@@ -9,7 +9,7 @@ export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page' | 'memory'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -80,6 +80,10 @@ export interface SimApi {
   control(part: string, control: string, value: number | boolean): void
   serial(text: string): void
   /** Open a page of an ESP board. Null if it does not answer. */
+  /** Sends a message to the board, through the message server. `by`: who sent it. */
+  message(topic: string, text: string, by?: 'you' | 'other'): void
+  /** Gives the sketch the text of a page that did not open */
+  paste(url: string, text: string): void
   visit(method: string, path: string, body?: string): Promise<WebReply | null>
   replacePart(part: string): void
   scope(s: ScopeSettings): void

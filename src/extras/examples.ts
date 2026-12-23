@@ -634,6 +634,53 @@ void loop() {
 `, [resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17')], [[e('GND.2'), h('tn9'), 'black'], [h('tn15'), h('j17')], [e('4'), h('j13'), 'yellow']]),
 }
 
+const webMessages: Example = {
+  id: 'web-messages', about: 'The ESP32 sends messages with MQTT, and a message from you switches its LED.', tryThis: 'Open Instruments, Messages. Type on, and click Send. Then send off.',
+  project: esp('esp32', 'Messages with MQTT', `#include <WiFi.h>
+#include <PubSubClient.h>
+
+const int LED = 4;
+WiFiClient net;
+PubSubClient client(net);
+unsigned long last = 0;
+
+// This runs when a message comes in
+void gotMessage(char* topic, byte* payload, unsigned int length) {
+  String text;
+  for (unsigned int i = 0; i < length; i++) {
+    text += (char)payload[i];
+  }
+  Serial.println(text);
+  if (text == "on") digitalWrite(LED, HIGH);
+  if (text == "off") digitalWrite(LED, LOW);
+}
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+  WiFi.begin("Banao-WiFi", "password");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+  client.setCallback(gotMessage);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("my-board");
+    client.subscribe("room/led");
+    Serial.println("Ready. Send me on or off.");
+  }
+  client.loop();
+  if (millis() - last > 5000) {
+    last = millis();
+    client.publish("room/board", "I am here");
+  }
+}
+`, [resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17')], [[e('GND.2'), h('tn9'), 'black'], [h('tn15'), h('j17')], [e('4'), h('j13'), 'yellow']]),
+}
+
 const espNight: Example = {
   id: 'esp8266-night-light', about: 'An ESP8266 makes the lamp brighter when the room gets darker.', tryThis: 'Move the light slider from bright to dark.',
   project: esp('esp8266', 'ESP8266 night light', `const int SENSOR = A0;
@@ -687,6 +734,6 @@ void loop() {
     [e('GND.1'), 'lcd1:GND', 'black'], [e('VIN'), 'lcd1:VCC', 'red'], [e('21'), 'lcd1:SDA', 'blue'], [e('22'), 'lcd1:SCL', 'green']]),
 }
 
-export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, espBlink, wifi, webSwitch, webWeather, espNight, weather]
+export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, espBlink, wifi, webSwitch, webWeather, webMessages, espNight, weather]
 /** The programs for the Uno, for tools/precompile.ts */
 export const EXAMPLE_SKETCHES = EXAMPLES.filter(e => boardType(e.project) === 'uno').map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))

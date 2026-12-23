@@ -49,7 +49,9 @@ export const aim = computed<E.Aim>(() => {
   const l = lesson.value, s = at.value; if (!l || !s) return { points: [], marks: [] }
   if (wrong.value) return { points: [], marks: [], ring: 'choices', also: { wire: wrong.value.id } }
   if (whole.value && run.value === 'stopped') return { points: [], marks: [], ring: 'choices' }
-  return E.aim(l, s, { running: run.value === 'running', changed: changed.value && settled.value, done: tasks.value, problem: mistake.value ? lineText(mistake.value.line) : null })
+  const typing = changed.value && !settled.value
+  const a = E.aim(l, s, { running: run.value === 'running', changed: changed.value && settled.value, done: tasks.value, problem: mistake.value ? lineText(mistake.value.line) : null })
+  return typing && !a.also ? { ...a, also: { el: 'code' } } : a
 })
 
 /** Goes up when an answer is tested, or when a test no longer matters */

@@ -345,6 +345,6 @@ export function espHeaders(board: EspBoard, code: string): Record<string, string
     ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
     'DHT.h': DHT, 'Wire.h': WIRE,
     ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI + CLIENT_TOO } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI + CLIENT_TOO }),
-    ...(/HTTPClient|WebServer|WiFiClient/.test(code) ? netHeaders(board) : { 'WiFiClient.h': '#pragma once\n' }),
+    ...(/HTTPClient|WebServer|WiFiClient|PubSubClient/.test(code) ? netHeaders(board) : { 'WiFiClient.h': '#pragma once\n' }),
   }
 }

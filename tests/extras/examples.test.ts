@@ -10,7 +10,7 @@ import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(46); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(46); expect(EXAMPLE_SKETCHES.length).toBe(38) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(47); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(47); expect(EXAMPLE_SKETCHES.length).toBe(38) })
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
   it('compiles, does something and has no faults', async () => {

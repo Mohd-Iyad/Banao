@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 0.6.0.
+Last updated: 24 December 2026, version 0.7.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,18 +12,18 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.6.0 |
+| Version | 0.7.0 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 60, counting the boards and the breadboard. Each has a drawing and a 3D model |
-| Example circuits | 46 |
+| Example circuits | 47 |
 | Type check and build | Pass, on version 0.4.3 |
-| Tests | All of them pass on version 0.6.0, some in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
+| Tests | All of them pass on version 0.7.0, some in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
 
-Updated at every step. Last change: 24 December 2026, 01:53.
+Updated at every step. Last change: 24 December 2026, 02:30.
 
 | What | Who | State |
 |---|---|---|
@@ -40,6 +40,7 @@ Updated at every step. Last change: 24 December 2026, 01:53.
 | Clock alarms, and the pins SQW, IRQ and INT | Claude helper | Done in 0.5.0 |
 | Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Done in 0.5.0 |
 | Web pages for the ESP boards: opening them and serving them | Claude, for Mohammed Iyad | Done in 0.6.0 |
+| MQTT messages, pasted pages, and a warning when memory is full | Claude, for Mohammed Iyad | Done in 0.7.0 |
 | The 32K pin, files on the SD card after Stop, 36 servos on the Mega | Claude, for Mohammed Iyad | Done in 0.6.0 |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
@@ -123,10 +124,10 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Three lessons played from start to end in Chrome 159: 1, 7 and 15
 - [x] Ready-made programs for the example circuits on the Uno, so the first Run is quicker
 
-### Only the club can check these
+### Only people with real classes and parts can check these
 
 - [ ] Five students from grade 5 to 10 using it without help
-- [ ] A normal club laptop, and campus Wi-Fi with a full class
+- [ ] A normal classroom laptop, and classroom Wi-Fi with a full class
 - [ ] A few lessons built with real parts and compared
 - [ ] Lessons 17 and 18 compared with a real ESP32
 
@@ -210,7 +211,7 @@ The commit message says "11 new parts". That is 9 parts plus the 2 boards.
 - Short versions of std string, vector, array, map, function, unique_ptr and common list functions for ESP code (3453f01) [src/compiler/headers/std.ts]
 - FreeRTOS tasks that take turns, queues, locks, ESP32 hardware timers, Ticker and Preferences (3453f01) [src/compiler/headers/tasks.ts]
 - Friendly messages for ESP mistakes: wrong Servo or Wi-Fi library (one-click fix), old ledc functions, pins the board does not have [src/compiler/esp.ts]
-- Clear messages for things Banao cannot do: web requests, web server, MQTT, Bluetooth, deep sleep, touch pins, files, Serial2, internet time. Web requests and a web server work since 0.6.0 [src/compiler/esp.ts]
+- Clear messages for things Banao cannot do: web requests, web server, MQTT, Bluetooth, deep sleep, touch pins, files, Serial2, internet time. Web requests and a web server work since 0.6.0, MQTT since 0.7.0 [src/compiler/esp.ts]
 - The Uno now explains ESP-only code, for example "this board has no Wi-Fi" [src/compiler/explain.ts]
 - 10 more ready-built programs, so the new examples start without waiting [public/programs]
 - Compiler time limit raised from 20 to 60 seconds (3453f01) [src/compiler/queue.ts]
@@ -307,7 +308,7 @@ There are two real speed changes, both in 3453f01:
 
 | Asked for | Now |
 |---|---|
-| A light simulator for the IoT club, from beginner to advanced, planned first | Built in stages, see the checklist |
+| A light simulator for workshops, from beginner to advanced, planned first | Built in stages, see the checklist |
 | One simulator with two modes: guided lessons, and a free workbench with MOSFETs, an oscilloscope and a power supply | Done |
 | Part models made in Blender | Done |
 | No Arduino logo, and nothing copyrighted | Kept as a rule. The list of authors is still to do |
@@ -344,7 +345,7 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Next steps
 
-1. The checks that only the club can do: real students, a club laptop, campus Wi-Fi and real parts.
+1. The checks that need people: real students, a classroom laptop, classroom Wi-Fi and real parts.
 2. Look at Banao in Firefox, with a screen reader and on a real printer.
 
 ## Log of changes
@@ -353,6 +354,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 0.7.0 | MQTT messages with PubSubClient on the ESP boards, with a practice server inside Banao and, by choice and after a warning, a free public server [src/sim/mqtt.ts, src/instruments/Messages.tsx, publicServer.ts]. Tab "Blocked page" to paste the text of a site that does not let Banao read it [src/instruments/ShutPage.tsx]. A warning when memory is almost full or has run out, on every board [src/sim/board/core.ts, src/compiler/elf.ts]. Site and documents now speak to all learners and teachers. All 30 lessons and challenges were played in the browser; fixed: nothing was pointed at for a moment after typing, and two labels overlapped in lesson 1 |
 | 24 December | Mohammed Iyad | Bug hunt for 0.6.0 | Three testers used the finished build as a beginner, an advanced user and a troublemaker. Fixed 23 problems. Lessons: hints and answers below the edge of the panel, no way out of a wire in the wrong hole, the wire message over the hole to click, help that vanished after a typing mistake, no way back after deleting a wire of the lesson, a cut off voltage, labels over the part to click, an untrue message in Lucky Button, a circuit that did not fit at 1024 pixels, and "Click Run" while still typing [src/lessons, src/guide]. Web page tab: `#` links, Open while building, the page lost after a look at another tab, Line by line, wrong advice for code of the other board [src/instruments/WebPage.tsx, src/compiler/explain.ts]. App: code out of reach at 200% zoom, Line by line too wide, messages over Run, Back wiped Undo, pasted line numbers, a frozen editor, a silent Serial monitor without Serial.begin, and extra warnings during a short circuit |
 | 24 December | Mohammed Iyad | Version 0.6.0 | ESP sketches open web pages of the real internet with HTTPClient, and serve their own page with WebServer, shown in Instruments, tab "Web page" [src/compiler/headers/net.ts, src/instruments/WebPage.tsx]. The 32K pin of the clock ticks when a wire is on it. Files on the SD card stay after Stop. Up to 36 servos on the Mega, before it was 12. Two examples: "Web page switch" and "Weather from the internet" |
 | 24 December | Mohammed Iyad | Compared with ngspice | 46 circuits give the same voltages as ngspice. Lessons 1, 7 and 15 work in Chrome. Nothing in the app had to change |

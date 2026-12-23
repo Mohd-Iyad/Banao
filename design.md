@@ -5,17 +5,17 @@ Status: revision 5. On 23 December the owner asked for the design to be audited 
 Revision 5, 23 December 2026: the owner asked for the ESP32 and ESP8266 boards, more parts, and a Run button that shows the code being checked and built **[You]**. Sections 1, 2, 7, 10, 12 and 15 are changed to match
 The product is called "Banao". The owner uses the name for the repository, the logo and the board. **[You]**
 
-Decisions are marked **[You]** when the club owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
+Decisions are marked **[You]** when the owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
 
 ## 1. Intent
 
-Banao is an online electronics simulator for many uses: the AITM IoT club's workshops, students learning alone, and visitors who want to try electronics. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino, and the ESP32 and ESP8266 boards are there for those who go on. **[You]** It must be very easy to use and understand. **[You]**
+Banao is an online electronics simulator for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino, and the ESP32 and ESP8266 boards are there for those who go on. **[You]** It must be very easy to use and understand. **[You]**
 
 **Who it is for.** Workshop users are students from 5th to 10th grade who do not know computers well. **[You]** Every screen, message and lesson is written and laid out for them first. Advanced mode can offer more, but uses the same plain words.
 
 It started from https://learn-arduino-red.vercel.app/ and the request "this but more advanced and detailed". That site is a set of guided demos: the code is read-only, the wiring is fixed, and pressing Run completes a lesson. Banao keeps its clarity and light weight, but students write real code, wire real circuits and make real mistakes.
 
-**Why it matters to the club.** Feedback from 56 students at the Arduino 101 workshop praised building circuits and the challenge task. It criticised lost time, faulty parts, unready PCs and slow Wi-Fi, and some students wanted harder challenges. A simulator that opens quickly and needs no installation addresses these directly. (This link is an inference from the feedback, not a stated request.)
+**Why it matters.** Feedback from 56 students at an Arduino workshop praised building circuits and the challenge task. It criticised lost time, faulty parts, unready PCs and slow Wi-Fi, and some students wanted harder challenges. A simulator that opens quickly and needs no installation addresses these directly. (This link is an inference from the feedback, not a stated request.)
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -35,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- MQTT, web sockets and built-in Bluetooth for the ESP boards. Web pages were built in version 0.6.0 (see section 15)
+- Web sockets and built-in Bluetooth for the ESP boards. Web pages were built in version 0.6.0 and MQTT messages in 0.7.0 (see section 15)
 - Any backend, database or online storage of projects
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
@@ -53,7 +53,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 - **Class size [Call]:** up to 60 students or 15 teams at once, on slow campus Wi-Fi.
 - **Devices:** desktop and laptop only. Phones see a notice reading "This site works only on desktop", and none of the simulator is downloaded. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
 - **Browsers [Call]:** current Chrome, Edge and Firefox.
-- **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from the club. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
+- **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from a classroom. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
 - **Cost [Call]:** free static hosting, with no server of our own. Because of that, an instructor can also serve a copy from a laptop on the room's own network.
 - **Other companies' logos and copyrighted material: never. [You]** See "Original work only" below.
 - **Accessibility [Call]:** full keyboard operation of lessons, code and wiring; visible focus; reduced-motion support; WCAG AA contrast; colour is never the only signal.
@@ -415,7 +415,7 @@ Units and their boundaries:
 3. **Circuit engine.** Our own small solver. It takes connections and part values and returns voltages and currents. It sits behind an interface so it can be replaced.
 4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler. The compiler reports its real steps (check, build, join), and the page shows them after Run. A mistake stops there and is explained beside its line. All mistakes are listed at once: each one is repaired in a hidden copy, which is compiled again to find the next.
 5. **Parts.** Each part is one package: electrical behaviour, ratings, 2D picture, 3D model, pin positions, properties and help text. Adding a part never changes the core.
-6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, an explanation of each code line, the quick question, the guided edit and example, checks, seeded faults and hints. A club member can write one without touching the simulator.
+6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, an explanation of each code line, the quick question, the guided edit and example, checks, seeded faults and hints. Anybody can write one without touching the simulator.
 
 **Timing.** The board's clock leads. A pin change is a timestamped event; the engine takes small steps after a change and longer ones between. A pin read moves the circuit to that exact moment first, and an input crossing its switching voltage between steps is located and reported at the right time. avr8js supports pausing on analog reads. Sensors such as HC-SR04 and DHT11, the servo and the buzzer are digital parts timed in microseconds, handled as events rather than by the circuit solver. When a circuit is too fast for real time, simulation slows down and shows it. It does not silently average a signal that an oscilloscope is watching.
 
@@ -425,8 +425,8 @@ Units and their boundaries:
 
 | Need | Choice | Reason |
 |---|---|---|
-| Language and build | TypeScript, Vite | Matches the club's existing site |
-| Interface | Preact | Same style as the club's React code at a fraction of the size |
+| Language and build | TypeScript, Vite | Matches the owner's existing site |
+| Interface | Preact | Same style as React at a fraction of the size |
 | 2D editor | SVG | Sharp, light, accessible |
 | 3D | Three.js, used directly | Small and widely understood |
 | Code editor | CodeMirror 6 | Much lighter than Monaco |
@@ -444,11 +444,11 @@ Units and their boundaries:
 - **Triangles, including any outline shell:** 800 small part, 2,500 module, 6,000 board, 60,000 whole scene.
 - **Contract:** real-world scale; pins on the 2.54 mm grid except where the real board differs; every terminal is a named point such as `pin_D13`; moving or glowing pieces are named `state_...`; part ID and contract version are stored in the file.
 - **2D pictures** are produced from the same script, so both views match.
-- **Dimensions** come from datasheets or measuring the club's parts. No third-party meshes are copied.
+- **Dimensions** come from datasheets or measuring real parts. No third-party meshes are copied.
 
 ## 9. Lessons and parts
 
-Lesson material starts from the club's own work: the nine experiments in `AITM IoT club/Arduino 101 2026/Work Guides/Arduino_101_Complete_Build_Guide-2.pdf`, the five challenge cards beside it, and the predictions and troubleshooting tips in `AITM IoT club/docs/Arduino_Playground_Guide.html`. **[Call]**
+Lesson material starts from the owner's own workshop guides: nine experiments, five challenge cards, and predictions and troubleshooting tips. **[Call]**
 
 **Stage 1 lessons**, using parts in the Arduino 101 kit so students can repeat them on real hardware, except where marked. The owner asked for the potentiometer, RGB LED and servo in this stage. **[You]** These lessons are general-purpose, and their text is rewritten in short, plain sentences that a 5th grader can follow. Workshop versions can be tuned later because lessons are data files.
 
@@ -500,7 +500,7 @@ Each stage is usable by itself and gets its own implementation plan.
 |---|---|
 | Run compiled sketches in avr8js on the reference laptop | Real time; edited code runs within 2 s once the compiler is loaded |
 | Timed parts on the Uno: HC-SR04, DHT11, servo, `tone()` | Distance within 1 cm, correct temperature, servo within 2 degrees, tone within 1%. **Stage 1 cannot start until this passes** |
-| Compiler download on campus Wi-Fi with as many devices as the club can gather | Ready within 5 minutes for a full class, by measurement or scaled from it. If not, use the room copy or preparation beforehand |
+| Compiler download on campus Wi-Fi with as many devices as can be gathered | Ready within 5 minutes for a full class, by measurement or scaled from it. If not, use the room copy or preparation beforehand |
 | Circuit engine: 490 Hz PWM, MOSFET, motor with and without diode, plus a filter into an analog pin, and 20 deliberately broken versions | Real time with the board running; steady voltages within 5% or 20 mV of ngspice, whichever is larger; spike height within 20% of ngspice using the same part values; no freezes or invalid numbers |
 | Wiring editor: place a part, plug it in, wire it, move it among other wires, undo | Of five students from 5th to 10th grade who have never used it, at least four wire an LED and resistor within 3 minutes and rearrange it, without help and without a connection changing unnoticed |
 | Blender: Uno, LED and servo in both outline methods | Owner approves the look; budgets and frame rate met |
@@ -546,7 +546,7 @@ File layout, state management, solver mathematics, exact visual details within t
 
 ## 15. The ESP32 and ESP8266 boards
 
-The owner asked for both boards in revision 5. **[You]** The club uses the ESP32 DevKit. **[You]** The boards modelled are the 30-pin ESP32 DevKit V1 and the NodeMCU style ESP8266.
+The owner asked for both boards in revision 5. **[You]** The owner uses the ESP32 DevKit. **[You]** The boards modelled are the 30-pin ESP32 DevKit V1 and the NodeMCU style ESP8266.
 
 **How it works [Call].** ESP sketches are compiled by the same in-browser compiler against headers written by Banao, and run on a stand-in chip: the avr8js processor with 64 KB of memory and 128 KB for the program, and pins that behave like those of the ESP. `int` is made 32 bits wide before compiling. The program cannot be put on a real board, but the same sketch can.
 
@@ -563,7 +563,8 @@ The owner asked for both boards in revision 5. **[You]** The club uses the ESP32
 - One practice network, `Banao-WiFi`, which can be joined and gives an address.
 - `HTTPClient` opens pages of the real internet through the browser, so the browser's rules count: http and https only, no cookies, and only sites that allow other pages to read them (CORS). It reads the first 12,000 bytes, at most one request a second. The live site changes http to https. Hidden checks have no internet, so GET gives -1.
 - `WebServer` shows the sketch's own page in Instruments, on the tab "Web page". The address 192.168.1.50 works only inside Banao.
-- No MQTT, web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, access point or OTA.
+- `PubSubClient` sends and hears MQTT messages through a practice server inside the simulation. By choice, after a warning, they go through a free public server.
+- No web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, access point or OTA.
 - No built-in Bluetooth (the separate module works), touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns when one of them waits. They are never interrupted and never run at the same time.
 - Slower than a real ESP, with less room for the program.
@@ -590,5 +591,5 @@ Checked against the design rules in section 6, ease of use for students from gra
 | Magnifying the canvas near the pointer adds clutter | Dropped. Holes attract the pointer instead, and the hole that will be used is always highlighted |
 | Two different "Reset" buttons are easy to mix up | **Restart** restarts the board; **Reset code** brings the lesson's code back |
 | "490 Hz PWM" is wrong for pins 5 and 6, which run at 980 Hz | Both are tested |
-| The design needs real students, a club laptop and campus Wi-Fi to pass stage 0 | Building goes ahead; those three checks stay open and are listed as not done until the club does them |
+| The design needs real students, a normal laptop and classroom Wi-Fi to pass stage 0 | Building goes ahead; those three checks stay open and are listed as not done until somebody does them |
 | ngspice comparison needs a separate download | Circuits are checked against known formulas first; the owner agreed to ngspice on 24 December 2026, and 46 circuits agree with it within 2 mV |

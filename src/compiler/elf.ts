@@ -1,5 +1,5 @@
 // Reads three things from the linked program: its bytes (HEX), how much memory it uses, and which line each address came from.
-import type { LineMap } from './types.ts'
+import type { LineMap, Program } from './types.ts'
 
 /** Program bytes from Intel HEX text */
 export function readHex(hex: string): Uint8Array {
@@ -29,6 +29,13 @@ export function readSections(elf: Uint8Array): Map<string, Section> {
 }
 /** Bytes of RAM taken before the program starts */
 export const ramUsed = (s: Map<string, Section>) => ['.data', '.bss', '.noinit'].reduce((n, k) => n + (s.get(k)?.size ?? 0), 0)
+
+/** Where the variables end, and where the address stands of the end of what the program asks for while it runs. For telling when memory is full. */
+export function memoryOf(elf: Uint8Array, s: Map<string, Section>): Program['memory'] {
+  const end = Math.max(0, ...['.data', '.bss', '.noinit'].map(k => s.get(k)).filter(x => x?.size).map(x => (x!.address & 0xffff) + x!.size)), t = s.get('.symtab')?.data, names = s.get('.strtab')?.data; let heap = 0
+  if (t && names) { const v = new DataView(t.buffer, t.byteOffset, t.byteLength); for (let p = 0; p + 16 <= t.length; p += 16) if (text(names, v.getUint32(p, true)) === '__brkval') { heap = v.getUint32(p + 4, true) & 0xffff; break } }
+  return { end, heap }
+}
 
 interface Row { address: number; file: string; line: number }
 /** Runs of rows from .debug_line (DWARF 2 to 4), each ended by the first address after it. Also the file names of each unit, by where it starts. */

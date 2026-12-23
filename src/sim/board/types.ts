@@ -20,6 +20,10 @@ export interface BoardHost {
   bus?: Bus
   /** An ESP board asks for a page of the internet (1), or answers somebody who opened its own page (2) */
   onNet?(what: 1 | 2, bytes: Uint8Array): void
+  /** ESP boards: something for the message server */
+  onMessage?(bytes: Uint8Array): void
+  /** The program ran over its own memory */
+  onFull?(): void
   /** The program asks something of a pin that it cannot do */
   onCannot?(pin: string, why: Cannot): void
 }
@@ -29,7 +33,9 @@ export interface Board {
   /** Pins this board has, by the ids used in its PartDef ("0".."13", "A0".."A5") */
   readonly pins: readonly string[]
   /** Program as raw flash bytes from address 0. Also resets. */
-  load(program: Uint8Array): void
+  load(program: Uint8Array, dataEnd?: number): void
+  /** Bytes left between what the program keeps (its last address is at `heap`) and what it is busy with. Null while it keeps nothing. */
+  room(heap: number): number | null
   reset(): void
   /** Run until this cycle (it may pass it by one instruction) */
   runUntil(cycle: number): void
@@ -38,8 +44,8 @@ export interface Board {
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
-  /** ESP boards: the page that was asked for (1), or a visitor for the board's own page (2) */
-  netIn?(what: 1 | 2, bytes: Uint8Array): void
+  /** ESP boards: the page that was asked for (1), a visitor for the board's own page (2), or a message (4) */
+  netIn?(what: 1 | 2 | 4, bytes: Uint8Array): void
   /**
    * The pins that an instrument looks at, and the pins with a wire. The serial port and the two-wire bus work with whole bytes;
    * the bits on their pins are only made when they matter: for the serial port with either, for the bus while somebody looks.

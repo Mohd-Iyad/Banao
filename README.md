@@ -1,12 +1,12 @@
 # Banao
 
-Banao is an electronics simulator that runs in the browser. You place parts, join them with wires, write real Arduino code, and click Run. It is made for the AITM IoT club, and first of all for students from grade 5 to 10.
+Banao is an electronics simulator that runs in the browser. You place parts, join them with wires, write real Arduino code, and click Run. It is free, and made for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. The lessons start from zero, for readers from about ten years old.
 
 - **Lessons:** 25 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32, Wi-Fi, interrupts and finding faults.
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
 - **Boards:** an Uno-compatible board, a Nano-compatible board, a Mega-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
 - **Parts:** lights, displays, buttons, a keypad, a joystick, a turning knob with clicks, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module and more.
-- **Examples:** 46 finished circuits to open, run and change.
+- **Examples:** 47 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a Banao file, a PDF, a Word document or Arduino code.
@@ -74,7 +74,9 @@ What is different:
 - **The Wi-Fi network is a practice one.** It is called `Banao-WiFi`, and any password works.
 - **Web pages of the real internet** open with `HTTPClient` (`ESP8266HTTPClient` on the ESP8266): GET, POST, PUT and headers. The browser fetches the page, so its rules count. Only http and https work, no cookies are sent, and the site must allow other pages to read it (CORS). A sketch gets the first 12,000 bytes, and can ask at most once a second. On the live site, http addresses are changed to https. In hidden checks there is no internet, so GET gives -1.
 - **A sketch can serve its own web page** with `WebServer` (`ESP8266WebServer` on the ESP8266). It shows in Instruments, on the tab "Web page", which only appears when the code uses it. Links, forms, `fetch` and `XMLHttpRequest` in the page go to the sketch. The page runs in a closed frame. Its address, 192.168.1.50, works only inside Banao, not on a phone or in another browser tab.
-- Still missing on the network: MQTT (PubSubClient), web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, an access point and updates over the air (OTA).
+- **MQTT messages** with `PubSubClient`. They go through a practice server inside Banao, whatever name stands in `setServer`. In Instruments, Messages, you can choose the public server instead (broker.hivemq.com, test.mosquitto.org or broker.emqx.io): then everybody can read along.
+- **A page that does not open** (CORS, or no internet) can be opened by hand and pasted in Instruments, Blocked page.
+- Still missing on the network: web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, an access point and updates over the air (OTA).
 - There is no built-in Bluetooth (the Bluetooth module works), and no touch pins, deep sleep or file storage.
 - FreeRTOS tasks take turns: another task runs only when one waits, for example with `delay` or `vTaskDelay`. On a real ESP32, two can run at the same time.
 - It is slower than a real ESP, so long calculations take more time.
@@ -109,7 +111,7 @@ On the Uno, `sleep_mode()` does not stop the board yet. It also slows down when 
 | Only on the Uno, Nano and Mega | TimerOne |
 | Only on the ESP boards | WiFi, HTTPClient (ESP8266HTTPClient), WebServer (ESP8266WebServer), Ticker, Preferences, `Serial2` (ESP32) |
 
-Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library, such as PubSubClient, gets a message that names it.
+Servo, Wire, DHT and ArduinoJson are the original libraries. The others are written for Banao with the same names and commands, but not every command they have. A sketch that needs another library gets a message that names it.
 
 What is different from the real ones:
 
