@@ -309,8 +309,8 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
-| 15:50 | Mohammed Iyad | This update | Two faster running speeds: 1.5x and 2x |
-| 15:30 | Mohammed Iyad | `2e66097` | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |
+| 15:26 | Mohammed Iyad | `f291491` | Two faster running speeds: 1.5x and 2x |
+| 15:23 | Mohammed Iyad | `2e66097` | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |
 | 13:47 | Sallu-k | `3453f01` | Fixed interrupt timing, ESP maths and slow 3D. Added tasks, timers and C++ lists. 317 sketches kept as tests |
 | 12:43 | Sallu-k | `de900ce` | ESP32 and ESP8266 boards, visible steps after Run, 9 more parts, lessons 15 to 18, 10 examples, buzzer sound, version number, README, design.md revision 5 |
 | 11:06 | Mohammed Iyad | `9df8e92` | Footer on one line: credits left, developer right |
