@@ -1,7 +1,7 @@
 // Export, open and drop. Opening a file never loses the work on the screen and never runs anything.
 import { signal } from '@preact/signals'
 import { say, tip } from '../app/bridge'
-import { project } from '../app/store'
+import { edit, project } from '../app/store'
 import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
 import { current, readOnly, saveNow, saveProblem, showFile, snapshot } from './store'
@@ -23,18 +23,31 @@ export function fileName(title: string): string {
 /** The Arduino program only takes plain letters, numbers and _ */
 export const sketchName = (title: string) => title.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'banao_sketch'
 
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type })), a = Object.assign(document.createElement('a'), { href: url, download: name })
+function download(name: string, data: string | Uint8Array<ArrayBuffer>, type: string) {
+  const url = URL.createObjectURL(new Blob([data], { type })), a = Object.assign(document.createElement('a'), { href: url, download: name })
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-export function exportFile(at: Spot) {
-  const text = readOnly.value ?? toFile(snapshot()), name = `${fileName(project.value.meta.title)}.banao`, check = fromFile(text)
-  download(name, text, 'application/json')
-  tell(check.ok ? `Saved as ${name} in your downloads.` : `Saved as ${name}, but Banao cannot open it again yet. ${check.why}`, at)
+export type Kind = 'banao' | 'pdf' | 'docx' | 'ino'
+export const exportName = (title: string, kind: Kind) => `${kind === 'ino' ? sketchName(title) : fileName(title)}.${kind}`
+/** Saves the project as a file with this name, and says so. The name becomes the title too, unless the file cannot be changed or no name was typed.
+ *  Throws if a PDF or Word file could not be made. `stopped` is asked just before saving: true if people closed the window meanwhile. */
+export async function exportAs(kind: Kind, typed: string, at: Spot, done: () => void, stopped = () => false): Promise<void> {
+  const title = typed.trim(), name = exportName(title, kind)
+  if (title && title !== project.value.meta.title && readOnly.value === null) edit(p => ({ ...p, meta: { ...p.meta, title } }))
+  if (kind === 'banao') {
+    const text = readOnly.value ?? toFile(snapshot()), check = fromFile(text)
+    download(name, text, 'application/json'); done()
+    return tell(check.ok ? `Saved as ${name} in your downloads.` : `Saved as ${name}, but Banao cannot open it again yet. ${check.why}`, at)
+  }
+  if (kind === 'ino') { done(); return exportSketch(at, name) }
+  const now = project.value, { makePaper } = await import('./paper')
+  const { bytes, drawn } = await makePaper(title ? { ...now, meta: { ...now.meta, title } } : now, kind)
+  if (stopped()) return
+  download(name, bytes, kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); done()
+  tell(`Saved as ${name} in your downloads.${drawn ? '' : ' The picture of the circuit could not be drawn, so it is not in the file.'}`, at)
 }
-export function exportSketch(at: Spot) {
-  const name = `${sketchName(project.value.meta.title)}.ino`
+export function exportSketch(at: Spot, name = exportName(project.value.meta.title, 'ino')) {
   download(name, project.value.code[0]?.text ?? '', 'text/plain'); tell(`Saved your code as ${name} in your downloads.`, at)
 }
 

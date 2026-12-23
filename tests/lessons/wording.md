@@ -18,6 +18,8 @@ Use the same plain words everywhere. Explain a term the first time it appears.
 | random | by chance | 5 |
 | humidity | how damp the air is, in percent | 6 |
 | `&&` / `\|\|` / `!` | and / or / not | 6, 6, 10 |
+| Sensors and controls | the panel that opens when the circuit runs, with every slider, switch and button. Always written **Sensors and controls** | 4 |
+| the small thing | a ball, a cup, a toy car or a cat that can be dragged in front of a sensor. Its kind is a surprise, so no text names it | 7 |
 | echo pulse | the time until the echo comes back | 7 |
 | angle | degrees; a square corner is 90 | 8 |
 | `while` / `for` | does it as long as the answer is yes / counts for you | 8, 12 |

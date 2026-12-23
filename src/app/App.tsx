@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { preloadCompiler } from '../compiler/client'
+import { Home } from './Home'
 import { Guide } from '../guide/Guide'
 import { watchLessons } from '../lessons/controller'
 import { lesson } from '../lessons/state'
@@ -12,7 +13,6 @@ import { begin } from './place'
 import { screen } from './store'
 import { Tip } from './Tip'
 import { TopBar } from './TopBar'
-import { Welcome } from './Welcome'
 import { Workspace } from './Workspace'
 
 /** The plug arrives in 160 ms, then the screen fades. The page below can be used at once. */
@@ -29,9 +29,9 @@ export function App() {
     }
     addEventListener('keydown', key, true); return () => { removeEventListener('keydown', key, true); stops.forEach(f => f()) }
   }, [])
-  useEffect(() => { document.title = s === 'lesson' && l ? `${l.title} - Banao` : s === 'bench' ? 'Workbench - Banao' : s === 'credits' ? 'Credits - Banao' : 'Banao: build and code circuits' }, [s, l])
+  useEffect(() => { document.title = s === 'lesson' && l ? `${l.title} - Banao` : s === 'bench' ? 'Workbench - Banao' : s === 'lessons' ? 'Workshop - Banao' : s === 'credits' ? 'Credits - Banao' : 'Banao: build and code circuits' }, [s, l])
   return <>
-    {open && (s === 'hello' ? <Welcome /> : <div class="app">
+    {open && (s === 'hello' ? <Home /> : <div class="app">
       <TopBar />
       {s === 'lessons' ? <LessonsPage /> : s === 'credits' ? <div class="page"><Piece from="./Credits.tsx" name="Credits" what="The credits" /></div> : s === 'real' ? <div class="page"><Piece from="../extras/RealPage.tsx" name="RealPage" what="This page" /></div> : <Workspace key={s} />}
       <Guide />

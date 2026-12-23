@@ -33,6 +33,12 @@ const tasks = [
   add('Connect the LED: **pin 13** to hole **j15**.', u('13'), h('j15'), 'Click pin 13 here'),
   add('Connect the buzzer: **pin 8** to hole **j26**.', u('8'), h('j26'), 'Click pin 8 here'),
 ]
+const bright = swap(CODE, '  delay(500);', `  if (darkness < 300) {
+    digitalWrite(LED, HIGH);
+  } else {
+    digitalWrite(LED, LOW);
+  }
+  delay(500);`)
 const answer = swap(CODE, '  delay(500);', `  if (darkness < 300 && temp > 30) {
     digitalWrite(LED, HIGH);
     tone(BUZZER, 1000);
@@ -50,14 +56,43 @@ export const roomWatch: Lesson = {
     { kind: 'build', intro: 'Strong sun makes a hot room even hotter. This circuit will tell you when to close the curtain. Connect the four signal wires.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**. The code only shows two numbers for now: first the darkness, then the temperature.', then: 'Make the room **bright** and **hotter than 30 degrees**. Watch both numbers.',
+      say: 'Click **Run**. The code only shows two numbers for now: first the darkness, then the temperature.', then: 'In **Sensors and controls**, make the room **bright** and **hotter than 30 degrees**. Watch both numbers.',
       until: { all: [{ control: 'ldr1.light', above: 0.75 }, { control: 'dht1.temp', above: 30 }, { said: '^(3[1-9]|[45]\\d)\\.' }] },
-      point: at('Slide both sensors', { refs: [h('g3'), h('g10')] }),
+      point: at('Move the sliders here', { el: 'sensors' }),
       pass: 'Both sensors work. Remember: when it is bright, the first number is small.',
     },
     {
+      kind: 'read',
+      parts: [
+        { at: { line: 'int darkness', to: 'println' }, label: 'How dark is it?', say: ['`analogRead` measures the light sensor. The box `darkness` keeps the number, and the next line prints it.', 'A bigger number means a darker room. A bright room gives a small number.'] },
+        { at: { line: 'float temp', to: 'println' }, label: 'How hot is it?', say: ['The air sensor answers in degrees. `float` makes a box for numbers with a point, such as 24.5.'] },
+        { at: { line: 'delay' }, label: 'A short rest', say: ['The board waits for half a second, and then `loop` starts again. So both numbers are always fresh.', 'Nothing here uses the LED or the buzzer yet. You will add that.'] },
+      ],
+      quiz: {
+        ask: 'The sun shines into the room. What is in the box `darkness`?', choices: ['A small number', 'A big number', 'The temperature'], answer: 0,
+        right: 'Yes! Bright means a small number.', wrong: 'Not quite. The number says how dark it is.',
+        point: at('This line fills the box', { line: 'int darkness' }),
+      },
+    },
+    {
+      kind: 'change',
+      edits: [
+        {
+          say: 'Start with one question: is it bright? Below 300 means bright. Type these lines above `delay(500);`, then click **Run** and move the light slider.',
+          example: 'if (darkness < 300) {\n  digitalWrite(LED, HIGH);\n} else {\n  digitalWrite(LED, LOW);\n}',
+          point: at('Type above this line', { line: 'delay' }),
+          checks: [
+            set({ 'ldr1.light': 0.95 }), wait(1.4), see(lit('led1'), 'The room was bright, but the LED was off.'),
+            set({ 'ldr1.light': 0.1 }), wait(1.4), see(dark('led1'), 'The room was dark, but the LED was on.'),
+          ],
+          pass: 'The LED now knows if the room is bright. It does not know if the room is hot.',
+          answer: bright,
+        },
+      ],
+    },
+    {
       kind: 'challenge',
-      say: 'Turn on the LED **and** the buzzer only when the room is bright and hot **at the same time**. Bright means that the darkness is below 300. Hot means more than 30 degrees.',
+      say: 'Now add the heat. The alarm must come on only when the room is bright **and** hotter than 30 degrees. Let the **buzzer** sound together with the LED.',
       checks: [
         set({ 'ldr1.light': 0.1, 'dht1.temp': 24 }), wait(1.4), see(calm, 'The alarm was on when the room was dark and cool.'),
         set({ 'ldr1.light': 0.95 }), wait(1.2), see(calm, 'The alarm was on when the room was bright but cool.'),
@@ -68,9 +103,9 @@ export const roomWatch: Lesson = {
         set({ 'dht1.temp': 28 }), wait(3), see(calm, 'The alarm was on at 28 degrees. That is not hot enough.'),
       ],
       hints: hints(
-        { say: 'Both answers are in boxes: `darkness` and `temp`. Your question goes after both of them.', point: at('Type under these lines', { line: 'float temp', to: 'println' }) },
-        { say: 'Try all four kinds of room with the sliders. In how many of them should the alarm sound? Which sign means and?', point: at('Look at the numbers', { el: 'serial' }) },
-        { say: 'Ask `if (darkness < 300 && temp > 30)`. For yes, turn on the LED and use `tone`. In `else`, turn off the LED and use `noTone`.', point: at('Type under these lines', { line: 'float temp', to: 'println' }) },
+        { say: 'The temperature is already in the box `temp`. Your question can ask about two boxes at once.', point: at('Make this question longer', { line: 'darkness < 300' }) },
+        { say: 'Click Run, and make all four kinds of room with the sliders in **Sensors and controls**. In how many of them should the alarm sound? Which sign means and?', point: at('Look at the numbers', { el: 'serial' }) },
+        { say: 'Ask `if (darkness < 300 && temp > 30)`. Under the line that turns the LED on, add `tone(BUZZER, 1000);`. In `else`, add `noTone(BUZZER);`.', point: at('Change these lines', { line: 'darkness < 300', to: 'LOW' }) },
       ),
       pass: 'You did it! Two yes answers, one alarm. Time to close the curtain.',
       answer: { code: answer },

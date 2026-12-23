@@ -101,32 +101,34 @@ Running limits on the reference laptop: 60 frames per second while dragging part
 
 ### Opening screen
 
-A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** Then one question, "Who is using Banao?", asked the first time the simulator opens in a new tab: **[You]**
+A loading screen with a friendly message such as "Wiring up the simulator..." and real progress. **[You]** The logo stays in exactly the same place from the first moment to the home page. **[You]**
 
-- **Student** or **Beginner** opens the lessons page.
-- **Advanced** opens the workbench directly.
+Then the **home page**: the logo in the middle, parts lying around it that can be pushed about, and one button, **Let's build**. It asks where to go: **[You]**
 
-It takes one click, and the Workshop and Advanced switch changes it at any time. After that, the same tab opens what the person last had open. **[Call]** No sign-up.
+- **Workshop** opens the workshop page, with the lessons.
+- **Advanced** opens the workbench.
+
+They are two separate pages. Only the home page leads to them, and nothing inside one switches to the other. Clicking the logo goes back to the home page. **[You]** After a reload, the same tab opens what the person last had open. **[Call]** No sign-up. This replaces the earlier question "Who is using Banao?".
 
 **The first minute for a student or beginner [Call]**
 
-1. The lessons page opens and points at lesson 1.
+1. The workshop page opens with a large button for lesson 1.
 2. Lesson 1 starts with a short warm-up before its own steps: a finished blinking-LED circuit, its code, and the page pointing at **Run**. It works immediately, before the compiler arrives.
 3. A small note beside `delay(1000)`: "Try 200". It can be dismissed. No forced tour.
 
 Examples and an empty workspace are in Advanced mode.
 
-### Lessons page [Call]
+### Workshop page [Call]
 
-Workshop mode opens on one page listing the nine lessons and the five challenges: The Guard Dog, Room Watch, Light Hunt, Smart Doorbell and Lucky Button. Each has a name and one line saying what it does. An **All lessons** button inside every lesson and challenge leads back here.
+The page starts with one card for the next lesson. Below it are all lessons in three groups, and the five challenges: The Guard Dog, Room Watch, Light Hunt, Smart Doorbell and Lucky Button. Each has a name and one line saying what it does. An **All lessons** button inside every lesson and challenge leads back here.
 
-One blue wire joins the nine lessons in order, plugging out of each card and into the next. The next lesson has a thick, even outline. There is a clear gap between the lessons and the challenges. **[You]** A finished lesson shows a green circle with a tick. Ticks last for that tab only: a new tab is a new session and starts with none. **[You]**
+One blue wire joins the lessons of a group in order, plugging out of each card and into the next. The next lesson has a thick, even outline. There is a clear gap between the lessons and the challenges. **[You]** A finished lesson shows a green circle with a tick. Ticks last for that tab only: a new tab is a new session and starts with none. **[You]**
 
 ### Shared layout
 
 ```
 +----------------------------------------------------------------+
-| Banao   [Workshop | Advanced]    Lesson 3: Turn a knob  Export |
+| Banao | Workshop   Lesson 3: Turn a knob           File   Export |
 +-------------+--------------------------------+-----------------+
 | All lessons |  [2D wiring | 3D view]         | Run Restart  1x |
 | Steps       |                                |-----------------|
@@ -140,7 +142,9 @@ One blue wire joins the nine lessons in order, plugging out of each card and int
 +----------------------------------------------------------------+
 ```
 
-Both modes use the same circuit, code and tools. A student can choose "Open in workbench" from any lesson to get a free copy.
+Both pages use the same circuit, code and tools.
+
+The footer has the licence on the left, the version in the middle and the developer on the right. Clicking the version twice opens the list of versions. **[You]**
 
 **Related things stay together. [You]** How **[Call]**:
 
@@ -163,7 +167,7 @@ Both modes use the same circuit, code and tools. A student can choose "Open in w
 
 When an instruction names something, the page visibly points at that exact button, pin or hole. Students must never have to search the page. **[You]**
 
-How **[Call]**: the Guide Wire (section 6) runs from the current step to the target, with a ring round it and a short label beside it, such as "Click Run". This covers page buttons as well as pins and holes. If the target is hidden, it is brought into view first. In Fix and Challenge steps the page points only at what the instruction or hint names, so it never gives the fault away early.
+How **[Call]**: the Guide Wire (section 6) runs from the current step to the target, with a highlight on it and a short label beside it. A part is highlighted along its own outline, not with a circle round it **[You]**, such as "Click Run". This covers page buttons as well as pins and holes. If the target is hidden, it is brought into view first. In Fix and Challenge steps the page points only at what the instruction or hint names, so it never gives the fault away early.
 
 ### Workshop mode
 
@@ -238,7 +242,7 @@ Everything works without a mouse: Tab moves between parts, `G` picks one up, arr
 
 ### Using a running circuit [Call]
 
-While running, clicking operates parts. Changing the wiring asks to stop first, with a message beside the thing clicked. Every control is on the part itself and also in an Inputs panel.
+While running, clicking operates parts. Changing the wiring asks to stop first, with a message beside the thing clicked. While it runs, a panel beside the circuit lists every sensor, knob and button, in the wiring view and in the 3D view. It never covers the circuit. **[You]** An everyday object can also be dragged in front of an infrared, motion or distance sensor. **[You]** Knobs and buttons can still be used on the parts themselves.
 
 | Part | Control |
 |---|---|
@@ -252,7 +256,7 @@ While running, clicking operates parts. Changing the wiring asks to stop first, 
 ### Saving, exporting and opening
 
 - Work saves automatically in the browser a second after each change, with recent versions kept. The save status reads "Saved in this browser, not exported". **[Call]**
-- **Export** saves the whole project as one `.banao` file: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
+- **Export** first asks for a name and a file type: Banao project, PDF, Word document or Arduino code. **[You]** A `.banao` file holds the whole project: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
 - Nothing is uploaded or stored online. **[You]**
 - Opening a file never destroys current work: it moves to "My projects". **[Call]**
 - A file never runs by itself; the person presses Run. **[Call]**

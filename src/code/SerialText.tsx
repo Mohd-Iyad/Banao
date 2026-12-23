@@ -19,7 +19,7 @@ export function SerialText() {
     list.style.transform = `translateY(${first * ROW}px)`
   }
   const newest = () => {
-    const box = scroller.current!; now.current.lines = toLines(now.current.text)
+    const box = scroller.current; if (!box) return; now.current.lines = toLines(now.current.text)
     space.current!.style.height = `${now.current.lines.length * ROW}px`; box.scrollTop = box.scrollHeight; paint()
   }
   const show = (text: string) => { now.current.text = text; if (!text) away.value = false; if (!away.value) newest() }
@@ -27,7 +27,7 @@ export function SerialText() {
   useLayoutEffect(() => { const seen = new ResizeObserver(() => away.value ? paint() : newest()); seen.observe(scroller.current!); return () => seen.disconnect() }, [])
 
   /** While someone reads older lines the list stands still, whatever arrives */
-  const scrolled = () => { const b = scroller.current!; away.value = b.scrollTop + b.clientHeight < b.scrollHeight - 6; paint() }
+  const scrolled = () => { const b = scroller.current; if (!b) return; away.value = b.scrollTop + b.clientHeight < b.scrollHeight - 6; paint() }
   return <div class="serial-text">
     <div class="serial-lines" ref={scroller} onScroll={scrolled} tabIndex={0} role="region" aria-label="Printed text"><div ref={space}><div ref={rows} /></div></div>
     {away.value && <button type="button" class="code-btn serial-jump" onClick={() => { away.value = false; newest(); scroller.current!.focus({ preventScroll: true }) }}>Jump to newest</button>}

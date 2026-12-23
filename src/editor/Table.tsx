@@ -1,17 +1,19 @@
 // The drawing: boards, parts, wires and the marks on top of them. Each piece redraws only when it changes itself.
-import { computed } from '@preact/signals'
+import { computed, effect } from '@preact/signals'
 import { Component, createRef } from 'preact'
-import { useMemo } from 'preact/hooks'
-import { nets, project, selected } from '../app/store'
-import { placeOf, type Place } from '../model/geometry'
-import type { Part, Pt, Ref, WireColor } from '../model/types'
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { lit, type Spot } from '../app/bridge'
+import { frame, nets, project, run, selected } from '../app/store'
+import { type Edge, edgeOf, type Pose } from '../guide/outline'
+import { placeOf, type Place, turn } from '../model/geometry'
+import type { Part, Project, Pt, Ref, WireColor } from '../model/types'
 import { probes } from '../instruments/probe'
 import { PARTS } from '../parts'
 import { autoColor } from './colors'
 import { dress, forget } from './live'
-import { groupOf, defOf, legsOf, pointOf, UNKNOWN, wayOut } from './shape'
+import { around, type Box, groupOf, defOf, legsOf, pointOf, UNKNOWN, wayOut } from './shape'
 import { rounded, type Route, simple } from './route'
-import { hand, hover, marked, outcome, routes, shown } from './state'
+import { cam, hand, hover, marked, outcome, routes, shown } from './state'
 import { taken } from './ops'
 import { partName, placeName, wireName } from './words'
 
@@ -38,8 +40,9 @@ class PartView extends Component<PartProps> {
     return <g data-part={id} transform={move} tabindex={0} role="button" aria-label={name}><Drawing type={type} look={look} span={span} box={this.g} /></g>
   }
 }
+const markup = (type: string, look: string, span?: number) => { const d = Object.hasOwn(PARTS, type) ? PARTS[type] : null; return d ? d.draw(JSON.parse(look), span) : unknown(type) }
 function Drawing({ type, look, span, box }: { type: string; look: string; span?: number; box: { current: SVGGElement | null } }) {
-  const html = useMemo(() => { const d = Object.hasOwn(PARTS, type) ? PARTS[type] : null; return d ? d.draw(JSON.parse(look), span) : unknown(type) }, [type, look, span])
+  const html = useMemo(() => markup(type, look, span), [type, look, span])
   return <g ref={box} dangerouslySetInnerHTML={{ __html: html }} />
 }
 export function Parts() {
@@ -86,12 +89,60 @@ export function Loose() {
   return <Rings cls="ed-loose" r={3.6} at={at} />
 }
 
-function Outline({ id, cls }: { id: string; cls: string }) {
-  const p = shown.value, part = p.parts.find(x => x.id === id)
-  if (!part) { const r = routes.value.get(id); return r ? <path class={`${cls} strand`} d={r.d} /> : null }
-  const def = defOf(PARTS, part), pl = placeOf(p, PARTS, part), [w, h] = def ? [pl.span !== undefined ? pl.span + 1 : def.size[0], def.size[1]] : UNKNOWN, o = pl.span !== undefined ? [-0.5, -h / 2] : [0, 0]
-  return <rect class={cls} transform={spin(part, pl)} x={X(o[0]) - 4} y={X(o[1]) - 4} width={X(w) + 8} height={X(h) + 8} rx="6" />
+/** Turning pieces that reach outside the body, and the ghost of a fast fan. Read from the drawing, in steps of 6 degrees, so that there are few different shapes. */
+const TURNS = ['p-horn', 'p-fan', 'p-blur']
+function poseOf(id: string): Pose {
+  const g = document.querySelector(`.ed-svg [data-part="${CSS.escape(id)}"]`), out: Pose = {}
+  for (const cls of TURNS) {
+    const e = g?.querySelector(`.${cls}`), m = e && /rotate\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)/.exec(e.getAttribute('transform') ?? ''); if (!e) continue
+    if (cls === 'p-blur') { if (Number(e.getAttribute('opacity')) > 0.2) return { [cls]: [0, 0, 0] } } else if (m) out[cls] = [Math.round(+m[1] / 6) * 6, +m[2], +m[3]]
+  }
+  return out
 }
+const turning = (type: string) => type === 'servo' || type === 'motor'
+/** The line round a part, in its own drawing units */
+function edge(p: Project, part: Part, pose: Pose = turning(part.type) ? poseOf(part.id) : {}): Edge | null {
+  const def = defOf(PARTS, part), span = placeOf(p, PARTS, part).span, [w, h] = def?.size ?? UNKNOWN
+  return edgeOf(markup(part.type, JSON.stringify(looks(part)), span), span === undefined ? { x0: 0, y0: 0, x1: w * 10, y1: h * 10 } : { x0: -5, y0: -h * 5, x1: span * 10 + 5, y1: h * 5 }, pose)
+}
+/** The box round what is really drawn of a part, on the table */
+export function drawnBox(p: Project, part: Part): Box | null {
+  const e = edge(p, part), pl = placeOf(p, PARTS, part), d = defOf(PARTS, part), a = !d || d.mount === 'stretch' ? [0, 0] : d.anchor
+  return e && around(e.pts.map(q => { const t = turn([q[0] / 10 - a[0], q[1] / 10 - a[1]], pl.deg); return [t[0] + pl.x, t[1] + pl.y] }))
+}
+const Line = ({ d, cls, move }: { d: string; cls: string; move?: string }) => <g class={`ed-edge ${cls}`} transform={move}><path class="back" d={d} /><path class="line" d={d} /></g>
+function PartLine({ part, cls }: { part: Part; cls: string }) {
+  const p = shown.value, moves = turning(part.type), [pose, setPose] = useState('')
+  // The drawing changes without rendering, so the line looks again after it: only when the arm or fan has reached the next step
+  useEffect(() => moves ? effect(() => { frame.value; run.value; queueMicrotask(() => setPose(JSON.stringify(poseOf(part.id)))) }) : undefined, [part.id, moves])
+  const e = edge(p, part, pose ? JSON.parse(pose) : undefined)
+  return e && <Line d={e.d} cls={cls} move={spin(part, placeOf(p, PARTS, part))} />
+}
+function Outline({ id, cls }: { id: string; cls: string }) {
+  const part = shown.value.parts.find(x => x.id === id); if (part) return <PartLine part={part} cls={cls} />
+  const r = routes.value.get(id); return r ? <path class={`${cls} strand`} d={r.d} /> : null
+}
+/** The line round a whole wire with its two plugs */
+function WireLine({ id, cls }: { id: string; cls: string }) {
+  const r = routes.value.get(id); if (!r) return null
+  const b = around(r.pts)!, e = edgeOf(`<path d="${r.d}" fill="none" stroke="#000" stroke-width="6.6"/>` + [r.pts[0], r.pts.at(-1)!].map(q => `<circle cx="${X(q[0])}" cy="${X(q[1])}" r="4.4"/>`).join(''), { x0: X(b.x0), y0: X(b.y0), x1: X(b.x1), y1: X(b.y1) })
+  return e && <Line d={e.d} cls={cls} />
+}
+
+/** Radius of the mark on a pin or hole, in pixels: just round it, but never too small to see */
+export const markSize = (k: number) => Math.max(7, k * 0.46)
+/** Pins and holes: a ring on each. Neighbours in one line get one tight box together. */
+function PinMarks({ refs, cls }: { refs: Ref[]; cls: string }) {
+  const p = shown.value, k = cam.value.k, r = markSize(k) / k * 10, at = refs.map(x => pointOf(p, PARTS, x)).filter(q => !!q), b = around(at); if (!b) return null
+  const row = at.length > 1 && (b.x1 - b.x0 < 0.1 || b.y1 - b.y0 < 0.1) && b.x1 - b.x0 + b.y1 - b.y0 < at.length - 0.9
+  const all = row ? [b] : at.map(q => ({ x0: q[0], y0: q[1], x1: q[0], y1: q[1] }))
+  return <g class={`ed-edge ${cls}`}>{['back', 'line'].map(c => all.map((q, i) => <rect key={c + i} class={c} x={X(q.x0) - r} y={X(q.y0) - r} width={X(q.x1 - q.x0) + 2 * r} height={X(q.y1 - q.y0) + 2 * r} rx={r} />))}</g>
+}
+/** What the guide points at */
+export const Lit = () => <>{lit.value.map((group: Spot[], i) => {
+  const refs = group.flatMap(s => 'ref' in s ? [s.ref] : [])
+  return <g key={i} class="ed-lit">{refs.length > 0 && <PinMarks refs={refs} cls="lit" />}{group.map(s => 'part' in s ? <Outline key={s.part} id={s.part} cls="lit" /> : 'wire' in s ? <WireLine key={s.wire} id={s.wire} cls="lit" /> : null)}</g>
+})}</>
 export function Chosen() {
   const ids = selected.value, h = hand.value, p = shown.value, only = ids.length === 1 && !h ? p.wires.find(w => w.id === ids[0]) : undefined, r = only && routes.value.get(only.id)
   return <>{h?.kind !== 'carry' && ids.filter(id => p.parts.some(x => x.id === id)).map(id => <Outline key={id} id={id} cls="ed-chosen" />)}

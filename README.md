@@ -9,7 +9,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Examples:** 22 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
-There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a `.banao` file.
+There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a Banao file, a PDF, a Word document or Arduino code.
 
 ## Start it
 

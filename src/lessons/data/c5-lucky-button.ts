@@ -29,21 +29,38 @@ const tasks = [
   add('Connect the red LED: **pin 11** to hole **j17**.', u('11'), h('j17'), 'Click pin 11 here'),
   add('Connect the buzzer: **pin 12** to hole **j28**.', u('12'), h('j28'), 'Click pin 12 here'),
 ]
-const answer = swap(CODE, `  digitalWrite(WIN, digitalRead(BUTTON));
+const round = swap(CODE, `  digitalWrite(WIN, digitalRead(BUTTON));
   digitalWrite(LOSE, digitalRead(BUTTON));`, `  if (digitalRead(BUTTON) == HIGH) {
-    int luck = random(2);
+    digitalWrite(WIN, HIGH);
+    delay(1000);
+    digitalWrite(WIN, LOW);
+  }`)
+const loud = swap(round, `    digitalWrite(WIN, HIGH);
+    delay(1000);
+    digitalWrite(WIN, LOW);`, `    digitalWrite(WIN, HIGH);
+    tone(BUZZER, 1000);
+    delay(1000);
+    digitalWrite(WIN, LOW);
+    noTone(BUZZER);`)
+const coin = swap(loud, `    digitalWrite(WIN, HIGH);
+    tone(BUZZER, 1000);
+`, `    int luck = random(2);
     if (luck == 1) {
       digitalWrite(WIN, HIGH);
       tone(BUZZER, 1000);
-    } else {
+    }
+`)
+const answer = swap(swap(coin, `    }
+    delay(1000);`, `    } else {
       digitalWrite(LOSE, HIGH);
       tone(BUZZER, 200);
     }
-    delay(1000);
-    digitalWrite(WIN, LOW);
+    delay(1000);`), `    digitalWrite(WIN, LOW);
+`, `    digitalWrite(WIN, LOW);
     digitalWrite(LOSE, LOW);
-    noTone(BUZZER);
-  }`)
+`)
+/** One short press, then a look at the board */
+const press = [set({ 'btn1.down': true }), wait(0.2), set({ 'btn1.down': false }), wait(0.25)]
 const calm: Expect = { all: [dark('led1'), dark('led2'), quiet('buz1')] }
 const pitch = (above: number, below: number): Expect => ({ part: 'buz1', key: 'hz', above, below })
 const fits: Expect = { any: [{ all: [lit('led1'), pitch(900, 1100)] }, { all: [lit('led2'), pitch(180, 220)] }] }
@@ -58,11 +75,66 @@ export const luckyButton: Lesson = {
       say: 'Click **Run**. For now, the button turns on both LEDs.', then: 'Press the button to test them.',
       until: { all: [{ control: 'btn1.down', is: true }, lit('led1'), lit('led2')] },
       point: at('Press this button', { part: 'btn1' }),
-      pass: 'Both LEDs work. Now let the board decide.',
+      pass: 'Both LEDs work. First, let us see what the code does.',
+    },
+    {
+      kind: 'read',
+      parts: [
+        { at: { line: 'BUTTON =', to: 'BUZZER =' }, label: 'Four names', say: ['Each part has its own pin, and each pin has a name. `WIN` is the green LED. `LOSE` is the red LED.'] },
+        { at: { line: 'randomSeed' }, label: 'Mixes the numbers', say: ['Soon the board will pick a number by chance. This line mixes the numbers first, so each game is different.', 'It is in `setup`, so it runs once.'] },
+        { at: { line: 'digitalWrite(WIN' }, label: 'Copies the button', say: ['Read this line from the inside out. `digitalRead(BUTTON)` asks: is the button pressed? The answer is `HIGH` for yes and `LOW` for no.', '`digitalWrite` then gives that answer to the green LED. So the LED does what the button does.'] },
+        { at: { line: 'digitalWrite(LOSE' }, label: 'The same for red', say: ['This line does the same for the red LED. That is why both LEDs come on together.', 'A real game needs more: a question, a wait and a bit of luck. You will add them one at a time.'] },
+      ],
+      quiz: {
+        ask: 'The button is pressed. What does `digitalRead(BUTTON)` answer?', choices: ['HIGH', 'LOW', '2'], answer: 0,
+        right: 'Yes! HIGH means that the button is pressed.', wrong: 'Not quite. Pressed is on, and on is HIGH.',
+        point: at('The question is in this line', { line: 'digitalWrite(WIN' }),
+      },
+    },
+    {
+      kind: 'change',
+      edits: [
+        {
+          say: 'First, make one round of the game. For now, every press wins. Remove the two lines in `loop`, type these lines there, then click **Run** and press the button.',
+          example: 'if (digitalRead(BUTTON) == HIGH) {\n  digitalWrite(WIN, HIGH);\n  delay(1000);\n  digitalWrite(WIN, LOW);\n}',
+          point: at('Change these two lines', { line: 'digitalWrite(WIN', to: 'digitalWrite(LOSE' }),
+          checks: [
+            wait(0.3), see(dark('led1'), 'The green LED was on before anybody pressed the button.'), ...press,
+            see(lit('led1'), 'The green LED did not stay on after a short press.'), see(dark('led2'), 'The red LED came on too. Remove its line for now.'),
+            wait(1.2), see(dark('led1'), 'The green LED did not go off after one second.'),
+          ],
+          pass: 'One short press now gives one full second of light. Everything between `{` and `}` happens only after a press.',
+          answer: round,
+        },
+        {
+          say: 'Add a winning sound. `tone` starts it, above the wait. `noTone` stops it, after the wait. Add the two new lines, then click **Run**.',
+          example: 'digitalWrite(WIN, HIGH);\ntone(BUZZER, 1000);\ndelay(1000);\ndigitalWrite(WIN, LOW);\nnoTone(BUZZER);',
+          point: at('One line goes above this, one goes below', { line: 'delay' }),
+          checks: [
+            wait(0.3), see(quiet('buz1'), 'The buzzer sounded before anybody pressed the button.'), ...press,
+            see(lit('led1'), 'The green LED did not come on.'), see(pitch(900, 1100), 'The button was pressed, but there was no sound of 1000.'),
+            wait(1.2), see(calm, 'The sound or the light did not stop after one second.'),
+          ],
+          pass: 'Light and sound start together and stop together.',
+          answer: loud,
+        },
+        {
+          say: 'Now the luck. `random(2)` picks 0 or 1, like a coin. The box `luck` keeps it. `luck == 1` asks: is it 1? Change the two winning lines to these five lines, then click **Run**.',
+          example: 'int luck = random(2);\nif (luck == 1) {\n  digitalWrite(WIN, HIGH);\n  tone(BUZZER, 1000);\n}',
+          point: at('Change these two lines', { line: 'digitalWrite(WIN', to: 'tone' }),
+          checks: [
+            wait(0.2), ...Array.from({ length: 10 }, () => [also({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(1.2)]).flat(),
+            see({ blinks: 'led1', atLeast: 1 }, 'The button was pressed ten times, but the green LED never came on.'),
+            see({ blinks: 'led1', atMost: 9 }, 'The player won every time. Use random(2) and ask if the number is 1.'),
+          ],
+          pass: 'Now only some presses win. When `luck` is 0, nothing happens yet. That is your challenge.',
+          answer: coin,
+        },
+      ],
     },
     {
       kind: 'challenge',
-      say: 'When the button is pressed, the board decides **by chance**. A win is the green LED and a high sound, `1000`. A loss is the red LED and a low sound, `200`. After one second everything goes off, and you can play again.',
+      say: 'Your game can win, but it cannot lose. Add the loss: when `luck` is not 1, show the **red LED** and play a low sound, `200`. After one second everything goes off, and you can play again.',
       checks: [
         set({ 'btn1.down': false }), wait(0.5), see(calm, 'Something was on before anybody pressed the button.'),
         set({ 'btn1.down': true }), wait(0.2), set({ 'btn1.down': false }), wait(0.25),
@@ -77,9 +149,9 @@ export const luckyButton: Lesson = {
         see({ blinks: 'led1', atLeast: 1 }, 'The player lost every time. A win should be possible.'), see({ blinks: 'led2', atLeast: 1 }, 'The player won every time. A loss should be possible.'),
       ],
       hints: hints(
-        { say: 'First ask if the button is pressed. Everything else happens inside that question.', point: at('Change this line', { line: 'digitalRead' }) },
-        { say: 'You made a coin in lesson 5. Which word picks 0 or 1? Which two signs ask if two things are the same?', point: at('This line mixes the numbers', { line: 'randomSeed' }) },
-        { say: 'Inside the question, write `int luck = random(2);`. If `luck == 1`, show a win, `else` show a loss. Then wait 1000 and turn everything off.', point: at('Change this line', { line: 'digitalRead' }) },
+        { say: 'The question `if (luck == 1)` says what happens for yes. Which word says what happens for no?', point: at('The question is here', { line: 'luck == 1' }) },
+        { say: 'The red LED needs two lines: one to turn it on for a loss, and one to turn it off at the end. The green LED has the same two.', point: at('The green LED goes off here', { line: 'digitalWrite(WIN, LOW)' }) },
+        { say: 'After the `}` of the question, write `else { digitalWrite(LOSE, HIGH); tone(BUZZER, 200); }`. After the wait, add `digitalWrite(LOSE, LOW);`.', point: at('It goes between the winning lines and the wait', { line: 'tone(BUZZER, 1000)', to: 'delay' }) },
       ),
       pass: 'You did it! Half of the presses win, but nobody knows which half.',
       answer: { code: answer },

@@ -87,16 +87,16 @@ export const distanceAlarm: Lesson = {
     { kind: 'build', intro: 'The sensor and the buzzer already have electricity. Now connect the three signal wires.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**.', then: 'Move the object closer than 20 cm, and listen.',
+      say: 'Click **Run**.', then: 'Drag the small thing close to the front of the sensor, or use the slider in **Sensors and controls**. Go closer than 20 cm, and listen.',
       until: { all: [{ control: 'sonar1.cm', above: 1, below: 20 }, sounds('buz1')] },
-      point: at('Move the object closer', { part: 'sonar1' }),
+      point: at('Get this under 20 cm', { el: 'control:sonar1.cm' }),
       pass: 'Beep! The board heard an echo that came back very quickly.',
     },
     {
       kind: 'measure',
-      say: 'Look at the number in the Serial monitor. It is the distance in centimetres. Move the object until it says about **100**.',
+      say: 'Look at the number in the Serial monitor. It is the distance in centimetres. Drag the thing, or move the slider, until it says about **100**.',
       until: { all: [{ control: 'sonar1.cm', above: 94, below: 106 }, { said: '^(9[4-9]|10[0-6])\\s*$' }] },
-      point: at('Move it to 100 cm', { part: 'sonar1' }), also: { el: 'serial' },
+      point: at('Get this to 100 cm', { el: 'control:sonar1.cm' }), also: { el: 'serial' },
       pass: 'Your sensor is a ruler made of sound. 100 cm is one metre.',
     },
     {

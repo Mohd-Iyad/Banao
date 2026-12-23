@@ -81,6 +81,8 @@ export function Bar() {
   const ids = selected.value, el = useRef<HTMLSpanElement>(null), jump = barFocus.value
   useEffect(() => { if (jump) { el.current?.querySelector('button')?.focus({ preventScroll: true }); barFocus.value = 0 } }, [jump])
   if (!ids.length || hand.value || menu.value) return null
+  // While the circuit runs, a chosen sensor is worked from its card in the side panel. Nothing can be rotated or deleted then, so the bar would only be in the way.
+  if (run.value !== 'stopped' && ids.length === 1 && defOf(PARTS, partOf(project.value, ids[0]))?.controls.length) return null
   const all = actions(); if (!all.length) return null
   return <Stick rank={1} cls="ed-bar" side="above" box={chosenBox} role="toolbar" aria-label="Selection">
     <span class="ed-row" ref={el}>{all.map(a => <button type="button" key={a.id} class="ed-btn" data-act={a.id} title={a.label + (a.keys ? ` (${a.keys})` : '')} aria-label={a.id === 'value' ? `${a.label}: ${a.short}` : a.label} aria-expanded={['value', 'color', 'help'].includes(a.id) ? popover.value === a.id : undefined} onClick={e => a.do(e.currentTarget)}>{a.icon}{a.id !== 'help' && <span>{a.short}</span>}</button>)}</span>
@@ -99,12 +101,12 @@ export function Menu({ all }: { all: () => void }) {
   return <div class="ed-float ed-menu" role="menu" ref={el} onKeyDown={keys}>{items.map(a => <button type="button" role="menuitem" key={a.id} onClick={() => { menu.value = null; a.do(spot()) }}>{a.icon ?? <i />}<span>{a.label}</span><kbd>{a.keys}</kbd></button>)}</div>
 }
 
-/** Sliders and switches that are shown now, and whose they are */
+/** Sliders and switches beside the one chosen part. While the circuit runs they are in the side panel, so that nothing covers the circuit. */
 export function panels(): { part: Part; list: ControlDef[] }[] {
-  const ids = selected.value, on = run.value === 'running'
+  const ids = selected.value; if (ids.length !== 1 || run.value !== 'stopped') return []
   return project.value.parts.flatMap(part => {
     const def = defOf(PARTS, part); if (!def?.controls.length) return []
-    const list = def.controls.filter(c => c.kind !== 'press' && (ids.includes(part.id) && ids.length === 1 || on && !def.grab?.some(g => g.control === c.id)))
+    const list = ids[0] === part.id ? def.controls.filter(c => c.kind !== 'press') : []
     return list.length ? [{ part, list }] : []
   })
 }
@@ -117,7 +119,7 @@ function Control({ part, c }: { part: Part; c: ControlDef }) {
   if (c.kind === 'switch') return <button type="button" class="ed-btn ed-toggle" role="switch" aria-checked={!!v} aria-label={c.name} onClick={() => setControl(part.id, c, !v)}><i /><span>{v ? c.on : c.off}</span></button>
   if (c.kind !== 'slider') return null
   const n = v as number, text = c.id === 'cm' && n === 0 ? c.low : c.unit ? `${+n.toFixed(2)} ${c.unit}` : `${Math.round((n - c.min) / (c.max - c.min) * 100)}%`
-  return <label class="ed-slide"><span><b>{c.name}</b><output>{text}</output></span><input type="range" min={c.min} max={c.max} step={c.step} value={n} aria-valuetext={text} style={{ '--at': `${(n - c.min) / (c.max - c.min) * 100}%` }} onInput={e => setControl(part.id, c, +e.currentTarget.value)} /><span class="ends"><span>{c.low}</span><span>{c.high}</span></span></label>
+  return <label class="ed-slide"><span><b>{c.name}</b><output>{text}</output></span><input type="range" min={c.min} max={c.max} step={c.step} value={n} aria-valuetext={text} style={{ '--at': `${(n - c.min) / (c.max - c.min) * 100}%` }} onInput={e => setControl(part.id, c, +e.currentTarget.value)} /><span class="ed-ends"><span>{c.low}</span><span>{c.high}</span></span></label>
 }
 
 const BadMark = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M8 6v4M8 12v.1" stroke="var(--mark)" stroke-width="1.8" stroke-linecap="round" /></svg>

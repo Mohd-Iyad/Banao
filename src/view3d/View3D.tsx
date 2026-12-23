@@ -2,7 +2,7 @@
 import { effect } from '@preact/signals'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Raycaster, Vector3 } from 'three'
-import { controls, frame, project, run, view } from '../app/store'
+import { controls, frame, project, run, selected, view } from '../app/store'
 import { partName } from '../editor/words'
 import { controlValue, setControl } from '../editor/state'
 import type { ControlDef } from '../parts/def'
@@ -31,6 +31,8 @@ class Viewer {
   private simple = 0; private last = 0; private count = 0; private settle = 0; private glide: { from: Look; to: Look; start: number } | null = null
   private held: Held | null = null; private touches = new Map<number, { x: number; y: number }>(); private pointer: { x: number; y: number } | null = null
   private ray = new Raycaster(); private gone = false
+  /** Where the mouse button went down on a part. A click there brings its card into view in the side panel. */
+  private click: { id: string; x: number; y: number } | null = null
 
   constructor(private canvas: HTMLCanvasElement, private tell: { name(n: Name | null): void; ready(): void; failed(): void; lost(): void }) {
     const css = getComputedStyle(document.documentElement), color = (n: string, or: string) => css.getPropertyValue(n).trim() || or
@@ -104,10 +106,11 @@ class Viewer {
 
   private down(e: PointerEvent) {
     const [x, y] = this.at(e); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId); this.touches.set(e.pointerId, { x, y }); this.glide = null; this.tell.name(null)
-    if (this.touches.size > 1) { this.letGo(); return }
-    const grab = e.button === 0 && !e.shiftKey ? this.hit(x, y)?.grab : null
+    this.click = null; if (this.touches.size > 1) { this.letGo(); return }
+    const on = e.button === 0 ? this.hit(x, y) : null; if (on) this.click = { id: on.id, x, y }
+    const grab = e.shiftKey ? null : on?.grab
     if (grab) {
-      const id = this.hit(x, y)!.id, { c } = grab
+      const id = on!.id, { c } = grab
       if (c.kind === 'slider' && grab.grab.turn) {
         const [from, to] = grab.grab.turn, k = { x: grab.x, y: grab.y, height: grab.height }
         this.held = { kind: 'knob', id, c, ...k, per: (c.max - c.min) / (to - from), angle: this.angle(x, y, k), value: controlValue(id, c) as number }; this.canvas.classList.add('moving'); return
@@ -134,7 +137,10 @@ class Viewer {
     }
   }
   private letGo() { const h = this.held; this.held = null; this.canvas.classList.remove('moving'); if (h?.kind === 'press') setControl(h.id, h.c, false) }
-  private up(e: PointerEvent) { this.touches.delete(e.pointerId); if (this.held) { this.letGo(); this.draw() } }
+  private up(e: PointerEvent) {
+    const q = this.click, [x, y] = this.at(e); this.click = null; if (q && run.peek() !== 'stopped' && Math.hypot(x - q.x, y - q.y) < 5) selected.value = [q.id]
+    this.touches.delete(e.pointerId); if (this.held) { this.letGo(); this.draw() }
+  }
   private key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const l = this.glide?.to ?? this.look, way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]

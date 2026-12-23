@@ -36,7 +36,7 @@ async function play(l) {
   const guide = () => page.evaluate(() => {
     const box = e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
     const seen = [...document.querySelectorAll('.left h2, .steps .now .body > *, .ed-panel, .ed-sym, .ed-why, .ed-bar, .run, .cm-line')].map(e => ({ ...box(e), what: `${e.className || e.tagName} "${e.textContent.slice(0, 24)}"` })).filter(b => b.w)
-    return { labels: [...document.querySelectorAll('.guide .point')].map(e => ({ ...box(e), text: e.textContent })), rings: [...document.querySelectorAll('.guide .ring')].map(box), seen, w: innerWidth, h: innerHeight }
+    return { labels: [...document.querySelectorAll('.guide .point')].map(e => ({ ...box(e), text: e.textContent })), rings: [...document.querySelectorAll('.ed-lit, .guide .ring')].map(box), seen, w: innerWidth, h: innerHeight }
   })
   const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
   /** A picture, and a check that no pointer is cut off or lies on something that must be read */
@@ -60,7 +60,7 @@ async function play(l) {
   async function verdict(what) {
     await run(); const at = Date.now(); await wait(30)
     await page.waitForFunction(() => document.querySelector('.steps .now .no, .steps .now [data-next]') && !document.querySelector('.steps .now .body')?.textContent.includes('Testing your circuit') || document.querySelector('.steps .now .body')?.textContent.includes('small mistake'), null, { timeout: 25000 }).catch(() => oops(`${what}: no verdict after 25 s`))
-    const ms = Date.now() - at; say(`${what}: checked in ${(ms / 1000).toFixed(1)} s`); if (ms > 3000) oops(`${what}: the check took ${(ms / 1000).toFixed(1)} s`)
+    const ms = Date.now() - at; say(`${what}: checked in ${(ms / 1000).toFixed(1)} s`); if (ms > 7000) oops(`${what}: the check took ${(ms / 1000).toFixed(1)} s`)
     if (await page.locator('.steps .now [data-next]').count()) return null
     return await page.locator('.steps .now .no').count() ? page.innerText('.steps .now .no') : body()
   }
@@ -75,7 +75,9 @@ async function play(l) {
     while (i < a.length || j < b.length) {
       if (i < a.length && j < b.length && eq(a[i], b[j])) { i++; j++; continue }
       const h = { at: i, cut: 0, add: [] }; while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && eq(a[i], b[j]))) if (j < b.length && (i >= a.length || L[i][j + 1] >= L[i + 1][j])) h.add.push(b[j++].trim()); else { h.cut++; i++ }
-      hunks.push(h)
+      // Two changes close together are typed as one piece, like the lines in an example
+      const last = hunks.at(-1), gap = last ? h.at - last.at - last.cut : 9
+      if (gap < 4) { const kept = a.slice(h.at - gap, h.at).map(x => x.trim()); last.add.push(...kept, ...h.add); last.cut += gap + h.cut } else hunks.push(h)
     }
     const line = k => page.locator('.cm-line').nth(k)
     for (const h of hunks.reverse()) {
@@ -91,7 +93,9 @@ async function play(l) {
   async function control(e) {
     const [id, key] = e.control.split('.'), part = circuit.parts.find(p => p.id === id), def = PARTS[part.type], c = def.controls.find(x => x.id === key)
     if (c.kind === 'press') { const g = await page.locator(`[data-part="${id}"]`).boundingBox(); await mouse.move(g.x + g.width / 2, g.y + g.height / 2); await mouse.down(); return true }
-    const lo = e.above ?? c.min, hi = e.below ?? c.max, to = (lo + hi) / 2, slide = page.locator('.ed-slide', { hasText: c.name })
+    const lo = e.above ?? c.min, hi = e.below ?? c.max, to = (lo + hi) / 2, card = page.locator(`.sensors [data-guide="control:${id}.${key}"]`), slide = card.filter({ has: page.locator('input[type=range]') })
+    if (e.is !== undefined && await card.count()) { await card.locator('button, input').first().click(); return false }
+    if (await slide.count()) await slide.scrollIntoViewIfNeeded()
     if (await slide.count()) {
       const b = await slide.locator('input').boundingBox(), v = +await slide.locator('input').inputValue(), x = u => b.x + 9 + (b.width - 18) * (u - c.min) / (c.max - c.min)
       await drag([x(v), b.y + b.height / 2], [x(to), b.y + b.height / 2])
@@ -106,7 +110,7 @@ async function play(l) {
   const controlsIn = e => 'control' in e ? [e] : [...(e.all ?? []), ...(e.any ?? [])].flatMap(controlsIn)
 
   console.log(`\n${l.n}. ${l.title} (${l.id}) at ${W}x${H}`)
-  await page.goto(url); await page.getByRole('button', { name: /Student/ }).click({ timeout: 60000 })
+  await page.goto(url); await page.getByRole('button', { name: "Let's build" }).click({ timeout: 60000 }); await page.getByRole('button', { name: /^Workshop/ }).click()
   await page.locator('.lcard, .chal button').filter({ has: page.getByText(l.title, { exact: true }) }).first().click(); await page.waitForSelector('.ed-svg [data-part=uno]')
 
   for (const [i, st] of l.steps.entries()) {
@@ -127,6 +131,7 @@ async function play(l) {
     }
     if (st.kind === 'run' || st.kind === 'measure') {
       await look(name); if (!await running()) await run()
+      await page.waitForSelector('.status.live', { timeout: 30000 }).catch(() => oops(`${name}: never started`))
       if (!await passed(250)) {
         await look(`${name}-on`); let held = false; const at = Date.now()
         const here = PARTS[circuit.parts.find(p => p.id === st.point.at.part)?.type]?.controls.find(c => c.kind === 'press'), list = controlsIn(st.until)

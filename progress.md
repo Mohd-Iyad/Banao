@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, with Sallu-k's two updates (`3453f01`) and the fixes after them.
+Last updated: 23 December 2026, version 0.2.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 37, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 22 |
-| Type check and build | Pass, on a clean copy of `3453f01` |
-| Tests | All 2,590 passed on `3453f01`. After the later fixes, the page, wiring, parts, code, instrument, saving and lesson tests were run again and pass. Some browser tests run out of time when many tests run at once, and pass alone |
+| Type check and build | Pass, on version 0.2.0 |
+| Tests | All 2,670 pass on version 0.2.0. Two browser tests ran out of time when everything ran at once, and pass alone |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -26,12 +26,14 @@ This file says what is built, what is left and what changed. [design.md](design.
 ### Opening and lessons (section 5)
 
 - [x] Loading screen with real progress
-- [x] "Who is using Banao?" once per tab
-- [x] Lessons page with the joining wire, a gap before the challenges, and ticks for that tab only
+- [x] Home page with the logo in the middle, parts around it and "Let's build"
+- [x] Workshop and Advanced as two separate pages, opened only from the home page
+- [x] Workshop page with one button for the next lesson, then all lessons with the joining wire, a gap before the challenges, and ticks for that tab only
 - [x] Lessons 1 to 9 and the five challenges (stage 1)
 - [x] Lessons 10 to 14: two things at once, motor switch, flyback diode, motor speed, relay (stage 2)
 - [x] Lessons 15 to 18: screen, motion alarm, ESP32, Wi-Fi (stage 3)
 - [x] Eight steps in every lesson, teaching before challenging
+- [x] The five challenges also explain their code, then change it in small steps, before asking for something new
 - [x] The page points at the exact button, pin, hole or line
 - [ ] Lessons for level 5 (UART and SPI), level 6 (interrupts, timers, EEPROM) and level 9 (projects with an unseen fault)
 - [ ] Student walk-through of every lesson. It was started, then paused
@@ -44,6 +46,9 @@ This file says what is built, what is left and what changed. [design.md](design.
 - [x] Serial monitor and graph
 - [x] Run shows its steps: read, check and build, add libraries, start
 - [ ] **Show all mistakes in the code** (asked for by the owner). Partly done: the list stops at 5, and one mistake can hide another. A sketch with 7 missing semicolons lists only 5
+- [x] A panel beside the circuit for every sensor, knob and button while the code runs, in both views
+- [x] An object to drag in front of the infrared, motion and distance sensors
+- [x] The page highlights a part's own outline
 - [x] Running speed: 2x, 1.5x, 1x, 1/10, 1/100 and line by line
 - [x] Faults explained beside the part
 - [x] Buzzer sound, with a button to switch it off
@@ -68,7 +73,8 @@ This file says what is built, what is left and what changed. [design.md](design.
 ### Saving and offline (sections 5 and 7)
 
 - [x] Saving in the browser, and My projects
-- [x] Export and open `.banao` files, with damaged and hostile files refused
+- [x] Export asks for a name and a type: Banao, PDF, Word or Arduino code
+- [x] Open `.banao` files, with damaged and hostile files refused
 - [x] Offline use and "Prepare for workshop"
 
 ### Rules and quality (sections 3, 11 and 13)
@@ -93,30 +99,28 @@ Also not checked yet: Firefox, screen readers, a real printer.
 
 | design.md or the owner's request | The app | What to do |
 |---|---|---|
-| Section 5 says the page has nine lessons | It has 18, in three groups | Update section 5 |
 | Section 15 says lessons for the ESP boards are out of scope | Lessons 17 and 18 use the ESP32 | Update section 15 |
 | Revision 5 marks the ESP boards as the owner's request **[You]** | The owner's earlier decision was "ESP32 later" | **Owner to confirm** |
 | Section 11 says every file has a listed author and licence, and section 3 says a missing one fails the build | There is no such check | Build the check |
-| Section 5 has one page with a Workshop and Advanced switch | The owner now wants a home page and two separate pages | Update section 5 when it is built |
 
 ## What the owner asked Sallu-k for, and what has arrived
 
-Checked in the code at `3453f01`, the newest version on GitHub at the time. Sallu-k may have more on their own computer that is not pushed yet.
+Sallu-k's updates contained numbers 3 and 12, and part of 11. The owner then asked Claude to build the rest, and it is in version 0.2.0.
 
 | | Asked for | Now |
 |---|---|---|
-| 1 | Clicking the logo opens a home page | Not in the repo |
-| 2 | A home page: logo in the centre, parts around it, a "Let's build" button, then Workshop or Advanced | Not in the repo |
-| 3 | Footer: licence left, version in the centre, developer right | Done on the lessons page. In the workspace the left side holds the Instruments and Problems buttons |
-| 4 | Clicking the version twice opens a list of versions | Not in the repo |
-| 5 | Export asks for a name and a type: PDF, .ino, .banao or .docx | Not in the repo. Export saves a `.banao` file at once. Saving the code as `.ino` was already in the File menu |
-| 6 | Workshop and Advanced as separate pages, opened only from the home page | Not in the repo. The switch is still at the top |
-| 7 | Show a part's own outline instead of a circle round it | Not in the repo |
-| 8 | Controls must not cover the parts while running | Not in the repo |
-| 9 | An object to move for the infrared and motion sensors, or one panel for all sensors | No object. An older **Inputs** tab, inside Instruments, lists every sensor. It does not open by itself |
-| 10 | Sensor controls that stay in the 3D view, in a side panel | Not in the repo. The Inputs tab does work in 3D |
-| 11 | A slower compile and upload animation | Partly. The steps are now shown, for about 1 second in all |
-| 12 | Faster engine | Done. See "Circuit engine and speed" below |
+| 1 | Clicking the logo opens a home page | Done |
+| 2 | A home page: logo in the centre, parts around it, a "Let's build" button, then Workshop or Advanced | Done. The parts can also be pushed around |
+| 3 | Footer: licence left, version in the centre, developer right | Done on the home and workshop pages. In the workspace the left side holds the Instruments and Problems buttons |
+| 4 | Clicking the version twice opens a list of versions | Done. Enter works too |
+| 5 | Export asks for a name and a type: PDF, .ino, .banao or .docx | Done |
+| 6 | Workshop and Advanced as separate pages, opened only from the home page | Done. There is no switch, and "Open in workbench" is gone from the lessons |
+| 7 | Show a part's own outline instead of a circle round it | Done. Pins and holes keep a small ring |
+| 8 | Controls must not cover the parts while running | Done, with the side panel |
+| 9 | An object to move for the infrared and motion sensors, or one panel for all sensors | Done, both |
+| 10 | Sensor controls that stay in the 3D view, in a side panel | Done |
+| 11 | A slower compile and upload animation | Done. About 3 seconds in all, before it was about 1 |
+| 12 | Faster engine | Done by Sallu-k. See "Circuit engine and speed" below |
 
 ## Everything in Sallu-k's two updates
 
@@ -257,7 +261,6 @@ There are two real speed changes, both in 3453f01:
 
 ### Limits to remember
 - The README says `sleep_mode()` does not stop the Uno yet
-- The version is still 0.1.0
 
 ## What the owner asked Claude for
 
@@ -270,7 +273,7 @@ There are two real speed changes, both in 3453f01:
 | Phones say "This site works only on desktop" | Done |
 | No server: export and open a file. The compiler loads in the background | Done |
 | Public source code | Done, GPL-3.0 |
-| Badge logo, and "Who is using Banao?" at the start | Done |
+| Badge logo, and "Who is using Banao?" at the start | Done. The home page replaced the question |
 | Point at the exact control, keep related things together, show the other lessons | Done |
 | Teach before the challenge, and a code box with typing and a cursor | Done |
 | The same board and circuit in the wiring and 3D views | Done |
@@ -278,12 +281,15 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Partly. Paused by the owner |
-| Developer's name in the footer, underlined, on the right | Done |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it, and with Salsabeel Kobattey's name for helping |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
-| The logo must not move during startup | Done. It keeps one place and size from the first moment to the first question |
+| The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
 | Fix the footer's layout | Done |
 | Running speeds 1.5x and 2x | Done |
+| The missing requests from the list for Sallu-k | Done, see the table above |
+| Challenges must explain the code first | Done, for all five |
+| Logo in the middle of the home page | Done |
 | Banao on iyadlabs, updated from this repo | See "How the live site is updated" |
 
 ## How the live site is updated
@@ -301,7 +307,6 @@ On the local branch `unfinished-before-pull`, not on GitHub: the compiler change
 3. Add **Browse examples** to the empty table, and show an exercise's goal.
 4. Finish the student walk-through, now with lessons 15 to 18.
 5. Add the list of authors and licences, and the size check.
-6. Build what is missing from the owner's list for Sallu-k, after agreeing who does what.
 
 ## Log of changes
 
@@ -309,6 +314,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel Kobattey. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
 | 15:26 | Mohammed Iyad | `f291491` | Two faster running speeds: 1.5x and 2x |
 | 15:23 | Mohammed Iyad | `2e66097` | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |
 | 13:47 | Sallu-k | `3453f01` | Fixed interrupt timing, ESP maths and slow 3D. Added tasks, timers and C++ lists. 317 sketches kept as tests |
@@ -336,4 +342,4 @@ All on 23 December 2026. Newest first.
 
 ## Keeping this file up to date
 
-With each push, add a line at the top of the log, tick what is finished, and change the numbers under "At a glance".
+With each push, raise the version in `package.json` if students will notice the change and add it to `src/app/Versions.tsx`. Then add a line at the top of the log, tick what is finished, and change the numbers under "At a glance".

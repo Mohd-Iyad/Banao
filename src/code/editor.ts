@@ -15,7 +15,7 @@ import { problemBoxes, showProblems } from './problemBoxes'
 import { runningTint, showRunning } from './runningTint'
 import type { Lit } from './runningLine'
 import { naming, ownNames, suggest } from './suggest'
-import { blank, difference, findLines, overBrace } from './text'
+import { blank, difference, findLines, overBrace, spareBrace } from './text'
 import { hasHelp, setHelp, wordHelp } from './wordHelp'
 
 const fromStore = Annotation.define<boolean>()
@@ -40,9 +40,11 @@ function complete(ctx: CompletionContext) {
 }
 
 const skipBrace = (view: EditorView, from: number, to: number, text: string) => {
+  if (text === '{' && from === to && spareBrace(view.state.doc.toString())) {
+    view.dispatch({ changes: { from, insert: text }, selection: { anchor: from + 1 }, scrollIntoView: true, userEvent: 'input.type' }); return true
+  }
   const gap = text === '}' && from === to ? overBrace(view.state.doc.toString(), from) : null; if (!gap) return false
-  const at = view.state.doc.toString().indexOf('}', gap.to) + 1
-  view.dispatch({ changes: gap, selection: { anchor: at }, scrollIntoView: true, userEvent: 'input.type' })
+  view.dispatch({ changes: { from: gap.from, to: gap.to }, selection: { anchor: gap.after }, scrollIntoView: true, userEvent: 'input.type' })
   return true
 }
 /** Tab goes to the next even column, or moves all selected lines */

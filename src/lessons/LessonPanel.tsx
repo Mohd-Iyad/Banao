@@ -1,6 +1,6 @@
 import { isBoard } from '../parts/boards'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { goBench, goLesson, goLessons } from '../app/place'
+import { goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { Rich, Text } from '../app/Rich'
 import { project, run } from '../app/store'
@@ -119,6 +119,5 @@ export function LessonPanel() {
         <h3>{!cur && i <= s.reached ? <button type="button" class="stepname" onClick={() => C.goTo(i)}>{name}</button> : name}{ok && <span class="sr"> (done)</span>}</h3>
         {cur && <div class="body">{s.ended ? <End l={l} s={s} /> : <Body l={l} s={s} />}
           {!s.ok && !s.ended && <button type="button" class="link skip" onClick={C.skip}>Skip this step</button>}</div>}
-      </li> })}</ol>
-    <button type="button" class="btn small copy" onClick={() => goBench({ ...project.value, meta: { ...project.value.meta, title: `${l.title} (copy)` } })}>Open in workbench</button></>
+      </li> })}</ol></>
 }

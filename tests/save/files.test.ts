@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isSaved, list, pages, work } from './browser'
+import { isSaved, list, pages, saves, work } from './browser'
 
 const t = pages('files')
 
@@ -21,8 +21,9 @@ it('a newer file can be looked at, not changed, until a copy is made; exporting 
   const text = await t.T(t => JSON.stringify({ ...t.project.value, formatVersion: 2, meta: { title: 'Future', author: '', notes: '' }, robots: 1 }))
   await page.evaluate(x => (window as any).T.actions.openText(x, { x: 500, y: 300 }), text)
   await work(page, 'Changed'); expect(await t.T(t => t.project.value.meta.title)).toBe('Future')
-  const [down] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click()])
-  expect(down.suggestedFilename()).toBe('Future.banao'); expect((await import('node:fs')).readFileSync(await down.path(), 'utf8')).toBe(text)
+  await page.getByRole('button', { name: 'Export' }).click(); await page.getByLabel('Project name').fill('Other name')
+  const down = await saves(page, () => page.keyboard.press('Enter')); expect(down.name).toBe('Other name.banao'); expect(down.bytes.toString('utf8')).toBe(text)
+  expect(await t.T(t => t.project.value.meta.title)).toBe('Future')
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Make a copy' }).click(); await work(page, 'Changed'); await isSaved(page)
   expect(await list(page)).toMatchObject([{ name: 'Changed' }])
 })
@@ -41,6 +42,6 @@ it('file names are safe on every computer, and the code comes out as written', a
   expect(await name('../../etc/passwd')).toBe('etc passwd'); expect(await name('CON')).toBe('Banao project'); expect(await name('a<b>:"|?*.. ')).toBe('a b'); expect(await name('')).toBe('Banao project'); expect(await name('আমার আলো')).toBe('আমার আলো')
   await page.evaluate(() => { const { T } = window as any; T.setCode('void setup() {}\n// Ω\n'); T.edit((p: any) => ({ ...p, meta: { ...p.meta, title: 'My light 2!' } })) })
   await page.getByRole('button', { name: 'File', exact: true }).click()
-  const [down] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /\.ino/ }).click()])
-  expect(down.suggestedFilename()).toBe('My_light_2.ino'); expect((await import('node:fs')).readFileSync(await down.path(), 'utf8')).toBe('void setup() {}\n// Ω\n')
+  await page.getByRole('menuitem', { name: /\.ino/ }).click(); expect(await page.getByRole('radio', { name: /Arduino code/ }).isChecked()).toBe(true)
+  const down = await saves(page, () => page.keyboard.press('Enter')); expect(down.name).toBe('My_light_2.ino'); expect(down.bytes.toString('utf8')).toBe('void setup() {}\n// Ω\n')
 })
