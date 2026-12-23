@@ -16,9 +16,11 @@ export const pointed = signal<Point | null>(null)
 /** A hidden check of the student's answer is going on */
 export const checking = signal(false)
 
-export const group = (l: Lesson): 'lessons' | 'challenges' | 'motors' => l.kind === 'challenge' ? 'challenges' : l.n <= 9 ? 'lessons' : 'motors'
+export type Group = 'lessons' | 'challenges' | 'motors' | 'screens'
+export const group = (l: Lesson): Group => l.kind === 'challenge' ? 'challenges' : l.n <= 9 ? 'lessons' : l.n <= 14 ? 'motors' : 'screens'
+export const GROUP_NAMES: Record<Group, string> = { lessons: 'Lesson', challenges: 'Challenge', motors: 'Motors and power', screens: 'Screens, sensors and Wi-Fi' }
 /** The first lesson that is not finished yet */
 export const nextLesson = computed(() => {
-  const open = (g: ReturnType<typeof group>) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n).find(l => !doneIds.value.includes(l.id))
-  return open('lessons') ?? open('challenges') ?? open('motors') ?? null
+  const open = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n).find(l => !doneIds.value.includes(l.id))
+  return open('lessons') ?? open('challenges') ?? open('motors') ?? open('screens') ?? null
 })

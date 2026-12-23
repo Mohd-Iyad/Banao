@@ -8,6 +8,7 @@ import { compile } from '../compiler/client'
 import type { Hint, Target } from '../lessons/types'
 import { pointed } from '../lessons/state'
 import type { Project } from '../model/types'
+import { boardOf } from '../parts/boards'
 import { saveNow } from '../save/store'
 import type { Controls, Recording } from './behaviour'
 import { GOAL, hide, type Original, repaired, type Tools } from './hideFault'
@@ -50,7 +51,7 @@ export async function startHunt(level: Level, original?: Original): Promise<stri
   try {
     if (!await saveNow()) return 'Your circuit could not be saved in this browser. Click Export first, so that it cannot get lost.'
     const r = await hide(own, { level, seed: Math.floor(Math.random() * 2 ** 31), controls: now, original }, {
-      record, stopped: () => mine !== ticket, compile: async text => { const c = await compile(text); return c.ok ? c.program : null },
+      record, stopped: () => mine !== ticket, compile: async (text, board) => { const c = await compile(text, board); return c.ok ? c.program : null },
     })
     if (mine !== ticket) return null
     if (!r.ok) return r.why
@@ -87,7 +88,7 @@ const differs = (a: Project, b: Project) => a.parts !== b.parts || a.wires !== b
 async function judge(p: Project, program: Parameters<typeof repaired>[1]) {
   const h = hunt.peek(); if (!h || h.took !== null || !tried || !differs(p, tried)) return
   const mine = ++ticket; tried = p; change({ state: 'checking', tries: h.tries + 1 })
-  let ok = false; try { ok = await repaired(p, p.parts.some(x => x.type === 'uno') ? program : null, h.original, { record }) } catch { if (mine === ticket) change({ state: 'looking', tries: h.tries }); return }
+  let ok = false; try { ok = await repaired(p, boardOf(p) ? program : null, h.original, { record }) } catch { if (mine === ticket) change({ state: 'looking', tries: h.tries }); return }
   if (mine === ticket) change(ok ? { state: 'found', took: secondsOf(h) } : { state: 'not yet' })
 }
 

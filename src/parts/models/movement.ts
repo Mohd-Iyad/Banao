@@ -4,9 +4,11 @@ import { powered } from './power-check'
 import { amps, clamp, slow, volts } from './say'
 
 export const buzzer: MakeModel = () => {
+  /** One kind has its own circuit inside, and beeps whenever it has power */
+  const OWN_HZ = 2300
   let kit: Kit, r: Branch<Resistor>, high = false, edges: number[] = [], top = 0, bottom = 0, loud = 0
   return {
-    build(k) { kit = k; r = k.resistor('+', '-', 1000) },
+    build(k) { kit = k; r = k.resistor('+', '-', k.prop('kind') === 'active' ? 250 : 1000) },
     react() {
       const v = kit.volts('+') - kit.volts('-')
       if (v > top) top = v; if (v < bottom) bottom = v
@@ -23,6 +25,7 @@ export const buzzer: MakeModel = () => {
       return false
     },
     read() {
+      if (kit.prop('kind') === 'active') { const v = r.frameAmps * r.dev.ohms; return { hz: v > 1.5 ? OWN_HZ : 0, loud: clamp((v - 1) / 4), broken: false } }
       const n = edges.length, period = n > 1 ? (edges[n - 1] - edges[0]) / (n - 1) : Infinity, playing = period < 50_000 && kit.us - edges[n - 1] < Math.max(3 * period, 5000)
       loud = playing ? clamp((top - bottom) / 4.5) : 0; top = bottom = kit.volts('+') - kit.volts('-')
       return { hz: playing ? 1e6 / period : 0, loud, broken: false }

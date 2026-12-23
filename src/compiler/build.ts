@@ -1,32 +1,48 @@
 // One compile, from code to program or problems. Used by the worker in the browser and by tools/precompile.ts in Node.
+import { type BoardType, isEsp, widen } from './boards.ts'
 import { lineMap, ramUsed, readHex, readSections } from './elf.ts'
+import { espMistakes } from './esp.ts'
 import { explain, missingLibrary, silentMistakes, tooBig } from './explain.ts'
-import type { CompileResult, Program } from './types.ts'
+import { espHeaders } from './headers/esp.ts'
+import { LCD } from './headers/lcd.ts'
+import { OLED } from './headers/oled.ts'
+import type { CompileResult, CompileStep, Program } from './types.ts'
 
 /** public/compiler/v1/compiler.js */
 export interface Toolchain {
   preload(): Promise<unknown>
-  compile(board: 'uno', sketch: { files: { name: string; content: string }[] }): Promise<{ hex: string; elf: Uint8Array; times: Record<string, number>; libraries: string[] }>
+  compile(board: BoardType, sketch: { files: { name: string; content: string }[]; onStep?(s: CompileStep): void }): Promise<{ hex: string; elf: Uint8Array; times: Record<string, number>; libraries: string[] }>
 }
 export type RawResult = { program: Program; times: Record<string, number> } | { log: string } | { missing: string }
 
-export async function buildRaw(tools: Toolchain, code: string): Promise<RawResult> {
+export async function buildRaw(tools: Toolchain, code: string, board: BoardType = 'uno', onStep?: (s: CompileStep) => void): Promise<RawResult> {
+  const wide = isEsp(board) ? widen(code) : null
+  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}) }
   try {
-    const { hex, elf, times } = await tools.compile('uno', { files: [{ name: 'sketch.ino', content: code }] })
+    const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: wide?.code ?? code }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)
     return { program: { bytes, lines: lineMap(sections, code.split('\n').length), flashUsed: bytes.length, ramUsed: ramUsed(sections) }, times }
   } catch (e) {
-    if (e && typeof e === 'object' && 'log' in e) return { log: String(e.log) }
+    if (e && typeof e === 'object' && 'log' in e) return { log: wide ? narrow(String(e.log), wide.column) : String(e.log) }
     const missing = String(e).match(/libs\/(\w+)\.uno\.bin\.gz: 404/)?.[1]
     if (missing) return { missing }
     throw e
   }
 }
-export function toResult(code: string, r: RawResult): CompileResult {
+/** Put the student's own columns and the word int back into the compiler's messages */
+const narrow = (log: string, column: (line: number, col: number) => number) => log.split('\n').map(row => {
+  const m = row.match(/^(\S*sketch\.ino):(\d+):(\d+): (.*)$/); if (!m) return row
+  return `${m[1]}:${m[2]}:${column(+m[2], +m[3])}: ${m[4].replace(/\blong int\b/g, 'int').replace(/\bbz([A-Z])(?=\w)/g, (_, c: string) => c.toLowerCase())}`
+}).join('\n')
+
+export function toResult(code: string, r: RawResult, board: BoardType = 'uno'): CompileResult {
   if ('missing' in r) return { ok: false, problems: [missingLibrary(code, r.missing)] }
-  if ('log' in r) return { ok: false, problems: explain(code, r.log) }
-  const big = tooBig(code, r.program.flashUsed, r.program.ramUsed); if (big) return { ok: false, problems: [big] }
+  if ('log' in r) return { ok: false, problems: explain(code, r.log, board) }
+  const big = tooBig(code, r.program.flashUsed, r.program.ramUsed, board); if (big) return { ok: false, problems: [big] }
   const warnings = silentMistakes(code).map(p => ({ ...p, soft: true }))
   return { ok: true, program: r.program, ...(warnings.length ? { warnings } : {}) }
 }
-export const build = async (tools: Toolchain, code: string) => toResult(code, await buildRaw(tools, code))
+export async function build(tools: Toolchain, code: string, board: BoardType = 'uno', onStep?: (s: CompileStep) => void): Promise<CompileResult> {
+  const wrong = isEsp(board) ? espMistakes(code, board) : []; if (wrong.length) return { ok: false, problems: wrong }
+  return toResult(code, await buildRaw(tools, code, board, onStep), board)
+}

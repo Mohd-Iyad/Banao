@@ -1,8 +1,9 @@
+import { Fragment } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { MadeBy } from '../app/FootBar'
+import { MadeBy, VersionName } from '../app/FootBar'
 import { goCredits, goLesson } from '../app/place'
 import { PartPic } from '../app/PartPic'
-import { doneIds, group, lessons, nextLesson } from './state'
+import { doneIds, type Group, group, GROUP_NAMES, lessons, nextLesson } from './state'
 import type { Lesson } from './types'
 import { type Card, wirePaths } from './wire'
 
@@ -33,7 +34,7 @@ function LessonCard({ l }: { l: Lesson }) {
 const Cards = ({ of }: { of: Lesson[] }) => <div class={`lgrid${of.findIndex(l => l.id === nextLesson.value?.id) < 3 && of.some(l => l.id === nextLesson.value?.id) ? ' room' : ''}`}><LessonWire count={of.length} />{of.map(l => <LessonCard key={l.id} l={l} />)}</div>
 
 export function LessonsPage() {
-  const by = (g: ReturnType<typeof group>) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), motors = by('motors'), challenges = by('challenges')
+  const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null)
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   return <main class="lessons" ref={page}>
@@ -43,7 +44,7 @@ export function LessonsPage() {
     {challenges.length > 0 && <><h2>Challenges</h2><p>Each one uses what the lessons teach. {count(challenges) > 0 && `${count(challenges)} of ${challenges.length} complete.`}</p>
       <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
-    {motors.length > 0 && <><h2>Motors and power</h2><p>For when the first lessons feel easy. {count(motors) > 0 && `${count(motors)} of ${motors.length} complete.`}</p><Cards of={motors} /></>}
-    <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><MadeBy /></footer>
+    {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
+    <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   </main>
 }

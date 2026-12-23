@@ -22,10 +22,13 @@ const matches = (text: string, pattern: string) => { try { return new RegExp(pat
 export function test(e: Expect, c: ExpectContext): boolean {
   if ('all' in e) return e.all.every(x => test(x, c))
   if ('any' in e) return e.any.some(x => test(x, c))
-  if ('part' in e) return compare(c.state(e.part, e.key), e)
+  if ('part' in e) { const v = c.state(e.part, e.key); return 'like' in e ? typeof v === 'string' && matches(v, e.like) : compare(v, e) }
   if ('ref' in e) return compare(c.volts(e.ref), e)
   if ('control' in e) return compare(c.control(e.control), e)
   if ('said' in e) return matches(c.said, e.said) !== !!e.not
   if ('blinks' in e) { const n = c.blinks(e.blinks); return n >= (e.atLeast ?? 0) && n <= (e.atMost ?? Infinity) }
   return c.joined(...e.joined) !== !!e.not
 }
+
+/** The first pin or hole that a check reads */
+export const measured = (e: Expect): Ref | undefined => 'all' in e ? e.all.map(measured).find(Boolean) : 'ref' in e ? e.ref : undefined

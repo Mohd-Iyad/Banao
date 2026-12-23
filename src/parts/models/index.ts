@@ -1,6 +1,10 @@
 import type { MakeModel } from './types'
 import { capacitor, diode, ecap, inductor, resistor } from './basic'
-import { button, potentiometer } from './inputs'
+import { lcd1602, oled, sevenseg } from './displays'
+import { gas, lm35, pir, soil } from './detectors'
+import { l298n } from './driver'
+import { esp } from './esp'
+import { button, potentiometer, slideSwitch } from './inputs'
 import { led, rgbled } from './lights'
 import { buzzer, motor, servo } from './movement'
 import { battery9v, supply } from './power'
@@ -12,4 +16,5 @@ import { uno } from './uno'
 export const MODELS: Record<string, MakeModel> = {
   uno, led, rgbled, resistor, diode, capacitor, ecap, inductor, button, potentiometer, ldr, ir, hcsr04, dht11,
   buzzer, servo, motor, battery9v, supply, npn, pnp, nmos, pmos, opamp, relay,
+  esp32: esp('esp32'), esp8266: esp('esp8266'), lcd1602, oled, sevenseg, switch: slideSwitch, pir, soil, gas, lm35, l298n,
 }

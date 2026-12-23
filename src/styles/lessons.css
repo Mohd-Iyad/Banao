@@ -90,6 +90,7 @@
 .chal .okay svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ok); color: #fff }
 /* The last line of the page: credits on the left, developer on the right */
 .fine { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-top: 56px; font-size: 14px; color: var(--ink2) }
+@media (min-width: 900px) { .fine { display: grid; grid-template-columns: 1fr auto 1fr } .fine .made-by { justify-self: end } }
 @media (max-width: 1000px) { .chal { grid-template-columns: repeat(3, minmax(0, 1fr)) } .lcard .th svg:nth-child(2) { display: none } }
 
 .credits { max-width: 860px; margin: 0 auto; padding: 24px 24px 48px; font-size: 16px }

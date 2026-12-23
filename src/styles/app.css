@@ -62,15 +62,44 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .status.live .dot { background: var(--live) }
 .status.slow { background: var(--warn-t); color: var(--warn); border-radius: 6px; padding: 6px 10px; font-weight: 600 }
 .status.slow .dot { background: var(--warn) }
+.status.bad { color: var(--bad); font-weight: 600 }
+.status.bad .dot { background: var(--bad); border-radius: 2px }
+.status.busy .dot { width: 14px; height: 14px; margin: -2px; border: 3px solid var(--edge); border-top-color: var(--action); background: none; animation: turn .8s linear infinite }
+@keyframes turn { to { transform: rotate(1turn) } }
 .speed { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 14px; color: var(--ink2) }
 .speed .btn { margin-left: auto; padding: 0 8px }
+
+/* What happens to the code after Run. Four lights on one wire; it lies over the Serial monitor, which is empty then. */
+.codebox { position: relative }
+.codebox > .making { position: absolute; inset: auto 0 0; z-index: 6; height: auto; padding: 14px 12px 12px; border-top: 2px solid var(--action); background: var(--panel); box-shadow: 0 -6px 18px rgb(20 26 44 / .16); animation: making-in .16s ease-out }
+.codebox > .making.wrong { border-top-color: var(--bad) }
+@keyframes making-in { from { transform: translateY(100%) } }
+.making p { margin: 0; font-size: 14px }
+.making .making-now { margin-bottom: 12px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums }
+.making.wrong .making-now { color: var(--bad) }
+.making-steps { display: flex; margin: 0; padding: 0; list-style: none }
+.making-steps li { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--ink2); font-size: 14px; line-height: 1.25; text-align: center }
+.making-steps li + li::before { content: ""; position: absolute; top: 10px; right: calc(50% + 14px); left: calc(-50% + 14px); height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ok) 50%, var(--edge) 50%) 100% 0 / 206% 100%; transition: background-position .2s }
+.making-steps li:is(.done, .now, .bad)::before { background-position: 0 0 !important }
+.making-steps li:is(.now, .bad) { color: var(--ink); font-weight: 600 }
+.making-dot { width: 24px; height: 24px; border: 2px solid var(--control); border-radius: 50%; background: var(--panel) }
+.making-dot svg { display: block; width: 20px; height: 20px; fill: none; stroke: var(--panel); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.done .making-dot { border-color: var(--ok); background: var(--ok) }
+.bad .making-dot { border-color: var(--bad); border-radius: 5px; background: var(--bad) }
+.now .making-dot { border: 4px solid var(--tint); border-top-color: var(--action); border-right-color: var(--action); animation: turn .8s linear infinite }
+.making-bar { height: 10px; margin-bottom: 8px; border: 1px solid var(--control); border-radius: 5px; background: var(--sunken); overflow: hidden }
+.making-bar span { display: block; height: 100%; background: var(--action); transition: width .12s linear }
+.making-end { display: flex; align-items: center; gap: 12px; margin-top: 12px }
+.making-end p { flex: 1 }
 
 .foot { grid-area: foot; position: relative; background: var(--desk); border-top: 1px solid var(--edge); min-width: 0 }
 .footrow { height: var(--bar); display: flex; align-items: center; gap: 10px; padding: 0 12px }
 .btn.has { background: var(--warn-t); border-color: var(--warn); color: var(--warn) }
 .piece-note { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; color: var(--ink2); text-align: center }
+.version { color: var(--ink2); font-size: 14px; white-space: nowrap }
 .made-by { color: var(--ink2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px }
-/* At the right end of the bar. Goes away while the instruments use that space. */
+/* In the middle and at the right end of the bar. They go away while the instruments use that space. */
+.foot .version { position: absolute; left: 50%; top: calc(var(--bar) / 2); transform: translate(-50%, -50%); pointer-events: none }
 .foot .made-by { position: absolute; right: 16px; top: calc(var(--bar) / 2); transform: translateY(-50%); white-space: nowrap; pointer-events: none }
 .foot .piece-note { display: flex; align-items: center; justify-content: flex-start; height: auto; min-height: var(--bar); padding: 4px 12px }
 
@@ -138,4 +167,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
   .code-open .codebox { display: block; height: 46vh }
   .title { min-width: 60px }
 }
+@media (max-width: 640px) { .foot .version { display: none } }
+/* Still versions: a full blue ring says "now" */
+@media (prefers-reduced-motion: reduce) { .now .making-dot { border-color: var(--action) } .status.busy .dot { border-color: var(--action) } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important } }

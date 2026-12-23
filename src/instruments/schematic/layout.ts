@@ -1,4 +1,5 @@
 // Turns the wiring into a circuit drawing: what goes where, which wires are drawn, and which points only share a name.
+import { isBoard, plusPins } from '../../parts/boards'
 import type { Defs } from '../../model/geometry'
 import { buildNets } from '../../model/nets'
 import { type Part, type Project, type Ref, partOf, ref } from '../../model/types'
@@ -25,16 +26,16 @@ function kinds(p: Project, defs: Defs, of: (r: Ref) => number, terms: Map<number
   const out = new Map<number, Net>(), taken = new Set<string>(), named = new Map<number, Net>()
   const once = (text: string) => { let t = text, i = 2; while (taken.has(t)) t = `${text || 'GND'} ${i++}`; taken.add(t); return t }
   const give = (r: Ref, kind: Kind, text: string) => { const n = of(r); if (n >= 0 && !named.has(n)) named.set(n, { kind, text: once(text) }) }
-  const of_ = (type: string) => p.parts.filter(x => x.type === type && defs[type]), unos = of_('uno'), battery = of_('battery9v'), supply = of_('supply')
-  for (const u of unos) give(ref(u.id, 'GND.1'), 'ground', '')
+  const of_ = (type: string) => p.parts.filter(x => x.type === type && defs[type]), boards = p.parts.filter(x => isBoard(x.type) && defs[x.type]), battery = of_('battery9v'), supply = of_('supply')
+  for (const u of boards) give(ref(u.id, 'GND.1'), 'ground', '')
   for (const s of [...battery, ...supply]) give(ref(s.id, '-'), 'ground', '')
-  for (const u of unos) { give(ref(u.id, '5V'), 'power', '5V'); give(ref(u.id, '3V3'), 'power', '3.3V'); give(ref(u.id, 'VIN'), 'power', 'VIN') }
+  for (const u of boards) if (isBoard(u.type)) for (const q of plusPins(u.type)) give(ref(u.id, q), 'power', q === '3V3' ? '3.3V' : q)
   for (const s of battery) give(ref(s.id, '+'), 'power', '9V')
   for (const s of supply) give(ref(s.id, '+'), 'power', 'V+')
   let next = 1
   for (const [n, count] of terms) out.set(n, count < 2 ? { kind: 'open', text: '' } : named.get(n) ?? { kind: 'signal', text: '' })
   for (const [n, net] of out) if (net.kind === 'signal') {
-    const pin = unos.length === 1 && defs.uno.pins.find(q => of(ref(unos[0].id, q.id)) === n)?.id; net.text = once(pin ? /^\d/.test(pin) ? `Pin ${pin}` : pin : `Net ${next++}`)
+    const pin = boards.length === 1 && defs[boards[0].type].pins.find(q => of(ref(boards[0].id, q.id)) === n)?.id; net.text = once(pin ? /^\d/.test(pin) ? `Pin ${pin}` : pin : `Net ${next++}`)
   }
   return out
 }
@@ -42,13 +43,13 @@ function kinds(p: Project, defs: Defs, of: (r: Ref) => number, terms: Map<number
 interface Item { id: string; name: string; shape: Shape; /** Space it needs, from its own zero point */ room: Box; col: number; right: boolean; x: number; y: number; order: number }
 
 export function drawSchematic(p: Project, defs: Defs): Drawing {
-  const nets = buildNets(p, defs), of = nets.of, parts = p.parts.filter(x => defs[x.type] && x.type !== 'breadboard'), main = parts.find(x => x.type === 'uno')
+  const nets = buildNets(p, defs), of = nets.of, parts = p.parts.filter(x => defs[x.type] && x.type !== 'breadboard'), main = parts.find(x => isBoard(x.type))
   // Which board pins are used: joined to anything but themselves
   const own = (part: Part) => { const seen = new Set<string>(), out: string[][] = []; for (const q of defs[part.type].pins) if (!seen.has(q.id)) { const g = defs[part.type].joined?.find(j => j.includes(q.id)) ?? [q.id]; g.forEach(x => seen.add(x)); out.push(g) } return out }
   const terms = new Map<number, number>()
   for (const part of parts) for (const g of own(part)) { const n = of(ref(part.id, g[0])); terms.set(n, (terms.get(n) ?? 0) + 1) }
   const kind = kinds(p, defs, of, terms), kindOf = (r: Ref) => kind.get(of(r))!, isWire = (r: Ref) => kindOf(r).kind === 'signal'
-  const pinsOf = (part: Part) => own(part).filter(g => part.type !== 'uno' || kindOf(ref(part.id, g[0])).kind !== 'open')
+  const pinsOf = (part: Part) => own(part).filter(g => !isBoard(part.type) || kindOf(ref(part.id, g[0])).kind !== 'open')
 
   // --- Which side and column: signals go away from the board, sensors on its left, everything else on its right ---
   const onNet = new Map<number, Set<string>>(); for (const part of parts) for (const g of pinsOf(part)) { const r = ref(part.id, g[0]); if (isWire(r)) onNet.set(of(r), (onNet.get(of(r)) ?? new Set()).add(part.id)) }
@@ -71,7 +72,7 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
   }
   const sideOf = (g: string[], other: Side): Side => /GND/.test(g[0]) ? 'b' : /^(5V|3V3|VIN|IOREF)$/.test(g[0]) ? 't' : other
   const make = (part: Part): Shape => {
-    if (part.type === 'uno') { const sides: Record<Side, { pins: string[]; label: string }[]> = { l: [], r: [], t: [], b: [] }; for (const g of pinsOf(part)) sides[sideOf(g, 'l')].push({ pins: g, label: label(g) }); const s = boardShape(part, sides, { l: sides.l.map((_, i) => i * 20), r: [] }); return place.get(part.id)!.right ? s : mirror(s) }
+    if (isBoard(part.type)) { const sides: Record<Side, { pins: string[]; label: string }[]> = { l: [], r: [], t: [], b: [] }; for (const g of pinsOf(part)) sides[sideOf(g, 'l')].push({ pins: g, label: label(g) }); const s = boardShape(part, sides, { l: sides.l.map((_, i) => i * 20), r: [] }); return place.get(part.id)!.right ? s : mirror(s) }
     const def = defs[part.type], name = nameOf(p.parts, part, def), value = valueOf(part, def), at = place.get(part.id)!, face = (s: Shape) => at.right ? s : mirror(s)
     if (!isTwo(part.type)) return face(shapeOf(part, def, name, value))
     const [a, b] = endsOf(part.type).map(e => kindOf(ref(part.id, e[0])).kind), [na, nb] = endsOf(part.type).map(e => of(ref(part.id, e[0]))), rank = { power: 0, signal: 1, open: 2, ground: 3 }

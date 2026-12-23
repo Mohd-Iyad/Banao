@@ -2,6 +2,8 @@
 import { completionStatus } from '@codemirror/autocomplete'
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, closeHoverTooltips, hoverTooltip, showTooltip, type Tooltip, type ViewUpdate } from '@codemirror/view'
+import { project } from '../app/store'
+import { boardType } from '../parts/boards'
 import { wordAt } from './suggest'
 import type { Word } from './words'
 
@@ -14,7 +16,7 @@ const box = (word: Word) => {
 }
 type Tip = Tooltip & { word: Word }
 const tipAt = (view: EditorView, pos: number): Tip | null => {
-  const at = wordAt(view.state.doc.toString(), pos)
+  const at = wordAt(view.state.doc.toString(), pos, boardType(project.value))
   return at && { pos: at.from, end: at.to, above: true, word: at.word, create: () => ({ dom: box(at.word) }) }
 }
 

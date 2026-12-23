@@ -2,18 +2,25 @@
 import { Vector3 } from 'three'
 import type { PropValue } from '../model/types'
 import type { PartState } from '../parts/def'
+import { BARS, BAR_SIZE, lcdText, oledDots } from '../parts/displays'
+import { DOT } from '../parts/letters'
 import { digits } from '../parts/digits'
 import { KNOB } from '../parts/inputs'
 import { calm, num, seen } from '../parts/live'
 import { armTurn } from '../parts/movement'
-import { BLUE, FROST, GLOW, LEAF, RED, type Tones, YELLOW } from '../parts/palette'
+import { BLUE, COPPER, CREAM, FROST, GLOW, LEAF, PLASTIC, RED, type Tones, YELLOW } from '../parts/palette'
 import { BAND_COLOR, bandsOf } from '../parts/resistor-code'
+
+/** A colour between two others */
+const blend = (from: string, to: string, by: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(from.slice(i, i + 2), 16) * (1 - by) + parseInt(to.slice(i, i + 2), 16) * by).toString(16).padStart(2, '0')).join('')
 
 /** What looks may do to one part on the table */
 export interface Puppet {
   /** Turns a piece clockwise as seen from above */
   turn(piece: string, degrees: number): void
   sink(piece: string, by: number): void
+  /** Moves a piece to the right, in drawing units */
+  slide(piece: string, by: number): void
   show(piece: string, on: boolean): void
   tint(piece: string, color: string): void
   /** Lights a piece up. amount 0 to 1 */
@@ -21,8 +28,10 @@ export interface Puppet {
   /** Light around a point of the drawing (drawing units), or around a piece */
   glow(at: number[] | string, color: string | Vector3, amount: number): void
   /** Strokes on the display, as in the drawing: "M x y h|v length" */
-  strokes(lines: { d: string; color: string }[]): void
+  strokes(lines: Stroke[]): void
 }
+/** `size`: how thick, in drawing units */
+export interface Stroke { d: string; color: string; size?: number }
 type Look = (p: Puppet, s: PartState, props: Record<string, PropValue>) => void
 
 const LENS: Record<string, Tones> = { red: RED, yellow: YELLOW, green: LEAF, blue: BLUE, white: FROST }
@@ -33,6 +42,21 @@ const reading = (v: number, places: number) => Math.min(99, Math.max(0, v)).toFi
 
 export const LOOKS: Record<string, Look> = {
   uno(p, s) { for (const n of ['ON', 'L', 'TX', 'RX']) lamp(p, n, seen(s[n === 'ON' ? 'on' : n]), n === 'ON') },
+  esp32(p, s) { lamp(p, 'ON', seen(s.on), true); const on = seen(s.L); p.light('state_L', '#C9DBFF', on); p.glow('state_L', '#4F8DFF', on * .8) },
+  lcd1602(p, s) {
+    const lit = !!s.light && !s.broken
+    p.light('state_screen', BLUE[0], lit ? 1 : 0); p.strokes([{ d: s.broken ? '' : lcdText(s), color: lit ? CREAM : blend(BLUE[2], CREAM, .3), size: DOT.size }])
+  },
+  oled(p, s) { p.strokes([{ d: s.broken ? '' : oledDots(s), color: s.dim ? blend(PLASTIC[2], CREAM, .5) : CREAM, size: 1 }]) },
+  sevenseg(p, s) {
+    p.strokes(Object.entries(BARS).map(([id, d]) => ({ d, on: s.broken ? 0 : clamp(seen(s[id])) })).filter(b => b.on > .02).map(b => ({ d: b.d, color: blend(PLASTIC[1], GLOW.red, b.on), size: BAR_SIZE })))
+  },
+  switch(p, s) { p.slide('state_knob', s.right ? 13 : 0) },
+  pir(p, s) { p.show('state_move', !!s.move) },
+  soil(p, s) { const wet = clamp(num(s.wet)); p.show('state_wet', wet > .5); p.tint('state_soil', blend(COPPER[0], '#4A2E16', wet)) },
+  gas(p, s) { p.show('state_gas', num(s.gas) > .25); lamp(p, 'on', s.on ? 1 : 0, true) },
+  lm35(p, s) { p.glow([20, 20, 14], GLOW.red, clamp(num(s.temp) / 100) * .3) },
+  l298n(p, s) { lamp(p, 'on', s.on ? 1 : 0, true) },
   led(p, s, props) {
     const c = String(props.color) in LENS ? String(props.color) : 'red', b = s.broken ? 0 : seen(s.bright)
     p.tint('state_lens', LENS[c][0]); p.light('state_lens', GLOW[c], b * .92); p.glow([25, 23, 17], GLOW[c], b)
@@ -61,3 +85,4 @@ export const LOOKS: Record<string, Look> = {
   },
 }
 LOOKS.pmos = LOOKS.nmos
+LOOKS.esp8266 = LOOKS.esp32

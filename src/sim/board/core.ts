@@ -17,8 +17,6 @@ export interface Core {
   stop(): void
 }
 
-const FLASH_WORDS = 0x4000
-const PC_MASK = FLASH_WORDS - 1
 const SPL = 93, SPH = 94, SREG = 95
 const FIRST_RAM = 0x100
 
@@ -36,6 +34,7 @@ const isTwoWords = (w: number) => (w & 0xfe0f) === 0x9000 || (w & 0xfe0f) === 0x
 interface Decoded { ops: Uint8Array; as: Uint8Array; bs: Uint16Array }
 
 function decode(flash: Uint16Array): Decoded {
+  const FLASH_WORDS = flash.length, PC_MASK = FLASH_WORDS - 1
   const ops = new Uint8Array(FLASH_WORDS + 2), as = new Uint8Array(FLASH_WORDS + 2), bs = new Uint16Array(FLASH_WORDS + 2)
   ops[FLASH_WORDS] = ops[FLASH_WORDS + 1] = Op.Wrap
   for (let pc = 0; pc < FLASH_WORDS; pc++) {
@@ -143,7 +142,7 @@ function shifted(R: number, c: number, old: number): number {
 export function createCore(cpu: CPU): Core {
   const inner = cpu as unknown as Internals
   const { data, readHooks, writeHooks, progBytes } = cpu
-  const { ops, as, bs } = decode(cpu.progMem)
+  const { ops, as, bs } = decode(cpu.progMem), FLASH_WORDS = cpu.progMem.length, PC_MASK = FLASH_WORDS - 1, LAST_BYTE = Math.min(0xffff, FLASH_WORDS * 2 - 1)
   let stopped = false
   /** One instruction still has to run before the next interrupt */
   let hold = false
@@ -255,8 +254,8 @@ export function createCore(cpu: CPU): Core {
         case Op.Mov: data[a] = data[b]; n--; break
         case Op.Movw: data[a] = data[b]; data[a + 1] = data[b + 1]; n--; break
         case Op.Ldi: data[a] = b; n--; break
-        case Op.Lpm: data[a] = progBytes[(data[30] | (data[31] << 8)) & 0x7fff]; n -= 3; break
-        case Op.LpmInc: { const z = data[30] | (data[31] << 8); data[a] = progBytes[z & 0x7fff]; data[30] = z + 1; data[31] = (z + 1) >> 8; n -= 3; break }
+        case Op.Lpm: data[a] = progBytes[(data[30] | (data[31] << 8)) & LAST_BYTE]; n -= 3; break
+        case Op.LpmInc: { const z = data[30] | (data[31] << 8); data[a] = progBytes[z & LAST_BYTE]; data[30] = z + 1; data[31] = (z + 1) >> 8; n -= 3; break }
         case Op.Push: { const sp = data[SPL] | (data[SPH] << 8); data[sp] = data[a]; setSp(sp - 1); n -= 2; break }
         case Op.Pop: { const sp = (data[SPL] | (data[SPH] << 8)) + 1; setSp(sp); data[a] = data[sp & 0xffff]; n -= 2; break }
         case Op.Bclr: data[SREG] &= ~a; n--; break

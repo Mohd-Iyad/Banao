@@ -1,0 +1,85 @@
+# Banao
+
+Banao is an electronics simulator that runs in the browser. You place parts, join them with wires, write real Arduino code, and click Run. It is made for the AITM IoT club, and first of all for students from grade 5 to 10.
+
+- **Lessons:** 18 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32 and Wi-Fi.
+- **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
+- **Boards:** an Uno-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
+- **Parts:** lights, displays, buttons, sensors, motors, a motor driver, a relay, transistors and more.
+- **Examples:** 22 finished circuits to open, run and change.
+- **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
+
+There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a `.banao` file.
+
+## Start it
+
+You need [Node.js](https://nodejs.org). Banao is made with version 24.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:4793.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts Banao while you work on it |
+| `npm run build` | Checks the types and makes the finished site in `dist` |
+| `npm run preview` | Shows the finished site on http://localhost:4794 |
+| `npm run check` | Only checks the types |
+| `npm test` | Runs all tests. Many use the real compiler, so this takes some minutes |
+| `npx vitest run tests/code` | Runs the tests of one folder |
+| `node tools/precompile.ts` | Compiles the lesson programs in advance. Run it after changing the code in a lesson |
+| `node tools/blender/build.mjs` | Makes the 3D parts again. Add part names to make only those, such as `led esp32` |
+
+The 3D parts need [Blender](https://www.blender.org). The script looks for Blender 4.2 in its usual Windows folder. For another place or version, put the full path of the program in the environment variable `BLENDER`. The finished models are in `public/models`, so most changes do not need Blender.
+
+## How it is put together
+
+| Folder | What is in it |
+|---|---|
+| `src/model` | The circuit as plain data: parts, wires and code |
+| `src/parts` | Every part: its pins, picture and settings. `models/` says how it behaves electrically |
+| `src/sim` | The simulation. `board/` runs the program, `circuit/` works out volts and amps, and `world.ts` joins them |
+| `src/compiler` | Turns a sketch into a program, and explains mistakes in plain words |
+| `src/code` | The code box: colours, suggestions and help for each word |
+| `src/editor`, `src/view3d` | The 2D wiring table and the 3D view |
+| `src/instruments` | Meter, oscilloscope, serial text, graph and circuit diagram |
+| `src/lessons` | The lessons, as data files |
+| `src/extras` | Examples, fault hunts and other extras |
+| `src/app`, `src/guide`, `src/save`, `src/styles` | The page around it, pointing at things, saving, and looks |
+| `public/compiler` | The Arduino compiler for the browser. Its own README lists where each file comes from |
+
+The simulation runs in a worker, so the page stays quick. When a program reads a pin, the circuit first catches up to that exact moment. [design.md](design.md) explains the choices.
+
+**To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts`; the tests then compile it, run it and check its wires.
+
+## What the ESP boards can and cannot do
+
+No complete ESP32 or ESP8266 simulator that is small enough for this site was found. So Banao builds ESP code for a **stand-in chip**: it runs the instructions of the Uno's chip, with more memory, and has the pins of the ESP board. The program it makes cannot be put on a real board, but the same sketch can be uploaded with the Arduino IDE once the board and its libraries are installed there.
+
+What follows the real boards:
+
+- pin names and numbers, and which pins can only listen, measure or give a steady voltage;
+- 3.3 V pins that are harmed by 5 V, and the pins that stop the board from starting;
+- `analogRead` from 0 to 4095 on the ESP32, and from 0 to 1023 on the ESP8266;
+- `analogWrite`, `ledcAttach` and `ledcWrite`, `dacWrite`, `tone`, interrupts, servo, DHT11 and I2C screens;
+- 32-bit `int`, and pins that cannot measure while the ESP32 uses Wi-Fi.
+
+What is different:
+
+- **Wi-Fi is only for practice.** The network is called `Banao-WiFi`, and any password works. A sketch can join it and read its address. It cannot open web pages, be a web server or use MQTT.
+- There is no Bluetooth, touch pins, deep sleep, file storage or FreeRTOS tasks.
+- It is slower than a real ESP, so long calculations take more time.
+- `double` is only as exact as `float`, and sums that use only `byte` or `uint16_t` values can overflow sooner.
+- There is less room for the program and its variables than on a real board.
+- The ESP32 measures in a straight line here. A real one is less exact near 0 V and 3.3 V.
+
+Electrical values of all parts are typical ones, and a real part can differ. Before you build a circuit with a motor or a strong battery, ask someone who knows.
+
+## Licence
+
+Banao is free software under the [GNU General Public License 3.0](LICENSE) only. The Credits page in the app lists everything it uses that others made, and [public/compiler/README.md](public/compiler/README.md) covers the compiler.
+
+Banao is independent. It is not endorsed by Arduino or Espressif, and their names are only used to say which code and boards fit.

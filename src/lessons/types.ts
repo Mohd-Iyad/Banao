@@ -4,6 +4,8 @@ import type { Project, Ref } from '../model/types'
 /** Something to look for. Used live ("until") and in hidden checks. Numbers are averages over the last 100 ms. */
 export type Expect =
   | { part: string; key: string; above?: number; below?: number; is?: string | boolean }
+  /** Text of a part, such as a screen, matches this pattern */
+  | { part: string; key: string; like: string }
   | { ref: Ref; above?: number; below?: number }
   | { control: string; above?: number; below?: number; is?: boolean }
   /** Serial text since the last `set` (or since Run, when live) matches this pattern */
@@ -43,7 +45,7 @@ export type Step =
 export interface Lesson {
   id: string
   kind: 'lesson' | 'challenge'
-  /** 1 to 9 for the lessons of stage 1, then up */
+  /** 1 to 9 for the first lessons, 10 to 14 for motors and power, then screens, sensors and Wi-Fi */
   n: number
   title: string
   /** One line: what it does */

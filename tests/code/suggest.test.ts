@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { naming, ownNames, suggest, wordAt } from '../../src/code/suggest'
-import { WORDS } from '../../src/code/words'
+import { WORDS, wordsOf } from '../../src/code/words'
 
 const CODE = `#include <Servo.h>
 #define BUZZER 8
@@ -35,6 +35,12 @@ describe('suggestions', () => {
   it('put own names first', () => { expect(labels('led')).toEqual(['ledPin', 'LED_BUILTIN']); expect(labels('kno')).toEqual(['knobPin']) })
   it('are quiet when the word is finished', () => { expect(labels('delay')).toEqual([]); expect(labels('Serial.print')).toEqual([]) })
   it('know what a servo can do', () => { expect(labels('arm.')).toEqual(['arm.attach', 'arm.write', 'arm.read', 'arm.detach']); expect(labels('what.')).toEqual([]) })
+  it('know what a screen can do', () => { const mine = ownNames('LiquidCrystal_I2C lcd(0x27, 16, 2);'); expect(suggest('lcd.', mine).map(x => x.label)).toEqual(['lcd.init', 'lcd.backlight', 'lcd.setCursor', 'lcd.print', 'lcd.clear']) })
+  it('offer the words of the ESP boards only there', () => {
+    const on = (typed: string, board: 'uno' | 'esp32' | 'esp8266') => suggest(typed, [], 6, board).map(x => x.label)
+    expect(on('ledc', 'uno')).toEqual([]); expect(on('ledc', 'esp8266')).toEqual([]); expect(on('ledc', 'esp32')).toEqual(['ledcAttach', 'ledcWrite'])
+    expect(on('WiFi.', 'esp8266')).toEqual(['WiFi.begin', 'WiFi.status', 'WiFi.localIP', 'WiFi.disconnect']); expect(on('WiFi.', 'uno')).toEqual([])
+  })
   it('are few', () => expect(suggest('Ser', own).length).toBeLessThanOrEqual(6))
 })
 
@@ -50,9 +56,16 @@ describe('help', () => {
     expect(wordAt(CODE + '\narm.write(9);', CODE.length + 6)?.word.word).toBe('Servo.write')
   })
   it('is quiet in quotes, comments and own names', () => { expect(at('int fake')).toBeUndefined(); expect(at('int hidden')).toBeUndefined(); expect(at('ledPin')).toBeUndefined() })
+  it('tells the truth about each board', () => {
+    const help = (word: string, board: 'uno' | 'esp32' | 'esp8266') => wordAt(word, 1, board)?.word.help
+    expect(help('HIGH', 'uno')).toMatch(/ 5 volts/); expect(help('HIGH', 'esp32')).toMatch(/3\.3 volts/)
+    expect(help('analogRead', 'uno')).toMatch(/1023 \(5 volts/); expect(help('analogRead', 'esp32')).toMatch(/4095 \(3\.3/); expect(help('analogRead', 'esp8266')).toMatch(/1023 \(3\.3/)
+    expect(wordAt('WiFi.begin("a", "b");', 7, 'esp32')?.word.word).toBe('WiFi.begin')
+  })
   it('is short and plain', () => {
     expect(WORDS.length).toBeGreaterThanOrEqual(60)
     expect(new Set(WORDS.map(x => x.word)).size).toBe(WORDS.length)
-    for (const x of WORDS) { expect(x.short.length, x.word).toBeLessThanOrEqual(28); expect(x.help.length, x.word).toBeLessThanOrEqual(110); expect(x.help, x.word).toMatch(/^[^.]*(\d\.\d|\.h>)?[^.]*\.$/) }
+    for (const board of ['esp32', 'esp8266'] as const) expect(new Set(wordsOf(board).map(x => x.word)).size).toBe(wordsOf(board).length)
+    for (const x of [...WORDS, ...wordsOf('esp32'), ...wordsOf('esp8266')]) { expect(x.short.length, x.word).toBeLessThanOrEqual(28); expect(x.help.length, x.word).toBeLessThanOrEqual(110); expect(x.help, x.word).toMatch(/^[^.]*(\d\.\d|\.h>|\.status)?[^.]*\.$/) }
   })
 })

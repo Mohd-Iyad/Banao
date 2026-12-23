@@ -1,13 +1,14 @@
 // Plain questions about the wiring, for the meter, the oscilloscope and the schematic.
+import { isBoard } from '../parts/boards'
 import type { Defs } from '../model/geometry'
 import type { Nets } from '../model/nets'
 import { type Project, type Ref, partOf, ref, splitRef } from '../model/types'
 
 /** Sides of a part with nothing between them, not even inside */
 const APART: Record<string, string[][]> = { relay: [['VCC', 'GND', 'IN'], ['COM', 'NO', 'NC']] }
-const isBoard = (p: Project, r: Ref) => partOf(p, splitRef(r)[0])?.type === 'breadboard'
+const isBread = (p: Project, r: Ref) => partOf(p, splitRef(r)[0])?.type === 'breadboard'
 /** Pins of real parts in the same group as this point */
-export const partPins = (p: Project, nets: Nets, r: Ref): Ref[] => (nets.groups[nets.of(r)] ?? []).filter(x => !isBoard(p, x))
+export const partPins = (p: Project, nets: Nets, r: Ref): Ref[] => (nets.groups[nets.of(r)] ?? []).filter(x => !isBread(p, x))
 
 /** Number of the separate circuit each group belongs to. A volt can only be measured inside one circuit. */
 export function islands(p: Project, defs: Defs, nets: Nets): number[] {
@@ -21,6 +22,6 @@ export function islands(p: Project, defs: Defs, nets: Nets): number[] {
 /** The usual place for the black tip: the board's ground, or the - side of the power */
 export function groundPoint(p: Project, defs: Defs): Ref | null {
   const all = p.parts.flatMap(x => (x.type === 'breadboard' ? [] : defs[x.type]?.pins ?? []).map(q => ({ part: x, q, r: ref(x.id, q.id) })))
-  const uno = all.filter(x => x.part.type === 'uno' && x.q.role === 'ground'), wired = new Set(p.wires.flatMap(w => [w.from, w.to]))
-  return (uno.find(x => wired.has(x.r)) ?? all.find(x => x.part.type !== 'uno' && x.q.id === '-' && x.q.role === 'ground') ?? uno[0])?.r ?? null
+  const uno = all.filter(x => isBoard(x.part.type) && x.q.role === 'ground'), wired = new Set(p.wires.flatMap(w => [w.from, w.to]))
+  return (uno.find(x => wired.has(x.r)) ?? all.find(x => !isBoard(x.part.type) && x.q.id === '-' && x.q.role === 'ground') ?? uno[0])?.r ?? null
 }

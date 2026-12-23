@@ -1,0 +1,102 @@
+// The stand-in chip for the ESP boards: the same instructions as the Uno, with room for bigger programs, and pins that work like an ESP's.
+// The program talks to the pins through a few registers of our own. Their addresses are also in src/compiler/headers/esp.ts.
+import { AVRIOPort, AVRTWI, CPU, portBConfig, portDConfig, twiConfig } from 'avr8js'
+import type { EspBoard } from '../../compiler/boards'
+import { joinBus } from './bus'
+import { createCore, type Core } from './core'
+import { ESP8266_GPIO, espPin, SPECS } from './specs'
+import { createTimers } from './timer'
+import type { Board, BoardHost, PinDrive } from './types'
+import { createUsart, type Usart } from './usart'
+
+const HZ = 16_000_000, FLASH_BYTES = 0x20000, RAM_END = 0xfeff
+const PIN = 0xd0, MODE = 0xd1, OUT = 0xd2, IN = 0xd3, MEASURE = 0xd4, LOW_BYTE = 0xd5, HIGH_BYTE = 0xd6, LISTEN = 0xd8, WHO = 0xd9, RESTART = 0xda, DAC = 0xdb, SDA = 0xdc, SCL = 0xdd, RADIO = 0xde
+const PERIOD = 0xe0, HIGH_FOR = 0xe4, LASTS = 0xe8, PULSE = 0xec
+/** Flag and switch of the pin interrupt, and its place in the table (SPM_READY, which nothing else uses) */
+const FLAG = 0xed, ALLOW = 0xee, VECTOR = 0x32
+const CHANGE = 1, FALLING = 2, RISING = 3
+const MODES = ['input', 'output', 'pullup', 'pulldown'] as const
+type Timer = () => void
+
+interface Pin { id: string; n: number; mode: typeof MODES[number]; high: boolean; volts?: number; level: boolean; listen: number; /** Clock events of the repeating pulse */ job: { next: Timer | null; end: Timer | null } | null }
+interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; wire: [number, number]; /** An input pin sees a new level */ changed(p: Pin): void }
+export interface Esp extends Board { /** Pin ids the program uses for the two-wire bus */ readonly wire: [sda: string, scl: string]; stop(): void }
+
+export function createEsp(type: EspBoard, host: BoardHost): Esp {
+  const flash = new Uint16Array(FLASH_BYTES / 2).fill(0xffff), ids = SPECS[type].pins, numberOf = (id: string) => type === 'esp32' ? +id : ESP8266_GPIO[id], top = type === 'esp32' ? 4095 : 1023
+  const names = new Map(ids.map(id => [numberOf(id), id])), levels = new Map<string, boolean>()
+  let running = false, stopped = false, again = false
+  let chip = build(0)
+
+  function build(cycle: number): Chip {
+    const cpu = new CPU(flash, 0x10000 - 0x100), { data, writeHooks, readHooks } = cpu
+    cpu.SP = RAM_END; cpu.cycles = cycle; cpu.reset = () => restart()
+    // The Uno's timers are there for millis() and delay(). Their pins lead nowhere.
+    createTimers(cpu, new AVRIOPort(cpu, portBConfig), new AVRIOPort(cpu, portDConfig))
+    const usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => {}), twi = new AVRTWI(cpu, twiConfig, HZ); joinBus(cpu, twi, host)
+    const pins: (Pin | undefined)[] = []; for (const id of ids) pins[numberOf(id)] = { id, n: numberOf(id), mode: 'input', high: false, level: levels.get(id) ?? false, listen: 0, job: null }
+    const wire: [number, number] = type === 'esp32' ? [21, 22] : [4, 5], changed: number[] = []
+    const interrupt = { address: VECTOR, flagRegister: FLAG, flagMask: 1, enableRegister: ALLOW, enableMask: 1 }
+    data[ALLOW] = 1
+    const u32 = (at: number) => (data[at] | data[at + 1] << 8 | data[at + 2] << 16 | data[at + 3] << 24) >>> 0
+    const now = () => pins[data[PIN]]
+    const tell = (p: Pin) => host.onPin(p.id, driveOf(p), cpu.cycles)
+    const quiet = (p: Pin) => { if (!p.job) return; if (p.job.next) cpu.clearClockEvent(p.job.next); if (p.job.end) cpu.clearClockEvent(p.job.end); p.job = null }
+    const hook = (at: number, what: (value: number) => void) => { writeHooks[at] = value => { data[at] = value; what(value); return true } }
+
+    hook(MODE, m => {
+      const p = now(); if (!p) return; const can = espPin(type, p.n), want = MODES[m] ?? 'input'
+      if (want === 'output' && !can.output) { host.onCannot?.(p.id, 'output'); return }
+      const mode = (want === 'pullup' || want === 'pulldown') && !can.pulls ? 'input' : want
+      if (mode !== 'output') quiet(p); if (p.mode === mode && p.volts === undefined) return
+      p.mode = mode; p.volts = undefined; tell(p)
+    })
+    hook(OUT, v => { const p = now(); if (!p) return; quiet(p); const was = p.high; p.high = v !== 0; if (p.volts !== undefined) p.volts = undefined; else if (was === p.high) return; if (p.mode === 'output') tell(p) })
+    readHooks[IN] = () => { const p = now(); return !p ? 0 : p.mode === 'output' ? +p.high : +p.level }
+    hook(MEASURE, () => {
+      const p = now(); let v = 0
+      if (p && espPin(type, p.n).analog) { if (espPin(type, p.n).radio && data[RADIO]) host.onCannot?.(p.id, 'radio'); else v = Math.max(0, Math.min(top, Math.floor(host.readVolts(p.id, cpu.cycles) / 3.3 * (top + 1) + 1e-4))) }
+      else if (p) host.onCannot?.(p.id, 'analog')
+      data[LOW_BYTE] = v & 255; data[HIGH_BYTE] = v >> 8
+    })
+    hook(DAC, v => { const p = now(); if (!p) return; quiet(p); p.mode = 'output'; p.volts = v / 255 * 3.3; p.high = v > 127; tell(p) })
+    hook(PULSE, () => {
+      const p = now(); if (!p) return; quiet(p)
+      if (!espPin(type, p.n).output) { host.onCannot?.(p.id, 'output'); return }
+      const period = u32(PERIOD), high = Math.min(u32(HIGH_FOR), period), ms = u32(LASTS), set = (h: boolean) => { if (p.high === h && p.mode === 'output' && p.volts === undefined) return; p.high = h; p.mode = 'output'; p.volts = undefined; tell(p) }
+      if (!period || !high) return set(false); if (high === period) return set(true)
+      const job: NonNullable<Pin['job']> = p.job = { next: null, end: null }; set(true)
+      // Each edge is timed from the one before, so the pulse never drifts
+      const go = (up: boolean) => { const what = () => { if (p.job !== job) return; set(up); go(!up) }; job.next = what; cpu.addClockEvent(what, up ? period - high : high) }
+      go(false)
+      if (ms) { job.end = () => { quiet(p); set(false) }; cpu.addClockEvent(job.end, ms * (HZ / 1000)) }
+    })
+    hook(LISTEN, how => { const p = now(); if (p) p.listen = how })
+    readHooks[WHO] = () => changed.shift() ?? 255
+    hook(RESTART, () => restart()); hook(SDA, n => { wire[0] = n }); hook(SCL, n => { wire[1] = n })
+    return {
+      cpu, core: createCore(cpu), usart, pins, wire,
+      changed(p) { if (p.listen === CHANGE || p.listen === (p.level ? RISING : FALLING)) { if (changed.length < 64) changed.push(p.n); cpu.setInterruptFlag(interrupt) } },
+    }
+  }
+  const driveOf = (p: Pin): PinDrive => p.mode === 'output' ? { mode: 'output', high: p.high, ...(p.volts === undefined ? {} : { volts: p.volts }) } : { mode: p.mode, high: p.mode === 'pullup' }
+  const report = () => { for (const p of chip.pins) if (p) host.onPin(p.id, driveOf(p), chip.cpu.cycles) }
+  function restart() { again = true; if (running) chip.core.stop(); else rebuild() }
+  function rebuild() { again = false; chip = build(chip.cpu.cycles); report() }
+
+  return {
+    hz: HZ, pins: ids,
+    get cycle() { return chip.cpu.cycles },
+    get pc() { return chip.cpu.pc * 2 },
+    get wire() { return chip.wire.map(n => names.get(n) ?? '') as [string, string] },
+    load(program) { chip.core.stop(); const bytes = new Uint8Array(flash.buffer); bytes.fill(0xff); bytes.set(program.subarray(0, FLASH_BYTES)); chip = build(0); report() },
+    reset: restart,
+    runUntil(cycle) { stopped = false; running = true; try { while (!stopped && chip.cpu.cycles < cycle) { chip.core.run(cycle); if (again) rebuild() } } finally { running = false } },
+    stop() { stopped = true; chip.core.stop() },
+    setLevel(id, high) {
+      if (levels.get(id) === high) return; levels.set(id, high)
+      const p = chip.pins[numberOf(id)]; if (!p) return; p.level = high; chip.changed(p)
+    },
+    serialIn(bytes) { chip.usart.receive(bytes) },
+  }
+}

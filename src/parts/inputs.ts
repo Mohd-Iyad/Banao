@@ -24,6 +24,22 @@ export const button: PartDef = {
   grab: [{ control: 'down', at: [2, 2.4], r: 1 }],
 }
 
+export const slideSwitch: PartDef = {
+  type: 'switch', name: 'Slide switch', group: 'Inputs', words: ['on off', 'toggle', 'spdt', 'slider', 'power switch'],
+  help: 'Joins its middle leg to the left leg or to the right leg, and stays where you put it.',
+  size: [4, 5], anchor: [1, 4.5], mount: 'legs',
+  pins: [
+    { id: '1', name: 'Left leg', help: 'Joined to the middle leg while the switch is on the left.', at: [1, 4.5], role: 'passive' },
+    { id: '2', name: 'Middle leg', help: 'Always joined to one of its neighbours. Connect it to a digital pin, to read the switch.', at: [2, 4.5], role: 'passive' },
+    { id: '3', name: 'Right leg', help: 'Joined to the middle leg while the switch is on the right.', at: [3, 4.5], role: 'passive' },
+  ],
+  props: [], controls: [{ id: 'right', name: 'Switch', kind: 'switch', default: false, on: 'Right', off: 'Left' }], stateKeys: ['right', 'broken'],
+  draw: () => [10, 20, 30].map(x => lead(`M${x} 28V45`)).join('') + rect(2, 9, 36, 22, 2.5, METAL[0], INK) + rect(3.6, 26.6, 32.8, 3.2, 1.2, METAL[2]) + rect(5, 10.6, 30, 1.6, .8, METAL[1]) + rect(6.5, 14, 27, 10.6, 1.6, PLASTIC[2], INK, 1.1) +
+    group('p-knob', rect(8, 10.5, 11, 14.6, 1.8, YELLOW[0], INK, 1.2) + rect(9.2, 22, 8.6, 2.2, 1, YELLOW[2]) + path('M11.6 13.6v7M15.4 13.6v7', null, YELLOW[2], 1.5), 'transform="translate(0 0)"') + scorch(20, 20, .7),
+  live(g, s) { set(g, 'p-knob', 'transform', `translate(${s.right ? 13 : 0} 0)`); showBroken(g, s) },
+  grab: [{ control: 'right', at: [2, 1.9], r: 1.6 }],
+}
+
 const [CX, CY] = [40, 35]
 const ray = (deg: number, from: number, to: number) => {
   const a = deg * Math.PI / 180, at = (r: number) => `${(CX + r * Math.sin(a)).toFixed(2)} ${(CY - r * Math.cos(a)).toFixed(2)}`
@@ -40,7 +56,7 @@ export const potentiometer: PartDef = {
   pins: [
     { id: 'GND', name: 'GND leg', help: 'Connect it to GND. The middle leg reads 0 volts when the knob is fully left.', at: [2, 8.5], role: 'passive' },
     { id: 'SIG', name: 'Middle leg (signal)', help: 'Its voltage changes when you turn the knob. Connect it to an analog pin like A0.', at: [4, 8.5], role: 'passive' },
-    { id: 'VCC', name: 'Power leg', help: 'Connect it to 5V.', at: [6, 8.5], role: 'passive' },
+    { id: 'VCC', name: 'Power leg', help: 'Connect it to 5V, or to 3V3 on an ESP board.', at: [6, 8.5], role: 'passive' },
   ],
   props: [{ id: 'ohms', name: 'Resistance', kind: 'number', default: 10_000, min: 100, max: 1_000_000, unit: 'Ω', choices: [1000, 5000, 10_000, 50_000, 100_000] }],
   controls: [{ id: 'turn', name: 'Knob', kind: 'slider', default: .5, min: 0, max: 1, step: .01, unit: '', low: 'Left', high: 'Right' }],

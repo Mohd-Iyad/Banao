@@ -30,6 +30,11 @@
 .code-box .cm-editor .cm-selectionLayer .cm-selectionBackground { background: rgb(42 75 160 / .22) }
 .code-box .cm-editor .cm-matchingBracket, .code-box .cm-editor.cm-focused .cm-matchingBracket { background: none; outline: 1px solid var(--control); border-radius: 2px }
 .code-box .cm-editor .cm-nonmatchingBracket { background: none }
+/* The code is being read */
+.reading .code-box { position: relative; overflow: hidden }
+.reading .code-box::after { content: ""; position: absolute; left: 0; right: 0; height: 66px; border-bottom: 2px solid var(--action); background: linear-gradient(transparent, rgb(42 75 160 / .16)); pointer-events: none; animation: code-read .7s linear infinite }
+@keyframes code-read { from { top: -66px } to { top: 100% } }
+@media (prefers-reduced-motion: reduce) { .reading .code-box::after { display: none } }
 .code-k { color: var(--action); font-weight: 600 } .code-f { color: #9A3F12 } .code-n { color: var(--ok) } .code-m { color: #5E6472 }
 
 .code-box .cm-editor .cm-line, .code-box .cm-editor .cm-gutterElement { transition: background-color .12s }

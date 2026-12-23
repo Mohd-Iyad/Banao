@@ -32,23 +32,31 @@
 | Type | Pins |
 |---|---|
 | `uno` | `0`..`13`, `A0`..`A5`, `5V`, `3V3`, `VIN`, `GND.1`, `GND.2`, `GND.3`, `AREF`, `IOREF`, `RESET` |
+| `esp32` (30 pins) | `1`..`5`, `12`..`19`, `21`..`23`, `25`..`27`, `32`..`36`, `39`, `3V3`, `VIN`, `EN`, `GND.1`, `GND.2` |
+| `esp8266` (NodeMCU) | `D0`..`D8`, `A0`, `RX`, `TX`, `3V3`, `3V3.2`, `3V3.3`, `VIN`, `EN`, `RST`, `GND.1`..`GND.4`, `CLK`, `CMD`, `SD0`..`SD3`, `RSV.1`, `RSV.2` |
 | `breadboard` | `a1`..`j30`; rails `tp1`..`tp25` (top +), `tn1`.. (top -), `bn1`.. , `bp1`.. (bottom) |
 | `led` | `A`, `K` · `rgbled` `R`, `K`, `G`, `B` |
 | `resistor`, `capacitor`, `inductor` | `1`, `2` · `diode` `A`, `K` · `ecap` `+`, `-` |
 | `button` | `1a`, `1b`, `2a`, `2b` (1a-1b joined, 2a-2b joined) |
 | `potentiometer` | `VCC`, `SIG`, `GND` |
 | `ldr` (module) | `VCC`, `GND`, `DO`, `AO` · `ir` `VCC`, `GND`, `OUT` |
-| `buzzer` (passive) | `+`, `-` · `servo` `GND`, `V+`, `SIG` |
+| `buzzer` (passive, or active with `kind`) | `+`, `-` · `servo` `GND`, `V+`, `SIG` |
 | `hcsr04` | `VCC`, `TRIG`, `ECHO`, `GND` · `dht11` (3-pin module) `VCC`, `DATA`, `GND` |
 | `battery9v`, `motor` | `+`, `-` · `supply` (bench supply) `+`, `-` |
 | `npn`, `pnp` | `C`, `B`, `E` · `nmos`, `pmos` `G`, `D`, `S` · `opamp` (8-pin dual) `1OUT`,`1IN-`,`1IN+`,`V-`,`2IN+`,`2IN-`,`2OUT`,`V+` |
 | `relay` (module) | `VCC`, `GND`, `IN`, `COM`, `NO`, `NC` |
+| `lcd1602` (I2C, address 0x27) | `GND`, `VCC`, `SDA`, `SCL` |
+| `oled` (I2C, address 0x3C) | `GND`, `VCC`, `SCL`, `SDA` |
+| `sevenseg` | `A`..`G`, `DP`, `COM.1`, `COM.2` (joined) |
+| `pir` | `VCC`, `OUT`, `GND` · `soil` `GND`, `VCC`, `AO` · `lm35` `VCC`, `OUT`, `GND` |
+| `gas` | `VCC`, `GND`, `DO`, `AO` · `switch` `1`, `2`, `3` |
+| `l298n` | `12V`, `GND`, `5V`, `ENA`, `IN1`..`IN4`, `ENB`, `OUT1`..`OUT4` |
 
 ## Part state keys (simulation -> drawing, 3D, checks)
 
-`led` `bright` 0..1, `broken` · `rgbled` `r`,`g`,`b`,`broken` · `button` `down` · `potentiometer` `turn` · `buzzer` `hz`,`loud` · `servo` `angle` · `hcsr04` `cm` · `dht11` `temp`,`hum` · `ldr` `light`,`on` · `ir` `near`,`on` · `motor` `rpm`,`angle` · `relay` `on` · `supply` `volts`,`amps`,`limiting` · `uno` `on`,`L`,`TX`,`RX`,`broken` · any damaged part `broken: true`.
+`led` `bright` 0..1, `broken` · `rgbled` `r`,`g`,`b`,`broken` · `button` `down` · `potentiometer` `turn` · `buzzer` `hz`,`loud` · `servo` `angle` · `hcsr04` `cm` · `dht11` `temp`,`hum` · `ldr` `light`,`on` · `ir` `near`,`on` · `motor` `rpm`,`angle` · `relay` `on` · `supply` `volts`,`amps`,`limiting` · `uno` `on`,`L`,`TX`,`RX`,`broken` · `esp32`, `esp8266` `on`,`L`,`broken` · `lcd1602` `text`,`glyphs`,`light` · `sevenseg` `a`..`g`,`dp` · `pir` `move`,`on` · `soil` `wet` · `lm35` `temp` · `gas` `gas`,`on` · `switch` `right` · `l298n` `on` · any damaged part `broken: true`.
 
-Controls: `potentiometer.turn`, `button.down`, `ldr.light`, `ldr.level`, `hcsr04.cm` (0 = nothing), `dht11.temp`, `dht11.hum`, `ir.near`, `supply.volts`, `supply.limit`, `supply.on`.
+Controls: `potentiometer.turn`, `button.down`, `ldr.light`, `ldr.level`, `hcsr04.cm` (0 = nothing), `dht11.temp`, `dht11.hum`, `ir.near`, `supply.volts`, `supply.limit`, `supply.on`, `pir.move`, `soil.wet`, `lm35.temp`, `gas.gas`, `gas.level`, `switch.right`.
 
 ## Tasks
 

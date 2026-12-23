@@ -30,5 +30,5 @@ async function load(from: string) {
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const m = e.data
   if ('load' in m) { try { await load(m.load); send({ ready: true }) } catch (x) { send({ failed: String(x) }) } return }
-  try { send({ id: m.id, result: await build(tools!, m.code) }) } catch (x) { send({ id: m.id, crashed: String(x) }) }
+  try { send({ id: m.id, step: 'check' }); send({ id: m.id, result: await build(tools!, m.code, m.board, step => { if (step !== 'check') send({ id: m.id, step }) }) }) } catch (x) { send({ id: m.id, crashed: String(x) }) }
 }

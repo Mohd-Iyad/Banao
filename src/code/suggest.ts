@@ -1,5 +1,6 @@
 import { blank } from './text'
-import { BY_WORD, WORDS, type Word } from './words'
+import type { BoardType } from '../compiler/boards'
+import { findWord, wordsOf, type Word } from './words'
 
 export interface Own { name: string; type: string; line: number; kind: 'variable' | 'function' }
 export interface Suggestion { label: string; about: string }
@@ -10,7 +11,7 @@ const DECLARE = new RegExp(`\\b(${PLAIN}|[A-Z]\\w*)\\s+[*&]?([A-Za-z_]\\w*)\\s*(
 /** Names the student has made, with the line where each one is made */
 export function ownNames(text: string): Own[] {
   const code = blank(text, true), found = new Map<string, Own>()
-  const add = (name: string, type: string, at: number, kind: Own['kind']) => { if (!found.has(name) && !BY_WORD.has(name)) found.set(name, { name, type, kind, line: code.slice(0, at).split('\n').length }) }
+  const add = (name: string, type: string, at: number, kind: Own['kind']) => { if (!found.has(name) && !findWord(name, 'uno')) found.set(name, { name, type, kind, line: code.slice(0, at).split('\n').length }) }
   for (const m of code.matchAll(DECLARE)) {
     const [, type, name, next] = m, simple = new RegExp(`^(?:${PLAIN})$`).test(type)
     add(name, type, m.index, simple && next === '(' ? 'function' : 'variable')
@@ -39,28 +40,29 @@ function closeness(typed: string, name: string): number | null {
 }
 
 /** What to offer for the word being typed, best first. Empty when there is nothing useful to add. */
-export function suggest(typed: string, own: Own[], most = 6): Suggestion[] {
+export function suggest(typed: string, own: Own[], most = 6, board: BoardType = 'uno'): Suggestion[] {
+  const words = wordsOf(board)
   if (typed.length < 3 || !/^[A-Za-z_]/.test(typed)) return []
   const dot = typed.indexOf('.'), owner = dot > 0 ? own.find(o => o.name === typed.slice(0, dot)) : undefined
   let all: Suggestion[]
   if (dot > 0) {
-    const type = owner?.type ?? 'Serial', before = owner ? owner.name : 'Serial'
-    if (!owner && typed.slice(0, dot).toLowerCase() !== 'serial') return []
-    all = WORDS.filter(x => x.word.startsWith(type + '.')).map(x => ({ label: before + x.word.slice(type.length), about: x.short }))
-  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...WORDS.filter(x => !/^(Servo|DHT)\./.test(x.word)).map(x => ({ label: x.word, about: x.short }))]
+    const always = ['Serial', 'WiFi'].find(x => x.toLowerCase() === typed.slice(0, dot).toLowerCase()), type = owner?.type ?? always, before = owner?.name ?? always
+    if (!type) return []
+    all = words.filter(x => x.word.startsWith(type + '.')).map(x => ({ label: before + x.word.slice(type.length), about: x.short }))
+  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...words.filter(x => !/^(Servo|DHT|LiquidCrystal_I2C|Adafruit_SSD1306)\./.test(x.word)).map(x => ({ label: x.word, about: x.short }))]
   if (all.some(x => x.label === typed)) return []
   return all.map((x, i) => ({ x, i, c: closeness(typed, x.label) })).filter(r => r.c !== null).sort((a, b) => a.c! - b.c! || a.i - b.i).slice(0, most).map(r => r.x)
 }
 
 /** Help for the word at this place in the text, and where the word is */
-export function wordAt(text: string, pos: number): { from: number; to: number; word: Word } | null {
+export function wordAt(text: string, pos: number, board: BoardType = 'uno'): { from: number; to: number; word: Word } | null {
   const start = text.lastIndexOf('\n', pos - 1) + 1, stop = text.indexOf('\n', pos), line = text.slice(start, stop < 0 ? undefined : stop), at = pos - start
   for (const m of line.matchAll(/[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?/g)) {
     if (at < m.index || at > m.index + m[0].length) continue
     if (blank(text, true)[start + m.index] === ' ') return null
     const [name, part] = m[0].split('.'), onPart = part !== undefined && at > m.index + name.length
-    const type = part === undefined || name === 'Serial' ? name : ownNames(text).find(o => o.name === name)?.type
-    const word = part === undefined ? BY_WORD.get(name) : onPart || name === 'Serial' ? BY_WORD.get(`${type}.${part}`) : undefined
+    const fixed = name === 'Serial' || name === 'WiFi', type = part === undefined || fixed ? name : ownNames(text).find(o => o.name === name)?.type
+    const word = part === undefined ? findWord(name, board) : onPart || fixed ? findWord(`${type}.${part}`, board) : undefined
     return word ? { from: start + m.index, to: start + m.index + m[0].length, word } : null
   }
   return null

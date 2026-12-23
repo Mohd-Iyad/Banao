@@ -1,6 +1,7 @@
 import { buildNets } from '../../src/model/nets'
 import { emptyProject, type Part, type Project, ref, splitRef, type Wire } from '../../src/model/types'
 import { PARTS } from '../../src/parts'
+import { isBoard } from '../../src/parts/boards'
 import type { Drawing } from '../../src/instruments/schematic/layout'
 import { type Box, textBox } from '../../src/instruments/schematic/symbols'
 
@@ -27,7 +28,7 @@ export function wrong(p: Project, d: Drawing): string[] {
   for (const r of shown) { const x = nets.of(r), y = read(r); if ((a.get(x) ?? y) !== y) out.push(`${r}: a connection is missing`); if ((b.get(y) ?? x) !== x) out.push(`${r}: joined to something it should not be`); a.set(x, y); b.set(y, x) }
   for (const part of p.parts) if (part.type !== 'breadboard' && PARTS[part.type]) {
     if (!d.symbols.some(s => s.id === part.id)) out.push(`${part.id} is not drawn`)
-    for (const q of PARTS[part.type].pins) { const r = ref(part.id, q.id); if (seen.has(r)) continue; const others = nets.groups[nets.of(r)].filter(o => { const [id, pin] = splitRef(o); return p.parts.find(x => x.id === id)!.type !== 'breadboard' && !(id === part.id && (pin === q.id || PARTS[part.type].joined?.some(j => j.includes(pin) && j.includes(q.id)))) }); if (others.length || part.type !== 'uno') out.push(`${r} is used but not drawn`) }
+    for (const q of PARTS[part.type].pins) { const r = ref(part.id, q.id); if (seen.has(r)) continue; const others = nets.groups[nets.of(r)].filter(o => { const [id, pin] = splitRef(o); return p.parts.find(x => x.id === id)!.type !== 'breadboard' && !(id === part.id && (pin === q.id || PARTS[part.type].joined?.some(j => j.includes(pin) && j.includes(q.id)))) }); if (others.length || !isBoard(part.type)) out.push(`${r} is used but not drawn`) }
   }
   return out
 }
@@ -48,7 +49,7 @@ export function randomCircuit(seed: number, most = 16): Project {
   const r = dice(seed); for (let i = 0; i < 5; i++) r()
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)], types = Object.keys(PARTS).filter(t => t !== 'uno' && t !== 'breadboard'), parts: Part[] = [{ id: 'bb1', type: 'breadboard', at: [0, 30] }], used = new Set<string>()
   if (r() < 0.85) parts.push({ id: 'uno', type: 'uno', at: [0, 0] }); if (r() < 0.05) parts.push({ id: 'uno2', type: 'uno', at: [60, 0] })
-  const holes = PARTS.breadboard.pins.map(q => q.id), hole = () => { for (;;) { const h = pick(holes); if (!used.has(h)) { used.add(h); return `bb1:${h}` } } }
+  const holes = PARTS.breadboard.pins.map(q => q.id), hole = () => { for (;;) { const h = pick(holes); if (!used.has(h) || used.size === holes.length) { used.add(h); return `bb1:${h}` } } }
   const n = 1 + Math.floor(r() * most); for (let i = 0; i < n; i++) { const type = pick(types), def = PARTS[type]; parts.push({ id: `p${i}`, type, at: [i * 5, 60], ...(def.mount !== 'base' && r() < 0.6 && { leads: Object.fromEntries(def.pins.filter(() => r() < 0.95).map(q => [q.id, hole()])) }) }) }
   const pins = parts.filter(x => x.type !== 'breadboard').flatMap(x => PARTS[x.type].pins.filter(q => !x.leads?.[q.id]).map(q => ref(x.id, q.id))), wires: Wire[] = [], m = Math.floor(n * (1 + r() * 2))
   for (let i = 0; i < m; i++) wires.push({ id: `w${i}`, from: pick(pins) ?? hole(), to: r() < 0.5 ? hole() : pick(pins) ?? hole(), color: 'green', bends: [] })

@@ -13,6 +13,10 @@ describe('the words beside Run', () => {
     expect(statusOf('running', ready, f(1, 0, 10), 'line', false, true, null).text).toBe('Waiting at line 10')
   })
   it('never says 100% before the compiler is there', () => { expect(statusOf('compiling', { phase: 'loading', loaded: 100, total: 100 }, null, 1, false, false, null).text).toContain('99%') })
+  it('names the step after Run, and the line with a mistake', () => {
+    expect(statusOf('compiling', ready, null, 1, false, false, null, { stage: 'build' })).toEqual({ tone: 'busy', text: 'Checking and building' })
+    expect(statusOf('stopped', ready, null, 1, false, false, null, { stage: 'build', wrong: { line: 4, text: 'Found a mistake on line 4' } })).toEqual({ tone: 'bad', text: 'Found a mistake on line 4' })
+  })
   it('shows minutes', () => { expect(clock(75)).toBe('1:15') })
 })
 describe('the wire between the lesson cards', () => {

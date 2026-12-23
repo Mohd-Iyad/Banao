@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findLines } from '../../src/code/text'
 import { LESSONS } from '../../src/lessons/data'
+import { measured } from '../../src/lessons/expect'
 import type { Check, Expect } from '../../src/lessons/types'
 import { legsAt, refPos } from '../../src/model/geometry'
 import { buildNets } from '../../src/model/nets'
@@ -11,10 +12,14 @@ import { built, codeOf, expects, pointed, refsIn, stages, step, texts } from './
 const lessons = LESSONS.filter(l => l.kind === 'lesson'), challenges = LESSONS.filter(l => l.kind === 'challenge')
 const KINDS = ['predict', 'build', 'run', 'measure', 'read', 'fix', 'change', 'challenge']
 
-test('fourteen lessons and five challenges, in order', () => {
-  expect(lessons.map(l => l.n)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1))
+test('eighteen lessons and five challenges, in order', () => {
+  expect(lessons.map(l => l.n)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
   expect(challenges.map(l => l.n)).toEqual([1, 2, 3, 4, 5])
   expect(new Set(LESSONS.map(l => l.id)).size).toBe(LESSONS.length)
+})
+
+test('a lesson that asks for a voltage also shows it', () => {
+  for (const l of LESSONS) for (const s of l.steps) if (s.kind === 'measure' && s.also && 'el' in s.also && s.also.el === 'volts') expect('ref' in s.point.at || measured(s.until), l.id).toBeTruthy()
 })
 
 const circuits = (p: Project) => {

@@ -10,7 +10,7 @@ const SIGNS = /&&|\|\||==|!=|<=|>=|\+\+|--|\+=|-=|[<>!%/]/g
 
 export function wordsIn(code: string): string[] {
   const text = code.replace(/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ' ')
-  const own = new Set([...text.matchAll(/\b(?:const\s+)?(?:unsigned\s+long|int|long|float|bool|void|Servo|DHT)\s+([A-Za-z_]\w*)/g)].map(m => m[1]).filter(w => w !== 'setup' && w !== 'loop'))
+  const own = new Set([...text.matchAll(/\b(?:const\s+)?(?:unsigned\s+long|int|long|float|bool|void|Servo|DHT|LiquidCrystal_I2C)\s+([A-Za-z_]\w*)/g)].map(m => m[1]).filter(w => w !== 'setup' && w !== 'loop'))
   const words = [...text.replace(/#include\s*<([\w.]+)>/g, ' include ').matchAll(/(\.?)\b([A-Za-z_]\w*)/g)].filter(m => !own.has(m[2]) && !/^A[0-5]$/.test(m[2])).map(m => m[2])
   const signs = text.replace(/#include\s*<[\w.]+>/g, ' ').match(SIGNS) ?? []
   return [...new Set([...words, ...signs])]

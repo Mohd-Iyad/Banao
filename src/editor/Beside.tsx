@@ -16,7 +16,7 @@ import { along } from './route'
 import { Stick } from './Stick'
 import { around, type Box, boxOf, defOf, joinBoxes, pointOf } from './shape'
 import { cam, cancel, commit, controlValue, fit, hand, hasClip, hover, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, showCurrent, shown, size, tell, toWorld, typing, zoomAt } from './state'
-import { findPin, lower, openPin, partName, pinName, readValue, showValue, suggest } from './words'
+import { findPin, lower, openPin, partName, pinName, readValue, samplePin, showValue, suggest } from './words'
 
 const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] }
 
@@ -183,5 +183,5 @@ export function FromTo({ done }: { done: () => void }) {
   return <form class="ed-float ed-fromto" aria-label="Add a wire" onSubmit={add} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); typing.value = false; done() } }}>
     <PinBox key={`f${n}`} id="ed-from" label="From" text={from} set={setFrom} wrong={wrong[0]} first /><PinBox key={`t${n}`} id="ed-to" label="To" text={to} set={setTo} wrong={wrong[1]} />
     <button class="ed-btn main">Add wire</button><button type="button" class="ed-btn" onClick={() => { typing.value = false; done() }}>Close</button>
-    <p class="ed-note">{added ? `Added: ${added}` : 'Type a pin, like "uno 13" or "a10"'}</p></form>
+    <p class="ed-note">{added ? `Added: ${added}` : `Type a pin, like "${samplePin(project.value)}" or "a10"`}</p></form>
 }

@@ -73,7 +73,7 @@ export const luckyButton: Lesson = {
         wait(1), see(calm, 'The round did not end. After one second, everything should go off.'),
         set({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(0.25), see(fits, 'The second round did not work like the first one. A win is 1000 and a loss is 200.'), wait(0.9),
         // Many short presses, all counted together: nine more after this one
-        ...Array.from({ length: 9 }, () => [also({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(0.25), see({ any: [fits, calm] }, 'The sound did not fit the LED. A win is 1000 and a loss is 200.'), wait(0.9)]).flat(),
+        ...Array.from({ length: 9 }, () => [also({ 'btn1.down': true }), wait(0.2), also({ 'btn1.down': false }), wait(0.25), see({ any: [fits, calm] }, 'The sound did not fit the LED. A win is 1000 and a loss is 200.'), wait(0.85)]).flat(),
         see({ blinks: 'led1', atLeast: 1 }, 'The player lost every time. A win should be possible.'), see({ blinks: 'led2', atLeast: 1 }, 'The player won every time. A loss should be possible.'),
       ],
       hints: hints(

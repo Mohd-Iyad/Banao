@@ -3,6 +3,7 @@ import { PARTS } from '../../src/parts'
 import { legsAt } from '../../src/model/geometry'
 import { buildNets } from '../../src/model/nets'
 import { emptyProject, type Project, type Pt } from '../../src/model/types'
+import { SPECS } from '../../src/sim/board/specs'
 import { UNO, UNO_PINS } from '../../src/parts/uno-layout'
 
 const to = (n: number, pre = '', from = 1) => Array.from({ length: n - from + 1 }, (_, i) => pre + (i + from))
@@ -14,6 +15,11 @@ const PLAN: Record<string, string[]> = {
   buzzer: ['+', '-'], servo: ['GND', 'V+', 'SIG'], hcsr04: ['VCC', 'TRIG', 'ECHO', 'GND'], dht11: ['VCC', 'DATA', 'GND'],
   battery9v: ['+', '-'], motor: ['+', '-'], supply: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['G', 'D', 'S'], pmos: ['G', 'D', 'S'],
   opamp: ['1OUT', '1IN-', '1IN+', 'V-', '2IN+', '2IN-', '2OUT', 'V+'], relay: ['VCC', 'GND', 'IN', 'COM', 'NO', 'NC'],
+  esp32: ['VIN', '3V3', 'EN', 'GND.1', 'GND.2', ...['1', '2', '3', '4', '5', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '23', '25', '26', '27', '32', '33', '34', '35', '36', '39']],
+  esp8266: [...to(8, 'D', 0), 'A0', 'RX', 'TX', 'VIN', '3V3', '3V3.2', '3V3.3', ...to(4, 'GND.'), 'EN', 'RST', 'CLK', 'CMD', ...to(3, 'SD', 0), 'RSV.1', 'RSV.2'],
+  lcd1602: ['GND', 'VCC', 'SDA', 'SCL'], oled: ['GND', 'VCC', 'SCL', 'SDA'], sevenseg: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP', 'COM.1', 'COM.2'], switch: ['1', '2', '3'],
+  pir: ['VCC', 'OUT', 'GND'], soil: ['GND', 'VCC', 'AO'], gas: ['VCC', 'GND', 'DO', 'AO'], lm35: ['VCC', 'OUT', 'GND'],
+  l298n: ['12V', 'GND', '5V', 'ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB', 'OUT1', 'OUT2', 'OUT3', 'OUT4'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
 const table = (): Project => ({ ...emptyProject(), parts: [{ id: 'bb', type: 'breadboard', at: [0, 0], rot: 0 }] })
@@ -47,6 +53,9 @@ const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   buzzer: ['a5', { '+': 'a5', '-': 'a8' }], ecap: ['a5', { '+': 'a5', '-': 'a6' }],
   npn: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], pnp: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], nmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }], pmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }],
   opamp: ['e10', { '1OUT': 'e10', '1IN-': 'e11', '1IN+': 'e12', 'V-': 'e13', '2IN+': 'f13', '2IN-': 'f12', '2OUT': 'f11', 'V+': 'f10' }],
+  sevenseg: ['d10', { E: 'd10', D: 'd11', 'COM.1': 'd12', C: 'd13', DP: 'd14', G: 'h10', F: 'h11', 'COM.2': 'h12', A: 'h13', B: 'h14' }],
+  switch: ['a5', { 1: 'a5', 2: 'a6', 3: 'a7' }], pir: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }], soil: ['a5', { GND: 'a5', VCC: 'a6', AO: 'a7' }],
+  gas: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], lm35: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }],
 }
 test('legs land in the expected holes', () => {
   expect(Object.keys(PLACES).sort()).toEqual(all.filter(d => d.mount === 'legs').map(d => d.type).sort())
@@ -65,6 +74,12 @@ test('breadboard columns, lines and part insides are joined correctly', () => {
   expect(n.joined('uno:GND.1', 'uno:GND.3')).toBe(true)
   expect(n.joined('uno:GND.1', 'uno:5V')).toBe(false)
   expect(new Set(bread.pins.filter(q => q.hole).map(q => n.of(`bb:${q.id}`))).size).toBe(60 + 4 - 2)
+})
+
+test('boards have a code pin where the drawing has one, and joined pins are really joined', () => {
+  for (const type of ['uno', 'esp32', 'esp8266']) for (const pin of SPECS[type as 'uno'].pins) expect(PARTS[type].pins.map(p => p.id), type).toContain(pin)
+  const n = buildNets({ ...emptyProject(), parts: [{ id: 'e', type: 'esp8266', at: [0, 0] }] }, PARTS)
+  expect(n.joined('e:3V3', 'e:3V3.3')).toBe(true); expect(n.joined('e:GND.1', 'e:GND.4')).toBe(true); expect(n.joined('e:VIN', 'e:3V3')).toBe(false)
 })
 
 test('the board matches the agreed layout', () => {

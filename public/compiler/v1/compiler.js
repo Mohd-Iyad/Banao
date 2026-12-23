@@ -3,6 +3,8 @@
 // Compiled wasm modules and the file bundle stay in memory between builds; every tool run gets a
 // fresh instance (gcc keeps global state between runs) with the files written into its MEMFS.
 // Changed for Banao on 23 December 2026: compile() also returns the linked ELF file, for its line numbers.
+// Changed again the same day: the boards esp32 and esp8266 (Banao's stand-in chip), headers beside the sketch can be
+// included with < >, and `onStep` is told which step begins.
 
 import { preprocessSketch, CTAGS_ARGS } from './preprocess.js'
 
@@ -13,6 +15,12 @@ export const BOARDS = {
   // Adafruit Circuit Playground Classic (adafruit:avr:circuitplay32u4cat): 8 MHz, USB ids from its boards.txt
   circuitplay: { mcu: 'atmega32u4', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'circuitplay32u4', define: 'ARDUINO_AVR_CIRCUITPLAY',
     fcpu: '8000000L', extra: ['-DUSB_VID=0x239A', '-DUSB_PID=0x8011', '-DUSB_MANUFACTURER="Adafruit"', '-DUSB_PRODUCT="Circuit Playground"'] },
+  // Banao's stand-in for ESP boards: the Uno's instructions and core files, with 64 KB of memory and Banao's own pins.
+  // Its Arduino names come from banao_esp.h, which Banao puts beside the sketch.
+  esp32: { like: 'uno', mcu: 'atmega328p', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'standard', define: 'ARDUINO_ARCH_ESP32',
+    extra: ['-DESP32', '-include', '/s/banao_esp.h'], ld: ['--defsym=__stack=0xfeff'] },
+  esp8266: { like: 'uno', mcu: 'atmega328p', arch: 'avr5', nflash: 1, data: '0x800100', variant: 'standard', define: 'ARDUINO_ARCH_ESP8266',
+    extra: ['-DESP8266', '-include', '/s/banao_esp.h'], ld: ['--defsym=__stack=0xfeff'] },
   // Arduino UNO WiFi Rev2 (arduino:megaavr:uno2018, ATmega328 emulation on): its own core under /megaavr,
   // the program after the 512-byte boot section
   unowifi: { mcu: 'atmega4809', arch: 'avrxmega3', nflash: 1, data: '0x802800', variant: 'uno2018', define: 'ARDUINO_AVR_UNO_WIFI_REV2',
@@ -115,9 +123,10 @@ const dec = b => new TextDecoder().decode(b)
  * @param {{files: {name: string, content: string}[], main?: string}} sketch  as module-station-flasher sends it
  * @returns {Promise<{hex: string, elf: Uint8Array, log: string, times: object}>}  throws CompileError(log)
  */
-export async function compile(board, { files, main }) {
+export async function compile(board, { files, main, onStep = () => {} }) {
   const b = BOARDS[board]
   if (!b) throw new Error(`unknown board ${board}`)
+  board = b.like ?? board
   const inos = files.filter(f => f.name.endsWith('.ino'))
   main ??= inos.length === 1 ? inos[0].name : undefined
   if (!main || !inos.some(f => f.name === main)) throw new Error('name the main .ino file')
@@ -140,7 +149,7 @@ export async function compile(board, { files, main }) {
     for (const [p, data] of Object.entries(await loadBundle(`libs/${f}.${board}.bin.gz`))) libFiles[p] = data
   }
   // a library's include folders, or the ones of this board's own copy (a platform's Wire, SPI, …)
-  const args = () => toolArgs(b, found.flatMap(f => manifest.libs[f].incs?.[board] ?? manifest.libs[f].inc))
+  const args = () => toolArgs(b, [...(files.some(f => f.name.endsWith('.h')) ? ['/s'] : []), ...found.flatMap(f => manifest.libs[f].incs?.[board] ?? manifest.libs[f].inc)])
   const headers = () => Object.fromEntries(Object.entries(libFiles).filter(([p]) => p.startsWith('/lib/')))
   let log = ''
   const step = async (key, name, args, inputs, outputs) => {
@@ -174,6 +183,7 @@ export async function compile(board, { files, main }) {
     }
   }
 
+  onStep('check')
   const pre = await preprocessSketch(Object.fromEntries(inos.map(f => [`${dir}/${f.name}`, f.content])), mainPath, {
     // the main file's last discovery run is exactly the preprocessor output ctags needs
     gccE: merged => discover(`${main}.cpp`, merged),
@@ -195,6 +205,7 @@ export async function compile(board, { files, main }) {
     for (const dep of manifest.libs[found[i]].boardDeps?.[board] ?? manifest.libs[found[i]].deps) if (!found.includes(dep)) await useLib(dep)
   }
   const a = args()
+  onStep('build')
 
   // arduino-cli compiles the build/sketch folder in name order and links the objects in that order
   const sources = [[`${main}.cpp`, pre.source], ...extra.filter(f => /\.(cpp|c)$/.test(f.name))
@@ -209,6 +220,7 @@ export async function compile(board, { files, main }) {
     const as = await step('as', 'as', [`-mmcu=${b.arch}`, '-mno-skip-bug', '-o', obj, asm], { [asm]: cc.out[asm] }, [obj])
     objects[obj] = as.out[obj]
   }
+  onStep('join')
   // link order: sketch objects, each library's objects (discovery order), the variant's object, core
   const libObjects = found.flatMap(f => manifest.libs[f].objects[board])
   const A = '/tc/avr/lib'

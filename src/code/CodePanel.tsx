@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals'
 import { useRef } from 'preact/hooks'
 import { nudge } from '../app/bridge'
+import { making } from '../app/making'
 import './code.css'
 import { CodeBox } from './CodeBox'
 import { SerialArea, type Volts } from './SerialArea'
@@ -23,7 +24,8 @@ export default function CodePanel({ volts, resetTo }: CodePanelProps) {
     const to = { ArrowUp: share.value - 4, ArrowDown: share.value + 4, PageUp: share.value - 12, PageDown: share.value + 12, Home: 20, End: 90, Enter: USUAL }[e.key]
     if (to !== undefined) { e.preventDefault(); set(to) }
   }
-  return <div class="code-panel" ref={panel} style={{ gridTemplateRows: `40px minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
+  const reading = making.value && !making.value.wrong && (making.value.stage === 'check' || making.value.stage === 'build')
+  return <div class={`code-panel${reading ? ' reading' : ''}`} ref={panel} style={{ gridTemplateRows: `40px minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
     <CodeBox resetTo={resetTo} />
     <div class="code-divider" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label="Height of the code box" aria-valuenow={share.value} aria-valuemin={20} aria-valuemax={90}
       title="Drag to make the code box bigger or smaller" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={drag} onDblClick={() => set(USUAL)} onKeyDown={keys}><span /></div>

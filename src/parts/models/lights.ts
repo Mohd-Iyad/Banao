@@ -9,9 +9,9 @@ const BRIGHT_AMPS = 0.0135
 const BURN_AMPS = 0.035, HOT_AMPS = 0.028
 
 /** Light follows current, so a flickering LED looks as bright as its average current */
-const light = (b: Branch<Diode>) => { const x = b.frameAmps / BRIGHT_AMPS; return x < 1e-5 ? 0 : clamp(x) }
+export const light = (b: Branch<Diode>) => { const x = b.frameAmps / BRIGHT_AMPS; return x < 1e-5 ? 0 : clamp(x) }
 
-function junction() {
+export function junction() {
   const heat = slow(1)
   let killer = 0
   return {

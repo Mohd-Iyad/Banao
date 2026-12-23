@@ -4,6 +4,7 @@ import { MODELS } from '../parts/models'
 import type { Nets } from '../model/nets'
 import { type Part, type Project, type Ref, ref, splitRef } from '../model/types'
 import type { PartDef } from '../parts/def'
+import { boardOf, codePin, isBoard, powerPin } from '../parts/boards'
 import type { Bjt, Capacitor, CircuitEngine, Diode, Inductor, Mosfet, Node, OpAmp, Resistor, Source } from './circuit/types'
 import { createEngine } from './circuit/engine'
 
@@ -49,12 +50,12 @@ export class Circuit {
   private seen = new Int32Array(1); private mark = 0; private stack: Node[] = []
 
   /** `probe`: power off, with only an ohmmeter's own small voltage between these two pins */
-  constructor(p: Project, defs: Record<string, PartDef>, readonly nets: Nets, private host: Host, models: Map<string, Model>, private extra?: { probe?: [Ref, Ref]; meter?: [Ref, Ref] | null }) {
-    const types = new Map(p.parts.map(x => [x.id, x.type])), ground = groundRef(p)
+  constructor(private project: Project, defs: Record<string, PartDef>, readonly nets: Nets, private host: Host, models: Map<string, Model>, private extra?: { probe?: [Ref, Ref]; meter?: [Ref, Ref] | null }) {
+    const p = project, types = new Map(p.parts.map(x => [x.id, x.type])), ground = groundRef(p)
     if (ground) this.nodes.set(nets.of(ground), 0)
-    const board = p.parts.find(x => x.type === 'uno')
+    const board = boardOf(p)
     // The board comes last: it only drives pins that something is connected to
-    const order = [...p.parts.filter(x => x !== board && x.type !== 'uno'), ...(board ? [board] : [])]
+    const order = [...p.parts.filter(x => !isBoard(x.type)), ...(board ? [board] : [])]
     const shell = (part: Part) => { const kit = this.kit(part, defs[part.type], types, !!extra?.probe); const model = models.get(part.id)!; this.placed.push({ part, model, kit }); return () => model.build(kit) }
     for (const part of order) if (models.has(part.id)) shell(part)()
     if (extra?.meter) { const [a, b] = extra.meter; this.add('resistor', this.engine.resistor(this.at(a), this.at(b), 0.05), this.at(a), this.at(b), 'meter', 'a', 'b', d => this.engine.amps(d)) }
@@ -87,7 +88,7 @@ export class Circuit {
     const group = (pin: string) => nets.groups[nets.of(ref(id, pin))] ?? []
     const inside = (pin: string) => def.joined?.find(g => g.includes(pin)) ?? [pin]
     const outside = (pin: string) => group(pin).map(splitRef).filter(([o, q]) => types.get(o) !== 'breadboard' && !(o === id && inside(pin).includes(q)))
-    const rail = (g: Ref[]) => g.some(r => { const [o, q] = splitRef(r), t = types.get(o); return t === 'uno' ? !/^A?\d+$/.test(q) : t === 'battery9v' || t === 'supply' })
+    const rail = (g: Ref[]) => g.some(r => { const [o, q] = splitRef(r), t = types.get(o); return isBoard(t) ? !codePin(t, q) : t === 'battery9v' || t === 'supply' })
     const around = (g: Ref[], from: string): string[] => rail(g) ? [] : g.map(splitRef).filter(([o]) => o !== from && o !== id && types.get(o) !== 'breadboard')
       .flatMap(([o, q]) => [types.get(o)!, ...(types.get(o) === 'resistor' && from === id ? around(nets.groups[nets.of(ref(o, q === '1' ? '2' : '1'))], o) : [])])
     return {
@@ -98,6 +99,7 @@ export class Circuit {
       used: pin => outside(pin).length > 0 || !!self.extra?.meter?.some(m => nets.joined(m, ref(id, pin))),
       joined: (a, b) => nets.joined(ref(id, a), ref(id, b)),
       present: (...kinds) => [...types.values()].some(t => kinds.includes(t)),
+      power: volts => powerPin(boardOf(this.project)?.type, volts),
       floating: t => self.floating(node(t)),
       neighbours: pin => [...new Set(around(group(pin), id))],
       node: () => self.newNode(),
@@ -242,7 +244,7 @@ export class Circuit {
 
 /** What the voltages are measured from: the board's GND, or else the - of the first supply */
 export function groundRef(p: Project): Ref | null {
-  const board = p.parts.find(x => x.type === 'uno'); if (board) return ref(board.id, 'GND.1')
+  const board = boardOf(p); if (board) return ref(board.id, 'GND.1')
   const s = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply'); return s ? ref(s.id, '-') : null
 }
 
@@ -250,8 +252,8 @@ export function groundRef(p: Project): Ref | null {
 export function makeModels(p: Project, defs: Record<string, PartDef>): Map<string, Model> {
   const m = new Map<string, Model>(); let board = false
   for (const part of p.parts) {
-    if (!defs[part.type] || !MODELS[part.type] || (part.type === 'uno' && board)) continue
-    if (part.type === 'uno') board = true
+    if (!defs[part.type] || !MODELS[part.type] || (isBoard(part.type) && board)) continue
+    if (isBoard(part.type)) board = true
     m.set(part.id, MODELS[part.type]())
   }
   return m

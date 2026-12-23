@@ -1,12 +1,25 @@
 // One interface for every board. The simulator never needs to know which board it has.
 
-export interface PinDrive { mode: 'input' | 'pullup' | 'output'; high: boolean }
+/** `volts`: a pin that gives any voltage (the ESP32's two DAC pins) */
+export interface PinDrive { mode: 'input' | 'pullup' | 'pulldown' | 'output'; high: boolean; volts?: number }
+/** output: the pin can only listen. analog: it cannot measure. radio: it cannot measure while Wi-Fi is on. */
+export type Cannot = 'output' | 'analog' | 'radio'
+/** Parts on the two-wire bus (I2C) */
+export interface Bus {
+  /** The board calls a part by its address. False if nobody answers. */
+  open(address: number, write: boolean): boolean
+  write(byte: number): void
+  read(): number
+}
 export interface BoardHost {
   /** The board changed how it drives a pin. Called at the exact cycle, before the program goes on. */
   onPin(pin: string, drive: PinDrive, cycle: number): void
   /** The program is measuring an analog pin at this cycle: move the circuit to that moment and answer in volts. */
   readVolts(pin: string, cycle: number): number
   onSerial(byte: number, cycle: number): void
+  bus?: Bus
+  /** The program asks something of a pin that it cannot do */
+  onCannot?(pin: string, why: Cannot): void
 }
 export interface Board {
   readonly hz: number

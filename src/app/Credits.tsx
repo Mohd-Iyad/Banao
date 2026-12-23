@@ -40,6 +40,8 @@ export default function Credits() {
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>
     <Part title="The page"><List of={PAGE} /></Part>
+    <Part title="The ESP boards"><p>Banao has no real ESP chip inside. Your ESP code is built for a stand-in chip that has the pins, the 3.3 V and the numbers of the real one. It is slower, and its Wi-Fi is only for practice: it joins, but it cannot open web pages.</p>
+      <p>Banao is independent and not endorsed by Espressif. The names ESP32 and ESP8266 are only used to say which boards the code fits.</p></Part>
     <Part title="The board and its code"><List of={BOARD} /></Part>
   </main>
 }

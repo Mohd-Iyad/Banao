@@ -1,13 +1,14 @@
 // Finds mistakes. inspect() looks at the wiring only. Troubles keeps what the parts report while running steady enough to read.
 import { type Nets, buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, type Wire, ref, splitRef } from '../model/types'
+import { boardOf, canMeasure, codePin, isBoard, measurePin, plusPins, powerPin } from '../parts/boards'
 import type { PartDef } from '../parts/def'
 import type { Trouble } from '../parts/models/types'
 import { ohms } from '../parts/models/say'
 import type { Fault } from './protocol'
 
 type Defs = Record<string, PartDef>
-export const faultId = (kind: Fault['kind'], part: Part, pin?: string) => part.type === 'uno' && pin ? `${kind}:${part.id}:${pin}` : `${kind}:${part.id}`
+export const faultId = (kind: Fault['kind'], part: Part, pin?: string) => isBoard(part.type) && pin ? `${kind}:${part.id}:${pin}` : `${kind}:${part.id}`
 
 // ---- While running ----
 
@@ -16,7 +17,7 @@ interface Entry { fault: Fault; since: number; last: number; shown: boolean; siz
 const WAIT: Partial<Record<Fault['kind'], number>> = { burned: 0, floating: 0.25, gate: 0.25, unpowered: 0.2 }
 const STAY = 3
 /** The wiring cannot change while running, so these stay until the end of the run */
-const STICKS = new Set<Fault['kind']>(['floating', 'pins-swapped'])
+const STICKS = new Set<Fault['kind']>(['floating', 'pins-swapped', 'wrong-pin'])
 
 export class Troubles {
   private all = new Map<string, Entry>()
@@ -45,7 +46,8 @@ export const cannotSolve = (): Fault => ({ id: 'cannot-solve', kind: 'cannot-sol
 
 const NAMES: Record<string, string> = {
   led: 'LED', rgbled: 'RGB LED', diode: 'diode', capacitor: 'capacitor', ecap: 'capacitor', inductor: 'coil', button: 'button', potentiometer: 'knob', ldr: 'light sensor', ir: 'infrared sensor',
-  hcsr04: 'distance sensor', dht11: 'temperature sensor', buzzer: 'buzzer', servo: 'servo', motor: 'motor', battery9v: 'battery', supply: 'power supply', npn: 'transistor', pnp: 'transistor', nmos: 'MOSFET', pmos: 'MOSFET', opamp: 'op-amp', relay: 'relay', uno: 'board',
+  hcsr04: 'distance sensor', dht11: 'temperature sensor', buzzer: 'buzzer', servo: 'servo', motor: 'motor', battery9v: 'battery', supply: 'power supply', npn: 'transistor', pnp: 'transistor', nmos: 'MOSFET', pmos: 'MOSFET', opamp: 'op-amp', relay: 'relay', uno: 'board', esp32: 'board', esp8266: 'board',
+  lcd1602: 'screen', oled: 'screen', sevenseg: 'number display', switch: 'switch', pir: 'motion sensor', soil: 'soil sensor', gas: 'gas sensor', lm35: 'temperature sensor', l298n: 'motor driver',
 }
 const nameOf = (x: Part) => x.type === 'resistor' ? `${ohms(+(x.props?.ohms ?? 220))} resistor` : NAMES[x.type] ?? 'part'
 
@@ -54,23 +56,25 @@ const NEEDS: Record<string, string[]> = {
   led: ['A', 'K'], rgbled: ['K'], resistor: ['1', '2'], capacitor: ['1', '2'], inductor: ['1', '2'], diode: ['A', 'K'], ecap: ['+', '-'], button: ['1a', '2a'], potentiometer: ['SIG'],
   buzzer: ['+', '-'], motor: ['+', '-'], battery9v: ['+', '-'], supply: ['+', '-'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['D', 'S'], pmos: ['D', 'S'],
   hcsr04: ['TRIG', 'ECHO'], dht11: ['DATA'], servo: ['SIG'], ir: ['OUT'], relay: ['IN'],
+  lcd1602: ['SDA', 'SCL'], oled: ['SDA', 'SCL'], sevenseg: ['COM.1'], switch: ['2'], pir: ['OUT'], soil: ['AO'], lm35: ['OUT'],
 }
-const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'] }
+const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'] }
+/** Parts that need more than 3.3 V */
+const STRONG = ['hcsr04', 'servo', 'relay', 'lcd1602', 'pir', 'gas', 'lm35']
 /** Legs of one part that must not be joined to each other */
 const APART: Record<string, [string, string][]> = {
-  led: [['A', 'K']], resistor: [['1', '2']], capacitor: [['1', '2']], inductor: [['1', '2']], ecap: [['+', '-']], button: [['1a', '2a']], buzzer: [['+', '-']], motor: [['+', '-']], rgbled: [['R', 'K'], ['G', 'K'], ['B', 'K']], diode: [['A', 'K']],
+  led: [['A', 'K']], resistor: [['1', '2']], capacitor: [['1', '2']], inductor: [['1', '2']], ecap: [['+', '-']], button: [['1a', '2a']], buzzer: [['+', '-']], motor: [['+', '-']], rgbled: [['R', 'K'], ['G', 'K'], ['B', 'K']], diode: [['A', 'K']], switch: [['1', '2'], ['2', '3']],
 }
 /** Pairs of legs that electricity can pass between, for tracing where a wire leads */
 const THROUGH: Record<string, [string, string][]> = {
   resistor: [['1', '2']], inductor: [['1', '2']], button: [['1a', '2a']], potentiometer: [['VCC', 'SIG'], ['SIG', 'GND']], motor: [['+', '-']], buzzer: [['+', '-']],
-  npn: [['C', 'E']], pnp: [['C', 'E']], nmos: [['D', 'S']], pmos: [['D', 'S']], relay: [['COM', 'NO'], ['COM', 'NC']], opamp: [],
+  npn: [['C', 'E']], pnp: [['C', 'E']], nmos: [['D', 'S']], pmos: [['D', 'S']], relay: [['COM', 'NO'], ['COM', 'NC']], opamp: [], switch: [['1', '2'], ['2', '3']],
 }
-const SIGNAL = (pin: string) => /^(A?\d+)$/.test(pin)
 
 /** Parts linked, wire by wire and part by part, to a board, battery or supply. The others are only lying on the table, so nothing is wrong with them yet. */
 export function inCircuit(p: Project, defs: Defs, nets: Nets = buildNets(p, defs)): Set<string> {
   const byId = new Map(p.parts.filter(x => defs[x.type] && x.type !== 'breadboard').map(x => [x.id, x])), legs = nets.groups.map(g => g.map(r => splitRef(r)[0]).filter(id => byId.has(id)))
-  const todo = [...byId.values()].filter(x => ['uno', 'battery9v', 'supply'].includes(x.type)), found = new Set(todo.map(x => x.id))
+  const todo = [...byId.values()].filter(x => isBoard(x.type) || x.type === 'battery9v' || x.type === 'supply'), found = new Set(todo.map(x => x.id))
   while (todo.length) { const x = todo.pop()!; for (const q of defs[x.type].pins) for (const id of legs[nets.of(ref(x.id, q.id))]) if (!found.has(id)) { found.add(id); todo.push(byId.get(id)!) } }
   return found
 }
@@ -85,7 +89,7 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
     const id = faultId(kind, x, pin); if (out.some(f => f.id === id)) return
     out.push({ id, kind, level, symptom, explain, at: { part: x.id, ...(pin ? { ref: ref(x.id, pin) } : {}), ...(wire ? { wire } : {}) } })
   }
-  const supplies = parts.flatMap(x => x.type === 'uno' ? [{ x, plus: ['5V', '3V3', 'VIN'], minus: 'GND.1' }] : x.type === 'battery9v' || x.type === 'supply' ? [{ x, plus: ['+'], minus: '-' }] : [])
+  const supplies = parts.flatMap(x => isBoard(x.type) ? [{ x, plus: plusPins(x.type), minus: 'GND.1' }] : x.type === 'battery9v' || x.type === 'supply' ? [{ x, plus: ['+'], minus: '-' }] : [])
   const plus = new Set(supplies.flatMap(s => s.plus.map(q => at(s.x, q)))), minus = new Set(supplies.map(s => at(s.x, s.minus)))
   /** Nets that can be reached from here without passing part `not` */
   const reach = (from: number, not?: Part) => {
@@ -99,57 +103,62 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
       }
     }
     const nn = [...seen]
-    return { plus: nn.some(n => plus.has(n)), minus: nn.some(n => minus.has(n)), pin: nn.some(n => legs[n].some(l => l.part.type === 'uno' && SIGNAL(l.pin))) }
+    return { plus: nn.some(n => plus.has(n)), minus: nn.some(n => minus.has(n)), pin: nn.some(n => legs[n].some(l => codePin(l.part.type, l.pin))) }
   }
   /** The wire that alone joins two pins, if there is one */
   const culprit = (a: Ref, b: Ref) => p.wires.find((w: Wire) => !buildNets({ ...p, wires: p.wires.filter(x => x !== w) }, defs).joined(a, b))?.id
 
   for (const { x, plus: pp, minus: m } of supplies) for (const q of pp) if (at(x, q) === at(x, m)) {
-    const label = x.type === 'uno' ? q.replace('3V3', '3.3V') : '+', w = culprit(ref(x.id, q), ref(x.id, m))
-    add('short', 'part', x, q, `${x.type === 'uno' ? `${label} and GND are` : `The + and - of the ${nameOf(x)} are`} joined together.`, `That is a short circuit: too much electricity flows, and a real ${nameOf(x)} gets very hot. ${w ? 'Take out this wire.' : 'Find the wire that joins them and take it out.'}`, w)
+    const label = isBoard(x.type) ? q.replace('3V3', '3.3V') : '+', w = culprit(ref(x.id, q), ref(x.id, m))
+    add('short', 'part', x, q, `${isBoard(x.type) ? `${label} and GND are` : `The + and - of the ${nameOf(x)} are`} joined together.`, `That is a short circuit: too much electricity flows, and a real ${nameOf(x)} gets very hot. ${w ? 'Take out this wire.' : 'Find the wire that joins them and take it out.'}`, w)
   }
-  for (const { x } of supplies) if (x.type === 'uno') {
-    if (at(x, '5V') === at(x, '3V3')) add('short', 'part', x, '3V3', '5V and 3.3V are joined together.', 'They are two different voltages, so they must never touch. Take out the wire that joins them.', culprit(ref(x.id, '5V'), ref(x.id, '3V3')))
-    for (const o of supplies) if (o.x !== x && at(o.x, o.minus) === at(x, 'GND.1')) for (const q of ['5V', '3V3']) if (at(o.x, '+') === at(x, q) && o.x.type === 'battery9v')
+  for (const { x } of supplies) if (isBoard(x.type)) {
+    const [five] = plusPins(x.type), esp = x.type !== 'uno'
+    if (at(x, five) === at(x, '3V3')) add('short', 'part', x, '3V3', `${five} and ${esp ? '3V3' : '3.3V'} are joined together.`, 'They are two different voltages, so they must never touch. Take out the wire that joins them.', culprit(ref(x.id, five), ref(x.id, '3V3')))
+    for (const o of supplies) if (o.x !== x && at(o.x, o.minus) === at(x, 'GND.1')) for (const q of esp ? ['3V3'] : ['5V', '3V3']) if (at(o.x, '+') === at(x, q) && o.x.type === 'battery9v')
       add('too-much-voltage', 'part', x, q, 'The board is getting too much voltage.', `The battery gives 9 V, and it is joined to the ${q === '5V' ? '5V' : '3.3V'} pin. Connect the battery + to VIN instead.`, culprit(ref(o.x.id, '+'), ref(x.id, q)))
   }
 
+  const board = boardOf(p), weak = powerPin(board?.type, 3), probe = measurePin(board?.type)
   const strips = buildNets({ ...p, wires: [] }, defs)
   for (const x of parts) {
     if (!live(x)) continue
     const name = nameOf(x), t = x.type
     for (const [a, b] of APART[t] ?? []) if (at(x, a) === at(x, b)) {
       const row = strips.joined(ref(x.id, a), ref(x.id, b))
-      add('same-row', 'warn', x, b, t === 'button' ? 'The button does nothing when it is pressed.' : `The ${name} does nothing.`, row
+      add('same-row', 'warn', x, b, t === 'button' ? 'The button does nothing when it is pressed.' : t === 'switch' ? 'The switch does nothing.' : `The ${name} does nothing.`, row
         ? `Two of its legs are in the same row of the breadboard, so electricity goes past it. Move one leg to a different row.`
         : `A wire joins two of its legs, so electricity goes past it. Take that wire out.`)
     }
-    const power = POWER[t]
+    const power = POWER[t], supply = t === 'l298n' ? 'the + of a battery' : powerPin(board?.type, STRONG.includes(t) ? 5 : 3)
     if (power) {
       const [v, g] = power, a = reach(at(x, v), x), b = reach(at(x, g), x)
       const back = minus.has(at(x, v)) && plus.has(at(x, g))
-      if (back) add('reversed', 'part', x, v, `The ${name} does not work.`, `Its power is the wrong way round. Connect ${v} to 5V and ${g} to GND.`)
-      else if (!(a.plus || a.pin) || !(b.minus || b.pin)) add('unpowered', 'warn', x, !(a.plus || a.pin) ? v : g, `The ${name} does not work.`, `It has no power. Connect ${v === 'V+' ? 'the red wire' : v} to 5V and ${g} to GND.`)
+      if (back) add('reversed', 'part', x, v, `The ${name} does not work.`, `Its power is the wrong way round. Connect ${v} to ${supply} and ${g} to GND.`)
+      else if (!(a.plus || a.pin) || !(b.minus || b.pin)) add('unpowered', 'warn', x, !(a.plus || a.pin) ? v : g, `The ${name} does not work.`, `It has no power. Connect ${v === 'V+' ? 'the red wire' : v} to ${supply} and ${g} to GND.`)
     }
     for (const pin of NEEDS[t] ?? []) if (!used(x, pin) && !(APART[t] ?? []).some(([a, b]) => at(x, a) === at(x, b))) {
       const n = defs[t].pins.find(q => q.id === pin)!
       add('loose-leg', 'warn', x, pin, `The ${name} is not connected properly.`, `Its ${lower(n.name)} is not joined to anything. ${n.help}`)
     }
     if (t === 'rgbled' && !['R', 'G', 'B'].some(q => used(x, q))) add('loose-leg', 'warn', x, 'R', 'The RGB LED is not connected properly.', 'None of its colour legs is joined to anything.')
-    if (t === 'ldr' && !used(x, 'AO') && !used(x, 'DO')) add('loose-leg', 'warn', x, 'AO', 'The light sensor is not connected properly.', 'Connect AO to pin A0 to measure how bright it is.')
+    if (t === 'sevenseg' && !['A', 'B', 'C', 'D', 'E', 'F', 'G'].some(q => used(x, q))) add('loose-leg', 'warn', x, 'A', 'The number display is not connected properly.', 'None of the legs for its bars is joined to anything.')
+    if (t === 'switch' && used(x, '2') && !used(x, '1') && !used(x, '3')) add('loose-leg', 'warn', x, '1', 'The switch does nothing.', 'Only its middle leg is connected. Connect one of the outside legs too.')
+    if (t === 'l298n' && !['OUT1', 'OUT2', 'OUT3', 'OUT4'].some(q => used(x, q))) add('loose-leg', 'warn', x, 'OUT1', 'The motor driver does nothing.', 'No motor is connected to it. Put the two wires of a motor on OUT1 and OUT2.')
+    if ((t === 'ldr' || t === 'gas') && !used(x, 'AO') && !used(x, 'DO')) add('loose-leg', 'warn', x, 'AO', `The ${name} is not connected properly.`, `Connect AO to pin ${probe} to measure ${t === 'ldr' ? 'how bright it is' : 'how much gas there is'}.`)
     if (t === 'potentiometer') {
-      const rail = (q: string) => plus.has(at(x, q)) || minus.has(at(x, q)), analog = (q: string) => legs[at(x, q)].some(l => l.part.type === 'uno' && /^A\d$/.test(l.pin))
+      const rail = (q: string) => plus.has(at(x, q)) || minus.has(at(x, q)), analog = (q: string) => legs[at(x, q)].some(l => canMeasure(l.part.type, l.pin))
       const bad = ['VCC', 'GND'].find(q => analog(q) && !rail(q))
-      if (rail('SIG') && bad) add('pins-swapped', 'warn', x, 'SIG', 'Turning the knob does not work as it should.', 'Two of its legs are swapped. The middle leg goes to the analog pin. 5V and GND go to the outside legs.')
-      else if (analog('SIG')) for (const q of ['VCC', 'GND']) if (!used(x, q)) add('loose-leg', 'warn', x, q, 'Turning the knob does not work as it should.', `Its ${q === 'VCC' ? 'power leg' : 'GND leg'} is not joined to anything. Connect it to ${q === 'VCC' ? '5V' : 'GND'}.`)
+      if (rail('SIG') && bad) add('pins-swapped', 'warn', x, 'SIG', 'Turning the knob does not work as it should.', 'Two of its legs are swapped. The middle leg goes to the analog pin. ' + weak + ' and GND go to the outside legs.')
+      else if (analog('SIG')) for (const q of ['VCC', 'GND']) if (!used(x, q)) add('loose-leg', 'warn', x, q, 'Turning the knob does not work as it should.', `Its ${q === 'VCC' ? 'power leg' : 'GND leg'} is not joined to anything. Connect it to ${q === 'VCC' ? weak : 'GND'}.`)
     }
     if (t === 'led' && at(x, 'A') !== at(x, 'K')) {
       const a = reach(at(x, 'A'), x), k = reach(at(x, 'K'), x)
-      if (a.minus && !a.plus && !a.pin && (k.plus || k.pin) && !k.minus) add('reversed', 'warn', x, undefined, 'The LED does not light up.', 'It is the wrong way round. Its long leg (+) goes towards the pin or 5V, and its short leg (-) goes towards GND. Turn it round.')
+      if (a.minus && !a.plus && !a.pin && (k.plus || k.pin) && !k.minus) add('reversed', 'warn', x, undefined, 'The LED does not light up.', 'It is the wrong way round. Its long leg (+) goes towards the pin or ' + weak + ', and its short leg (-) goes towards GND. Turn it round.')
     }
     if (t === 'rgbled') {
       const k = reach(at(x, 'K'), x), anode = x.props?.common === 'anode'
-      if (anode ? k.minus && !k.plus && !k.pin : k.plus && !k.minus && !k.pin) add('reversed', 'warn', x, 'K', 'The RGB LED shows the wrong colours, or none.', anode ? 'Its shared leg goes to GND, but this kind needs it on 5V.' : 'Its shared leg goes to 5V, but this kind needs it on GND.')
+      if (anode ? k.minus && !k.plus && !k.pin : k.plus && !k.minus && !k.pin) add('reversed', 'warn', x, 'K', 'The RGB LED shows the wrong colours, or none.', anode ? `Its shared leg goes to GND, but this kind needs it on ${weak}.` : `Its shared leg goes to ${weak}, but this kind needs it on GND.`)
     }
     if ((t === 'nmos' || t === 'pmos') && !used(x, 'G')) add('gate', 'warn', x, 'G', 'The MOSFET cannot be switched on and off properly.', 'Its G leg is not joined to anything. Connect it to a board pin, and add a 10 kΩ resistor to hold it off.')
     if (t === 'motor') {
@@ -159,10 +168,10 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
     }
   }
   for (const o of supplies) for (const s of supplies) {
-    if (s.x === o.x || o.x.type === 'uno' || (s.x.type !== 'uno' && parts.indexOf(s.x) > parts.indexOf(o.x))) continue
+    if (s.x === o.x || isBoard(o.x.type) || (!isBoard(s.x.type) && parts.indexOf(s.x) > parts.indexOf(o.x))) continue
     const mine = at(o.x, '-'), theirs = at(s.x, s.minus)
     if (mine === theirs || !used(o.x, '-') || !used(o.x, '+') || plus.has(mine) || plus.has(theirs)) continue
-    if (coupled(mine, theirs, legs, at, defs)) add('no-common-ground', 'warn', o.x, '-', `The ${nameOf(o.x)} and the ${nameOf(s.x)} do not work together.`, `They have no shared GND, so signals between them mean nothing. Connect the - of the ${nameOf(o.x)} to ${s.x.type === 'uno' ? 'GND on the board' : 'the - of the other one'}.`)
+    if (coupled(mine, theirs, legs, at, defs)) add('no-common-ground', 'warn', o.x, '-', `The ${nameOf(o.x)} and the ${nameOf(s.x)} do not work together.`, `They have no shared GND, so signals between them mean nothing. Connect the - of the ${nameOf(o.x)} to ${isBoard(s.x.type) ? 'GND on the board' : 'the - of the other one'}.`)
   }
   return out
 }
@@ -172,7 +181,7 @@ const lower = (s: string) => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slic
 function coupled(from: number, to: number, legs: { part: Part; pin: string }[][], at: (x: Part, pin: string) => number, defs: Defs): boolean {
   const seen = new Set([from]), todo = [from]
   while (todo.length) for (const l of legs[todo.pop()!]) {
-    if (l.part.type === 'uno' && !SIGNAL(l.pin) && !['5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'GND.3'].includes(l.pin)) continue
+    if (isBoard(l.part.type) && !codePin(l.part.type, l.pin) && !plusPins(l.part.type).includes(l.pin) && !l.pin.startsWith('GND')) continue
     const contacts = ['COM', 'NO', 'NC'], pins = defs[l.part.type].pins.map(q => q.id).filter(q => l.part.type !== 'relay' || contacts.includes(q) === contacts.includes(l.pin))
     for (const q of pins) { const n = at(l.part, q); if (n === to) return true; if (!seen.has(n)) { seen.add(n); todo.push(n) } }
   }

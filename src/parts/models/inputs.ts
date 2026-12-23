@@ -15,6 +15,18 @@ export const button: MakeModel = () => {
   }
 }
 
+/** Slide switch: the middle leg is joined to one of the outside legs */
+export const slideSwitch: MakeModel = () => {
+  let kit: Kit, left: Branch<Resistor>, right: Branch<Resistor>
+  const set = () => { const r = !!kit.control('right'); left.dev.ohms = r ? OPEN : CLOSED; right.dev.ohms = r ? CLOSED : OPEN }
+  return {
+    build(k) { kit = k; left = k.resistor('1', '2', OPEN); right = k.resistor('2', '3', OPEN); set() },
+    control() { set(); kit.touch() },
+    read: () => ({ right: !!kit.control('right'), broken: false }),
+    main: () => kit.control('right') ? right : left,
+  }
+}
+
 /** The slider never quite reaches the ends of its track */
 const END = 2, WIPER = 5, POT_WATTS = 0.25, POT_BURN = 0.5
 

@@ -1,14 +1,15 @@
 # Banao: design
 
 Date: 23 December 2026
-Status: revision 4. On 23 December the owner asked for the design to be audited and the whole simulator built without waiting for more input **[You]**. The audit is in section 16
+Status: revision 5. On 23 December the owner asked for the design to be audited and the whole simulator built without waiting for more input **[You]**. The audit is in section 16
+Revision 5, 23 December 2026: the owner asked for the ESP32 and ESP8266 boards, more parts, and a Run button that shows the code being checked and built **[You]**. Sections 1, 2, 7, 10, 12 and 15 are changed to match
 The product is called "Banao". The owner uses the name for the repository, the logo and the board. **[You]**
 
 Decisions are marked **[You]** when the club owner made them and **[Call]** when they are proposals that can be changed. Unmarked statements are findings or consequences.
 
 ## 1. Intent
 
-Banao is an online electronics simulator for many uses: the AITM IoT club's workshops, students learning alone, and visitors who want to try electronics. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino; ESP32 and IoT come in a future update. **[You]** It must be very easy to use and understand. **[You]**
+Banao is an online electronics simulator for many uses: the AITM IoT club's workshops, students learning alone, and visitors who want to try electronics. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino, and the ESP32 and ESP8266 boards are there for those who go on. **[You]** It must be very easy to use and understand. **[You]**
 
 **Who it is for.** Workshop users are students from 5th to 10th grade who do not know computers well. **[You]** Every screen, message and lesson is written and laid out for them first. Advanced mode can offer more, but uses the same plain words.
 
@@ -23,7 +24,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 1. Very light in the browser, with most of what a heavy simulator offers. **This is the main priority. [You]**
 2. One simulator with two modes: Workshop (guided lessons and seeded faults) and Advanced (a free workbench). **[You]**
 3. Students edit and run real Arduino C++. **[Call]**
-4. Arduino first. ESP32 and IoT are a future update. **[You]**
+4. Arduino first. The lessons use the Uno; the ESP32 and ESP8266 boards are on the workbench and in the examples. **[You]**
 5. Advanced mode includes MOSFETs, resistors, an oscilloscope, a power supply and similar. **[You]**
 6. Precise 2D wiring, with 3D for exploring. **[You]**
 7. Component models made in Blender, in the light style of the reference site. **[You]**
@@ -34,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- ESP32, ESP8266 and IoT features (see section 15)
+- Real internet for the ESP boards: web pages, MQTT, cloud services, Bluetooth (see section 15)
 - Any backend, database or online storage of projects
 - Function generator, logic analyser, imported SPICE models, AC analysis, RF
 - An AI tutor, real-time collaboration, VR/AR
@@ -395,7 +396,7 @@ Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle e
    Simulation worker
    +-----------------+      pin levels, voltages      +----------------+
    |  Board adapter  | <----------------------------> | Circuit engine |
-   |  AVR (Uno)      |                                | + fault checks |
+   |  Uno, ESP       |                                | + fault checks |
    +-----------------+                                +----------------+
         ^                                                     |
    compiled program                                  readings to instruments
@@ -406,9 +407,9 @@ Short and calm: 120 to 240 milliseconds, no bouncing, nothing moving when idle e
 Units and their boundaries:
 
 1. **Circuit model.** One plain-data description of parts, pins, connections, properties and code, with a version number. The wiring and 3D views share the same part positions and rotations; only the schematic has its own layout. Nothing else is the source of truth.
-2. **Board adapter.** One interface for every board: load a program, run until a time, report timestamped pin changes, exchange serial data, and **ask for an input at an exact time**. When a program reads an analog or digital pin, the board pauses, the circuit catches up to that moment, and the board receives the value. The simulator never needs to know which board it has, which is what lets ESP32 be added later.
+2. **Board adapter.** One interface for every board: load a program, run until a time, report timestamped pin changes, exchange serial data, and **ask for an input at an exact time**. When a program reads an analog or digital pin, the board pauses, the circuit catches up to that moment, and the board receives the value. The simulator never needs to know which board it has, which is what let the ESP boards be added without changing it much.
 3. **Circuit engine.** Our own small solver. It takes connections and part values and returns voltages and currents. It sits behind an interface so it can be replaced.
-4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler.
+4. **Compiler.** One interface with two sources: programs compiled in advance for unedited lessons, and the in-browser Arduino compiler. The compiler reports its real steps (check, build, join), and the page shows them after Run. A mistake stops there and is explained beside its line.
 5. **Parts.** Each part is one package: electrical behaviour, ratings, 2D picture, 3D model, pin positions, properties and help text. Adding a part never changes the core.
 6. **Lessons.** Data files, not code: text, what each instruction points at, starting circuit, starting program, an explanation of each code line, the quick question, the guided edit and example, checks, seeded faults and hints. A club member can write one without touching the simulator.
 
@@ -426,6 +427,7 @@ Units and their boundaries:
 | 3D | Three.js, used directly | Small and widely understood |
 | Code editor | CodeMirror 6 | Much lighter than Monaco |
 | Uno chip | avr8js (MIT) | Mature and about 14 KB |
+| ESP boards | A stand-in chip on avr8js, with our own pins and headers | No download of its own; see section 15 for its limits |
 | Arduino compiler | avr-gcc-wasm (GPL-3.0), pinned and self-hosted | Tested; see below |
 
 **Compiler test, 23 December 2026, on the owner's 16-thread laptop with files served locally:** Blink took 0.47 s the first time, then typically 0.14 s. A sketch using Servo, DHT and LiquidCrystal took 0.44 s, then 0.29 s. A missing semicolon gave the correct error in 0.09 s. Sixty edits in a row had no failures or slowdown. Not yet tested: a typical student laptop, campus Wi-Fi, or running the result in avr8js.
@@ -507,9 +509,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 
 **Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
-**Stage 3: Growth.** Levels 5, 6, 8 and 9, displays, motor driver, motion and soil sensors, more Arduino boards, and the postponed instruments.
-
-**Future update: ESP32 and IoT.** See section 15.
+**Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Still to come: lessons for levels 5, 6, 8 and 9, more Arduino boards, and the postponed instruments.
 
 ## 11. Quality checks
 
@@ -529,6 +529,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 | Circuit engine freezes or misleads | Stage 0 test, ngspice comparison, "cannot solve" message |
 | Arduino compiler project is weeks old | Pin and self-host a copy with checksums; similar projects exist as replacements |
 | First compiler download for 60 students on slow Wi-Fi | Background download during the lesson; prepare beforehand; a copy served inside the room |
+| The stand-in ESP chip behaves differently from a real one | Its limits are listed in section 15, the README and the Credits page; code that uses a missing feature gets a message instead of a wrong result |
 | Growing scope | Stages; parts and lessons are added without changing the core |
 
 ## 13. Licensing
@@ -539,14 +540,29 @@ The Arduino compiler is GPL-3.0, so its source must be made available with the s
 
 File layout, state management, solver mathematics, exact visual details within the style above, test tools, and the wording of lessons, subject to the owner's review.
 
-## 15. Future update: ESP32 and IoT
+## 15. The ESP32 and ESP8266 boards
 
-Not part of the current work. **[You]** The club uses the ESP32 DevKit. **[You]** Kept here so the research is not lost:
+The owner asked for both boards in revision 5. **[You]** The club uses the ESP32 DevKit. **[You]** The boards modelled are the 30-pin ESP32 DevKit V1 and the NodeMCU style ESP8266.
 
-- The board interface in section 7 is the only preparation made now.
-- `esp32sim` (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and one common coding style ran at about 0.4 times real speed in its own tests.
-- Editing ESP32 code would probably need a compile server, which the current design deliberately avoids. That choice is reopened then.
+**How it works [Call].** ESP sketches are compiled by the same in-browser compiler against headers written by Banao, and run on a stand-in chip: the avr8js processor with 64 KB of memory and 128 KB for the program, and pins that behave like those of the ESP. `int` is made 32 bits wide before compiling. The program cannot be put on a real board, but the same sketch can.
+
+**Why not a real ESP simulator**
+
+- [esp32sim](https://github.com/mikroverk/esp32sim) (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and one common coding style ran at about 0.4 times real speed in its own tests.
+- A real ESP compiler in the browser, such as [arduino-wasm](https://github.com/hfg-protolab/arduino-wasm), needs large downloads, against goal 1. A compile server is what this design avoids.
 - No working ESP8266 emulator was found.
+
+**What must match a real board,** because a student would meet it there: pin names and what each pin can do, 3.3 V levels and damage from 5 V, pins that stop the start, the range of `analogRead`, ADC2 pins that cannot measure while Wi-Fi is on, the light on the ESP8266 that is on when its pin is LOW, and the commands of the current ESP32 core (`ledcAttach`, not the removed `ledcSetup`).
+
+**Known differences.** Each is also in the README.
+
+- Practice Wi-Fi only: one network, `Banao-WiFi`, which can be joined and gives an address. No web pages, web server or MQTT.
+- No Bluetooth, touch pins, deep sleep, file storage or FreeRTOS tasks.
+- Slower than a real ESP, with less room for the program.
+- `double` has 32 bits, and arithmetic on only `byte` or `uint16_t` values is done in 16 bits.
+- `analogRead` is a straight line with one range; a real ESP32 is less exact near both ends.
+
+**Out of scope for now [Call]:** the features in the first two lines above, other ESP32 kinds (S2, S3, C3), lessons for the ESP boards, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

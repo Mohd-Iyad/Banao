@@ -42,6 +42,13 @@ export function headerDown(names: string[], x0: number, blockY: number, pinY: nu
     rect(x0 - 5, blockY, n * 10, 8, 1.5, PLASTIC[0], INK, 1.2) + rect(x0 - 3.5, blockY + 1.4, n * 10 - 3, 1.6, .8, PLASTIC[1]) +
     names.map((s, i) => text(x0 + i * 10 + 2.6, blockY - 3.5, s, { anchor: 'start', up: true })).join('')
 }
+/** Black strip with straight pins going up to pinY, and the pin names below it */
+export function headerUp(names: string[], x0: number, blockY: number, pinY: number) {
+  const n = names.length
+  return names.map((_, i) => lead(`M${x0 + i * 10} ${blockY + 4}V${pinY}`)).join('') +
+    rect(x0 - 5, blockY, n * 10, 8, 1.5, PLASTIC[0], INK, 1.2) + rect(x0 - 3.5, blockY + 1.4, n * 10 - 3, 1.6, .8, PLASTIC[1]) +
+    names.map((s, i) => text(x0 + i * 10 + 2.6, blockY + 11, s, { anchor: 'end', up: true })).join('')
+}
 /** Black strip with straight pins going left to pinX, and the pin names to its right */
 export function headerSide(names: string[], pinX: number, blockX: number, y0: number) {
   const n = names.length

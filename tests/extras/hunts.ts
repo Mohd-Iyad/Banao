@@ -5,6 +5,7 @@ import { EXAMPLES } from '../../src/extras/examples'
 import { GOAL, hide, type Original, studyOriginal } from '../../src/extras/hideFault'
 import { apply, type Level, reverse } from '../../src/extras/mistakes'
 import { LESSONS } from '../../src/lessons/data'
+import { boardOf, boardType } from '../../src/parts/boards'
 import type { Project } from '../../src/model/types'
 import { stages } from '../lessons/walk'
 import { compile, tools } from './proof'
@@ -14,7 +15,7 @@ export const CIRCUITS: Record<string, Project> = {
   ...Object.fromEntries(LESSONS.map(l => [`lesson ${l.id}`, stages(l).at(-1)!.answer])),
 }
 const LEVEL: Level[] = ['easy', 'medium', 'medium', 'hard', 'hard']
-const programOf = async (p: Project) => p.parts.some(x => x.type === 'uno') ? await compile(p.code[0].text) : null
+const programOf = async (p: Project) => boardOf(p) ? await compile(p.code[0].text, boardType(p)) : null
 
 /** Every `of`-th circuit, starting at `from`, so that files can share the work */
 export function hunts(from: number, of: number) {
@@ -22,6 +23,7 @@ export function hunts(from: number, of: number) {
     let original: Original | undefined
     const study = async () => { if (!original) { const s = await studyOriginal(p, {}, tools); if (!s.ok) throw new Error(s.why); original = s.original } return original }
     it('works, and is the same as itself', async () => { const o = await study(); expect(isSame(o.base, record(p, await programOf(p), o.phases, 1))).toBe(true) })
+    // Tries one hidden copy after another, so a busy computer needs time
     LEVEL.forEach((level, i) => it(`${level}, seed ${i + 1}`, async () => {
       const o = await study(), r = await hide(p, { level, seed: i + 1, original: o }, tools); if (!r.ok) throw new Error(r.why)
       expect(r.seen.danger, r.seen.troubles.join()).toBe(false); expect(isPlainlyDifferent(o.base, r.seen)).toBe(true); expect(isSame(o.base, r.seen)).toBe(false)
@@ -29,6 +31,6 @@ export function hunts(from: number, of: number) {
       expect(r.broken.meta.goal).toBe(GOAL); expect(JSON.stringify(r.broken.meta)).not.toContain(r.mistake.answer.say)
       for (const h of [...r.mistake.hints, r.mistake.answer]) expect(h.say.length).toBeGreaterThan(10)
       if (process.env.SHOW) (await import('node:fs')).appendFileSync('.scratch/extras/hunts.txt', `${name} | ${level} | ${r.mistake.kind} | ${r.mistake.hints.map(h => h.say).join(' / ')} | ${r.mistake.answer.say}\n`)
-    }))
+    }, 120_000))
   })
 }

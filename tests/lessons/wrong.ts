@@ -94,6 +94,34 @@ export const WRONG: Record<string, Try[]> = {
     { why: 'the times are swapped', swaps: [['delay(1000)', 'delay(2001)'], ['delay(2000)', 'delay(1000)']], says: 'still on after 1 second' },
     { why: 'a short rest', swaps: [['delay(2000)', 'delay(1000)']], says: 'rest was too short' },
   ],
+  screen: [
+    { why: 'Full without a space', swaps: [['"Full "', '"Full"']], says: 'old letter' },
+    { why: 'the wrong way round', swaps: [['> 512', '< 512']], says: 'far left' },
+    { why: 'goes on writing the number', swaps: [['lcd.print("Empty")', 'lcd.print(analogRead(KNOB))']], says: 'far left' },
+    { why: 'compares with 255', swaps: [['> 512', '> 255']], says: 'about 450' },
+    { why: 'Full comes too late', swaps: [['> 512', '> 700']], says: 'about 580' },
+    { why: 'wipes everything', swaps: [['  lcd.setCursor(6, 1);', '  lcd.clear();\n  lcd.setCursor(6, 1);']], says: 'first line are gone' },
+  ],
+  'motion-alarm': [
+    { why: 'counts all the time', swaps: [['moving == HIGH && last == LOW', 'moving == HIGH']], says: 'more than once' },
+    { why: 'counts people who leave', swaps: [['moving == HIGH && last == LOW', 'moving != last']], says: 'when the visitor left' },
+    { why: 'the number stays the same', swaps: [['visitors + 1', '1']], says: 'did not print 2' },
+    { why: 'prints before it counts', swaps: [['    visitors = visitors + 1;\n    Serial.println(visitors);', '    Serial.println(visitors);\n    visitors = visitors + 1;']], says: 'no 1 was printed' },
+    { why: 'never remembers the last answer', swaps: [['  last = moving;\n', '']], says: 'more than once' },
+    { why: 'the alarm is gone', swaps: [['  digitalWrite(BUZZER, moving);\n', '']], says: 'alarm no longer sounds' },
+  ],
+  esp32: [
+    { why: 'divides by 4 as on the Uno', swaps: [['/ 16', '/ 4']], says: 'already very bright' },
+    { why: 'divides by too much', swaps: [['value / 16', 'value / 64']], says: 'quarter of the way' },
+    { why: 'only on and off', swaps: [['LED, value / 16', 'LED, value > 3000 ? 255 : 0']], says: 'was off when the knob was a quarter' },
+    { why: 'the wrong way round', swaps: [['value / 16', '255 - value / 16']], says: 'all the way left' },
+  ],
+  wifi: [
+    { why: 'never switches off', swaps: [['  } else {\n    digitalWrite(LED, LOW);\n  }', '  }']], says: 'light was still on' },
+    { why: 'the wrong way round', swaps: [['() == WL_CONNECTED', '() != WL_CONNECTED']], says: 'but the light was off' },
+    { why: 'no longer prints the address', swaps: [['    Serial.println(WiFi.localIP());\n', '']], says: 'no longer prints' },
+    { why: 'does not leave the Wi-Fi', swaps: [['    WiFi.disconnect();\n', '']], says: 'light was still on' },
+  ],
   'guard-dog': [
     { why: 'only the front door', swaps: [['back == LOW', 'back == 5']], says: 'at the back door, but the dog was silent' },
     { why: 'HIGH instead of LOW', swaps: [['back == LOW', 'back == HIGH']], says: 'nobody was at a door' },
@@ -135,6 +163,10 @@ export const WRONG: Record<string, Try[]> = {
 }
 
 export const RIGHT: Record<string, { why: string; swaps?: Swap[]; code?: string }[]> = {
+  screen: [{ why: 'wipes the line with spaces first', swaps: [['  if (analog', '  lcd.print("          ");\n  lcd.setCursor(6, 1);\n  if (analog'], ['"Full "', '"Full"']] }],
+  'motion-alarm': [{ why: 'a question inside a question', swaps: [['  if (moving == HIGH && last == LOW) {\n    visitors = visitors + 1;\n    Serial.println(visitors);\n  }', '  if (moving != last) {\n    if (moving == HIGH) {\n      visitors = visitors + 1;\n      Serial.println(visitors);\n    }\n  }']] }],
+  esp32: [{ why: 'uses map', swaps: [['value / 16', 'map(value, 0, 4095, 0, 255)']] }],
+  wifi: [{ why: 'switches the light off when it leaves', swaps: [['    WiFi.disconnect();', '    WiFi.disconnect();\n    digitalWrite(LED, LOW);']] }, { why: 'no question, copies the answer', swaps: [['  if (WiFi.status() == WL_CONNECTED) {\n    digitalWrite(LED, HIGH);\n  } else {\n    digitalWrite(LED, LOW);\n  }', '  digitalWrite(LED, WiFi.status() == WL_CONNECTED);']] }],
   'first-light': [{ why: 'the rest comes first in the code order', swaps: [['delay(1000)', 'delay(500);\n  delay(500)']] }],
   'push-button': [{ why: 'uses if', swaps: [['  digitalWrite(LED, pressed);', '  if (pressed == HIGH) {\n    digitalWrite(LED, HIGH);\n  }']] }, { why: 'slower', swaps: [['delay(200)', 'delay(500)']] }],
   'turn-a-knob': [{ why: 'fully on', swaps: [['LED, value / 4', 'LED, 255']] }, { why: 'the question the other way', swaps: [['value > 512', 'value < 512'], ['LED, value / 4', 'LED, 0 '], ['LED, 0)', 'LED, value / 4)']] }],

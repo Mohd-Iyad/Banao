@@ -38,6 +38,8 @@ export interface Kit {
   used(pin: string): boolean
   /** True if the two pins are joined by wires or a breadboard row */
   joined(a: string, b: string): boolean
+  /** The board pin to take power from, for a part that needs this many volts: "5V", or "VIN" or "3V3" on an ESP board */
+  power(volts: number): string
   /** True if the project has a part of this kind */
   present(...types: string[]): boolean
   /** True if nothing holds this point at a voltage right now */
@@ -69,7 +71,11 @@ export interface Kit {
   trouble(t: Trouble): void
 }
 
+/** A part on the two-wire bus (I2C) */
+export interface OnBus { sda: string; scl: string; address(): number; ready(): boolean; /** The board starts to talk to this part */ open?(): void; write(byte: number): void; read?(): number }
+
 export interface Model {
+  bus?: OnBus
   /** Add the devices. Called again when the circuit is rebuilt (ammeter added): what the part remembers stays in the model. */
   build(kit: Kit): void
   /** Look at the solved circuit. Return true after changing a device: the circuit is then solved again at the same moment. */

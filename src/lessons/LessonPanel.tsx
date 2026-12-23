@@ -1,3 +1,4 @@
+import { isBoard } from '../parts/boards'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goBench, goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
@@ -7,7 +8,7 @@ import { splitRef, type Ref } from '../model/types'
 import { PARTS } from '../parts'
 import * as C from './controller'
 import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
-import { at, checking, group, lesson, lessons, nextLesson } from './state'
+import { at, checking, group, GROUP_NAMES, lesson, lessons, nextLesson } from './state'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
 
@@ -35,7 +36,7 @@ function Choices({ of, s, row }: { of: { choices: string[]; answer: number }; s:
 
 const pinName = (r: Ref) => {
   const [id, pin] = splitRef(r), def = PARTS[project.value.parts.find(p => p.id === id)?.type ?? ''], p = def?.pins.find(x => x.id === pin)
-  return !def || !p ? pin : p.hole ? `Hole ${pin}` : def.type === 'uno' ? p.name : `${def.name}: ${p.name}`
+  return !def || !p ? pin : p.hole ? `Hole ${pin}` : isBoard(def.type) ? p.name : `${def.name}: ${p.name}`
 }
 const PartTile = ({ type }: { type: string }) => <span class="partpic"><PartPic type={type} /></span>
 
@@ -109,7 +110,7 @@ export function LessonPanel() {
   useEffect(() => { now.current?.scrollIntoView({ block: 'nearest' }) }, [s?.step, s?.ok, s?.hints, s?.no])
   if (!l || !s) return null
   const kind = group(l), mates = lessons.value.filter(x => group(x) === kind).sort((a, b) => a.n - b.n), place = `${mates.indexOf(l) + 1} of ${mates.length}`
-  return <><div class="crumb">{kind === 'lessons' ? `Lesson ${place}` : kind === 'motors' ? `Motors and power ${place}` : 'Challenge'}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
+  return <><div class="crumb">{kind === 'challenges' ? GROUP_NAMES[kind] : `${GROUP_NAMES[kind]} ${place}`}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
     <h2>{l.title}</h2>
     <ol class="steps">{l.steps.map((st, i) => {
       const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]

@@ -7,7 +7,11 @@ import type { Hint } from '../lessons/types'
 import { type Part, type Project, type Pt, type Ref, ref, splitRef, type Wire } from '../model/types'
 import { PARTS } from '../parts'
 import { ohmsText } from '../parts/resistor-code'
+import type { BoardType } from '../compiler/boards'
+import { boardOf, codePin, isBoard } from '../parts/boards'
+import { ESP } from '../parts/esp-layout'
 import { UNO } from '../parts/uno-layout'
+import { SPECS } from '../sim/board/specs'
 import { cap, end as endOf, the } from './say'
 
 export type Kind = 'wire-hole' | 'wire-pin' | 'wire-gone' | 'turned' | 'swapped' | 'resistor' | 'code-pin' | 'code-level' | 'code-compare' | 'code-delay'
@@ -34,12 +38,18 @@ export function apply(p: Project, edits: Edit[]): Project {
 export const reverse = (edits: Edit[]): Edit[] => [...edits].reverse().map(e => ({ ...e, was: e.now, now: e.was }) as Edit)
 
 const COLUMN = /^([a-j])(\d+)$/
-const isBoard = (p: Project, r: Ref) => p.parts.find(x => x.id === splitRef(r)[0])?.type === 'uno'
+const typeOf = (p: Project, r: Ref) => p.parts.find(x => x.id === splitRef(r)[0])?.type
+/** Pins that lie side by side on a board. Pins for the computer and for the board's own memory are never the wrong place. */
+function strips(type: string | undefined): string[][] {
+  if (type === 'esp32' || type === 'esp8266') return ESP.pins[type].map(s => s.map(q => codePin(type, q) || /^(3V3|VIN|GND)/.test(q) ? q : ''))
+  return type === 'uno' ? UNO.sockets.map(s => s.pins) : []
+}
+const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'] }
 /** "hole **a5**", "**pin 13**", "the **red wire (+)** of the motor" */
 const name = (p: Project, r: Ref) => {
   const alone = (t: string) => p.parts.filter(x => x.type === t).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
   if (def?.pins.find(q => q.id === pin)?.hole) return `hole **${pin}**${alone('breadboard') ? '' : ` on ${the(p, id)}`}`
-  return def?.type === 'uno' ? `**${endOf(p, r).replace(' on the board', '')}**` : endOf(p, r)
+  return isBoard(def?.type) ? `**${endOf(p, r).replace(' on the board', '')}**` : endOf(p, r)
 }
 const wire = (p: Project, w: Wire) => `the ${w.color} wire from ${name(p, w.from)} to ${name(p, w.to)}`
 /** Corners that were straight above the old end move along with it, so that a bent wire does not give the change away */
@@ -56,15 +66,15 @@ function partAt(p: Project, ...ends: Ref[]): Part | undefined {
 const near = (p: Project, x: Part | undefined, what: string): Hint => x ? { say: `Look at ${what} ${the(p, x.id)}.`, point: { at: { part: x.id }, say: 'Look around here' } } : { say: 'Look at the wires between the board and the breadboard.' }
 
 function wires(p: Project): Mistake[] {
-  const out: Mistake[] = [], strips = UNO.sockets.map(s => s.pins)
+  const out: Mistake[] = []
   p.wires.forEach((w, at) => {
     const far = (end: 'from' | 'to') => w[end === 'from' ? 'to' : 'from'], here: Hint = { say: `It is ${wire(p, w)}.`, point: { at: { wire: w.id }, say: 'This wire' } }
     const area = near(p, partAt(p, w.to, w.from), 'the wires around')
     out.push({ kind: 'wire-gone', edits: [{ what: 'wire', at, was: w, now: null }], answer: { say: `A wire was taken out: ${wire(p, w)}. Put it back.`, point: { at: { refs: [w.from, w.to] }, say: 'A wire belongs here' } },
       hints: [area, { say: 'A wire is missing.' }, { say: `One end of the missing wire belongs in ${name(p, w.to)}.`, point: { at: { ref: w.to }, say: 'It ended here' } }] })
     for (const end of ['from', 'to'] as const) {
-      const [id, pin] = splitRef(w[end]), m = COLUMN.exec(pin), strip = isBoard(p, w[end]) && strips.find(s => s.includes(pin)), hole = PARTS[p.parts.find(x => x.id === id)?.type ?? '']?.pins.find(q => q.id === pin)?.hole
-      const to = strip ? [-1, 1].map(d => strip[strip.indexOf(pin) + d]).filter(q => q && q !== '0' && q !== '1') : m && hole ? [-1, 1].map(d => `${m[1]}${+m[2] + d}`) : []
+      const [id, pin] = splitRef(w[end]), m = COLUMN.exec(pin), kind = typeOf(p, w[end]), strip = strips(kind).find(s => s.includes(pin)), hole = PARTS[p.parts.find(x => x.id === id)?.type ?? '']?.pins.find(q => q.id === pin)?.hole
+      const to = strip ? [-1, 1].map(d => strip[strip.indexOf(pin) + d]).filter(q => q && !COMPUTER[kind!].includes(q)) : m && hole ? [-1, 1].map(d => `${m[1]}${+m[2] + d}`) : []
       for (const q of to) {
         const now = ref(id, q); if (!refPos(p, PARTS, now) || now === far(end) || whyNot(p, PARTS, now, w.id)) continue
         const next = moved(p, w, end, now)
@@ -77,7 +87,7 @@ function wires(p: Project): Mistake[] {
   return out
 }
 
-const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo'])
+const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35'])
 function parts(p: Project): Mistake[] {
   const out: Mistake[] = []
   p.parts.forEach((x, at) => {
@@ -109,15 +119,16 @@ function parts(p: Project): Mistake[] {
 }
 
 const PIN_FIRST = new Set(['pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'tone', 'noTone', 'pulseIn', 'attach'])
-const isPin = (v: string) => /^(A[0-5]|\d|1[0-3])$/.test(v)
-function neighbours(v: string, used: Set<string>): string[] {
-  const a = v[0] === 'A', n = +(a ? v.slice(1) : v)
-  return [n - 1, n + 1].filter(x => a ? x >= 0 && x <= 5 : x >= 2 && x <= 13).map(x => a ? `A${x}` : `${x}`).filter(x => !used.has(x))
+/** The pin numbers before and after this one, of the same sort */
+function neighbours(type: BoardType, v: string, used: Set<string>): string[] {
+  const sort = (q: string) => q[0] === 'A' || (type === 'esp32' && +q > 33), all = SPECS[type].pins.filter(q => !COMPUTER[type].includes(q) && sort(q) === sort(v)), i = all.indexOf(v)
+  return i < 0 ? [] : [all[i - 1], all[i + 1]].filter(q => q && !used.has(q))
 }
 const OPPOSITE: Record<string, string> = { '<': '>', '>': '<', '<=': '>=', '>=': '<=', '==': '!=', '!=': '==' }
 
 function code(p: Project): Mistake[] {
-  const text = p.code[0]?.text; if (!text || !p.parts.some(x => x.type === 'uno')) return []
+  const text = p.code[0]?.text, board = boardOf(p); if (!text || !board) return []
+  const type = board.type as BoardType, isPin = (v: string) => codePin(type, v)
   const { tokens: T, pair } = scan(text), lines = text.split('\n'), out: Mistake[] = [], v = (i: number) => T[i]?.v ?? '', area: Hint = { say: 'The wiring is fine. Look at the code.', point: { at: { el: 'code' }, say: 'Look here' } }
   const add = (kind: Kind, t: { line: number; col: number; end: number }, to: string, what: string) => {
     const was = lines[t.line - 1], now = was.slice(0, t.col) + to + was.slice(t.end), old = was.slice(t.col, t.end), at = { at: { line: now.trim() }, say: 'Look at this line' }
@@ -127,10 +138,10 @@ function code(p: Project): Mistake[] {
   T.forEach((t, i) => { if (t.k === 'w' && (PIN_FIRST.has(t.v) || v(i - 1) === 'DHT') && v(i + 1) === '(') { const a = T[i + 2]; if (a && isPin(a.v)) spots.push(a); else if (a?.k === 'w') names.add(a.v) } })
   T.forEach((t, i) => {
     if (t.k === 'w' && names.has(t.v) && v(i + 1) === '=' && isPin(v(i + 2)) && v(i + 3) === ';') spots.push(T[i + 2])
-    const d = t.k === '#' && /^(#\s*define\s+(\w+)\s+)(A?\d+)$/.exec(t.v); if (d && names.has(d[2]) && isPin(d[3])) spots.push({ ...t, v: d[3], col: t.col + d[1].length })
+    const d = t.k === '#' && /^(#\s*define\s+(\w+)\s+)([AD]?\d+)$/.exec(t.v); if (d && names.has(d[2]) && isPin(d[3])) spots.push({ ...t, v: d[3], col: t.col + d[1].length })
   })
   spots.forEach(s => used.add(s.v))
-  for (const s of spots) for (const to of neighbours(s.v, used)) add('code-pin', s, to, 'A pin number in the code does not fit the wiring.')
+  for (const s of spots) for (const to of neighbours(type, s.v, used)) add('code-pin', s, to, 'A pin number in the code does not fit the wiring.')
   T.forEach((t, i) => {
     if (t.k === 'w' && (t.v === 'HIGH' || t.v === 'LOW')) add('code-level', t, t.v === 'HIGH' ? 'LOW' : 'HIGH', 'The code says HIGH or LOW in one place where it should say the other.')
     if (t.k === 'w' && t.v === 'delay' && v(i + 1) === '(' && /^\d+$/.test(v(i + 2)) && v(i + 3) === ')') {

@@ -3,6 +3,7 @@ import {
   ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend, PCINT0, PCINT1, PCINT2,
   adcConfig, portBConfig, portCConfig, portDConfig, spiConfig, twiConfig, watchdogConfig, type ADCMuxInput, type AVRClock,
 } from 'avr8js'
+import { joinBus } from './bus'
 import { createCore, type Core } from './core'
 import { createTimers } from './timer'
 import type { Board, BoardHost, PinDrive } from './types'
@@ -62,7 +63,7 @@ export function createUno(host: BoardHost): Uno {
     const usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => reports[2]())
     attachAdc(cpu)
     new AVREEPROM(cpu, eeprom)
-    new AVRTWI(cpu, twiConfig, HZ)
+    joinBus(cpu, new AVRTWI(cpu, twiConfig, HZ), host)
     new AVRSPI(cpu, spiConfig, HZ)
     new AVRWatchdog(cpu, watchdogConfig, { frequency: HZ } as AVRClock)
 

@@ -6,7 +6,7 @@ import type { PartDef, PartState } from '../parts/def'
 import { PARTS } from '../parts'
 import { METAL } from '../parts/palette'
 import type { Spot } from './camera'
-import { LOOKS, type Puppet } from './looks'
+import { LOOKS, type Puppet, type Stroke } from './looks'
 import { got, type Model } from './models'
 import { type Glow, type Paint, rgb, type Stage } from './stage'
 import { propsOf, same, stateOf } from './state'
@@ -41,7 +41,7 @@ export const spotOf = (p: Project, r: Ref): Spot | null => { const at = refPos(p
 class PartView implements Puppet {
   readonly group = new Group()
   private inner = new Group()
-  private pieces = new Map<string, Object3D>(); private paints = new Map<string, Paint>(); private rest = new Map<string, number>()
+  private pieces = new Map<string, Object3D>(); private paints = new Map<string, Paint>(); private rest = new Map<string, number>(); private home = new Map<string, number>()
   private lead?: Mesh; private screen?: Mesh; private drawn = ''; private last?: PartState; private key = ''
   glows: { at: Vector3; size: number; color: Vector3; amount: number }[] = []
   constructor(readonly id: string, readonly type: string, readonly def: PartDef, readonly model: Model, private stage: Stage) {
@@ -49,7 +49,7 @@ class PartView implements Puppet {
     for (const p of model.pieces) {
       const g = new Group(), paint = stage.paint(n), m = new Mesh(p.geometry, paint)
       m.position.copy(p.offset); m.scale.copy(p.scale); m.quaternion.copy(p.turn); g.position.copy(p.pivot); g.add(m); g.name = p.name; this.inner.add(g)
-      this.pieces.set(p.name, g); this.paints.set(p.name, paint); this.rest.set(p.name, p.pivot.y)
+      this.pieces.set(p.name, g); this.paints.set(p.name, paint); this.rest.set(p.name, p.pivot.y); this.home.set(p.name, p.pivot.x)
     }
     this.inner.position.set(-def.anchor[0], 0, -def.anchor[1]); this.group.add(this.inner); this.group.userData.part = id
   }
@@ -77,6 +77,7 @@ class PartView implements Puppet {
   }
   turn(piece: string, degrees: number) { const o = this.pieces.get(piece); if (o) o.rotation.y = -degrees * Math.PI / 180 }
   sink(piece: string, by: number) { const o = this.pieces.get(piece); if (o) o.position.y = this.rest.get(piece)! - by }
+  slide(piece: string, by: number) { const o = this.pieces.get(piece); if (o) o.position.x = this.home.get(piece)! + by / 10 }
   show(piece: string, on: boolean) { const o = this.pieces.get(piece); if (o) o.visible = on }
   tint(piece: string, color: string) { const c = rgb(color); this.paints.get(piece)?.uniforms.uTint.value.set(c.x, c.y, c.z, 1) }
   light(piece: string, color: string | Vector3, amount: number) { const c = typeof color === 'string' ? rgb(color) : color; this.paints.get(piece)?.uniforms.uLit.value.set(c.x, c.y, c.z, amount) }
@@ -85,12 +86,14 @@ class PartView implements Puppet {
     const spot = typeof at === 'string' ? this.pieces.get(at)?.position.clone() : new Vector3(at[0] / 10, at[2] / 10, at[1] / 10); if (!spot) return
     this.glows.push({ at: this.inner.localToWorld(spot), size: typeof at === 'string' ? 1.4 : 2.9, color: typeof color === 'string' ? rgb(color) : color, amount: Math.min(1, amount) })
   }
-  strokes(lines: { d: string; color: string }[]) {
+  strokes(lines: Stroke[]) {
     const key = JSON.stringify(lines), host = this.pieces.get('state_display'); if (key === this.drawn || !host) return; this.drawn = key
+    // The same item number as the display under it, so no ink line goes round each stroke
+    const paint = (host.children[0] as Mesh).geometry.getAttribute('color'), item = Math.round(paint.getW(0) * 255) & 63
     const position: number[] = [], color: number[] = [], index: number[] = []
     for (const l of lines) for (const [, a, b, way, len] of l.d.matchAll(/M(\S+) ([\d.]+)([hv])([\d.]+)/g)) {
-      const x = +a - 1.6, y = +b - 1.6, w = way === 'h' ? +len + 3.2 : 3.2, h = way === 'v' ? +len + 3.2 : 3.2, n = position.length / 3
-      for (const [px, py] of [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) { position.push(px / 10 - host.position.x, .03, py / 10 - host.position.z); color.push(...[1, 3, 5].map(i => parseInt(l.color.slice(i, i + 2), 16)), 2 << 6 | 1) }
+      const s = l.size ?? 3.2, x = +a - s / 2, y = +b - s / 2, w = way === 'h' ? +len + s : s, h = way === 'v' ? +len + s : s, n = position.length / 3
+      for (const [px, py] of [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) { position.push(px / 10 - host.position.x, .03, py / 10 - host.position.z); color.push(...[1, 3, 5].map(i => parseInt(l.color.slice(i, i + 2), 16)), 2 << 6 | item) }
       index.push(n, n + 2, n + 1, n, n + 3, n + 2)
     }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3)); g.setAttribute('color', new BufferAttribute(new Uint8Array(color), 4, true)); g.setIndex(index)
@@ -147,7 +150,7 @@ export class Circuit {
     let changed = false
     for (const part of p.parts) {
       const v = this.parts.get(part.id); if (!v || !v.live(stateOf(part, v.def), part, false)) continue
-      changed = true; if (part.type === 'servo' || part.type === 'button') this.stage.shadowsOld = true
+      changed = true; if (['servo', 'button', 'switch'].includes(part.type)) this.stage.shadowsOld = true
     }
     return changed
   }

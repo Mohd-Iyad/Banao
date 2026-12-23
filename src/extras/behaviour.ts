@@ -3,6 +3,7 @@
 import type { Program } from '../compiler/types'
 import type { Project } from '../model/types'
 import { PARTS } from '../parts'
+import { isBoard } from '../parts/boards'
 import type { PartState } from '../parts/def'
 import type { Frame } from '../sim/protocol'
 import { HZ, World } from '../sim/world'
@@ -54,12 +55,15 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
     case 'servo': return [[id, n('angle'), Infinity]]
     case 'motor': return [[id, Math.abs(n('rpm')), 300]]
     case 'relay': return [[id, +!!s.on, 0.5]]
-    case 'uno': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
+    case 'sevenseg': return ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map(k => [`${id}.${k}`, Math.sqrt(n(k)), DARK])
+    case 'oled': return [[`${id}.dots`, [...String(s.dots ?? '')].filter(c => c.charCodeAt(0) !== 256).length, 0.5]]
+    case 'lcd1602': return [[`${id}.light`, +!!s.light, 0.5], [`${id}.text`, String(s.text ?? '').replace(/\s/g, '').length, 0.5]]
+    case 'uno': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
     default: return []
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 
@@ -67,7 +71,7 @@ export function record(p: Project, program: Program | null, phases: Phase[], see
   const w = new World(p, program, { seed, controls: phases[0]?.set }), stats: Recording['stats'] = {}, rows: Recording['rows'] = [], troubles = new Set<string>()
   const type = new Map(p.parts.map(x => [x.id, x.type]))
   // The small light on the board only counts when there is nothing else to look at
-  const others = p.parts.some(x => x.type !== 'uno' && x.type in room), counts = (t: string) => t !== 'uno' || !others; let danger = false, alive = false, tail = ''
+  const others = p.parts.some(x => !isBoard(x.type) && x.type in room), counts = (t: string) => !isBoard(t) || !others; let danger = false, alive = false, tail = ''
   const look = (f: Frame) => {
     for (const x of f.faults) { troubles.add(x.symptom); danger ||= x.level === 'part' }
     for (const s of Object.values(f.parts)) danger ||= !!s.broken

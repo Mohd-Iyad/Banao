@@ -1,9 +1,10 @@
 // Turns what gcc says into plain words for students, pointing at the line where the mistake really is.
+import { type BoardType, ROOM } from './boards.ts'
 import { bracketProblem } from './brackets.ts'
 import { checks, swap, type Found } from './checks.ts'
 import { scan, type Name, type Scan, type Token } from './scan.ts'
 import type { CodeProblem } from './types.ts'
-import { closest, CONSTANTS, FUNCTIONS, HEADER_OF, HEADERS, KEYWORDS, LIBRARIES_IN_WORDS, MEMBERS, RESERVED, TYPES, type Guess } from './words.ts'
+import { closest, constantsOf, FUNCTIONS, functionsOf, HEADER_OF, HEADERS, headersOf, KEYWORDS, LIBRARIES_IN_WORDS, MEMBERS, RESERVED, TYPES, type Guess } from './words.ts'
 
 const MOST = 5
 const SILENT = 'The compiler accepts this, but it does not do what it looks like.'
@@ -29,19 +30,19 @@ export const missingLibrary = (code: string, library: string): CodeProblem => {
   return { line, title: `Line ${line}: Banao does not have the ${nice} library.`, help: LIBRARIES_IN_WORDS, raw: `missing library: ${library}` }
 }
 
-export function tooBig(code: string, flashUsed: number, ramUsed: number): CodeProblem | null {
-  const s = scan(code); let line = 1, most = 0
+export function tooBig(code: string, flashUsed: number, ramUsed: number, board: BoardType = 'uno'): CodeProblem | null {
+  const s = scan(code), { flash, ram } = ROOM[board]; let line = 1, most = 0
   s.tokens.forEach((t, i) => { if (t.v === '[' && s.tokens[i + 1]?.k === 'n' && +s.tokens[i + 1].v > most) { most = +s.tokens[i + 1].v; line = t.line } })
   const list = most > 50 ? ` The list on line ${line} is the biggest.` : ''
-  if (flashUsed > 32256) return { line, title: 'The program is too big for the board.', help: `It takes ${flashUsed} bytes and the board has room for 32256.${list}`, raw: `text section exceeds available space in board: ${flashUsed} of 32256 bytes` }
-  if (ramUsed > 2048) return { line, title: 'The program needs too much memory.', help: `Its lists and words take ${ramUsed} bytes and the board has 2048.${list} Make it smaller.`, raw: `data section exceeds available space in board: ${ramUsed} of 2048 bytes` }
+  if (flashUsed > flash) return { line, title: 'The program is too big for the board.', help: `It takes ${flashUsed} bytes and the board has room for ${flash}.${list}`, raw: `text section exceeds available space in board: ${flashUsed} of ${flash} bytes` }
+  if (ramUsed > ram) return { line, title: 'The program needs too much memory.', help: `Its lists and words take ${ramUsed} bytes and the board has ${ram}.${list} Make it smaller.`, raw: `data section exceeds available space in board: ${ramUsed} of ${ram} bytes` }
   return null
 }
 
 /** Mistakes gcc does not report. Look for these when the code compiled. */
 export const silentMistakes = (code: string): CodeProblem[] => checks(scan(code)).map(p => ({ ...p, raw: SILENT })).slice(0, MOST)
 
-export function explain(code: string, log: string): CodeProblem[] {
+export function explain(code: string, log: string, board: BoardType = 'uno'): CodeProblem[] {
   const s = scan(code), messages = parseLog(log), raw = (line: number) => (messages.find(m => m.line === line) ?? messages[0])?.raw ?? log.trim().split('\n').at(-1) ?? ''
   const done = (list: Found[]) => list.sort((a, b) => a.line - b.line).slice(0, MOST).map(p => ({ ...p, raw: raw(p.line) }))
   const text = textProblem(s); if (text) return done([text])
@@ -51,7 +52,7 @@ export function explain(code: string, log: string): CodeProblem[] {
   let nameless = false
   for (const m of messages) {
     if (all.some(p => p.line === m.line)) continue
-    const e = new Explainer(s, m), known = e.explain()
+    const e = new Explainer(s, m, board), known = e.explain()
     if (!known) { if (!all.length) all.push({ line: m.line, title: `Banao could not understand line ${m.line}.`, help: 'Look closely at this line and the one above it. Compare them with a line that works.' }); continue }
     // Later messages are often only echoes of the first mistake
     if (all.length && (!known.alone || all.some(p => p.line === known.line) || (known.word && (nameless || words.has(known.word) || [...spoiled].some(l => new RegExp(`\\b${known.word}\\b`).test(s.lines[l - 1])))))) continue
@@ -117,10 +118,15 @@ function linkProblem(s: Scan, log: string): Found[] {
 
 type Known = Found & { /** True even when other mistakes came first */ alone?: boolean; /** The word it is about */ word?: string }
 
+/** Words of the ESP boards that the Uno does not have */
+const notOnUno = (name: string): [string, string] | null => /^(ledc\w+|dacWrite|analogReadMilliVolts|touchRead|IRAM_ATTR|INPUT_PULLDOWN|WiFi|WL_CONNECTED|ESP)$/.test(name) ? ['only works on an ESP board.', name.startsWith('ledc') ? 'On this board, use analogWrite(pin, value);' : 'This board does not have it.']
+  : /^D\d$/.test(name) ? ['is a pin name of the ESP8266 board.', `On this board, write only the number: ${name.slice(1)}`] : null
+
 class Explainer {
   at: number; t: Token; prev: Token | undefined; s: Scan; m: Message
-  constructor(s: Scan, m: Message) {
-    this.s = s; this.m = m
+  private fns; private libs; private fixed; readonly board: BoardType
+  constructor(s: Scan, m: Message, board: BoardType) {
+    this.board = board; this.s = s; this.m = m; this.fns = functionsOf(board); this.libs = headersOf(board); this.fixed = constantsOf(board)
     // gcc counts bytes, we count letters
     const col = new TextDecoder().decode(new TextEncoder().encode(s.lines[m.line - 1] ?? '').slice(0, m.col)).length
     let i = s.tokens.findIndex(t => t.line > m.line || (t.line === m.line && t.end > col)); if (i < 0) i = s.tokens.length
@@ -129,7 +135,8 @@ class Explainer {
   explain(): Known | null {
     const { m, t, prev, s } = this, x = m.text, L = m.line; let r: RegExpMatchArray | null
     const macro = this.macro(); if (macro) return macro
-    if (r = x.match(/^(\S+): No such file or directory/)) return { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
+    if (r = x.match(/^(\S+): No such file or directory/)) return this.board === 'uno' && /^(ESP8266)?WiFi\.h$/.test(r[1]) ? { line: L, title: `Line ${L}: this board has no Wi-Fi.`, help: 'Use an ESP32 or an ESP8266 board for a project with Wi-Fi.' }
+      : this.board === 'uno' && r[1] === 'ESP32Servo.h' ? { line: L, title: `Line ${L}: ESP32Servo.h is for the ESP32.`, help: 'On this board, use Servo.h.', fix: { label: 'Change it to Servo.h', line: L, text: '#include <Servo.h>' } } : { line: L, title: `Line ${L}: Banao does not have a library called ${r[1]}.`, help: `${LIBRARIES_IN_WORDS} Check the spelling.` }
     const cased = this.keywordCase(); if (cased) return cased
     if (r = x.match(/^'([^']+)' was not declared/)) return this.unknown(r[1])
     if (r = x.match(/^'([^']+)' does not name a type/)) return this.notType(r[1])
@@ -185,7 +192,7 @@ class Explainer {
   }
 
   library(name: string): Known | null {
-    const header = HEADER_OF[name]; if (!header || this.s.tokens.some(t => t.k === '#' && t.v.includes(header))) return null
+    const header = this.libs[name]; if (!header || this.s.tokens.some(t => t.k === '#' && t.v.includes(header))) return null
     const L = this.m.line, lib = header.replace('.h', '')
     return { line: L, title: `Line ${L} needs the ${lib} library.`, help: `Add #include <${header}> at the very top of the code.`, alone: true, word: name, fix: { label: `Add the ${lib} library`, line: 1, text: `#include <${header}>\n${this.s.lines[0]}` } }
   }
@@ -208,8 +215,9 @@ class Explainer {
         ? { line: L, title: `Line ${L} uses ${name} before it is made.`, help: `${name} is made on line ${n.line}. Move that line up, above line ${L}.`, alone: true, word: name }
         : { line: L, title: `Line ${L}: ${name} cannot be used here.`, help: `It was made on line ${n.line}, so it only works inside the { } around that line. Make it at the top, above setup, to use it everywhere.`, alone: true, word: name }
     }
-    const boardWords = call ? [...Object.keys(FUNCTIONS), ...KEYWORDS, ...TYPES] : [...CONSTANTS, 'Serial', ...TYPES, ...KEYWORDS, ...Object.keys(FUNCTIONS)]
-    const g = closest(name, [...this.visible(), ...boardWords, ...Object.keys(HEADER_OF)])
+    const other = this.board === 'uno' && notOnUno(name); if (other) return { line: L, title: `Line ${L}: ${name} ${other[0]}`, help: other[1], alone: true, word: name }
+    const boardWords = call ? [...Object.keys(this.fns), ...KEYWORDS, ...TYPES] : [...this.fixed, 'Serial', ...TYPES, ...KEYWORDS, ...Object.keys(this.fns)]
+    const g = closest(name, [...this.visible(), ...boardWords, ...Object.keys(this.libs)])
     return this.word(t, name, g, call ? `Check the spelling. If it is your own part, the code also needs void ${name}() { }` : s.tokens[at + 1]?.v === '.' ? `Check the spelling. Or make it first, for example: Servo ${name};` : `Check the spelling. If it is words to show, put them in "quotes". If it is your own name for a number, make it first: int ${name} = 0;`)
   }
 
@@ -217,8 +225,8 @@ class Explainer {
   notType(name: string): Known {
     const { s, t, at } = this, L = this.m.line, next = s.tokens[at + 1], lib = this.library(name); if (lib) return lib
     if (name === 'include' || name === 'define') return { line: L, title: `Line ${L} needs a # in front of ${name}.`, help: `It is written #${name}`, fix: swap(s, t, `#${name}`, 'Add #') }
-    if (next?.k === 'w') return this.word(t, name, closest(name, [...TYPES, ...Object.keys(HEADER_OF)]))
-    const known = s.names.some(n => n.name === name && n.line !== L) || name === 'Serial' || name in FUNCTIONS
+    if (next?.k === 'w') return this.word(t, name, closest(name, [...TYPES, ...Object.keys(this.libs)]))
+    const known = s.names.some(n => n.name === name && n.line !== L) || name === 'Serial' || name in this.fns
     if (!known && next?.v === '=') return { line: L, title: `Line ${L}: ${name} needs a word like int in front of it.`, help: `For example: int ${name} = 0;`, word: name }
     return this.outside()
   }
@@ -246,8 +254,8 @@ class Explainer {
       const inside = what.slice(what.indexOf('(') + 1, -1), n = inside ? inside.split(',').length : 0
       return { line: L, title: `Line ${L}: ${name} needs ${n === 0 ? 'nothing' : n === 1 ? '1 thing' : `${n} things`} in its brackets.`, help: `${few ? 'Something is missing.' : 'There is too much in there.'} See line ${own.line}, where ${name} is made.`, alone: true }
     }
-    const made = kind && name === kind, f = made ? undefined : kind ? MEMBERS[kind === 'HardwareSerial' ? 'Serial' : kind]?.[name] : FUNCTIONS[name]
-    if (made) return { line: L, title: `Line ${L}: what is in the brackets does not suit a ${name}.`, help: name === 'DHT' ? 'It needs a pin and the kind of sensor: DHT dht(2, DHT11);' : name === 'LiquidCrystal' ? 'It needs six pins: LiquidCrystal lcd(12, 11, 5, 4, 3, 2);' : name === 'Servo' ? 'It needs no brackets: Servo arm;' : 'Compare it with an example of this library.', alone: true }
+    const made = kind && name === kind, f = made ? undefined : kind ? MEMBERS[kind === 'HardwareSerial' ? 'Serial' : kind]?.[name] : this.fns[name]
+    if (made) return { line: L, title: `Line ${L}: what is in the brackets does not suit a ${name}.`, help: name === 'DHT' ? 'It needs a pin and the kind of sensor: DHT dht(2, DHT11);' : name === 'LiquidCrystal_I2C' ? 'It needs an address, how many letters fit on a line, and how many lines: LiquidCrystal_I2C lcd(0x27, 16, 2);' : name === 'Adafruit_SSD1306' ? 'It needs a width, a height, &Wire and -1: Adafruit_SSD1306 display(128, 64, &Wire, -1);' : name === 'LiquidCrystal' ? 'It needs six pins: LiquidCrystal lcd(12, 11, 5, 4, 3, 2);' : name === 'Servo' ? 'It needs no brackets: Servo arm;' : 'Compare it with an example of this library.', alone: true }
     if (!f) return { line: L, title: `Line ${L}: ${name} has the wrong things in its brackets.`, help: few === null ? 'Check what goes between ( and )' : few ? 'Something is missing.' : 'There is too much in there.', alone: true }
     return { line: L, title: `Line ${L}: ${name} needs ${f[2]} in its brackets.`, help: few === null ? 'What is in there does not fit.' : few ? 'Something is missing.' : 'There is too much in there.', alone: true }
   }
@@ -262,7 +270,7 @@ class Explainer {
   expected(): Known | null {
     const { s, t, prev, at, m } = this, L = m.line, x = m.text, next = s.tokens[at + 1]; if (!prev) return s.depth[at] === 0 && t.k === 'w' && KEYWORDS.includes(t.v) ? this.outside() : null
     const top = s.depth[at] === 0, row = s.tokens.filter(k => k.line === L), P = prev.line, two = s.tokens[at - 2]
-    const semi = /';'|^expected initializer/.test(x), typed = !!two && (TYPES.includes(two.v) || two.v in HEADER_OF)
+    const semi = /';'|^expected initializer/.test(x), typed = !!two && (TYPES.includes(two.v) || two.v in this.libs)
     // A row that starts with one /
     if (row[0]?.v === '/' && row[0].k === 'p') return { line: L, title: `Line ${L} starts with only one /`, help: 'A note to yourself starts with two: //', fix: swap(s, row[0], '//', 'Change to //') }
     // void setup() with no {
@@ -290,7 +298,7 @@ class Explainer {
     if (/^expected '\}' before/.test(x) && t.k !== 'p' && P === L) return { line: L, title: `Line ${L} needs a comma between the things in its list.`, help: 'For example: {262, 330, 392}' }
     if (TYPES.includes(prev.v) && P === L && prev.v !== 'const') {
       if (t.k === 'n') return { line: L, title: `Line ${L} has a name that starts with a number.`, help: 'A name starts with a letter, such as count2', word: t.v.replace(/^\d+/, '') }
-      if (RESERVED.includes(t.v) || CONSTANTS.includes(t.v)) return { line: L, title: `Line ${L}: ${t.v} already means something, so it cannot be a name.`, help: 'Choose another name.', word: t.v }
+      if (RESERVED.includes(t.v) || this.fixed.includes(t.v)) return { line: L, title: `Line ${L}: ${t.v} already means something, so it cannot be a name.`, help: 'Choose another name.', word: t.v }
       if (t.k === 'p' && t.v !== '(') return { line: L, title: `Line ${L} needs a name after ${prev.v}.`, help: `For example: ${prev.v} value = 5;` }
     }
     if (semi && P < t.line && t.v !== '{') {

@@ -1,4 +1,5 @@
 // Names people read and type: parts, pins and values.
+import { boardOf, isBoard } from '../parts/boards'
 import type { Defs } from '../model/geometry'
 import { type Part, type Project, type Ref, type Wire, partOf, ref, splitRef } from '../model/types'
 import { onlyOne, SAY, taken } from './ops'
@@ -34,16 +35,18 @@ interface Known { ref: Ref; pins: string[]; parts: string[]; board: boolean; hol
 function everyPin(p: Project, defs: Defs): Known[] {
   return p.parts.flatMap(part => {
     const def = defOf(defs, part); if (!def) return []
-    const name = partName(p, defs, part.id), short = part.type === 'uno' ? part.id : name.split(',')[0].toLowerCase(), board = def.group === 'Boards'
-    const parts = [...new Set([part.id, part.type, def.name, name, ...def.words, ...(def.pins[0]?.hole ? ['breadboard', 'bb'] : board ? ['uno', 'board', 'arduino'] : [])].map(squash))].filter(Boolean)
+    const name = partName(p, defs, part.id), short = isBoard(part.type) ? part.id : name.split(',')[0].toLowerCase(), board = def.group === 'Boards'
+    const parts = [...new Set([part.id, part.type, def.name, name, ...def.words, ...(def.pins[0]?.hole ? ['breadboard', 'bb'] : board ? ['board', 'arduino'] : [])].map(squash))].filter(Boolean)
     const alone = alike(p, part).length < 2
     return def.pins.map(q => ({ ref: ref(part.id, q.id), pins: [...new Set([squash(q.id), squash(q.name), squash(q.id.replace(/\.\d$/, '')), ...(/\bleg\b/i.test(q.name) ? [squash(q.name).replace(/[+\-]+$/, '')] : [])])], parts, board: board && !q.hole, hole: !!q.hole, label: q.hole && alone ? q.id : `${short} ${q.id}`, name: q.name }))
   })
 }
 export type Found = { ok: true; ref: Ref } | { ok: false; why: string }
+/** A pin name to show as an example: "uno 13", "esp32 4" */
+export const samplePin = (p: Project) => { const b = boardOf(p); return `${b?.id ?? 'uno'} ${b && b.type !== 'uno' ? b.type === 'esp32' ? '4' : 'D5' : '13'}` }
 /** Understands "uno 13", "13", "a10", "breadboard 2 a10", "led long leg", "gnd" */
 export function findPin(p: Project, defs: Defs, text: string): Found {
-  const q = squash(text), said = text.trim(); if (!q) return { ok: false, why: 'Type a pin, like "uno 13" or "a10"' }
+  const q = squash(text), said = text.trim(); if (!q) return { ok: false, why: `Type a pin, like "${samplePin(p)}" or "a10"` }
   const all = everyPin(p, defs), used = taken(p), free = (k: Known) => !used.has(k.ref) || !onlyOne(p, defs, k.ref)
   const full = all.filter(k => k.parts.some(a => k.pins.some(b => a + b === q))), bare = all.filter(k => k.pins.includes(q))
   // "A1" is the analog pin, "a1" is the breadboard hole
@@ -60,7 +63,7 @@ export function findPin(p: Project, defs: Defs, text: string): Found {
   }
   const part = p.parts.find(x => all.some(k => splitRef(k.ref)[0] === x.id && !k.hole && k.parts.some(a => a.length > 1 && q.startsWith(a))))
   if (part) { const pins = defOf(defs, part)!.pins; return { ok: false, why: `The ${partName(p, defs, part.id)} has no such pin. It has ${list(pins.length > 8 ? [...pins.slice(0, 4).map(x => x.id), 'more'] : pins.map(x => x.id))}` } }
-  return { ok: false, why: `Nothing here is called "${said}". Try "uno 13" or "a10"` }
+  return { ok: false, why: `Nothing here is called "${said}". Try "${samplePin(p)}" or "a10"` }
 }
 /** Up to six pins that start with what was typed */
 export function suggest(p: Project, defs: Defs, text: string, most = 6): { ref: Ref; label: string; name: string }[] {

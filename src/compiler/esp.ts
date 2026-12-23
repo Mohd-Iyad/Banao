@@ -1,0 +1,53 @@
+// Code that is fine on one board and wrong on another, said before the compiler gives a harder message
+import type { EspBoard } from './boards.ts'
+import { type Scan, scan } from './scan.ts'
+import type { CodeProblem } from './types.ts'
+
+const NAME: Record<EspBoard, string> = { esp32: 'ESP32', esp8266: 'ESP8266' }
+interface Rule { on: EspBoard[]; find: RegExp; say: string; help: string; to?: string }
+const RULES: Rule[] = [
+  { on: ['esp32'], find: /#\s*include\s*[<"](Servo\.h)[>"]/, say: 'Servo.h does not work on an ESP32.', help: 'The ESP32 has its own library, called ESP32Servo.h. The rest of your code stays the same.', to: 'ESP32Servo.h' },
+  { on: ['esp8266'], find: /#\s*include\s*[<"](ESP32Servo\.h)[>"]/, say: 'ESP32Servo.h is for the ESP32.', help: 'On an ESP8266, use Servo.h.', to: 'Servo.h' },
+  { on: ['esp8266'], find: /#\s*include\s*[<"](WiFi\.h)[>"]/, say: 'WiFi.h is for the ESP32.', help: 'On an ESP8266, use ESP8266WiFi.h.', to: 'ESP8266WiFi.h' },
+  { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266WiFi\.h)[>"]/, say: 'ESP8266WiFi.h is for the ESP8266.', help: 'On an ESP32, use WiFi.h.', to: 'WiFi.h' },
+  { on: ['esp32'], find: /\b(ledcSetup|ledcAttachPin)\s*\(/, say: 'This is the old way to dim on an ESP32.', help: 'New versions use ledcAttach(pin, 5000, 8); once, and then ledcWrite(pin, value); Or use analogWrite(pin, value);' },
+  { on: ['esp8266'], find: /\b(ledc\w+|dacWrite)\s*\(/, say: 'Only the ESP32 can do this.', help: 'On an ESP8266, use analogWrite(pin, value);' },
+]
+/** Things a real ESP can do and Banao cannot yet */
+const NOT_HERE = /\b(xTaskCreate\w*|HTTPClient|WebServer|ESP8266WebServer|WiFiClient\w*|WiFiServer|PubSubClient|BluetoothSerial|BLEDevice|esp_deep_sleep\w*|touchRead|Preferences|SPIFFS|LittleFS|Serial[12])\b/
+
+/** Numbers of the pins that wires can reach, and how to name good ones */
+const PINS: Record<EspBoard, { has: number[]; use: string }> = {
+  esp32: { has: [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39], use: 'Good pins are 4, 13, 16 to 19, 21 to 23, 25 to 27, 32 and 33.' },
+  esp8266: { has: [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17], use: 'Use the names on the board, like D1 or D5.' },
+}
+const TAKES_PIN = ['pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'tone', 'pulseIn', 'ledcAttach', 'attach', 'DHT']
+/** Pins of another board: the first use of a number or name this board does not have */
+function strangePins(s: Scan, board: EspBoard): CodeProblem[] {
+  const { tokens: T } = s, out: CodeProblem[] = [], own = new Set(s.names.map(n => n.name)), value = new Map<string, { n: number; line: number }>()
+  for (const t of T) { const d = t.k === '#' && /^#\s*define\s+(\w+)\s+(\d+)\s*$/.exec(t.v); if (d) value.set(d[1], { n: +d[2], line: t.line }) }
+  T.forEach((t, i) => { if (t.k === 'w' && own.has(t.v) && T[i + 1]?.v === '=' && T[i + 2]?.k === 'n' && /^[;,]$/.test(T[i + 3]?.v ?? '') && !value.has(t.v)) value.set(t.v, { n: +T[i + 2].v, line: t.line }) })
+  const add = (line: number, pin: string, raw: string) => { if (!out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: the ${NAME[board]} board has no pin ${pin}.`, help: PINS[board].use, raw }) }
+  T.forEach((t, i) => {
+    if (t.k !== 'w') return
+    if (!own.has(t.v) && (board === 'esp32' ? /^(A[12]|D\d)$/ : /^A[1-7]$/).test(t.v)) return add(t.line, t.v, `no pin ${t.v}`)
+    const j = t.v === 'DHT' && T[i + 1]?.k === 'w' ? i + 2 : i + 1
+    if (!TAKES_PIN.includes(t.v) || T[j]?.v !== '(' || (t.v === 'attach' && T[i - 1]?.v !== '.') || own.has(t.v)) return
+    const p = T[j + 1], at = p?.k === 'n' && /^\d+$/.test(p.v) ? { n: +p.v, line: p.line } : p?.k === 'w' && /^[,)]$/.test(T[j + 2]?.v ?? '') ? value.get(p.v) : undefined
+    if (at && !PINS[board].has.includes(at.n)) add(at.line, String(at.n), `no pin ${at.n}`)
+  })
+  return out
+}
+
+export function espMistakes(code: string, board: EspBoard): CodeProblem[] {
+  const s = scan(code), lines = code.split('\n'), out: CodeProblem[] = []
+  const real = new Set(s.tokens.map(t => t.line))
+  lines.forEach((text, i) => {
+    const line = i + 1, bare = text.replace(/\/\/.*$/, ''); if (!real.has(line)) return
+    for (const r of RULES) { const m = r.on.includes(board) && r.find.exec(bare); if (m) out.push({ line, title: `Line ${line}: ${r.say}`, help: r.help, raw: `not for ${NAME[board]}: ${m[1]}`, ...(r.to ? { fix: { label: `Change it to ${r.to}`, line, text: text.replace(m[1], r.to) } } : {}) }) }
+    const no = NOT_HERE.exec(bare.replace(/"[^"]*"/g, x => /^\s*#/.test(bare) ? x : '""'))
+    if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, WiFi.begin, and the Serial, DHT, Wire, servo, LCD and OLED libraries.`, raw: `not in Banao: ${no[1]}` })
+  })
+  for (const p of strangePins(s, board)) if (!out.some(q => q.line === p.line)) out.push(p)
+  return out.sort((a, b) => a.line - b.line).slice(0, 5)
+}

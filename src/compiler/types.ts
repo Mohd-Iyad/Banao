@@ -7,6 +7,8 @@ export interface CodeProblem {
   help: string
   /** What the compiler really said */
   raw: string
+  /** Nothing is wrong with the code: the compiler itself had trouble */
+  ours?: boolean
   /** The code runs, but probably does not do what was meant */
   soft?: boolean
   /** A safe one-click repair, if there is one: replace this line with this text */
@@ -16,5 +18,7 @@ export interface CodeProblem {
 export type LineMap = [address: number, line: number][]
 export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number }
 export type CompileResult = { ok: true; program: Program; /** Things worth telling although the code runs */ warnings?: CodeProblem[] } | { ok: false; problems: CodeProblem[] }
+/** What the compiler is doing: looking for mistakes, building the program, joining it with the board's own code */
+export type CompileStep = 'check' | 'build' | 'join'
 /** 'loading' has bytes so far; 'failed' can be tried again */
 export type CompilerState = { phase: 'idle' | 'ready' } | { phase: 'loading'; loaded: number; total: number } | { phase: 'failed'; why: string }

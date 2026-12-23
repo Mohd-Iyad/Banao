@@ -1,4 +1,6 @@
 // Hides one mistake in a working circuit. A mistake is only used when a hidden copy proves that people can notice it, that nothing burns and that it can be undone.
+import type { BoardType } from '../compiler/boards'
+import { boardOf, boardType } from '../parts/boards'
 import type { Program } from '../compiler/types'
 import type { Project } from '../model/types'
 import { type Controls, difference, isPlainlyDifferent, isSame, type Phase, type Recording, script } from './behaviour'
@@ -6,7 +8,7 @@ import { apply, type Kind, type Level, LEVELS, type Mistake, mistakes } from './
 
 export interface Tools {
   /** Null if the code has a mistake */
-  compile(code: string): Promise<Program | null>
+  compile(code: string, board: BoardType): Promise<Program | null>
   record(p: Project, program: Program | null, phases: Phase[], seed: number): Promise<Recording>
   /** Return true to give up */
   stopped?(): boolean
@@ -39,7 +41,7 @@ function* inOrder(p: Project, level: Level, seed: number): Generator<Mistake> {
 
 /** Runs the original. The reason if there is nothing to hide a fault in yet. */
 export async function studyOriginal(p: Project, controls: Controls, t: Tools): Promise<{ ok: true; original: Original } | { ok: false; why: string }> {
-  const no = { ok: false, why: SAY.first } as const, board = p.parts.some(x => x.type === 'uno'), program = board ? await t.compile(p.code[0]?.text ?? '') : null
+  const no = { ok: false, why: SAY.first } as const, board = !!boardOf(p), program = board ? await t.compile(p.code[0]?.text ?? '', boardType(p)) : null
   if (!p.parts.length || board && !program) return no
   const phases = script(p, controls), one = await t.record(p, program, phases, 1); if (one.danger || one.troubles.length || !one.alive) return no
   const base = [one, await t.record(p, program, phases, 2)]
@@ -50,10 +52,10 @@ export async function studyOriginal(p: Project, controls: Controls, t: Tools): P
 
 export async function hide(p: Project, o: { level: Level; seed: number; controls?: Controls; original?: Original }, t: Tools): Promise<Hidden> {
   const study = o.original ? { ok: true as const, original: o.original } : await studyOriginal(p, o.controls ?? {}, t); if (!study.ok) return study
-  const { original } = study, chance = original.base.length > 2, board = p.parts.some(x => x.type === 'uno'); let tries = 0
+  const { original } = study, chance = original.base.length > 2, board = !!boardOf(p); let tries = 0
   for (const m of inOrder(p, o.level, o.seed)) {
     if (t.stopped?.() || tries++ >= TRIES) break
-    const broken = apply(p, m.edits), program = board ? await t.compile(broken.code[0].text) : null; if (board && !program) continue
+    const broken = apply(p, m.edits), program = board ? await t.compile(broken.code[0].text, boardType(p)) : null; if (board && !program) continue
     const shows = (r: Recording) => !r.danger && isPlainlyDifferent(original.base, r), one = await t.record(broken, program, original.phases, 1); if (!shows(one)) continue
     // Loose pins read noise: it must show with other noise too
     if ((chance || one.troubles.length) && !shows(await t.record(broken, program, original.phases, 2))) continue

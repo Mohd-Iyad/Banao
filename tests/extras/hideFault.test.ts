@@ -1,3 +1,4 @@
+import { boardOf, boardType } from '../../src/parts/boards'
 import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from '../../src/extras/examples'
 import { hide, type Original, repaired, SAY, studyOriginal } from '../../src/extras/hideFault'
@@ -10,7 +11,7 @@ import { compile, tools } from './proof'
 const get = (id: string) => EXAMPLES.find(e => e.id === id)!.project
 const text = (p: Project, a: string, b: string): Project => { const t = p.code[0].text; if (!t.includes(a)) throw new Error(a); return { ...p, code: [{ ...p.code[0], text: t.replace(a, b) }] } }
 const study = async (p: Project): Promise<Original> => { const s = await studyOriginal(p, {}, tools); if (!s.ok) throw new Error(s.why); return s.original }
-const same = async (p: Project, o: Original) => repaired(p, p.parts.some(x => x.type === 'uno') ? await compile(p.code[0].text) : null, o, tools)
+const same = async (p: Project, o: Original) => repaired(p, boardOf(p) ? await compile(p.code[0].text, boardType(p)) : null, o, tools)
 
 describe('only a working circuit can hide a fault', () => {
   const night = get('night-light')

@@ -1,4 +1,5 @@
 // Every change the editor can make to a circuit, as plain functions from one project to the next.
+import { isBoard } from '../parts/boards'
 import { type Defs, dist, nearestHole, placeOf, refPos, turn } from '../model/geometry'
 import { LIMITS, type Part, type Project, type PropValue, type Pt, type Ref, type Rot, type Wire, type WireColor, partOf, ref, splitRef } from '../model/types'
 import { autoColor, powerColor } from './colors'
@@ -34,7 +35,7 @@ export function newId(taken: Iterable<{ id: string }>, stem: string, plainFirst 
   if (plainFirst && !ids.has(stem)) return stem
   for (let n = plainFirst ? 2 : 1; ; n++) if (!ids.has(stem + n)) return stem + n
 }
-export const partId = (p: Project, type: string) => newId([...p.parts, ...p.wires], PREFIX[type] ?? (type.replace(/[^a-z0-9]/gi, '') || 'part'), type === 'uno')
+export const partId = (p: Project, type: string) => newId([...p.parts, ...p.wires], PREFIX[type] ?? (type.replace(/[^a-z0-9]/gi, '') || 'part'), isBoard(type))
 const wireId = (p: Project) => newId([...p.parts, ...p.wires], 'w')
 
 const loosen = (part: Part, at: Pt, rot: Rot): Part => { const { leads: _, ...rest } = part; return { ...rest, at, rot } }

@@ -1,4 +1,5 @@
 // What the meter shows. All the rules are here, so they can be tested without a page.
+import { isBoard, plusPins } from '../parts/boards'
 import { batch, computed, effect, signal } from '@preact/signals'
 import { faults, frame, nets, project, run } from '../app/store'
 import type { Ref } from '../model/types'
@@ -23,8 +24,8 @@ export const black = computed(() => known(chosenBlack.value) ? chosenBlack.value
 /** A good first point for the red tip: a pin the code uses, or the + side of the power */
 export const firstPoint = computed<Ref | null>(() => {
   const p = project.value, wired = new Set(p.wires.flatMap(w => [w.from, w.to])), all = p.parts.flatMap(x => (PARTS[x.type]?.pins ?? []).filter(q => !q.hole).map(q => ({ part: x, q, r: ref(x.id, q.id) })))
-  const uno = all.filter(x => x.part.type === 'uno' && x.q.role !== 'ground'), use = [...uno.filter(x => x.q.role !== 'power'), ...all.filter(x => x.part.type !== 'uno' && x.q.id === '+' && x.q.role === 'power'), ...uno]
-  return (use.find(x => wired.has(x.r)) ?? uno.find(x => x.q.id === '5V'))?.r ?? null
+  const uno = all.filter(x => isBoard(x.part.type) && x.q.role !== 'ground'), use = [...uno.filter(x => x.q.role !== 'power'), ...all.filter(x => !isBoard(x.part.type) && x.q.id === '+' && x.q.role === 'power'), ...uno]
+  return (use.find(x => wired.has(x.r)) ?? uno.find(x => isBoard(x.part.type) && x.q.id === plusPins(x.part.type)[0]))?.r ?? null
 })
 export const setBlack = (r: Ref | null) => { chosenBlack.value = r }
 /** Amps: through this part, or null for a gap between the two tips */
@@ -57,7 +58,7 @@ export function whyNoVolts(a: Ref, b: Ref, name: (t: 'red' | 'black') => string 
   const p = project.value, n = nets.value
   for (const [r, t] of [[a, 'red'], [b, 'black']] as const) {
     const pins = partPins(p, n, r); if (!pins.length) return `${name(t)} is in an empty row. No part or wire end is there.`
-    if (pins.every(q => { const [id, pin] = splitRef(q); return p.parts.find(x => x.id === id)?.type === 'uno' && frame.value?.pins[pin]?.mode === 'input' })) return `${name(t)} is on an input pin, and nothing is joined to that pin.`
+    if (pins.every(q => { const [id, pin] = splitRef(q); return isBoard(p.parts.find(x => x.id === id)?.type) && frame.value?.pins[pin]?.mode === 'input' })) return `${name(t)} is on an input pin, and nothing is joined to that pin.`
   }
   return circuits.value[n.of(a)] === circuits.value[n.of(b)] ? null : 'The two tips are in separate circuits, so there is no voltage between them.'
 }

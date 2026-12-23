@@ -40,6 +40,12 @@ describe('compiler in the browser', { timeout: 90_000 }, () => {
     expect((await run(page, GOOD.replace('delay(100);', 'delay(100)'))).r).toMatchObject({ ok: false, problems: [{ line: 18 }] })
     console.log(`load ${load} ms, Blink ${Math.round(blink.ms)} then ${Math.round(again.ms)} ms, Servo+DHT ${Math.round(sensor.ms)} then ${Math.round(sensor2.ms)} ms`)
   })
+  it('the same code for an ESP32, step by step', async () => {
+    const page = await open(); await ready(page)
+    const got = await page.evaluate(async code => { const steps: string[] = [], r = await window.client.compile(code, 'esp32', s => steps.push(s)); return { ok: r.ok, steps } }, BLINK.replaceAll('LED_BUILTIN', '2'))
+    expect(got).toEqual({ ok: true, steps: ['check', 'build', 'join'] })
+    expect((await page.evaluate(async () => { const r = await window.client.compile('#include <Servo.h>\nvoid setup() {}\nvoid loop() {}\n', 'esp32'); return r.ok }))).toBe(false)
+  })
   it('20 edits in a row', async () => {
     const page = await open(); await ready(page); const times: number[] = []
     for (let i = 0; i < 20; i++) { const x = await run(page, GOOD.replace('delay(100)', `delay(${100 + i})`)); expect(x.r.ok).toBe(true); times.push(Math.round(x.ms)) }

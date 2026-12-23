@@ -9,7 +9,7 @@ export type Speed = 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -19,7 +19,7 @@ export interface Fault {
   at: { part?: string; ref?: Ref; wire?: string }
 }
 
-export interface PinState { mode: 'input' | 'pullup' | 'output'; high: boolean; /** share of time high over the last frame, 0 to 1 */ duty: number }
+export interface PinState { mode: 'input' | 'pullup' | 'pulldown' | 'output'; high: boolean; /** share of time high over the last frame, 0 to 1 */ duty: number }
 
 /** Sent about 30 times a second while running */
 export interface Frame {

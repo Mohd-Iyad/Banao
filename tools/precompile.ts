@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import type { BoardType } from '../src/compiler/boards.ts'
 import { build, buildRaw, type Toolchain } from '../src/compiler/build.ts'
 import { programKey } from '../src/compiler/key.ts'
 import { pack } from '../src/compiler/ready.ts'
@@ -24,7 +25,7 @@ export const nodeTools = () => tools ??= (async () => {
   return await import(/* @vite-ignore */ new URL('compiler/v1/compiler.js', root).href) as Toolchain
 })()
 export const rawCompile = async (code: string) => buildRaw(await nodeTools(), code)
-export const nodeCompile = async (code: string) => build(await nodeTools(), code)
+export const nodeCompile = async (code: string, board: BoardType = 'uno') => build(await nodeTools(), code, board)
 
 export interface Sketch { name: string; code: string }
 /** Compile all of these, write one file each and an index, and remove files no longer needed. If some have a mistake, the others are still written, then it fails with the list. */
@@ -44,9 +45,9 @@ export async function precompile(sketches: Sketch[], out: URL = programs) {
   return [...files.keys()]
 }
 
-/** Every sketch the lessons can show or expect. `mayFail`: a Fix step may hold a typing mistake on purpose. */
+/** Every sketch for the Uno that the lessons can show or expect. Only those are made ready: the page compiles code for the ESP boards itself. `mayFail`: a Fix step may hold a typing mistake on purpose. */
 export function lessonSketches(lessons: Lesson[]): (Sketch & { mayFail?: boolean })[] {
-  return lessons.flatMap(l => {
+  return lessons.filter(l => !isEspLesson(l)).flatMap(l => {
     const out: (Sketch & { mayFail?: boolean })[] = [], add = (what: string, code?: string, mayFail = false) => { if (code?.trim()) out.push({ name: `${l.id} ${what}`, code, ...(mayFail && { mayFail }) }) }
     const both = (what: string, x: { project?: Project; code?: string }, mayFail = false) => { add(what, x.project?.code[0]?.text, mayFail); add(what, x.code, mayFail) }
     both('start', { project: l.start })
@@ -58,6 +59,8 @@ export function lessonSketches(lessons: Lesson[]): (Sketch & { mayFail?: boolean
     return out
   })
 }
+/** The board is always the first part of a lesson */
+export const isEspLesson = (l: Lesson) => l.start.parts[0]?.type !== 'uno'
 /** Lesson files import each other without ".ts", as Vite allows and Node does not */
 export async function readLessons() {
   registerHooks({ resolve: (name, context, next) => { try { return next(name, context) } catch (e) { if (!name.startsWith('.')) throw e; try { return next(`${name}.ts`, context) } catch { return next(`${name}/index.ts`, context) } } } })

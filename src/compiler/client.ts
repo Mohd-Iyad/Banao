@@ -10,7 +10,8 @@ const readIndex = () => index ??= fetch(at('programs/index.json')).then(r => r.j
 const main = createCompiler({
   spawn: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }) as unknown as Port,
   base: at('compiler/v1/'),
-  readyMade: async code => { const key = programKey(code); return (await readIndex()).includes(key) ? unpack(await (await fetch(at(`programs/${key}.json`))).json() as ReadyFile) : null },
+  // Only programs for the Uno are compiled ahead of time
+  readyMade: async (code, board) => { if (board !== 'uno') return null; const key = programKey(code); return (await readIndex()).includes(key) ? unpack(await (await fetch(at(`programs/${key}.json`))).json() as ReadyFile) : null },
   state: s => { compiler.value = s },
 })
 /** Waits for the compiler if it has not arrived. If newer code is compiled meanwhile, every caller gets the newest answer. */

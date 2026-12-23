@@ -10,6 +10,7 @@ import { batch } from '@preact/signals'
 import { nudge, say } from '../app/bridge'
 import { code, edit, problems, project, redo, undo } from '../app/store'
 import type { CodeProblem } from '../compiler/types'
+import { boardType } from '../parts/boards'
 import { problemBoxes, showProblems } from './problemBoxes'
 import { runningTint, showRunning } from './runningTint'
 import type { Lit } from './runningLine'
@@ -34,7 +35,7 @@ function complete(ctx: CompletionContext) {
   const word = ctx.matchBefore(/[A-Za-z_]\w*(?:\.\w*)?/); if (!word) return null
   const text = ctx.state.doc.toString(), before = text.slice(ctx.state.doc.lineAt(ctx.pos).from, word.from)
   if (/^\s*#include/.test(before) || blank(text, true)[word.from] === ' ') return null
-  const type = naming(before), found = suggest(word.text, ownNames(text)).filter(s => !type || (type === 'void' && (s.label === 'setup' || s.label === 'loop')))
+  const type = naming(before), found = suggest(word.text, ownNames(text), 6, boardType(project.value)).filter(s => !type || (type === 'void' && (s.label === 'setup' || s.label === 'loop')))
   return found.length ? { from: word.from, options: found.map(s => ({ label: s.label, detail: s.about })), filter: false } : null
 }
 

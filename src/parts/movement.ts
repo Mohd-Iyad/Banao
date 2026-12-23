@@ -11,13 +11,14 @@ export const armTurn = (angle: number) => 90 - Math.min(180, Math.max(0, angle))
 
 export const buzzer: PartDef = {
   type: 'buzzer', name: 'Buzzer', group: 'Sound and movement', words: ['sound', 'speaker', 'beep', 'music', 'tone', 'noise', 'piezo'],
-  help: 'Makes beeps and simple tunes. The tone command chooses how high or low the sound is.',
+  help: 'Makes beeps and simple tunes. The tone command chooses how high or low the sound is. One kind beeps by itself.',
   size: [5, 7], anchor: [1, 6.5], mount: 'legs',
   pins: [
     { id: '+', name: '+ leg', help: 'Connect it to a digital pin that plays the sound.', at: [1, 6.5], role: 'passive' },
     { id: '-', name: '- leg', help: 'Connect it to GND.', at: [4, 6.5], role: 'passive' },
   ],
-  props: [], controls: [], stateKeys: ['hz', 'loud', 'broken'],
+  props: [{ id: 'kind', name: 'Kind', kind: 'choice', default: 'passive', choices: [{ value: 'passive', name: 'Plays notes' }, { value: 'active', name: 'Beeps by itself' }] }],
+  controls: [], stateKeys: ['hz', 'loud', 'broken'],
   draw: () => lead('M14 40L10 48V65') + lead('M36 40L40 48V65') + circ(25, 25, 23.5, PLASTIC[0], INK) + path('M3.4 30a22.2 22.2 0 0 0 43.2 0a24 24 0 0 1 -43.2 0z', PLASTIC[2]) +
     circ(25, 25, 17, null, PLASTIC[1], 1.6) + circ(25, 25, 5.4, METAL[2], INK, 1.2) + circ(25, 25, 2.6, INK) + path('M7.6 17a19.4 19.4 0 0 1 9 -9.4', null, PLASTIC[1], 2) +
     path('M10.4 33.5h7M13.9 30v7', null, CREAM, 1.8) + path('M32.8 33.5h6', null, CREAM, 1.8) +
@@ -31,7 +32,7 @@ export const servo: PartDef = {
   size: [18, 10], anchor: [0, 0], mount: 'base',
   pins: [
     { id: 'GND', name: 'Brown wire (GND)', help: 'Connect it to GND.', at: [1, 4], role: 'ground' },
-    { id: 'V+', name: 'Red wire (power)', help: 'Connect it to 5V.', at: [1, 5], role: 'power' },
+    { id: 'V+', name: 'Red wire (power)', help: 'Connect it to 5V, or to VIN on an ESP board.', at: [1, 5], role: 'power' },
     { id: 'SIG', name: 'Orange wire (signal)', help: 'Tells the servo which angle to turn to. Connect it to a digital pin like 9.', at: [1, 6], role: 'signal' },
   ],
   props: [], controls: [], stateKeys: ['angle', 'broken'],

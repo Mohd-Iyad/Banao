@@ -5,7 +5,7 @@ import { seen, show, showBroken } from './live'
 
 const signalLamp = (x: number, y: number) => lamp('p-on', x, y, 9, 5.4, '#7FA08F', '#A8F5C4', '#5BE38F')
 
-const power = (x: number, y: number): PinDef => ({ id: 'VCC', name: 'VCC (power)', help: 'Power for the sensor. Connect it to 5V.', at: [x, y], role: 'power' })
+const power = (x: number, y: number, help = 'Power for the sensor. Connect it to 5V, or to 3V3 on an ESP board.'): PinDef => ({ id: 'VCC', name: 'VCC (power)', help, at: [x, y], role: 'power' })
 const ground = (x: number, y: number): PinDef => ({ id: 'GND', name: 'GND (ground)', help: 'Connect it to GND on the board.', at: [x, y], role: 'ground' })
 
 export const ldr: PartDef = {
@@ -58,7 +58,7 @@ export const hcsr04: PartDef = {
   help: 'Measures how far away something is, like a bat. It sends a sound too high to hear and times the echo.',
   size: [19, 10], anchor: [8, 9.5], mount: 'legs',
   pins: [
-    power(8, 9.5),
+    power(8, 9.5, 'Power for the sensor. Connect it to 5V, or to VIN on an ESP board.'),
     { id: 'TRIG', name: 'TRIG (send)', help: 'A short pulse here tells the sensor to send its sound.', at: [9, 9.5], role: 'digital' },
     { id: 'ECHO', name: 'ECHO (listen)', help: 'Stays HIGH until the echo comes back. A longer time means further away.', at: [10, 9.5], role: 'digital' },
     ground(11, 9.5),

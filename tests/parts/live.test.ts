@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { PARTS } from '../../src/parts'
 import type { PartState } from '../../src/parts/def'
+import { LCD_AT } from '../../src/parts/displays'
+import { LETTER, letters } from '../../src/parts/letters'
 import { digits } from '../../src/parts/digits'
 
 /** Stands in for a drawn part: remembers the attributes of every named piece and has nothing else to change */
@@ -27,9 +29,25 @@ test('controls and moving pieces follow the state', () => {
   const supply = drawn('supply'); supply.live({ volts: 12.34, amps: .5, limiting: true }); expect(supply.get('p-volts', 'd')).toBe(digits('12.34', 24, 24, 21)); expect(supply.get('p-limit')).toBe('1')
 })
 
+test('the new displays and switches follow the state', () => {
+  const lcd = drawn('lcd1602'); lcd.live({ text: 'Hi'.padEnd(32), glyphs: '', light: 1 }); expect(lcd.get('p-text', 'd')).toBe(letters('Hi', '', LCD_AT[0], LCD_AT[1])); expect(lcd.get('p-light')).toBe('1')
+  lcd.live({ text: 'Hi', glyphs: '', light: 0 }); expect(lcd.get('p-light')).toBe('0'); expect(Number(lcd.get('p-text'))).toBeLessThan(.5)
+  const seg = drawn('sevenseg'); seg.live({ a: 1, b: .25, dp: 0 }); expect(['p-a', 'p-b', 'p-dp'].map(c => seg.get(c))).toEqual(['1', '0.5', '0'])
+  const sw = drawn('switch'); sw.live({ right: true }); expect(sw.get('p-knob', 'transform')).toBe('translate(13 0)')
+  const pir = drawn('pir'); pir.live({ move: true }); expect(pir.get('p-move')).toBe('1')
+})
+
+test('the letters of the screen are made of the right dots', () => {
+  expect(letters('-', '', 0, 0)).toBe('M0.0 7.8h8.4')
+  expect(letters('\uE001', '0'.repeat(8) + 'V000000H', 0, 0)).toBe('M0.0 0.0h8.4M0.0 18.2h0.0M8.4 18.2h0.0')
+  expect(letters(' '.repeat(16) + '-', '', 0, 0)).toBe(`M0.0 ${(7.8 + LETTER.y).toFixed(1)}h8.4`)
+  for (let c = 33; c < 127; c++) expect(letters(String.fromCharCode(c), '', 0, 0), String.fromCharCode(c)).not.toBe('')
+  expect(letters('° →█', '', 0, 0)).not.toMatch(/NaN/)
+})
+
 test('missing or damaged numbers never reach the drawing', () => {
   for (const type of Object.keys(PARTS).filter(t => PARTS[t].live)) for (const v of [undefined, NaN, Infinity, 'x']) {
     const d = drawn(type); d.live(Object.fromEntries(PARTS[type].stateKeys.map(k => [k, v])) as PartState)
-    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
+    for (const c of ['p-glow', 'p-lit', 'p-knob', 'p-horn', 'p-fan', 'p-volts', 'p-sound', 'p-text', 'p-light', 'p-wet', 'p-gas', 'p-warm', 'p-a']) for (const a of ['opacity', 'transform', 'd', 'color']) { let got; try { got = d.get(c, a) } catch { continue } expect(got ?? '').not.toMatch(/NaN|Infinity|undefined/) }
   }
 })

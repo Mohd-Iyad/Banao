@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'preact/hooks'
 import { LessonPanel } from '../lessons/LessonPanel'
+import { measured } from '../lessons/expect'
 import { lesson, lessonCode } from '../lessons/state'
 import { nudge } from './bridge'
 import { FootBar } from './FootBar'
 import { Piece } from './pieces'
 import { RunRow } from './RunRow'
 import { splitRef } from '../model/types'
-import { frame, nets, screen, view } from './store'
+import { frame, nets, project, screen, view } from './store'
+import { boardOf } from '../parts/boards'
+import { MakingCard } from './MakingCard'
 
 /** The voltage a lesson measures, shown beside the number the code prints */
 function useVolts() {
-  const m = lesson.value?.steps.find(s => s.kind === 'measure' && 'ref' in s.point.at); if (m?.kind !== 'measure' || !('ref' in m.point.at)) return undefined
-  const r = m.point.at.ref; return { label: `Voltage at ${splitRef(r)[0] === 'uno' ? 'pin' : 'hole'} ${splitRef(r)[1]}`, value: frame.value?.volts[nets.value.of(r)] ?? null }
+  const m = lesson.value?.steps.find(s => s.kind === 'measure'); if (m?.kind !== 'measure') return undefined
+  const r = 'ref' in m.point.at ? m.point.at.ref : measured(m.until); if (!r) return undefined
+  return { label: `Voltage at ${splitRef(r)[0] === boardOf(project.value)?.id ? 'pin' : 'hole'} ${splitRef(r)[1]}`, value: frame.value?.volts[nets.value.of(r)] ?? null }
 }
 
 /** The lesson and the workbench share this: steps or parts, the circuit, the code */
@@ -33,7 +37,7 @@ export function Workspace() {
     <section class="code" aria-label="Code and Serial monitor">
       <RunRow />
       <button type="button" class="btn small code-toggle" aria-expanded={codeOpen} onClick={() => setCode(!codeOpen)}>{codeOpen ? 'Hide the code' : 'Show the code'}</button>
-      <div class="codebox"><Piece from="../code/CodePanel.tsx" name="CodePanel" what="The code box" with={{ resetTo: lessonCode.value, volts: useVolts() }} /></div>
+      <div class="codebox"><Piece from="../code/CodePanel.tsx" name="CodePanel" what="The code box" with={{ resetTo: lessonCode.value, volts: useVolts() }} /><MakingCard /></div>
     </section>
     <FootBar />
   </div>

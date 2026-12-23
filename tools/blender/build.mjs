@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../..')
 const blender = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 4.2/blender.exe'
 const load = async file => (await runnerImport(join(root, 'src/parts', file), { root, logLevel: 'error' })).module
 
-const { PARTS } = await load('index.ts'), layout = await load('uno-layout.ts'), palette = await load('palette.ts'), logo = await load('logo.ts')
+const { PARTS } = await load('index.ts'), layout = await load('uno-layout.ts'), { ESP } = await load('esp-layout.ts'), { BARS } = await load('displays.ts'), palette = await load('palette.ts'), logo = await load('logo.ts')
 const attr = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1]
 const defaults = def => Object.fromEntries(def.props.map(p => [p.id, p.default]))
 /** The words in a 2D drawing, so the 3D model carries the same ones in the same places */
@@ -22,7 +22,7 @@ const logoShapes = [...logo.banaoLogo(0, 0, 100, '#FFF').matchAll(/<path[^>]*>/g
 
 mkdirSync(work, { recursive: true }); mkdirSync(join(root, 'public/models'), { recursive: true })
 const parts = Object.fromEntries(Object.values(PARTS).map(d => [d.type, { size: d.size, anchor: d.anchor, mount: d.mount, pins: d.pins.map(p => ({ id: p.id, at: p.at })), grab: d.grab ?? [], texts: textsOf(d) }]))
-writeFileSync(join(work, 'layout.json'), JSON.stringify({ parts, uno: layout.UNO, palette, logo: logoShapes }))
+writeFileSync(join(work, 'layout.json'), JSON.stringify({ parts, uno: layout.UNO, esp: ESP, bars: BARS, palette, logo: logoShapes }))
 
 const wanted = process.argv.slice(2), types = wanted.length ? wanted : Object.keys(PARTS)
 const font = join(root, 'node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff')

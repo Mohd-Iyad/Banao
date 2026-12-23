@@ -1,7 +1,8 @@
 // Which line of the student's code is running, from the chip's program address
 import type { LineMap } from '../compiler/types'
 
-const WORDS = 16384
+/** Enough for the biggest chip: 128 KB of program */
+const WORDS = 65536
 export class Lines {
   /** The line shown: while library code runs, this stays at the student's line that called it */
   now: number | null = null

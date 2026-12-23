@@ -1,0 +1,32 @@
+// What happens between clicking Run and the circuit starting. The steps come from the compiler itself; they are only kept on the screen long enough to be seen.
+import { signal } from '@preact/signals'
+import type { Told } from '../compiler/queue'
+import type { CodeProblem } from '../compiler/types'
+
+export type Stage = 'wait' | Told | 'start'
+export interface Making { stage: Stage; /** The code has a mistake, so nothing was started */ wrong?: { line: number; text: string } }
+export const making = signal<Making | null>(null)
+
+export const WORDS: Record<Stage, string> = {
+  wait: 'Getting your code ready', check: 'Reading your code', build: 'Checking and building', join: 'Adding the libraries', made: 'This code is already built', start: 'Starting the circuit',
+}
+/** Shortest time on the screen, in ms: one second at most in all */
+const HOLD: Record<Stage, number> = { wait: 0, check: 280, build: 280, join: 200, made: 400, start: 240 }
+
+/** Shows the steps of one Run, one after the other. `mine`: this Run is still the newest one. */
+export function presenter(mine: () => boolean) {
+  let line = Promise.resolve(), last: Stage = 'wait'
+  making.value = { stage: 'wait' }
+  return {
+    step(stage: Stage) {
+      if (stage === last) return; last = stage
+      line = line.then(async () => { if (!mine()) return; making.value = { stage }; await new Promise(r => setTimeout(r, HOLD[stage])) })
+    },
+    /** All steps so far have been on the screen */
+    shown: () => line,
+    wrong(list: CodeProblem[]) {
+      const first = Math.min(...list.map(p => p.line))
+      making.value = { stage: last, wrong: { line: first, text: list.length === 1 ? `Found a mistake on line ${first}` : `Found ${list.length} mistakes. The first is on line ${first}` } }
+    },
+  }
+}

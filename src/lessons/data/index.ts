@@ -13,15 +13,20 @@ import { motorSwitch } from './11-motor-switch'
 import { flybackDiode } from './12-flyback-diode'
 import { motorSpeed } from './13-motor-speed'
 import { relayLesson } from './14-relay'
+import { screen } from './15-screen'
+import { motionAlarm } from './16-motion'
+import { esp32 } from './17-esp32'
+import { wifi } from './18-wifi'
 import { guardDog } from './c1-guard-dog'
 import { roomWatch } from './c2-room-watch'
 import { lightHunt } from './c3-light-hunt'
 import { smartDoorbell } from './c4-smart-doorbell'
 import { luckyButton } from './c5-lucky-button'
 
-/** Stage 1 lessons (1 to 9), then the motor lessons (10 to 14), then the challenges */
+/** Stage 1 lessons (1 to 9), then motors and power (10 to 14), screens, sensors and Wi-Fi (15 to 18), and the challenges */
 export const LESSONS: Lesson[] = [
   firstLight, pushButton, turnAKnob, nightLight, mixColours, temperature, distanceAlarm, moveAServo, roomMonitor,
   twoThings, motorSwitch, flybackDiode, motorSpeed, relayLesson,
+  screen, motionAlarm, esp32, wifi,
   guardDog, roomWatch, lightHunt, smartDoorbell, luckyButton,
 ]

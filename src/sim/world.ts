@@ -5,10 +5,14 @@ import { buildNets, type Nets } from '../model/nets'
 import { type Part, type Project, type Ref, partOf, ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
 import type { PartState } from '../parts/def'
-import { HIGH_VOLTS, LOW_VOLTS, PINS, type UnoModel, hash } from '../parts/models/uno'
-import type { Trouble } from '../parts/models/types'
+import { boardOf } from '../parts/boards'
+import { type BoardModel, hash } from '../parts/models/uno'
+import type { OnBus, Trouble } from '../parts/models/types'
+import { isEsp } from '../compiler/boards'
+import { createEsp } from './board/esp'
+import { type BoardSpec, SPECS } from './board/specs'
 import { createUno } from './board/uno'
-import type { Board, PinDrive } from './board/types'
+import type { Board, BoardHost, Cannot, PinDrive } from './board/types'
 import { Circuit, makeModels } from './electric'
 import { Troubles, cannotSolve, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
@@ -37,7 +41,7 @@ export class World {
   private now = 0
   private circuit!: Circuit
   private models
-  private uno: UnoModel | null = null; private unoPart: Part | null = null
+  private uno: BoardModel | null = null; private unoPart: Part | null = null; private spec: BoardSpec
   private board: Board | null = null
   /** World time minus board time: the board's clock stands still without power */
   private lag = 0; private awake = true; private wakeAt = 0
@@ -61,16 +65,20 @@ export class World {
     this.nets = buildNets(project, PARTS); this.controls = { ...options.controls }
     this.wiring = inspect(project, PARTS, this.nets); this.linked = inCircuit(project, PARTS, this.nets); this.flow = wireFlow(project, PARTS)
     this.models = makeModels(project, PARTS)
-    this.unoPart = project.parts.find(x => x.type === 'uno') ?? null
-    this.uno = this.unoPart && this.models.get(this.unoPart.id) as UnoModel
+    this.unoPart = boardOf(project) ?? null; this.spec = SPECS[(this.unoPart?.type ?? 'uno') as BoardSpec['type']]
+    this.uno = this.unoPart && this.models.get(this.unoPart.id) as BoardModel
     this.lines = program ? new Lines(program.lines) : null
-    for (const id of PINS) this.pins[id] = { drive: { mode: 'input', high: false }, high: false, since: 0, up: 0 }
+    for (const id of this.spec.pins) this.pins[id] = { drive: { mode: 'input', high: false }, high: false, since: 0, up: 0 }
     if (this.uno) { this.uno.seed = options.seed ?? 1; this.uno.running = !!program }
     this.connect()
     if (!this.settle()) return
     if (this.uno && program) {
-      this.board = createUno({ onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() } })
-      this.idleLevels(); for (const id of PINS) this.board.setLevel(id, this.uno.pin(id).level)
+      const host: BoardHost = {
+        onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() },
+        onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(),
+      }
+      this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host)
+      this.idleLevels(); for (const id of this.spec.pins) this.board.setLevel(id, this.uno.pin(id).level)
       this.board.load(program.bytes)
       if (this.dead) { this.awake = false; this.wakeAt = Infinity }
     }
@@ -133,8 +141,8 @@ export class World {
     const { uno, circuit: c } = this; if (dt >= 0) this.wait = Infinity; if (!uno) return
     for (const p of uno.wired) {
       if (p.drive.mode === 'output') continue
-      const n = c.nodeOf(c.nets.of(ref(this.unoPart!.id, p.id)))!, loose = p.drive.mode === 'input' && p.id !== '0' && c.floating(n), v = loose ? uno.noise(p.id, this.at / US) : c.v[n]
-      const edge = p.level ? LOW_VOLTS : HIGH_VOLTS, high = p.level ? v >= edge : v > edge
+      const n = c.nodeOf(c.nets.of(ref(this.unoPart!.id, p.id)))!, loose = p.drive.mode === 'input' && p.id !== this.spec.heard && c.floating(n), v = loose ? uno.noise(p.id, this.at / US) : c.v[n]
+      const edge = p.level ? this.spec.low : this.spec.high, high = p.level ? v >= edge : v > edge
       if (high !== p.level) { p.level = high; this.tell(p.id, high) }
       else if (dt > 0) { const rate = (v - c.was(n)) / dt, s = (edge - v) / rate; if (s > 0) this.wait = Math.min(this.wait, Math.max(s, 4e-6)) }
     }
@@ -143,8 +151,8 @@ export class World {
   private mark(x: { high: boolean; since: number; up: number }, high: boolean) { const c = Math.max(this.at, x.since); if (x.high) x.up += c - x.since; x.since = c; x.high = high }
   /** Pins with nothing on them pick up noise too */
   private idleLevels() {
-    const { uno } = this; if (!uno) return
-    for (const id of PINS) { const p = uno.pin(id); if (!p.out && p.drive.mode !== 'output') { const v = id === '0' || p.drive.mode === 'pullup' ? 5 : uno.noise(id, this.now / US), high = p.level ? v >= LOW_VOLTS : v > HIGH_VOLTS; if (high !== p.level || this.now === 0) { p.level = high; this.tell(id, high) } } }
+    const { uno, spec } = this; if (!uno) return
+    for (const id of spec.pins) { const p = uno.pin(id); if (!p.out && p.drive.mode !== 'output') { const v = id === spec.heard || p.drive.mode === 'pullup' ? spec.volts : p.drive.mode === 'pulldown' ? 0 : uno.noise(id, this.now / US), high = p.level ? v >= spec.low : v > spec.high; if (high !== p.level || this.now === 0) { p.level = high; this.tell(id, high) } } }
   }
 
   // ---- What the board asks for ----
@@ -155,21 +163,21 @@ export class World {
     const was = x.drive; x.drive = d
     if (x.high) x.up += Math.max(0, c - x.since); x.since = Math.max(x.since, c); x.high = d.mode === 'input' ? uno.pin(pin).level : d.high
     uno.drive(pin, d); this.lookSoon()
-    if (!wired) { if (d.mode === 'pullup') { uno.pin(pin).level = true; this.tell(pin, true) } if (this.scope) this.watch(0); return }
+    if (!wired) { if (d.mode === 'pullup' || d.mode === 'pulldown') { const high = d.mode === 'pullup'; uno.pin(pin).level = high; this.tell(pin, high) } if (this.scope) this.watch(0); return }
     if (was.mode !== d.mode) this.look()
     if (this.quick || this.scope) this.settle()
   }
 
   private readVolts(pin: string, cycle: number): number {
     const c = cycle + this.lag, uno = this.uno!, p = uno.pin(pin); this.lookSoon()
-    if (!p.out) return p.drive.mode === 'pullup' ? 5 : uno.noise(pin, c / US)
+    if (!p.out) return p.drive.mode === 'pullup' ? this.spec.volts : p.drive.mode === 'pulldown' ? 0 : p.drive.mode === 'output' ? p.drive.volts ?? (p.drive.high ? this.spec.volts : 0) : uno.noise(pin, c / US)
     if (!this.reach(c)) return 0
     const n = this.circuit.nodeOf(this.circuit.nets.of(ref(this.unoPart!.id, pin)))!
     if (p.drive.mode === 'input' && this.circuit.floating(n)) return uno.noise(pin, c / US)
-    // The chip compares with its own 5 V, whatever that really is
-    return this.circuit.v[n] / Math.max(1, uno.rail > 5.5 ? 5 : this.circuit.v[this.railNode]) * 5
+    // The chip compares with its own supply, whatever that really is
+    const { volts } = this.spec; return this.circuit.v[n] / Math.max(1, uno.rail > volts * 1.1 ? volts : this.circuit.v[this.railNode]) * volts
   }
-  private get railNode() { return this.circuit.nodeOf(this.circuit.nets.of(ref(this.unoPart!.id, '5V')))! }
+  private get railNode() { return this.circuit.nodeOf(this.circuit.nets.of(ref(this.unoPart!.id, this.spec.rail)))! }
 
   // ---- Time ----
 
@@ -226,9 +234,33 @@ export class World {
     this.nextTick += TICK
     const c = this.circuit; c.endTick()
     for (const x of c.placed) x.model.tick?.(1 / 200)
-    this.idleLevels(); this.swapped(); this.spike(); if (this.lines && !this.exact) this.follow = LOOK_FOR
+    this.idleLevels(); this.swapped(); this.cannots(); this.spike(); if (this.lines && !this.exact) this.follow = LOOK_FOR
     if (this.uno?.wired.some(p => p.drive.mode === 'input')) for (let i = 1; i < 5; i++) this.after(i * 1000, () => this.levels(-1))
     if (c.dirty) this.settle()
+  }
+
+  /** What the code asked of a pin that the pin cannot do */
+  private cannot = new Map<string, Cannot>()
+  private cannots() {
+    for (const [pin, why] of this.cannot) this.troubles.add(this.unoPart!, {
+      kind: 'wrong-pin', level: 'warn', pin, ...(why === 'output' ? { symptom: `Pin ${pin} cannot switch anything.`, explain: `Pin ${pin} of this board can only listen. Move the wire to another pin, like 4 or 5, and change the number in the code.` }
+        : why === 'analog' ? { symptom: `Pin ${pin} cannot measure.`, explain: `analogRead does not work on pin ${pin}. Use ${this.spec.type === 'esp8266' ? 'A0' : 'pin 32, 33, 34 or 35'} instead.` }
+          : { symptom: `Pin ${pin} cannot measure now.`, explain: `Wi-Fi uses the same part of the chip, so analogRead gives 0 on this pin. Use pin 32, 33, 34 or 35 instead.` }),
+    }, this.t)
+  }
+
+  /** The screens and sensors whose two bus wires reach the pins that the board talks on */
+  private bus(): BoardHost['bus'] {
+    let now: OnBus | null = null
+    return {
+      open: (address, write) => {
+        const wire = this.board && 'wire' in this.board ? this.board.wire as [string, string] : ['A4', 'A5'], on = (id: string, pin: string, to: string) => !!to && this.nets.joined(ref(id, pin), ref(this.unoPart!.id, to))
+        this.reach(this.board!.cycle + this.lag)
+        now = this.circuit.placed.find(({ part, model: m }) => m.bus && m.bus.address() === address && m.bus.ready() && on(part.id, m.bus.sda, wire[0]) && on(part.id, m.bus.scl, wire[1]))?.model.bus ?? null
+        now?.open?.(); return !!now && (write || !!now.read)
+      },
+      write: b => now?.write(b), read: () => now?.read?.() ?? 0xff,
+    }
   }
 
   /** TRIG and ECHO on each other's pins: the board sends to ECHO and listens to TRIG */
@@ -284,7 +316,7 @@ export class World {
   /** Volts right now */
   voltsAt(r: Ref): number {
     const n = this.circuit.nodeOf(this.circuit.nets.of(r)); if (n !== undefined) return this.circuit.v[n]
-    const pin = this.lonePin(this.nets.of(r)); return pin && this.pins[pin].drive.mode !== 'input' && this.pins[pin].high ? this.uno!.rail : 0
+    const pin = this.lonePin(this.nets.of(r)); return pin ? this.pins[pin].drive.volts ?? (this.pins[pin].drive.mode !== 'input' && this.pins[pin].high ? this.uno!.rail : 0) : 0
   }
   /** The board pin on a net that has no other parts */
   private lonePin(group: number): string | null { for (const r of this.nets.groups[group] ?? []) { const [id, q] = splitRef(r); if (id === this.unoPart?.id && this.pins[q]) return q } return null }
@@ -301,8 +333,8 @@ export class World {
     const { circuit: c, now, uno } = this, span = Math.max(1, now - this.frameAt), pins: Record<string, PinState> = {}, parts: Record<string, PartState> = {}, amps: Record<string, number> = {}
     c.endFrame()
     if (uno) {
-      for (const id of PINS) { const x = this.pins[id]; if (x.high) x.up += Math.max(0, now - x.since); x.since = Math.max(x.since, now); pins[id] = { mode: x.drive.mode, high: x.high, duty: Math.min(1, x.up / span) }; x.up = 0 }
-      uno.lights.L = pins['13'].mode === 'output' ? pins['13'].duty : 0; uno.lights.TX = this.bytes.length ? 1 : 0; uno.lights.RX = this.heard ? 1 : 0
+      for (const id of this.spec.pins) { const x = this.pins[id]; if (x.high) x.up += Math.max(0, now - x.since); x.since = Math.max(x.since, now); pins[id] = { mode: x.drive.mode, high: x.high, duty: Math.min(1, x.up / span) }; x.up = 0 }
+      const l = pins[this.spec.light]; uno.lights.L = l.mode === 'output' ? this.spec.lit ? l.duty : 1 - l.duty : 0; uno.lights.TX = this.bytes.length ? 1 : 0; uno.lights.RX = this.heard ? 1 : 0
     }
     for (const x of c.placed) { parts[x.part.id] = x.model.read(); const m = x.model.main?.(); if (m) amps[x.part.id] = m.frameAmps }
     const into = new Map<Ref, number>()
@@ -312,14 +344,14 @@ export class World {
       if (x.pinB) { const r = ref(x.part, x.pinB); into.set(r, (into.get(r) ?? 0) - x.frameAmps) }
     }
     const loose = new Map<number, number>()
-    if (uno) for (const p of uno.wired) if (p.drive.mode === 'input' && p.id !== '0') {
+    if (uno) for (const p of uno.wired) if (p.drive.mode === 'input' && p.id !== this.spec.heard) {
       const n = c.nodeOf(c.nets.of(ref(this.unoPart!.id, p.id)))!
       if (c.floating(n)) { let s = 0; for (let i = 0; i < 16; i++) s += uno.noise(p.id, (now - span * (i + hash(i, now)) / 16) / US); loose.set(this.nets.of(ref(this.unoPart!.id, p.id)), s / 16) }
     }
     const volts = this.stuck ? [] : this.nets.groups.map((g, i) => {
       const noise = loose.get(i); if (noise !== undefined) return noise
       const n = c.nodeOf(c.nets.of(g[0])); if (n !== undefined) return c.frameMean[n]
-      const pin = this.lonePin(i); return pin && pins[pin].mode !== 'input' ? pins[pin].duty * uno!.rail : 0
+      const pin = this.lonePin(i); return pin ? this.pins[pin].drive.volts ?? (pins[pin].mode !== 'input' ? pins[pin].duty * uno!.rail : 0) : 0
     })
     const serial = this.text.decode(Uint8Array.from(this.bytes), { stream: true })
     this.bytes = []; this.heard = false; this.frameAt = now
