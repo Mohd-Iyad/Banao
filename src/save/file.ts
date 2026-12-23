@@ -9,7 +9,7 @@ export type FileResult =
   | { ok: false; why: string }
 
 export const VERSION = 1
-const MAX = { depth: 20, bends: 200, place: 10_000, title: 120, text: 20_000, props: 100 }
+const MAX = { depth: 20, bends: 200, place: 10_000, title: 120, text: 20_000, props: 100, blocks: 400_000 }
 const COLORS: readonly string[] = ['black', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white'] satisfies WireColor[]
 
 // Writing
@@ -38,7 +38,7 @@ export function toFile(p: Project): string {
     format: 'banao', formatVersion: VERSION, meta: ordered(p.meta, ['title', 'author', 'notes', 'goal']),
     parts: p.parts.map(part => ordered({ ...part, leads: part.leads && ordered(part.leads, []), props: part.props && ordered(part.props, []) }, ['id', 'type', 'at', 'rot', 'leads', 'props'])),
     wires: p.wires.map(w => ordered(w, ['id', 'from', 'to', 'color', 'bends'])),
-    code: p.code.map(c => ordered(c, ['name', 'text'])), view: ordered(p.view, ['mode', 'center', 'zoom']),
+    code: p.code.map(c => ordered(c, ['name', 'text'])), view: ordered(p.view, ['mode', 'center', 'zoom']), ...(p.blocks && { blocks: p.blocks }),
   }, '', true) + '\n'
 }
 
@@ -215,7 +215,7 @@ class Reader {
     return {
       format: 'banao', formatVersion: VERSION,
       meta: { title, author: this.text(meta.author, 'author', MAX.title, true), notes: this.text(meta.notes, 'notes', MAX.text), ...(meta.goal !== undefined && { goal: this.text(meta.goal, 'goal', MAX.text) }) },
-      parts, wires, code, view: this.view(raw.view, fresh.view),
+      parts, wires, code, view: this.view(raw.view, fresh.view), ...(typeof raw.blocks === 'string' && raw.blocks.length <= MAX.blocks && { blocks: raw.blocks }),
     }
   }
   view(raw: unknown, fresh: Project['view']): Project['view'] {

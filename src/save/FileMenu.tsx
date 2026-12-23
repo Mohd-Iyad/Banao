@@ -5,6 +5,7 @@ import { Dialog } from './Dialog'
 import Export from './Export'
 import MyProjects from './MyProjects'
 import Prepare from './Prepare'
+import Share from './Share'
 import { copyToChange, readOnly, refusedChange, saveProblem } from './store'
 import './index'
 import './save.css'
@@ -37,10 +38,10 @@ function Rename({ close }: { close: () => void }) {
   )
 }
 
-type Panel = 'projects' | 'rename' | 'prepare' | 'export' | 'sketch'
+type Panel = 'share' | 'projects' | 'rename' | 'prepare' | 'export' | 'sketch'
 export default function FileMenu() {
   const [open, setOpen] = useState(false), [panel, setPanel] = useState<Panel | null>(null), [hidden, setHidden] = useState(false)
-  const button = useRef<HTMLButtonElement>(null), exporter = useRef<HTMLButtonElement>(null), /** Where the message about the saved file goes */ from = useRef<Element | null>(null), menu = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null), exporter = useRef<HTMLButtonElement>(null), sharer = useRef<HTMLButtonElement>(null), /** Where the message about the saved file goes */ from = useRef<Element | null>(null), menu = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
   useEffect(() => setHidden(false), [readOnly.value, refusedChange.value, fileNotes.value, saveProblem.value])
   // Before the next paint, so a quick second key press already lands in the menu
   useLayoutEffect(() => {
@@ -64,6 +65,7 @@ export default function FileMenu() {
   return (
     <div class="save-menu" ref={box}>
       <button type="button" ref={button} class="save-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) } }}>File <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg></button>
+      <button type="button" class="save-btn" ref={sharer} aria-haspopup="dialog" onClick={() => setPanel('share')}>Share</button>
       <button type="button" class="save-btn" ref={exporter} aria-haspopup="dialog" onClick={() => { from.current = exporter.current!; setPanel('export') }}>Export</button>
       {open && (
         <div class="save-pop" role="menu" aria-label="File" ref={menu} onKeyDown={keys}>
@@ -72,6 +74,7 @@ export default function FileMenu() {
           {item('My projects', STATUS[saved.value], () => setPanel('projects'))}
           {item('Rename this project', project.value.meta.title || 'Untitled project', () => setPanel('rename'))}
           <hr />
+          {item('Share with a link', 'Others get their own copy', () => setPanel('share'))}
           {item('Export project', 'As Banao, PDF, Word or Arduino code', () => { from.current = at(); setPanel('export') })}
           {item('Save the code as .ino', 'For a real board', () => { from.current = at(); setPanel('sketch') })}
           <hr />
@@ -82,6 +85,7 @@ export default function FileMenu() {
       {panel === 'projects' && <MyProjects close={close} from={at()} />}
       {panel === 'rename' && <Rename close={close} />}
       {(panel === 'export' || panel === 'sketch') && <Export first={panel === 'sketch' ? 'ino' : 'banao'} from={from.current!} close={close} />}
+      {panel === 'share' && <Share close={close} save={() => { from.current = exporter.current!; setPanel('export') }} />}
       {panel === 'prepare' && <Prepare close={close} />}
       {dropping.value && <div class="save-drop" aria-hidden="true"><b>Drop the file to open it</b></div>}
     </div>

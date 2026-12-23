@@ -56,6 +56,12 @@ export function headerSide(names: string[], pinX: number, blockX: number, y0: nu
     rect(blockX, y0 - 5, 8, n * 10, 1.5, PLASTIC[0], INK, 1.2) + rect(blockX + 1.4, y0 - 3.5, 1.6, n * 10 - 3, .8, PLASTIC[1]) +
     names.map((s, i) => text(blockX + 11, y0 + i * 10 + 2.7, s, { anchor: 'start' })).join('')
 }
+/** A chip with two rows of `n` legs, 3 holes apart, seen from above. The notch and the dot are at its first leg. */
+export const dip = (n: number, label: string, size: number, at: Pt = [5 * n + 7, 27.8]) => Array.from({ length: n }, (_, i) => lead(`M${i * 10 + 10} 15V10`) + lead(`M${i * 10 + 10} 35V40`)).join('') +
+  rect(3, 13, 10 * n + 4, 24, 2.5, PLASTIC[0], INK) + rect(4.5, 32, 10 * n + 1, 3.8, 1.5, PLASTIC[2]) + rect(10, 15, 10 * n - 5, 1.8, .9, PLASTIC[1]) + path('M3.7 21a4 4 0 0 1 0 8z', PLASTIC[1], INK, 1) + circ(10, 31, 1.7, CREAM) + text(...at, label, { size })
+/** A power part with a metal back and three legs. `inner` is what is printed on it. */
+export const to220 = (inner: string) => [10, 20, 30].map(x => lead(`M${x} 56V85`)).join('') + rect(2, 2, 36, 30, 2.5, METAL[0], INK) + rect(4, 3.8, 32, 1.6, .8, METAL[1]) + circ(20, 13.5, 5.5, CREAM, INK, 1.2) +
+  rect(1, 23, 38, 36, 2.5, PLASTIC[0], INK) + rect(3, 25, 34, 1.8, .9, PLASTIC[1]) + rect(1.7, 55, 36.6, 3.3, 1, PLASTIC[2]) + inner + scorch(32, 22, .8)
 /** Small screw that sets a level, 18 square */
 export const trimmer = (x: number, y: number) => rect(x, y, 18, 18, 2, SKY[0], INK, 1.2) + rect(x + 1.4, y + 13.4, 15.2, 3.2, 1, SKY[2]) +
   circ(x + 9, y + 8.2, 5.4, METAL[0], INK, 1) + path(`M${x + 6} ${y + 8.2}h6M${x + 9} ${y + 5.2}v6`, null, INK, 1.3)

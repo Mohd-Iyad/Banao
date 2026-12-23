@@ -16,6 +16,9 @@ const resistorBody = (ohms: number) => {
 }
 const diodeBody = rect(-11, -6, 22, 12, 2, PLASTIC[0]) + rect(-9.5, 2.8, 19, 2.2, 1, PLASTIC[2]) + rect(-9.5, -4.6, 19, 1.6, .8, PLASTIC[1]) + rect(5, -6, 4, 12, 0, METAL[0]) +
   path('M-6.5 -2.6L-1.5 0L-6.5 2.6z', CREAM) + path('M-.6 -2.8v5.6', null, CREAM, 1.3) + rect(-11, -6, 22, 12, 2, null, INK)
+/** The band is bent like a Z, so that nobody takes it for a normal diode */
+const zenerBody = rect(-11, -6, 22, 12, 2, CERAMIC[0]) + rect(-9.5, 2.8, 19, 2.2, 1, CERAMIC[2]) + rect(-9.5, -4.6, 19, 1.6, .8, CERAMIC[1]) + rect(5, -6, 4, 12, 0, PLASTIC[0]) +
+  path('M-6.5 -2.6L-1.5 0L-6.5 2.6z', CREAM) + path('M-2.6 -3.4L-.6 -2.6V2.6L1.4 3.4', null, CREAM, 1.3) + rect(-11, -6, 22, 12, 2, null, INK)
 const CERAMIC_DISC = 'M0 -12.5a8 12.5 0 0 1 0 25a8 12.5 0 0 1 0 -25z'
 const ceramicBody = path(CERAMIC_DISC, CERAMIC[0]) + path('M4 -10.8a8 12.5 0 0 1 -4 23.3a9 12.5 0 0 0 4 -23.3z', CERAMIC[2]) + path('M-4.6 -3a5 8 0 0 1 2.6 -5.6', null, CERAMIC[1], 1.8) + path(CERAMIC_DISC, null, INK)
 const loops = 'M-13 7L-10 -7M-8 7L-5 -7M-3 7L0 -7M2 7L5 -7M7 7L10 -7M12 7L13.5 -4'
@@ -46,6 +49,20 @@ export const diode: PartDef = {
   ],
   props: [], controls: [], stateKeys: ['broken'],
   draw: (_p, span) => stretch([1, 1], 4, span, l => onLead(l, 23, diodeBody)),
+  live: showBroken,
+}
+
+export const zener: PartDef = {
+  type: 'zener', name: 'Zener diode', group: 'Basic parts', words: ['diode', 'voltage', 'volts', 'limit', 'protect', 'clamp', 'steady'],
+  help: 'Lets electricity through backwards, but only above its own voltage. So it holds a voltage steady. It always needs a resistor.',
+  size: [6, 2], anchor: [1, 1], mount: 'stretch',
+  pins: [
+    { id: 'A', name: 'Plain end (-)', help: 'Connect it to GND.', at: [1, 1], role: 'passive' },
+    { id: 'K', name: 'Stripe end (+)', help: 'Goes towards the +, behind a resistor. The steady voltage is here.', at: [5, 1], role: 'passive' },
+  ],
+  props: [{ id: 'volts', name: 'Voltage', kind: 'choice', default: '5.1', choices: ['3.3', '5.1', '9.1', '12'].map(value => ({ value, name: `${value} V` })) }],
+  controls: [], stateKeys: ['broken'],
+  draw: (_p, span) => stretch([1, 1], 4, span, l => onLead(l, 23, zenerBody)),
   live: showBroken,
 }
 

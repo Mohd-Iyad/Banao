@@ -14,12 +14,13 @@ import styleMod from '../../node_modules/style-mod/LICENSE?raw'
 import keyname from '../../node_modules/w3c-keyname/LICENSE?raw'
 import crelt from '../../node_modules/crelt/LICENSE?raw'
 import cluster from '../../node_modules/@marijn/find-cluster-break/LICENSE?raw'
+import blockly from '../../node_modules/blockly/LICENSE?raw'
 import { PARTS } from '../parts'
 import { BOARD, type Credit, MODELS, OURS, PAGE } from './credits'
 import { goHome } from './place'
 
 /** The licence of each package. The build checks that the notice of every shipped package is on this page. */
-const TEXT: Record<string, string> = {
+const TEXT: Record<string, string> = { Blockly: `Copyright 2012 Google LLC\n\n${blockly}`,
   'Atkinson Hyperlegible Next': next, 'Atkinson Hyperlegible Mono': mono, Preact: preact, 'Preact Signals': signals, 'Three.js': three, meshoptimizer: meshopt, CodeMirror: codemirror, Lezer: [lezer, lezerCpp].join('\n\n'),
   'style-mod, w3c-keyname, crelt and find-cluster-break': [styleMod, keyname, crelt, cluster].join('\n\n'), avr8js, ArduinoJson: json,
 }
@@ -35,7 +36,7 @@ export default function Credits() {
   return <main class="credits">
     <button type="button" class="btn" onClick={goHome}>Home page</button>
     <Part title="About Banao"><p>Banao is a free simulator for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. Its drawings, 3D models, lessons and sounds are its own work.</p>
-      <p>Made by Mohammed Iyad, with help from Salsabeel K.</p>
+      <p>Developed by Mohd Iyad, co-developed by Salsabeel K.</p>
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>
     <Part title="Made for Banao"><List of={OURS}><li><h3>3D models</h3><p>All {Object.keys(MODELS).length} are made by Banao's own scripts</p><p>By {makers().map(([by]) => by).join(' and ')}. GPL-3.0-only.</p>

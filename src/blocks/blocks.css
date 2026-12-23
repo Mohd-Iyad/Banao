@@ -1,0 +1,89 @@
+.code-panel.blocks-on { display: flex; flex-direction: column }
+.blocks-on > * { flex: none }
+.blocks-on > .bb-top { flex: var(--share) 1 0; min-height: 200px; min-width: 0; position: relative; overflow: hidden; background: var(--canvas) }
+.blocks-on > .code-divider { height: 9px }
+.blocks-on > .bb-under { flex: var(--share) 1 0; min-height: 120px; min-width: 0; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); container: under / inline-size }
+.bb-table { position: absolute; inset: 0 }
+.bb-zoom { display: flex; gap: 6px }
+.bb-zoom button { display: grid; place-items: center; width: 36px; height: 32px; padding: 0 }
+
+/* Under the blocks: the code and the Serial monitor, beside each other if there is room, or one of them */
+.bb-code { min-width: 0; min-height: 0; display: grid; grid-template: 40px minmax(0, 1fr) / minmax(0, 1fr) }
+.bb-tabs { display: none }
+@container under (max-width: 759px) {
+  .bb-tabs { display: flex; position: absolute; z-index: 3; top: 5px; left: 8px }
+  .bb-under .bb-code .code-bar h2, .bb-under .serial .code-bar h2 { visibility: hidden }
+  .show-code .serial, .show-serial .bb-code { display: none }
+}
+@container under (min-width: 760px) { .bb-code { grid-column: 1 } .bb-under .serial { grid-column: 2; border-left: 1px solid var(--edge) } }
+.bb-under { grid-auto-columns: minmax(0, .8fr) }
+
+/* The bin, and what stands on the table */
+.bb-bin { position: absolute; z-index: 21; right: 20px; bottom: 20px; width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--control); border-radius: 10px; background: var(--panel); color: var(--ink2) }
+.bb-bin:hover { background: var(--tint); border-color: var(--action); color: var(--ink) }
+.bb-bin.open { border-color: var(--bad); background: var(--bad); color: var(--panel) }
+.bb-lid { transform-origin: 6px 9px; transition: transform .12s }
+.bb-bin.open .bb-lid { transform: rotate(-22deg) }
+.bb-hint { position: absolute; z-index: 20; left: 172px; bottom: 20px; right: 92px; width: max-content; max-width: calc(100% - 264px); padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel) }
+.bb-hint p { margin-bottom: 8px }
+.bb-hint .btn { white-space: normal; height: auto; min-height: 32px }
+.bb-table:has(.blocklyToolboxSelected) ~ .bb-hint { display: none }
+.bb-broken { position: absolute; z-index: 90; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; padding: 24px; background: var(--panel); text-align: center }
+.bb-broken :is(h3, p) { width: 100%; margin: 0 }
+.bb-broken h3 { font: 600 17px/1.3 var(--ui) }
+
+/* The categories */
+.blocks-on .blocklyToolbox { width: 152px; padding: 6px 0; border-right: 1px solid var(--edge); background: var(--panel); overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
+.blocks-on .blocklyToolboxCategory { height: 34px; margin: 0; padding: 0 8px 0 12px !important; display: flex; align-items: center; cursor: pointer }
+.blocks-on .blocklyToolboxCategory:not(.blocklyToolboxSelected):hover { background: var(--tint) }
+.blocks-on .blocklyTreeRowContentContainer { display: flex; align-items: center; gap: 10px }
+.blocks-on .blocklyToolboxCategoryIcon { visibility: visible; width: 14px; height: 14px; border-radius: 4px; background: var(--chip) }
+.blocks-on .blocklyToolboxCategoryLabel { padding: 0; font: 600 15px/1 var(--ui); color: var(--ink); cursor: inherit }
+.blocks-on .blocklyToolboxSelected .blocklyToolboxCategoryIcon { background: #fff }
+.blocks-on .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: #fff }
+.blocks-on .blocklyToolboxDelete { background: var(--bad-t) }
+@media (max-height: 800px) { .blocks-on .blocklyToolbox { padding: 2px 0 } .blocks-on .blocklyToolboxCategory { height: 26px } }
+
+/* The table and the blocks on it */
+.blocks-on .injectionDiv { --blockly-active-node-color: #E57800; --blockly-active-tree-color: var(--focus); font-family: var(--ui) }
+.blocks-on .blocklyMainBackground { stroke: none }
+.blocks-on .blocklyFlyoutBackground { fill: var(--sunken); fill-opacity: 1 }
+.blocks-on .blocklyFlyout { filter: drop-shadow(4px 0 8px rgb(20 26 44 / .16)) }
+.blocks-on .blocklyFlyoutLabelText { font: 600 15px/1 var(--ui); fill: var(--ink2) !important }
+.blocks-on .blocklyFlyoutButton { cursor: pointer }
+.blocks-on .blocklyFlyoutButtonShadow { display: none }
+.blocks-on .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: var(--panel); stroke: var(--control) }
+.blocks-on .blocklyFlyoutButton:hover .blocklyFlyoutButtonBackground { fill: var(--tint); stroke: var(--action) }
+.blocks-on .blocklyFlyoutButton .blocklyText { fill: var(--ink) }
+.blocks-on .blocklyEditableField > text:not(.blocklyDropdownText) { fill: var(--ink) }
+.blocks-on .bb-loose > .blocklyPath, .blocks-on .bb-loose .blocklyPath { fill-opacity: .45; stroke-opacity: .5 }
+.blocks-on .bb-loose .blocklyText:not(.blocklyEditableField:not(.blocklyDropdownField) > text) { fill: var(--ink) !important }
+.blocks-on .bb-loose .blocklyDropdownRect { fill: transparent !important }
+.blocks-on .bb-now > .blocklyPath { stroke: var(--ink); stroke-width: 3 }
+.blocks-on .bb-bad > .blocklyPath { stroke: var(--bad); stroke-width: 4 }
+.blocklyDragging.blocklyDraggingDelete, .blocklyDragging.blocklyDraggingDelete .blocklyField, .blocklyToolboxDelete .blocklyToolboxCategoryLabel { cursor: grabbing }
+
+/* Menus, typing and tips. Blockly puts these beside the page, not in the panel. */
+.blocklyWidgetDiv .blocklyHtmlInput { color: var(--ink); font-weight: 600 }
+.blocklyWidgetDiv .blocklyInvalidInput { background: var(--bad-t) }
+.blocklyDropDownDiv { border-radius: 8px; box-shadow: 0 6px 20px rgb(20 26 44 / .3) }
+.blocklyDropDownDiv .blocklyMenu, .blocklyWidgetDiv .blocklyMenu { font: 600 15px/1.3 var(--ui); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .6) transparent }
+.blocklyDropDownDiv .blocklyMenuItem, .blocklyWidgetDiv .blocklyMenuItem { min-width: 5em; padding: 8px 14px 8px 32px; border-radius: 5px; font: 600 15px/1.3 var(--ui) }
+.blocklyDropDownDiv .blocklyMenuItemHighlight { background: rgb(0 0 0 / .25) }
+.blocklyMenuItemSelected .blocklyMenuItemCheckbox { width: 14px; height: 14px; margin: 2px 0 0 -22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E") }
+.blocklyWidgetDiv .blocklyContextMenu { padding: 4px; border: 1px solid var(--control); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 20px rgb(20 26 44 / .24) }
+.blocklyWidgetDiv .blocklyContextMenu .blocklyMenuItem { padding: 8px 12px; color: var(--ink); font-weight: 400 }
+.blocklyWidgetDiv .blocklyMenuItemHighlight { background: var(--tint) }
+.blocklyWidgetDiv .blocklyMenuItemDisabled, .blocklyMenuItemContent .blocklyShortcutContainer .blocklyShortcut { color: var(--ink2) }
+.blocklyWidgetDiv .blocklyMenuItemDisabled { opacity: .7 }
+.blocklyTooltipDiv { max-width: 340px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgb(20 26 44 / .18); font: 400 15px/1.4 var(--ui); opacity: 1 }
+.blocklyDialog { width: min(400px, 92vw); padding: 20px; border: 1px solid var(--control); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px rgb(20 26 44 / .3); font: 400 16px/1.45 var(--ui) }
+.blocklyDialog::backdrop { background: rgb(20 26 44 / .35) }
+.blocklyDialogForm { row-gap: 14px }
+.blocklyDialogInput { height: 40px; padding: 0 12px; border: 1px solid var(--control); border-radius: 6px; background: #fff }
+.blocklyDialogButtonRow button { height: 38px; min-width: 84px; padding: 0 16px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); font-weight: 600 }
+.blocklyDialogButtonRow button:hover { background: var(--tint) }
+.blocklyDialogButtonRow .blocklyDialogConfirmButton { border-color: var(--action); background: var(--action); color: var(--panel) }
+.blocklyDialogButtonRow .blocklyDialogConfirmButton:hover { background: var(--action-d) }
+.blocklyToast { font-family: var(--ui) }
+@media (prefers-reduced-motion: reduce) { .bb-lid { transition: none } }

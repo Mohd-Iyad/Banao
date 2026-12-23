@@ -1,8 +1,23 @@
-.code-panel { --code-least: 232px; --serial-least: 120px; height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; position: relative; background: var(--panel); color: var(--ink); font: 400 15px/1.5 var(--ui) }
+.code-panel { --code-head: 40px; --code-least: 232px; --serial-least: 120px; height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; position: relative; background: var(--panel); color: var(--ink); font: 400 15px/1.5 var(--ui) }
 .code-panel *, .code-help, .code-help * { box-sizing: border-box }
 .code-panel p, .code-panel h2, .code-help p { margin: 0 }
 .code-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .code-bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--edge) }
+/* Code or blocks: only on the workbench */
+.code-panel.switched { --code-head: 48px }
+.code-bar:has(> .code-switch) { height: 48px }
+.code-switch { margin-right: auto }
+.code-switch button { min-width: 84px }
+.code-ask { position: absolute; z-index: 8; inset: 48px 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 2px solid var(--action); background: var(--panel); box-shadow: 0 8px 18px rgb(20 26 44 / .18) }
+.code-ask h3 { width: 100%; margin: 0; font: 600 17px/1.3 var(--ui) }
+.code-ask p { width: 100% }
+.code-ask #ask-text { margin-bottom: 4px }
+.code-ask-after { color: var(--ink2); font-size: 14px }
+/* Blocks need more room than code. The circuit gives it, and stays wide enough to work in. */
+.work.bench:has(.blocks-on) { --right: max(520px, 47%) }
+@media (min-width: 1081px) and (max-width: 1300px) { .work.bench:has(.blocks-on) { --side: 220px } }
+@media (min-width: 1700px) { .work.bench:has(.blocks-on) .runbar { flex-wrap: nowrap } .work.bench:has(.blocks-on) .speed { width: auto; flex: none; flex-wrap: nowrap } }
+@media (max-width: 940px) { .code-open .codebox:has(.blocks-on) { height: 72vh } }
 .code-bar h2 { flex: 1; font: 600 15px/1.3 var(--ui); white-space: nowrap }
 
 .code-btn { height: 30px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); font: 600 14px/1 var(--ui); white-space: nowrap; cursor: pointer }
@@ -43,6 +58,8 @@
 .code-box .cm-editor .code-was1 { background: color-mix(in srgb, var(--tint) 75%, var(--panel)) }
 .code-box .cm-editor .code-on { background: var(--tint) }
 .code-box .cm-editor .cm-gutterElement.code-on { border-left-color: var(--action) }
+.code-box .cm-editor .code-picked { background: #FCE7B8 }
+.code-box .cm-editor .cm-gutterElement.code-picked { border-left-color: #E57800; color: var(--ink) }
 .code-box .cm-editor .code-bad { background: var(--bad-t) }
 .code-box .cm-editor .cm-gutterElement.code-bad { border-left-color: var(--bad); color: var(--ink) }
 

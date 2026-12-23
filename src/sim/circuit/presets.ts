@@ -19,11 +19,21 @@ export const DIODE = {
   '1N4007': fit(0.93, 1, 1.8, 0.03),
   /** 0.72 V at 10 mA */
   '1N4148': fit(0.72, 0.01, 1.75, 0.6),
+  /** What is lost inside a voltage regulator, together with its transistor: 1.2 V at 10 mA, and 2 V at 1 A */
+  regulator: fit(1.5, 1, 3, 0.03),
+  /** What is lost between VCC and the output of a 555: 1.35 V at 10 mA, and 2.4 V at 200 mA */
+  timer: fit(1.35, 0.01, 3, 4),
 }
+
+/** A half watt Zener diode. It has the volts in its name at 5 mA. */
+const ZENER_OHMS = 4
+export const zener = (volts: number) => ({ ...fit(0.75, 0.01, 1.75, ZENER_OHMS), vz: volts - 0.005 * ZENER_OHMS })
 
 export const BJT = {
   '2N2222': { type: 'npn' as const, is: 1e-14, bf: 200, br: 4 },
   '2N2907': { type: 'pnp' as const, is: 1e-14, bf: 180, br: 4 },
+  /** The last transistor inside a voltage regulator. It takes next to nothing from what steers it. */
+  regulator: { type: 'npn' as const, is: 1e-14, bf: 1e8, br: 4 },
 }
 
 /** vth is a size, so it is positive for the P type too */

@@ -3,14 +3,15 @@ import { effect, signal } from '@preact/signals'
 import { emptyProject, type Project } from '../model/types'
 import { closeLesson, openLesson, own } from '../lessons/controller'
 import type { LessonState } from '../lessons/engine'
-import { at, doneIds, lessons } from '../lessons/state'
+import { at, doneIds, lessons, plan } from '../lessons/state'
+import type { Plan } from '../share/link'
 import { stopRun } from './actions'
 import { lessonId, openProject, project, screen, type Screen } from './store'
 
 /** The page chosen on the home page. Only the home page leads from one to the other. */
 export type Way = 'workshop' | 'advanced'
 interface Kept { project: Project; state: LessonState; own: Project | null }
-interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept> }
+interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept>; plan?: Plan | null }
 
 const KEY = 'banao.tab'
 export const who = signal<Way | null>(null)
@@ -26,7 +27,7 @@ function put() {
 function save() {
   if (restoring) return
   put()
-  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept }
+  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept, plan: plan.peek() }
   try { sessionStorage.setItem(KEY, JSON.stringify(t)) } catch { try { sessionStorage.setItem(KEY, JSON.stringify({ ...t, lessons: {} })) } catch { /* storage is full or off: only a reload would miss it */ } }
 }
 
@@ -48,30 +49,34 @@ export function goBench(copy?: Project) {
 }
 export function goHome() { put(); closeLesson(); show('hello') }
 export function goCredits() { put(); closeLesson(); show('credits') }
+export function goOrganise() { put(); closeLesson(); show('organise') }
+export function goCertificate() { put(); closeLesson(); show('certificate') }
 export function goReal() { put(); stopRun(); show('real') }
 export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else goLessons() }
 
 /** After loading: back to where this tab was, or the home page */
 export function begin() {
   const t = read()
-  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {} }
+  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {}; plan.value = t.plan ?? null }
   restoring = false; inHistory = true
-  if (!t?.who || t.screen === 'hello') screen.value = 'hello'
+  if (t?.screen === 'organise') goOrganise()
+  else if (!t?.who || t.screen === 'hello') screen.value = 'hello'
   else if (t.screen === 'lesson' && t.lesson && lessons.peek().some(l => l.id === t.lesson)) goLesson(t.lesson)
   else if (t.screen === 'bench' || t.screen === 'real') goBench()
   else if (t.screen === 'credits') goCredits()
+  else if (t.screen === 'certificate') goCertificate()
   else goLessons()
   inHistory = false
   history.replaceState({ screen: screen.peek(), lesson: lessonId.peek() }, '')
 
   let timer = 0
-  effect(() => { project.value; at.value; own.value; screen.value; doneIds.value; who.value; clearTimeout(timer); timer = window.setTimeout(save, 300) })
+  effect(() => { project.value; at.value; own.value; screen.value; doneIds.value; who.value; plan.value; clearTimeout(timer); timer = window.setTimeout(save, 300) })
   addEventListener('pagehide', save)
   addEventListener('popstate', (e: PopStateEvent) => {
     const s = e.state as { screen: Screen; lesson: string | null } | null; if (!s) return
     inHistory = true
     if (s.screen === 'lesson' && s.lesson) goLesson(s.lesson)
-    else if (s.screen === 'bench') goBench(); else if (s.screen === 'credits') goCredits(); else if (s.screen === 'real') goReal()
+    else if (s.screen === 'bench') goBench(); else if (s.screen === 'credits') goCredits(); else if (s.screen === 'real') goReal(); else if (s.screen === 'organise') goOrganise(); else if (s.screen === 'certificate') goCertificate()
     else if (s.screen === 'hello') { put(); closeLesson(); screen.value = 'hello' } else goLessons()
     inHistory = false
   })

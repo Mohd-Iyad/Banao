@@ -1,9 +1,8 @@
 import type { PartDef, PinDef, PropDef } from './def'
 import { BLUE, BOARD, CREAM, INK, METAL, NAVY, PLASTIC, SKY, YELLOW } from './palette'
-import { circ, group, headerDown, headerSide, lamp, lead, mountHole, path, pcb, rect, scorch, text } from './svg'
+import { circ, dip, group, headerDown, headerSide, lamp, lead, mountHole, path, pcb, rect, scorch, text, to220 } from './svg'
 import { set, show, showBroken } from './live'
 
-const legs = (from: number, to: number) => [10, 20, 30].map(x => lead(`M${x} ${from}V${to}`)).join('')
 const legNames = (names: string, y: number) => [...names].map((s, i) => text(10 + i * 10, y, s, { size: 8 })).join('')
 
 const bipolar = (type: 'npn' | 'pnp', help: string, c: string, b: string, e: string): PartDef => ({
@@ -15,7 +14,7 @@ const bipolar = (type: 'npn' | 'pnp', help: string, c: string, b: string, e: str
     { id: 'E', name: 'E (emitter)', help: e, at: [3, 5.5], role: 'passive' },
   ],
   props: [], controls: [], stateKeys: ['broken'],
-  draw: () => legs(34, 55) + path('M3 37v-26a8 8 0 0 1 8 -8h18a8 8 0 0 1 8 8v26z', PLASTIC[0], INK) + path('M6.5 12v-1.2a4.5 4.5 0 0 1 4.5 -4.5h18a4.5 4.5 0 0 1 4.5 4.5v1.2z', PLASTIC[1]) + rect(3.7, 33, 32.6, 3.3, 0, PLASTIC[2]) +
+  draw: () => [10, 20, 30].map(x => lead(`M${x} 34V55`)).join('') + path('M3 37v-26a8 8 0 0 1 8 -8h18a8 8 0 0 1 8 8v26z', PLASTIC[0], INK) + path('M6.5 12v-1.2a4.5 4.5 0 0 1 4.5 -4.5h18a4.5 4.5 0 0 1 4.5 4.5v1.2z', PLASTIC[1]) + rect(3.7, 33, 32.6, 3.3, 0, PLASTIC[2]) +
     text(20, 22.5, type.toUpperCase(), { size: 11, weight: 700 }) + legNames('CBE', 31.5) + scorch(32, 7, .7),
   live: showBroken,
 })
@@ -34,8 +33,7 @@ const mosfet = (type: 'nmos' | 'pmos', help: string, g: string, d: string, s: st
     { id: 'S', name: 'S (source)', help: s, at: [3, 8.5], role: 'passive' },
   ],
   props: [model], controls: [], stateKeys: ['broken'],
-  draw: p => legs(56, 85) + rect(2, 2, 36, 30, 2.5, METAL[0], INK) + rect(4, 3.8, 32, 1.6, .8, METAL[1]) + circ(20, 13.5, 5.5, CREAM, INK, 1.2) + rect(1, 23, 38, 36, 2.5, PLASTIC[0], INK) + rect(3, 25, 34, 1.8, .9, PLASTIC[1]) + rect(1.7, 55, 36.6, 3.3, 1, PLASTIC[2]) +
-    text(20, 36.5, `${type[0].toUpperCase()} type`, { size: 9.5, weight: 700 }) + text(20, 44.5, p.model === 'standard' ? 'for 10 V' : 'for 5 V', { size: 7.5, fill: SKY[1] }) + legNames('GDS', 53.5) + scorch(32, 22, .8),
+  draw: p => to220(text(20, 36.5, `${type[0].toUpperCase()} type`, { size: 9.5, weight: 700 }) + text(20, 44.5, p.model === 'standard' ? 'for 10 V' : 'for 5 V', { size: 7.5, fill: SKY[1] }) + legNames('GDS', 53.5)),
   live: showBroken,
 })
 export const nmos = mosfet('nmos', 'A strong switch for big things like motors. A voltage on its G leg turns it on.',
@@ -45,7 +43,7 @@ export const pmos = mosfet('pmos', 'A strong switch for the + side of a circuit.
 
 const amp = (id: string, x: number, y: number, name: string, help: string, role: PinDef['role'] = 'signal'): PinDef => ({ id, name, help, at: [x, y], role })
 export const opamp: PartDef = {
-  type: 'opamp', name: 'Op-amp (two in one chip)', group: 'Switching', words: ['amplifier', 'op amp', 'operational', 'chip', 'compare', 'louder'],
+  type: 'opamp', name: 'Op-amp (two in one chip)', group: 'Chips', words: ['amplifier', 'op amp', 'operational', 'chip', 'ic', 'compare', 'louder'],
   help: 'Makes a small voltage bigger, or compares two voltages. There are two amplifiers in one chip. Put it across the middle gap.',
   size: [5, 5], anchor: [1, 4], mount: 'legs',
   pins: [
@@ -59,8 +57,7 @@ export const opamp: PartDef = {
     amp('V+', 1, 1, 'V+ (power)', 'The + side of the power for the chip. Connect it to 5V, or to VIN on an ESP board.', 'power'),
   ],
   props: [], controls: [], stateKeys: ['broken'],
-  draw: () => [10, 20, 30, 40].map(x => lead(`M${x} 15V10`) + lead(`M${x} 35V40`)).join('') + rect(3, 13, 44, 24, 2.5, PLASTIC[0], INK) + rect(4.5, 32, 41, 3.8, 1.5, PLASTIC[2]) + rect(10, 15, 35, 1.8, .9, PLASTIC[1]) +
-    path('M3.7 21a4 4 0 0 1 0 8z', PLASTIC[1], INK, 1) + circ(10, 31, 1.7, CREAM) + text(27, 27.5, 'Op-amp', { size: 8.5 }) + scorch(42, 16, .7),
+  draw: () => dip(4, 'Op-amp', 8.5, [27, 27.5]) + scorch(42, 16, .7),
   live: showBroken,
 }
 

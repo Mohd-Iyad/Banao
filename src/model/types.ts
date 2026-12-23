@@ -28,6 +28,8 @@ export interface Project {
   wires: Wire[]
   code: CodeFile[]
   view: { mode: '2d' | '3d'; center: Pt; zoom: number }
+  /** The blocks that made the code, as text that src/blocks reads. Left out when the code was typed. */
+  blocks?: string
 }
 
 export const LIMITS = { bytes: 2_000_000, parts: 200, wires: 1000, files: 20 } as const

@@ -163,6 +163,20 @@ The footer has the licence on the left, the version in the middle and the develo
 - Errors appear only after **Run** is clicked, beside the line and in plain words. Wrong capitals get a suggestion, such as "Did you mean analogWrite?"
 - In lessons, **Reset code** puts the lesson's code back, and undo brings the student's code back. It is separate from **Restart**, which restarts the board.
 
+### Block coding [You]
+
+- On the workbench only, a switch above the code: **Code** or **Blocks**. Lessons teach typed code.
+- The real code stands beside the blocks and changes with them, so blocks lead to typing and do not replace it. **[Call]**
+- It goes one way: blocks make code. Typed code cannot become blocks, and the page says so before anything is lost. **[Call]**
+- The block library is loaded only when somebody opens Blocks, so the first visit stays light. **[Call]**
+
+### Workshops for groups [You]
+
+- The organiser page opens with a code that the owner gives out. The site holds a fingerprint of each code and never the code itself. After a right code the page stays open for ten hours in that tab, also after a reload; a new tab asks again. Links for students need no code, and show only the chosen lessons until all are done. A Pro plan has its place on that page and is not released yet. Without a server this is a polite lock: a programmer could walk around it. **[You]**
+- The page opens from the home page. Choose lessons or a ready-made set, then copy one link. Students who open it see only those lessons, in order.
+- It prints a plan with times, all the answers for helpers, and a certificate to write names on. The times are estimates.
+- When all lessons of the workshop (or the nine first lessons) have a tick, students can print a certificate. The name is typed there and is never stored or sent. Anyone can make one, so it is a keepsake and not a proof. **[Call]**
+
 ### Pointing at things
 
 When an instruction names something, the page visibly points at that exact button, pin or hole. Students must never have to search the page. **[You]**
@@ -257,6 +271,7 @@ While running, clicking operates parts. Changing the wiring asks to stop first, 
 
 - Work saves automatically in the browser a second after each change, with recent versions kept. The save status reads "Saved in this browser, not exported". **[Call]**
 - **Export** first asks for a name and a file type: Banao project, PDF, Word document or Arduino code. **[You]** A `.banao` file holds the whole project: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
+- **Share** makes a link that holds the whole project, packed, behind the `#`. Browsers do not send that part to any server, so nothing is stored online. An opened link goes through the same checks as a file, and the person gets their own copy. **[You]**
 - Nothing is uploaded or stored online. **[You]**
 - Opening a file never destroys current work: it moves to "My projects". **[Call]**
 - A file never runs by itself; the person presses Run. **[Call]**

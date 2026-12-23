@@ -1,10 +1,9 @@
 // The first page: the logo in the middle, parts lying around it like on a messy table, and the two ways in. The parts can be pushed around.
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { goCredits } from './place'
 import { MadeBy, VersionName } from './FootBar'
 import { Logo } from './Logo'
 import { PartPic } from './PartPic'
-import { choose, type Way } from './place'
+import { choose, goCredits, goOrganise, type Way } from './place'
 
 /** Part, place in percent of the page, width in pixels, turn in degrees. `edge`: also shown on slim pages */
 const TOYS: [type: string, x: number, y: number, w: number, turn: number, edge?: boolean][] = [
@@ -29,7 +28,11 @@ function Toy({ type, x, y, w, turn, edge, n }: { type: string; x: number; y: num
 }
 
 export function Home() {
-  const [ask, setAsk] = useState(false), title = useRef<HTMLHeadingElement>(null)
+  const [ask, setAsk] = useState(!!history.state?.ask), title = useRef<HTMLHeadingElement>(null)
+  // The question is a step of its own, so the browser's Back button returns from it too
+  useEffect(() => { const back = (e: PopStateEvent) => setAsk(!!e.state?.ask); addEventListener('popstate', back); return () => removeEventListener('popstate', back) }, [])
+  const open = () => { history.pushState({ screen: 'hello', lesson: null, ask: true }, ''); setAsk(true) }
+  const back = () => { if (history.state?.ask) history.back(); else setAsk(false) }
   useEffect(() => { if (ask) title.current?.focus() }, [ask])
   return <main class="home">
     <div class="toys" aria-hidden="true">
@@ -39,8 +42,10 @@ export function Home() {
     <div class="middle">
       <h1 class="sr" tabIndex={-1}>Banao home page</h1><Logo />
       {ask ? <><h2 ref={title} tabIndex={-1}>Where do you want to go?</h2>
-        <div class="ways">{WAYS.map(([id, name, about, part, go]) => <button type="button" key={id} onClick={() => choose(id)}><PartPic type={part} /><b>{name}</b><span>{about}</span><em>{go}</em></button>)}</div></>
-        : <><p>Wire a circuit, write real code and see what happens.</p><button type="button" class="btn main go" onClick={() => setAsk(true)}>Let's build</button></>}
+        <div class="ways">{WAYS.map(([id, name, about, part, go]) => <button type="button" key={id} onClick={() => choose(id)}><PartPic type={part} /><b>{name}</b><span>{about}</span><em>{go}</em></button>)}</div>
+          <div class="more-ways"><button type="button" class="btn" onClick={back}>Back</button><button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop</button></div></>
+        : <><p>Wire a circuit, write real code and see what happens.</p><button type="button" class="btn main go" onClick={open}>Let's build</button>
+          <button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop</button></>}
     </div>
     <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   </main>

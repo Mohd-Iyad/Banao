@@ -35,12 +35,14 @@ export function packageOf(id: string): string | null {
   if (path.includes('/three/examples/jsm/libs/')) { const lib = path.split('/').at(-1)!; return lib.startsWith('meshopt_') ? 'meshoptimizer' : `three/examples/jsm/libs/${lib}` }
   return /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(path)?.[1] ?? null
 }
+/** Packages whose licence file is the bare Apache text without a name in it, and the notice from the top of their source files. Each one was read by hand. */
+const NOTICES: Record<string, string> = { blockly: 'Copyright 2012 Google LLC' }
 /** What is wrong with the credits of the shipped packages. `page` is the text of the built Credits page. */
 export function packageFaults(packages: Iterable<string>, page: string, licenceOf: (name: string) => string, credits: Credit[] = ALL): string[] {
   const known = new Set(credits.flatMap(c => c.packages ?? []))
   return [...packages].sort().flatMap(p => {
     if (!known.has(p)) return [`The package ${p} is shipped, but it is not in src/app/credits.ts. Add it to \`packages\` of an entry there, and its licence text in src/app/Credits.tsx.`]
-    const notice = licenceOf(p).split(/\r?\n/).find(l => /copyright\s*(\(c\)|©|\d)/i.test(l))?.trim()
+    const notice = NOTICES[p] ?? licenceOf(p).split(/\r?\n/).find(l => /copyright\s*(\(c\)|©|\d)/i.test(l))?.trim()
     return !notice ? [`The package ${p} has no copyright line in its licence file. Look at it by hand.`] : page.includes(notice) ? [] : [`The licence of ${p} ("${notice}") is not on the Credits page. Add it in src/app/Credits.tsx.`]
   })
 }

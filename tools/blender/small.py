@@ -72,6 +72,14 @@ def diode(m, data):
         it.mark([(x+a, y+q) for a, q in pts], z + 5.95, "cream")
 
 
+def zener(m, data):
+    c = on_lead(m, 23, 8.5); it = m.body.item(smooth=50); x, y, z = c
+    along(it, c, [(-11, 5.2), (-10.2, 6), (10.2, 6), (11, 5.2)], "ceramic", 18)
+    b = m.body.item(same_as=it, smooth=50); b.tube([(x+5, y, z), (x+9, y, z)], 6.12, "plastic", 18, start=False, end=False)
+    for pts in ([(-6.5, -2.6), (-1.5, 0), (-6.5, 2.6)], [(-2.9, -4), (-.6, -3.2), (-.6, 2.6), (1.7, 3.4), (1.7, 4.6), (-1.9, 3.4), (-1.9, -2.4), (-2.9, -2.8)][::-1]):
+        it.mark([(x+a, y+q) for a, q in pts], z + 5.95, "cream")
+
+
 def capacitor(m, data):
     x, y, z = on_lead(m, 14, 9); it = m.body.item(smooth=60)
     ring = lambda t: [(x + 8*math.cos(t)*math.cos(a*math.pi/10), y + 12.5*math.cos(t)*math.sin(a*math.pi/10), z + 6.5*math.sin(t)) for a in range(20)]
@@ -150,16 +158,18 @@ def to220(m, data):
     t = n.item(); t.box(2, 2, 36, 40, 3, 8, "metal", bevel=.6); t.mark(disc(20, 13.5, 6, 16), 8, "ink"); t.mark(disc(20, 13.5, 5, 16), 8.1, "bread.dark")
     it = n.item(); it.box(1, 23, 38, 36, 3, 21, "plastic", bevel=1)
     m.words(it, 21, lambda t: not t["s"].startswith("for "))
-    for kind, s in (("logic", "for 5 V"), ("standard", "for 10 V")):
-        at = next(t for t in m.layout["texts"] if t["s"].startswith("for ")); text(m.node("state_" + kind, (20, 42, 21)).item(same_as=it), s, at["x"], at["y"], 21, at["size"], at["fill"] + ":2")
+    kinds = [t for t in m.layout["texts"] if t["s"].startswith("for ")]      # only a MOSFET comes in two kinds
+    for kind, s in (("logic", "for 5 V"), ("standard", "for 10 V")) if kinds else ():
+        at = kinds[0]; text(m.node("state_" + kind, (20, 42, 21)).item(same_as=it), s, at["x"], at["y"], 21, at["size"], at["fill"] + ":2")
     m.pins_at(0)
 
 
-def opamp(m, data):
-    n = m.body
+def dip(m, data):
+    """A chip with two rows of legs, as long as it has legs"""
+    n = m.body; long = 5*len(m.layout["pins"]) + 4
     for p in m.layout["pins"]:
         x, y = p["at"][0]*10, p["at"][1]*10; leg(n, [(x, 16 if y < 25 else 34)], x, y, 8, 1.6, 4)
-    it = n.item(); it.box(3, 13, 44, 24, 3, 17, "plastic", bevel=1.1)
+    it = n.item(); it.box(3, 13, long, 24, 3, 17, "plastic", bevel=1.1)
     it.mark([(4.2, 21)] + [(4.2 + 4*math.cos(math.radians(t)), 25 + 4*math.sin(math.radians(t))) for t in range(-75, 90, 30)] + [(4.2, 29)], 17, "socket")
     it.mark(disc(10, 31, 1.7, 8), 17, "cream"); m.words(it, 17); m.pins_at(0)
 
@@ -181,4 +191,5 @@ def buzzer(m, data):
 
 
 PARTS = dict(led=led, rgbled=rgbled, resistor=resistor, diode=diode, capacitor=capacitor, inductor=coil, ecap=ecap, button=button, potentiometer=potentiometer,
-             npn=to92, pnp=to92, nmos=to220, pmos=to220, opamp=opamp, buzzer=buzzer)
+             npn=to92, pnp=to92, nmos=to220, pmos=to220, opamp=dip, buzzer=buzzer,
+             zener=zener, reg7805=to220, lm317=to220, **{t: dip for t in ("timer555", "hc08", "hc32", "hc04", "hc00", "hc86")})

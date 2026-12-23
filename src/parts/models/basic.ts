@@ -1,5 +1,5 @@
 import type { Capacitor, Diode, Inductor, Resistor } from '../../sim/circuit/types'
-import { DIODE } from '../../sim/circuit/presets'
+import { DIODE, zener as ZENER } from '../../sim/circuit/presets'
 import type { Branch, Kit, MakeModel } from './types'
 import { amps, clamp, ohms, slow, volts, watts } from './say'
 
@@ -33,6 +33,24 @@ export const diode: MakeModel = () => {
       if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The diode burned out.', explain: `${amps(killer)} went through it, and it can only take 1 A. Check which way round it is: the stripe goes towards the + side when it protects a motor.` })
       if (heat.add(d.meanAmps, dt) > 1.5) { broken = d.dev.open = true; killer = d.meanAmps; kit.touch() }
       else if (heat.value > 1.05) kit.trouble({ kind: 'too-much-current', level: 'part', size: heat.value, symptom: 'The diode is very hot.', explain: `${amps(d.meanAmps)} is going through it, and it can only take 1 A.` })
+    },
+    read: () => ({ broken }),
+    main: () => d,
+    repair() { broken = d.dev.open = false; heat.clear(); kit.touch() },
+  }
+}
+
+/** The small glass kind can turn half a watt into heat */
+const ZENER_WATTS = 0.5, ZENER_BURN = 0.75
+export const zener: MakeModel = () => {
+  let kit: Kit, d: Branch<Diode>, broken = false, killer = 0; const heat = slow(1), cure = 'Put a bigger resistor between it and the + side.'
+  return {
+    build(k) { kit = k; d = k.diode('A', 'K', ZENER(+k.prop('volts'))); d.dev.open = broken },
+    tick(dt) {
+      if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The Zener diode burned out.', explain: `It got ${watts(killer)} of heat, and it can only take 0.5 W. ${cure} Then click Replace part.` })
+      const w = d.meanWatts
+      if (heat.add(w, dt) > ZENER_BURN) { broken = d.dev.open = true; killer = w; kit.touch() }
+      else if (heat.value > ZENER_WATTS) kit.trouble({ kind: 'too-much-current', level: 'part', size: w, symptom: 'The Zener diode is very hot.', explain: `It is getting ${watts(w)} of heat, with ${amps(d.meanAmps)} through it. It can only take 0.5 W. ${cure}` })
     },
     read: () => ({ broken }),
     main: () => d,

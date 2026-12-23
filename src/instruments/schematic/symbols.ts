@@ -1,5 +1,6 @@
 // Standard circuit symbols, drawn for Banao. Everything sits on a grid of 10. `face` is the side towards the board: x = 0, and the rest of the symbol goes to the right.
 import { type Part, type PropValue, type Ref, ref } from '../../model/types'
+import { GATES } from '../../parts/chips'
 import type { PartDef } from '../../parts/def'
 import { neat } from '../format'
 
@@ -18,6 +19,7 @@ const NAMES: Record<string, string> = {
   nano: 'Nano board', mega: 'Mega board', esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
   keypad: 'Keypad', remote: 'IR receiver', lcd16: 'Screen', neopixel: 'Light stick', matrix: 'Dot display', stepper: 'Stepper motor', bluetooth: 'Bluetooth',
   siggen: 'Signal generator', joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor', hc595: 'Shift register', sdcard: 'SD card', encoder: 'Clicking knob', dht22: 'DHT22 sensor', touch: 'Touch sensor', sound: 'Sound sensor', flame: 'Flame sensor', rain: 'Rain sensor',
+  zener: 'Zener diode', timer555: '555 timer', hc08: 'AND gates', hc32: 'OR gates', hc04: 'NOT gates', hc00: 'NAND gates', hc86: 'XOR gates', reg7805: '5 V regulator', lm317: 'Regulator',
 }
 /** "LED", or "LED 2" when there are more */
 export function nameOf(parts: Part[], part: Part, def?: PartDef): string {
@@ -32,6 +34,7 @@ export function valueOf(part: Part, def?: PartDef): string {
     case 'capacitor': case 'ecap': return neat(n('uF') * 1e-6, 'F')
     case 'inductor': return neat(n('mH') * 1e-3, 'H')
     case 'battery9v': return '9 V'
+    case 'zener': return `${setting(part, def, 'volts')} V`
     case 'led': { const c = String(setting(part, def, 'color')); return c[0].toUpperCase() + c.slice(1) }
     default: return ''
   }
@@ -44,6 +47,7 @@ const TWO: Record<string, { art: string; tall: number; ends: [string[], string[]
   resistor: { tall: 8, ends: [['1'], ['2']], art: p('M0 0H14l3 -7l5.5 14l5.5 -14l5.5 14l5.5 -14l5.5 14l2.5 -7H60') },
   led: { tall: 24, ends: [['A'], ['K']], art: p('M0 0H22M38 0H60M38 -10V10') + p('M22 -10L38 0L22 10z', 'fill') + p(arrow(36, -23, 7, -9) + arrow(44, -19, 7, -9)) },
   diode: { tall: 10, ends: [['A'], ['K']], art: p('M0 0H22M38 0H60M38 -10V10') + p('M22 -10L38 0L22 10z', 'fill') },
+  zener: { tall: 14, ends: [['A'], ['K']], art: p('M0 0H22M38 0H60M33 -14L38 -10V10L43 14') + p('M22 -10L38 0L22 10z', 'fill') },
   capacitor: { tall: 12, ends: [['1'], ['2']], art: p('M0 0H26M34 0H60M26 -12V12M34 -12V12') },
   ecap: { tall: 14, ends: [['+'], ['-']], art: p('M0 0H26M33 0H60M26 -12V12M38 -12Q28 0 38 12M14 -12V-6M11 -9H17') },
   inductor: { tall: 10, ends: [['1'], ['2']], art: p('M0 0H12a4.5 6 0 0 1 9 0a4.5 6 0 0 1 9 0a4.5 6 0 0 1 9 0a4.5 6 0 0 1 9 0H60') },
@@ -115,6 +119,12 @@ export function shapeOf(part: Part, def: PartDef, name: string, value: string): 
       return titled(block(id, name, { l: [one('+', '1IN+'), one('-', '1IN-'), one('+', '2IN+'), one('-', '2IN-')], r: [one('1', '1OUT'), one('2', '2OUT')], t: [one('V+')], b: [one('V-')] }, { l: [0, 20, 60, 80], r: [10, 70] }, 100, amp(10) + amp(70)), name)
     }
     case 'hc595': { const r = ['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map(q => one(q)); return titled(block(id, name, { l: [one('SER'), one('SRCLK'), one('RCLK'), one('OE'), one('SRCLR')], r: [...r, one('QH*', 'QHS')], t: [one('VCC')], b: [one('GND')] }, { l: [0, 40, 80, 120, 160], r: [...r.map((_, i) => i * 20), 160] }, 120), name) }
+    case 'timer555': return titled(block(id, name, { l: ['DIS', 'THR', 'TRIG', 'RESET'].map(q => one(q)), r: [one('OUT'), one('CTRL')], t: [one('VCC')], b: [one('GND')] }, { l: [0, 30, 60, 90], r: [0, 90] }, 120), name)
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': {
+      const { count } = GATES[part.type], each = count === 6 ? 20 : 50, l = def.pins.filter(q => /^\d[AB]$/.test(q.id)).map(q => q.id).sort(), r = l.filter(q => q[1] === 'A').map(q => one(`${q[0]}Y`))
+      return titled(block(id, name, { l: l.map(q => one(q)), r, t: [one('VCC')], b: [one('GND')] }, { l: l.map(q => (+q[0] - 1) * each + (q[1] === 'B' ? 20 : 0)), r: r.map((_, i) => i * each + (count === 6 ? 0 : 10)) }, 100), name)
+    }
+    case 'reg7805': case 'lm317': { const low = part.type === 'lm317' ? 'ADJ' : 'GND'; return titled(block(id, name, { l: [one('IN')], r: [one('OUT')], t: [], b: [one(low)] }, { l: [0], r: [0] }, 120), name) }
     case 'relay': return titled(block(id, name, { l: [one('IN')], r: [one('NO'), one('COM'), one('NC')], t: [one('VCC')], b: [one('GND')] }, { l: [20], r: [0, 20, 40] }, 130, p('M84 20L70 4M70 0h16M70 40h16') + '<circle cx="86" cy="20" r="2.5"/><rect x="40" y="8" width="14" height="24"/>' + p('M40 26L54 14M54 20H68', 'thin')), name)
     case 'sevenseg': { const l = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP'].map(q => one(q)), com = [{ pins: ['COM.1', 'COM.2'], label: 'COM' }], plus = setting(part, def, 'common') === 'anode'; return titled(block(id, name, { l, r: [], t: plus ? com : [], b: plus ? [] : com }, { l: l.map((_, i) => i * 20), r: [] }, 100), name) }
     case 'l298n': { const l = ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].map(q => one(q)); return titled(block(id, name, { l, r: ['OUT1', 'OUT2', 'OUT3', 'OUT4'].map(q => one(q)), t: [one('12V'), one('5V')], b: [one('GND')] }, { l: l.map((_, i) => i * 20), r: [10, 30, 70, 90] }, 150), name) }

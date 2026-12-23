@@ -1,34 +1,44 @@
 import { signal } from '@preact/signals'
-import { useRef } from 'preact/hooks'
+import type { ComponentType } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
 import { nudge } from '../app/bridge'
 import { making } from '../app/making'
+import { screen } from '../app/store'
+import { showCode, side, watchSide } from '../blocks/side'
 import './code.css'
 import { CodeBox } from './CodeBox'
+import { Divider } from './Divider'
 import { SerialArea, type Volts } from './SerialArea'
+import { Ask, Switch } from './Switch'
 
 const USUAL = 57
 /** How much of the height the code gets, in percent. The smallest sizes are in code.css. */
 const share = signal(USUAL)
-const set = (n: number) => { share.value = Math.round(Math.max(20, Math.min(90, n))); requestAnimationFrame(nudge) }
 
 export interface CodePanelProps { volts?: Volts; /** The lesson's own code. Shows "Reset code" when the student's code is different. */ resetTo?: string | null }
 
+let View: ComponentType<{ volts?: Volts }> | null = null
+/** Blockly is large, so it is only downloaded when somebody opens the blocks */
+function Blocks({ volts }: { volts?: Volts }) {
+  const [, again] = useState(0), [failed, setFailed] = useState(false)
+  const load = () => { setFailed(false); import('../blocks/BlocksView').then(m => { View = m.BlocksView; again(n => n + 1) }, () => setFailed(true)) }
+  useEffect(() => { if (!View) load() }, [])
+  if (View) return <View volts={volts} />
+  return <><div class="code-bar"><Switch /></div>{failed
+    ? <div class="piece-note" role="alert"><p>The blocks could not be downloaded. Check the internet connection.</p><button type="button" class="btn main" onClick={load}>Try again</button> <button type="button" class="btn" onClick={showCode}>Back to the code</button></div>
+    : <div class="piece-note"><p>Getting the blocks ready...</p></div>}</>
+}
+
 export default function CodePanel({ volts, resetTo }: CodePanelProps) {
-  const panel = useRef<HTMLDivElement>(null)
-  const drag = (e: PointerEvent) => {
-    const bar = e.currentTarget as HTMLElement; if (!bar.hasPointerCapture(e.pointerId)) return
-    const all = panel.current!.getBoundingClientRect(), head = 40, usable = all.height - head - bar.offsetHeight
-    set((e.clientY - bar.offsetHeight / 2 - all.top - head) / usable * 100)
-  }
-  const keys = (e: KeyboardEvent) => {
-    const to = { ArrowUp: share.value - 4, ArrowDown: share.value + 4, PageUp: share.value - 12, PageDown: share.value + 12, Home: 20, End: 90, Enter: USUAL }[e.key]
-    if (to !== undefined) { e.preventDefault(); set(to) }
-  }
+  const bench = screen.value === 'bench', blocks = bench && side.value === 'blocks'
+  useEffect(() => bench ? watchSide() : undefined, [bench])
+  useEffect(() => { requestAnimationFrame(nudge) }, [blocks])
+  if (blocks) return <div class="code-panel blocks-on"><Blocks volts={volts} /></div>
   const reading = making.value && !making.value.wrong && (making.value.stage === 'check' || making.value.stage === 'build')
-  return <div class={`code-panel${reading ? ' reading' : ''}`} ref={panel} style={{ gridTemplateRows: `40px minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
-    <CodeBox resetTo={resetTo} />
-    <div class="code-divider" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label="Height of the code box" aria-valuenow={share.value} aria-valuemin={20} aria-valuemax={90}
-      title="Drag to make the code box bigger or smaller" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={drag} onDblClick={() => set(USUAL)} onKeyDown={keys}><span /></div>
+  return <div class={`code-panel${reading ? ' reading' : ''}${bench ? ' switched' : ''}`} style={{ gridTemplateRows: `var(--code-head) minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
+    <CodeBox resetTo={resetTo} head={bench && <Switch />} />
+    <Divider share={share} usual={USUAL} head={bench ? 48 : 40} what="code box" />
     <SerialArea volts={volts} />
+    {bench && <Ask />}
   </div>
 }

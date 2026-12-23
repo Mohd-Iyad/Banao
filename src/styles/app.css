@@ -245,3 +245,9 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 /* Still versions: a full blue ring says "now" */
 @media (prefers-reduced-motion: reduce) { .now .making-dot { border-color: var(--action) } .status.busy .dot { border-color: var(--action) } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important } }
+/* A solid button: in a low window the wire runs behind it */
+.home .teach { margin-top: 18px; height: 40px }
+.more-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px }
+.more-ways .btn { margin: 0 !important; height: 40px }
+/* Low windows: smaller pictures, so that all the choices and the footer can be seen */
+@media (max-height: 780px) and (min-width: 641px) { .home h2 { margin-top: 16px } .ways { margin-top: 14px } .ways button { padding: 12px 18px } .ways svg { height: 58px; margin-bottom: 6px } .more-ways { margin-top: 14px } }

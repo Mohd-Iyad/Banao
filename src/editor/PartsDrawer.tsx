@@ -10,7 +10,7 @@ import { findRoom } from './ops'
 import { boxOf, inside } from './shape'
 import './editor.css'
 
-const ORDER: PartGroup[] = ['Boards', 'Basic parts', 'Lights', 'Inputs', 'Sensors', 'Sound and movement', 'Power', 'Switching']
+const ORDER: PartGroup[] = ['Boards', 'Basic parts', 'Lights', 'Inputs', 'Sensors', 'Sound and movement', 'Power', 'Switching', 'Chips']
 const starting = (d: PartDef) => Object.fromEntries(d.props.map(p => [p.id, p.default]))
 export const Picture = ({ def }: { def: PartDef }) => <svg viewBox={`0 0 ${def.size[0] * 10} ${def.size[1] * 10}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: def.draw(starting(def)) }} />
 

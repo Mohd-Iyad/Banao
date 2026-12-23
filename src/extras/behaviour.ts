@@ -4,6 +4,7 @@ import type { Program } from '../compiler/types'
 import type { Project } from '../model/types'
 import { PARTS } from '../parts'
 import { isBoard } from '../parts/boards'
+import { GATES } from '../parts/chips'
 import type { PartState } from '../parts/def'
 import { pixel, PIXELS } from '../parts/more-lights'
 import type { Frame } from '../sim/protocol'
@@ -46,6 +47,9 @@ export function script(p: Project, now: Controls = {}): Phase[] {
       out.push({ set: { [name]: was }, seconds: 0.2 })
     }
   }
+  // A gate may wait for two buttons at the same time
+  const buttons = p.parts.filter(x => x.type === 'button').map(x => `${x.id}.down`), all = (down: boolean) => Object.fromEntries(buttons.map(b => [b, down]))
+  if (buttons.length > 1 && p.parts.some(x => x.type in GATES)) out.push({ set: all(true), seconds: 0.4 }, { set: all(false), seconds: each })
   return out
 }
 

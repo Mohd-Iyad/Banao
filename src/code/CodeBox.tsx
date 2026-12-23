@@ -1,4 +1,5 @@
 import { effect, signal, useSignal } from '@preact/signals'
+import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { codeBridge, say } from '../app/bridge'
 import { code, frame, run, shownProblems, speed, undo } from '../app/store'
@@ -8,7 +9,8 @@ import { runningLine } from './runningLine'
 /** Read out by screen readers */
 const spoken = signal('')
 
-export function CodeBox({ resetTo }: { resetTo?: string | null }) {
+/** `head`: what stands in place of the heading */
+export function CodeBox({ resetTo, head }: { resetTo?: string | null; head?: ComponentChildren }) {
   const host = useRef<HTMLDivElement>(null), editor = useRef<CodeEditor | null>(null), changed = useSignal(false)
   const speak = (text: string) => { spoken.value = ''; requestAnimationFrame(() => { spoken.value = text }) }
 
@@ -34,7 +36,7 @@ export function CodeBox({ resetTo }: { resetTo?: string | null }) {
     speak("The lesson's code is back. Press Control and Z to undo.")
   }
   return <>
-    <div class="code-bar"><h2>Code</h2>{changed.value && <button type="button" class="code-btn" onClick={reset}>Reset code</button>}</div>
+    <div class="code-bar">{head || <h2>Code</h2>}{changed.value && <button type="button" class="code-btn" onClick={reset}>Reset code</button>}</div>
     <div class="code-box" data-guide="code" ref={host} onMouseDown={e => { if (e.target === host.current) { e.preventDefault(); editor.current?.view.focus() } }} />
     <p id="code-keys" class="code-sr">Press Tab to indent. To leave the box, press Escape, then Tab.</p>
     <p class="code-sr" role="status">{spoken.value}</p>

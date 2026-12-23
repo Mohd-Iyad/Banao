@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 0.7.0.
+Last updated: 24 December 2026, version 0.8.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,18 +12,18 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.7.0 |
+| Version | 0.8.0 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
-| Parts | 60, counting the boards and the breadboard. Each has a drawing and a 3D model |
-| Example circuits | 47 |
+| Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
+| Example circuits | 51 |
 | Type check and build | Pass, on version 0.4.3 |
-| Tests | All of them pass on version 0.7.0, some in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
+| Tests | All of them pass on version 0.8.0, one in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
 
-Updated at every step. Last change: 24 December 2026, 02:30.
+Updated at every step. Last change: 24 December 2026, 03:20.
 
 | What | Who | State |
 |---|---|---|
@@ -41,6 +41,10 @@ Updated at every step. Last change: 24 December 2026, 02:30.
 | Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Done in 0.5.0 |
 | Web pages for the ESP boards: opening them and serving them | Claude, for Mohammed Iyad | Done in 0.6.0 |
 | MQTT messages, pasted pages, and a warning when memory is full | Claude, for Mohammed Iyad | Done in 0.7.0 |
+| Share links, organiser page with plan and answers, certificate | Claude, for Mohammed Iyad | Done in 0.8.0 |
+| Block coding | Claude helper | Done in 0.8.0 |
+| 555 timer, five logic gate chips, Zener diode, 7805 and LM317 | Claude helper | Done in 0.8.0 |
+| Live classes: one link for the group, and the organiser sees where each student is | Claude, for Mohammed Iyad | Agreed on 24 December. Comes after 0.8.0. It needs a small online database, and so an account that the owner makes |
 | The 32K pin, files on the SD card after Stop, 36 servos on the Mega | Claude, for Mohammed Iyad | Done in 0.6.0 |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
@@ -106,6 +110,17 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
 - [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
+
+### Blocks, links and groups (section 5)
+
+- [x] Block coding on the workbench, with the real code beside it [src/blocks, tests/blocks]
+- [ ] Live classes, with the progress of each student. They need a small online database
+- [x] Share: one link that holds the circuit and its code [src/share]
+- [x] Organiser page: choose lessons, one link, plan, answers, blank certificate [src/organise]
+- [x] The organiser page opens with a code, for ten hours in that tab. `npm run codes` makes and stops codes [src/organise/access.ts, tools/codes.ts]
+- [ ] Subscription for organisers: shown as not available yet. It needs a payment service and a server
+- [x] Certificate for finished lessons
+- [x] 555 timer, logic gates, Zener diode, 7805 and LM317, with four examples [src/parts/chips.ts, src/parts/regulators.ts, tests/sim/chips.test.ts]
 
 ### Saving and offline (sections 5 and 7)
 
@@ -323,7 +338,7 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
-| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Made by Mohammed Iyad, with help from Salsabeel K." |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Developed by Mohd Iyad, co-developed by Salsabeel K." |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
@@ -354,6 +369,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 0.8.0 | Block coding with the real code beside it [src/blocks]. Share: one link holds the circuit, the code and the blocks [src/share]. A page to plan a workshop, with a link for the group, a plan, answers and certificates to print [src/organise]. That page opens with a code, for ten hours in one tab [src/organise/access.ts, tools/codes.ts]. New parts: 555 timer, 74HC08, 74HC32, 74HC04, 74HC00, 74HC86, Zener diode, 7805 and LM317, and four examples. The question "Where do you want to go?" has a way back, and the way to the organiser page. New words in the footer |
 | 24 December | Mohammed Iyad | Version 0.7.0 | MQTT messages with PubSubClient on the ESP boards, with a practice server inside Banao and, by choice and after a warning, a free public server [src/sim/mqtt.ts, src/instruments/Messages.tsx, publicServer.ts]. Tab "Blocked page" to paste the text of a site that does not let Banao read it [src/instruments/ShutPage.tsx]. A warning when memory is almost full or has run out, on every board [src/sim/board/core.ts, src/compiler/elf.ts]. Site and documents now speak to all learners and teachers. All 30 lessons and challenges were played in the browser; fixed: nothing was pointed at for a moment after typing, and two labels overlapped in lesson 1 |
 | 24 December | Mohammed Iyad | Bug hunt for 0.6.0 | Three testers used the finished build as a beginner, an advanced user and a troublemaker. Fixed 23 problems. Lessons: hints and answers below the edge of the panel, no way out of a wire in the wrong hole, the wire message over the hole to click, help that vanished after a typing mistake, no way back after deleting a wire of the lesson, a cut off voltage, labels over the part to click, an untrue message in Lucky Button, a circuit that did not fit at 1024 pixels, and "Click Run" while still typing [src/lessons, src/guide]. Web page tab: `#` links, Open while building, the page lost after a look at another tab, Line by line, wrong advice for code of the other board [src/instruments/WebPage.tsx, src/compiler/explain.ts]. App: code out of reach at 200% zoom, Line by line too wide, messages over Run, Back wiped Undo, pasted line numbers, a frozen editor, a silent Serial monitor without Serial.begin, and extra warnings during a short circuit |
 | 24 December | Mohammed Iyad | Version 0.6.0 | ESP sketches open web pages of the real internet with HTTPClient, and serve their own page with WebServer, shown in Instruments, tab "Web page" [src/compiler/headers/net.ts, src/instruments/WebPage.tsx]. The 32K pin of the clock ticks when a wire is on it. Files on the SD card stay after Stop. Up to 36 servos on the Mega, before it was 12. Two examples: "Web page switch" and "Weather from the internet" |

@@ -12,10 +12,10 @@ const UndoButtons = () => <><button type="button" class="btn icon" aria-label="U
 
 export function TopBar() {
   const s = screen.value, l = lesson.value, bench = s === 'bench'
-  const title = s === 'lesson' && l ? l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : 'All lessons'
+  const title = s === 'lesson' && l ? l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : s === 'certificate' ? 'Your certificate' : 'All lessons'
   return <header>
     <button type="button" class="home-link" aria-label="Banao: go to the home page" title="Home page" onClick={goHome}><Logo /></button>
-    {s !== 'credits' && <span class="where">{bench || s === 'real' ? 'Advanced' : 'Workshop'}</span>}
+    {s !== 'credits' && s !== 'organise' && <span class="where">{bench || s === 'real' ? 'Advanced' : 'Workshop'}</span>}
     {bench ? <><h1 class="sr" tabIndex={-1}>Workbench</h1>
       <input class="title name" aria-label="Project name" maxLength={80} value={project.value.meta.title} onInput={e => { const title = e.currentTarget.value; edit(p => ({ ...p, meta: { ...p.meta, title } }), 'title') }}
         onBlur={e => { if (!e.currentTarget.value.trim()) edit(p => ({ ...p, meta: { ...p.meta, title: 'Untitled project' } }), 'title') }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />

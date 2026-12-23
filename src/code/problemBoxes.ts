@@ -23,7 +23,7 @@ function follow(p: Placed, old: Text, changes: ChangeDesc, doc: Text): Placed | 
 }
 
 class Message extends WidgetType {
-  constructor(readonly problem: CodeProblem, readonly fix: Fix) { super() }
+  constructor(readonly problem: CodeProblem, readonly fix: Fix | null) { super() }
   override eq(o: Message) { const a = this.problem, b = o.problem; return a === b || (a.line === b.line && a.title === b.title && a.help === b.help && a.raw === b.raw && a.fix?.text === b.fix?.text && a.fix?.line === b.fix?.line) }
   override get estimatedHeight() { return 110 }
   override ignoreEvent() { return true }
@@ -32,12 +32,12 @@ class Message extends WidgetType {
     const wrap = el('div', '', 'code-problem'), box = el('div', '', 'code-problem-box'), row = el('div', '', 'code-problem-row')
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', `Problem on line ${this.problem.line}`)
     box.append(el('b', this.problem.title), el('p', this.problem.help))
-    if (this.problem.fix) { const b = el('button', this.problem.fix.label, 'code-btn') as HTMLButtonElement; b.type = 'button'; b.onclick = () => this.fix(view, this.problem); row.append(b) }
+    const { fix } = this; if (this.problem.fix && fix) { const b = el('button', this.problem.fix.label, 'code-btn') as HTMLButtonElement; b.type = 'button'; b.onclick = () => fix(view, this.problem); row.append(b) }
     if (this.problem.raw) {
       const b = el('button', 'What the compiler said', 'code-link') as HTMLButtonElement, raw = el('pre', this.problem.raw); b.type = 'button'; raw.hidden = true; b.setAttribute('aria-expanded', 'false')
       b.onclick = () => { raw.hidden = !raw.hidden; b.setAttribute('aria-expanded', String(!raw.hidden)); view.requestMeasure() }
       row.append(b); box.append(row, raw)
-    } else if (this.problem.fix) box.append(row)
+    } else if (row.childElementCount) box.append(row)
     wrap.append(box)
     return wrap
   }
@@ -47,7 +47,7 @@ class Tint extends GutterMarker { constructor(override readonly elementClass: st
 const BAD = new Tint('code-bad'), badLine = Decoration.line({ class: 'code-bad' })
 
 interface Value { list: Placed[]; lines: DecorationSet; gutter: RangeSet<GutterMarker> }
-const draw = (list: Placed[], doc: Text, fix: Fix): Value => {
+const draw = (list: Placed[], doc: Text, fix: Fix | null): Value => {
   const sorted = [...list].sort((a, b) => a.at - b.at), starts = [...new Set(sorted.map(p => p.at))]
   return {
     list: sorted, gutter: RangeSet.of(starts.map(at => BAD.range(at))),
@@ -55,7 +55,8 @@ const draw = (list: Placed[], doc: Text, fix: Fix): Value => {
   }
 }
 
-export function problemBoxes(fix: Fix) {
+/** `fix`: null where the code cannot be changed, so there is no button for it */
+export function problemBoxes(fix: Fix | null) {
   const field = StateField.define<Value>({
     create: s => draw([], s.doc, fix),
     update(value, tr) {

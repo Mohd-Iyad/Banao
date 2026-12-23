@@ -94,7 +94,7 @@ function parts(p: Project): Mistake[] {
   const out: Mistake[] = []
   p.parts.forEach((x, at) => {
     const n = the(p, x.id), here = { at: { part: x.id }, say: 'This one' }
-    if ((x.type === 'led' || x.type === 'diode') && x.leads?.A && x.leads.K) {
+    if ((x.type === 'led' || x.type === 'diode' || x.type === 'zener') && x.leads?.A && x.leads.K) {
       const now: Part = { ...x, leads: { A: x.leads.K, K: x.leads.A }, ...(x.type === 'led' && { rot: (((x.rot ?? 0) + 180) % 360) as Part['rot'] }) }
       out.push({ kind: 'turned', edits: [{ what: 'part', at, was: x, now }], hints: [near(p, x, 'the parts around'), { say: 'A part is the wrong way round.' }, { say: `It is ${n}. Which way does electricity go through it?`, point: here }],
         answer: { say: `${cap(n)} was turned round. ${x.type === 'led' ? 'Its long leg' : 'Its plain end'} belongs in ${name(p, x.leads.A)}.`, point: { at: { ref: x.leads.A }, say: x.type === 'led' ? 'Long leg here' : 'Plain end here' } } })

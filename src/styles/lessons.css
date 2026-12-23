@@ -142,3 +142,8 @@
 @media (max-width: 600px) { .upnext { padding: 18px; margin-bottom: 28px } .upnext .pics { display: none } }
 
 .steps .choices { scroll-margin-bottom: 14px }
+.planhead { display: flex; align-items: start; justify-content: space-between; gap: 20px }
+.lessons .planhead p { font-size: 16px; color: var(--ink2); margin: 4px 0 26px }
+.upnext.won { border-color: var(--ok); background: var(--ok-t) }
+.lessons .teach { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 56px; padding: 16px 0 0; border-top: 1px solid var(--edge) }
+.lessons .teach + .fine { margin-top: 24px }

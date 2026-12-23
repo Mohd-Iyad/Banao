@@ -8,7 +8,7 @@ import { runnerImport } from 'vite'
 import { pack } from './pack.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../..'), work = join(root, '.scratch/view3d/raw')
-const blender = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 4.2/blender.exe'
+const blender = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 const load = async file => (await runnerImport(join(root, 'src/parts', file), { root, logLevel: 'error' })).module
 
 const { PARTS } = await load('index.ts'), layout = await load('uno-layout.ts'), avr = await load('avr-layout.ts'), { ESP } = await load('esp-layout.ts'), { BARS } = await load('displays.ts'), palette = await load('palette.ts'), logo = await load('logo.ts')

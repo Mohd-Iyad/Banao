@@ -10,7 +10,7 @@ import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(47); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(47); expect(EXAMPLE_SKETCHES.length).toBe(38) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(51); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(51); expect(EXAMPLE_SKETCHES.length).toBe(42) })
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
   it('compiles, does something and has no faults', async () => {
@@ -44,4 +44,8 @@ describe('the new parts do what the example says', () => {
   it('eight-lights', async () => { const { after } = await start('eight-lights'), on = () => { const f = after(0.02); return [1, 2, 3, 4, 5, 6, 7, 8].filter(n => Number(f.parts[`led${n}`].bright) > 0.05).join('') }, seen: string[] = []; after(0.03); for (let i = 0; i < 15; i++) { seen.push(on()); after(0.06) } expect(seen.join('')).toBe('123456787654321') })
   it('heat-diary', async () => { const { w, after } = await start('heat-diary'); w.control('heat1', 'temp', 31); const f = after(3.5); expect(String(f.parts.card1.list)).toMatch(/HEAT.TXT.*3 s: 3[01]\.\d C/); expect(f.faults).toEqual([]) })
   it('soft-swing', async () => { const { after } = await start('soft-swing'), a = [0.3, 0.3, 1, 4].map(s => Number(after(s).parts.motor1.angle)); expect(a[1] - a[0]).toBeGreaterThan(a[0]); expect(a[2]).toBeGreaterThan(50); expect(a[3]).toBeLessThan(180) })
+  it('timer-blink', () => { const w = new World(EXAMPLES.find(e => e.id === 'timer-blink')!.project, null), lit: boolean[] = []; for (let i = 0; i < 400; i++) { w.run(w.cycle + HZ / 100); lit.push(Number(w.frame().parts.led1.bright) > 0.05) } expect(lit.filter((x, i) => x && !lit[i - 1]).length).toBe(6) })
+  it('timer-lamp', () => { const w = new World(EXAMPLES.find(e => e.id === 'timer-lamp')!.project, null), lit = (s: number) => { w.run(w.cycle + Math.round(s * HZ)); w.frame(); w.run(w.cycle + HZ / 100); return Number(w.frame().parts.led1.bright) > 0.05 }; expect(lit(0.5)).toBe(false); w.control('btn1', 'down', true); expect(lit(0.1)).toBe(true); w.control('btn1', 'down', false); expect([lit(0.8), lit(0.4), lit(2)]).toEqual([true, false, false]) })
+  it('two-buttons', async () => { const { w, after } = await start('two-buttons'), lit = (a: boolean, b: boolean) => { w.control('btn1', 'down', a); w.control('btn2', 'down', b); after(0.1); return Number(after(0.1).parts.led1.bright) > 0.05 }; expect([lit(false, false), lit(true, false), lit(false, true), lit(true, true)]).toEqual([false, false, false, true]) })
+  it('nine-to-five', () => { const p = EXAMPLES.find(e => e.id === 'nine-to-five')!.project, w = new World(p, null); w.run(HZ / 2); w.frame(); w.run(HZ); const f = w.frame(); expect(f.volts[w.nets.of('reg1:OUT')]).toBeCloseTo(5, 1); expect(f.volts[w.nets.of('reg1:IN')]).toBeGreaterThan(8.5) })
 })

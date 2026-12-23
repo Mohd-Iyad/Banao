@@ -1,0 +1,65 @@
+// For teachers and organisers: choose lessons on the left, get the link and the papers on the right
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { goHome, goLessons, who } from '../app/place'
+import { type Group, group, GROUP_NAMES, lessons as all, plan } from '../lessons/state'
+import Prepare from '../save/Prepare'
+import { LinkBox } from '../share/LinkBox'
+import { type Plan, planLink } from '../share/link'
+import { allowed, endsAt, lock, watchSession } from './access'
+import { Gate } from './Gate'
+import { clock } from '../save/words'
+import { dateOf, loadDraft, long, minutes, saveDraft, schedule, SETS, timeOf, total } from './plan'
+import { type Kind, Sheet } from './Sheets'
+import '../save/save.css'
+import './organise.css'
+
+const ORDER: Group[] = ['lessons', 'challenges', 'motors', 'screens', 'engineer']
+const NAMES: Record<Group, string> = { ...GROUP_NAMES, lessons: 'First lessons', challenges: 'Challenges' }
+const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
+
+export function Organise() {
+  useEffect(watchSession, [])
+  return allowed.value ? <Planner /> : <Gate />
+}
+
+function Planner() {
+  const list = useMemo(() => ORDER.flatMap(g => all.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n)), [all.value])
+  const [p, setP] = useState<Plan>(() => loadDraft(list.map(l => l.id))), [sheet, setSheet] = useState<Kind | null>(null), [prepare, setPrepare] = useState(false)
+  const top = useRef<HTMLDivElement>(null), chosen = list.filter(l => p.ids.includes(l.id)), slots = schedule(chosen)
+  const change = (c: Partial<Plan>) => { const next = { ...p, ...c }; next.ids = list.filter(l => next.ids.includes(l.id)).map(l => l.id); setP(next); saveDraft(next) }
+  const pick = (ids: string[], on: boolean) => change({ ids: on ? [...p.ids, ...ids] : p.ids.filter(x => !ids.includes(x)) })
+  useEffect(() => { top.current?.closest('.page')?.scrollTo(0, 0) }, [sheet])
+  const link = planLink(p)
+  if (sheet) return <div ref={top}><Sheet kind={sheet} p={p} lessons={chosen} link={link} back={() => setSheet(null)} /></div>
+  const try_ = () => { plan.value = p; who.value = 'workshop'; goLessons() }
+  const when = (date: string, time: string) => change({ when: date + (time && `T${time}`) })
+  return <main class="org" ref={top}>
+    <div class="org-head"><div><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account and no code.</p></div>
+      <div class="org-out"><button type="button" class="btn" onClick={lock}>Lock this page</button><button type="button" class="btn" onClick={goHome}>Home page</button><small>Open until {clock(endsAt())}</small></div></div>
+    <div class="org-cols">
+      <section class="org-pick" aria-label="Choose the lessons"><h3>1. Choose the lessons</h3>
+        <div class="org-sets">{SETS.map(s => <button type="button" key={s.name} aria-pressed={same(s.ids, p.ids)} onClick={() => change({ ids: s.ids })}><b>{s.name}</b><span>{s.about}</span></button>)}</div>
+        {ORDER.map(g => { const of = list.filter(l => group(l) === g), ids = of.map(l => l.id), full = ids.every(i => p.ids.includes(i)); return of.length > 0 && <fieldset key={g}>
+          <legend>{NAMES[g]}</legend><button type="button" class="link" aria-label={`${full ? 'Remove' : 'Choose'} all: ${NAMES[g]}`} onClick={() => pick(ids, !full)}>{full ? 'Remove all' : 'Choose all'}</button>
+          {of.map(l => <label key={l.id} class="org-row"><input type="checkbox" checked={p.ids.includes(l.id)} onChange={e => pick([l.id], e.currentTarget.checked)} />
+            <span><b>{l.kind === 'lesson' ? `${l.n}. ` : ''}{l.title}</b><small>{l.about}</small></span><em>{minutes(l)} min</em></label>)}</fieldset> })}
+      </section>
+      <aside class="org-plan"><h3>2. Your workshop</h3>
+        <label class="org-field"><b>Name</b><input value={p.title} maxLength={80} placeholder="For example: Robotics day" onInput={e => change({ title: e.currentTarget.value })} /></label>
+        <div class="org-two"><label class="org-field"><b>Date</b><input type="date" value={dateOf(p.when)} onInput={e => when(e.currentTarget.value, timeOf(p.when))} /></label>
+          <label class="org-field"><b>Start</b><input type="time" value={timeOf(p.when)} onInput={e => when(dateOf(p.when), e.currentTarget.value)} /></label></div>
+        <label class="org-field"><b>Place</b><input value={p.where} maxLength={80} placeholder="For example: Computer room 2" onInput={e => change({ where: e.currentTarget.value })} /></label>
+        <p class="org-sum" role="status">{chosen.length ? <><b>{chosen.length} chosen, about {long(total(slots))}</b><span>With a welcome, short breaks and an end. Beginners often need longer.</span></> : <><b>Nothing chosen yet</b><span>Tick lessons on the left, or start with a ready-made set.</span></>}</p>
+        <h3>3. Give it to your group</h3>
+        {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">Students who open it see only these lessons, in this order. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
+          : <p class="org-say">The link appears here when you have chosen a lesson.</p>}
+        <h3>4. Print</h3>
+        <div class="org-print">{([['plan', 'Plan for the day'], ['answers', 'Answers for helpers'], ['certificates', 'Blank certificate']] as const).map(([k, name]) => <button type="button" class="btn" key={k} disabled={!chosen.length} onClick={() => setSheet(k)}>{name}</button>)}</div>
+        <h3>5. Slow internet?</h3>
+        <p class="org-say">Keep all of Banao on a computer, so that it works in a room without internet. Do this once on each one.</p>
+        <button type="button" class="btn" onClick={() => setPrepare(true)}>Prepare this computer</button>
+      </aside>
+    </div>
+    {prepare && <Prepare close={() => setPrepare(false)} />}
+  </main>
+}

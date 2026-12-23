@@ -94,3 +94,11 @@
 .save-go .save-btn { height: 40px; padding: 0 22px; font-size: 16px }
 /* Here the code stands above the circuit */
 @media (max-width: 940px) { .save-card { top: auto; right: 12px; bottom: calc(var(--bar) + 60px) } }
+
+/* A link with its copy button: in the Share window and on the organiser page */
+.linkbox > div { display: flex; gap: 8px }
+.linkbox input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--w-white); color: var(--ink); font: 400 14px/1 var(--mono); text-overflow: ellipsis }
+.linkbox .btn { height: 40px; min-width: 128px }
+.linkbox p { min-height: 21px; margin-top: 6px; font-size: 14px; color: var(--ok); font-weight: 600 }
+.share-long { padding: 10px 12px; margin-bottom: 10px !important; border-radius: 6px; background: var(--warn-t) }
+.share-note { font-size: 14px; color: var(--ink2) }

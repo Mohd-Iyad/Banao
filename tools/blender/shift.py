@@ -1,17 +1,8 @@
-"""The shift register chip and the module with a card for files."""
-import math
-from kit import board, chip_resistor, disc, leg, rrect, small_chip
+"""The shift register chip, and the module with a card for files."""
+from kit import board, chip_resistor, rrect, small_chip
 from modules import TABLE, names
 from more import side_pins
-
-
-def hc595(m, data):
-    n = m.body
-    for p in m.layout["pins"]:
-        x, y = p["at"][0]*10, p["at"][1]*10; leg(n, [(x, 16 if y < 25 else 34)], x, y, 8, 1.6, 4)
-    it = n.item(); it.box(3, 13, 84, 24, 3, 17, "plastic", bevel=1.1)
-    it.mark([(4.2, 21)] + [(4.2 + 4*math.cos(math.radians(t)), 25 + 4*math.sin(math.radians(t))) for t in range(-75, 90, 30)] + [(4.2, 29)], 17, "socket")
-    it.mark(disc(10, 31, 1.7, 8), 17, "cream"); m.words(it, 17); m.pins_at(0)
+from small import dip
 
 
 def sdcard(m, data):
@@ -27,4 +18,4 @@ def sdcard(m, data):
     m.pins_at(T + 5.4)
 
 
-PARTS = dict(hc595=hc595, sdcard=sdcard)
+PARTS = dict(hc595=dip, sdcard=sdcard)

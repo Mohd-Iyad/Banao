@@ -1,14 +1,14 @@
 // Parts that take their bits one after the other: the shift register and the card for files
 import type { PartDef, PinDef } from './def'
 import { BLUE, CREAM, INK, METAL, PLASTIC, SKY } from './palette'
-import { chipResistor, circ, group, headerSide, lead, mountHole, path, pcb, rect, scorch, smallChip, text } from './svg'
+import { chipResistor, dip, group, headerSide, mountHole, path, pcb, rect, scorch, smallChip, text } from './svg'
 import { set, showBroken } from './live'
 import { DOT, letters } from './letters'
 
 const leg = (id: string, x: number, y: 1 | 4, name: string, help: string, role: PinDef['role'] = 'signal'): PinDef => ({ id, name, help, at: [x, y], role })
 const out = (l: string, n: number, x: number, y: 1 | 4) => leg('Q' + l, x, y, `Q${l} (output ${n + 1})`, `Goes HIGH or LOW for bit ${n}. Put an LED with a 470 Ω resistor here. Some chips call it Q${n}.`, 'digital')
 export const hc595: PartDef = {
-  type: 'hc595', name: 'Shift register (8 more outputs)', group: 'Switching', words: ['74hc595', '595', 'shift', 'register', 'shiftout', 'spi', 'chip', 'outputs', 'latch', 'more pins'],
+  type: 'hc595', name: 'Shift register (8 more outputs)', group: 'Chips', words: ['74hc595', 'ic', '595', 'shift', 'register', 'shiftout', 'spi', 'chip', 'outputs', 'latch', 'more pins'],
   help: 'Turns 3 pins of the board into 8 outputs. The bits go in one after the other, and then all 8 outputs change together.',
   size: [9, 5], anchor: [1, 4], mount: 'legs',
   pins: [
@@ -24,8 +24,7 @@ export const hc595: PartDef = {
     leg('VCC', 1, 1, 'VCC (power)', 'Power for the chip. Connect it to 5V on an Uno, or to 3V3 on an ESP board.', 'power'),
   ],
   props: [], controls: [], stateKeys: ['broken'],
-  draw: () => [1, 2, 3, 4, 5, 6, 7, 8].map(x => lead(`M${x * 10} 15V10`) + lead(`M${x * 10} 35V40`)).join('') + rect(3, 13, 84, 24, 2.5, PLASTIC[0], INK) + rect(4.5, 32, 81, 3.8, 1.5, PLASTIC[2]) + rect(10, 15, 75, 1.8, .9, PLASTIC[1]) +
-    path('M3.7 21a4 4 0 0 1 0 8z', PLASTIC[1], INK, 1) + circ(10, 31, 1.7, CREAM) + text(48, 27.8, '74HC595', { size: 9 }) + scorch(45, 25, .8),
+  draw: () => dip(8, '74HC595', 9, [48, 27.8]) + scorch(45, 25, .8),
   live: showBroken,
 }
 

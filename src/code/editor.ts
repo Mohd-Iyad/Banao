@@ -5,12 +5,12 @@ import { cppLanguage } from '@codemirror/lang-cpp'
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, EditorState, Prec } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, lineNumbers, type Command } from '@codemirror/view'
-import { tagHighlighter, tags as t } from '@lezer/highlight'
 import { batch } from '@preact/signals'
 import { nudge, say } from '../app/bridge'
 import { code, edit, problems, project, redo, shownProblems, undo } from '../app/store'
 import type { CodeProblem } from '../compiler/types'
 import { boardType } from '../parts/boards'
+import { colours } from './colours'
 import { problemBoxes, showProblems } from './problemBoxes'
 import { runningTint, showRunning } from './runningTint'
 import type { Lit } from './runningLine'
@@ -19,12 +19,6 @@ import { blank, difference, findLines, overBrace, spareBrace, withoutNumbers } f
 import { hasHelp, setHelp, wordHelp } from './wordHelp'
 
 const fromStore = Annotation.define<boolean>()
-const colours = tagHighlighter([
-  { tag: [t.keyword, t.modifier, t.standard(t.typeName), t.controlKeyword, t.definitionKeyword, t.bool, t.null], class: 'code-k' },
-  { tag: [t.function(t.variableName), t.function(t.definition(t.variableName)), t.function(t.propertyName)], class: 'code-f' },
-  { tag: [t.number, t.string, t.character, t.special(t.string)], class: 'code-n' },
-  { tag: [t.comment, t.processingInstruction, t.meta], class: 'code-m' },
-])
 
 /** `key` joins edits into one undo step; without it the edit is a step by itself */
 const write = (text: string, key = '') => edit(p => text === (p.code[0]?.text ?? '') ? p : { ...p, code: [{ name: p.code[0]?.name ?? 'sketch.ino', text }, ...p.code.slice(1)] }, key)

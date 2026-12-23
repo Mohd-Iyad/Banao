@@ -51,6 +51,7 @@ const NAMES: Record<string, string> = {
   lcd1602: 'screen', oled: 'screen', sevenseg: 'number display', switch: 'switch', pir: 'motion sensor', soil: 'soil sensor', gas: 'gas sensor', lm35: 'temperature sensor', l298n: 'motor driver',
   keypad: 'keypad', remote: 'infrared receiver', lcd16: 'screen', neopixel: 'light stick', matrix: 'dot display', stepper: 'stepper motor', bluetooth: 'Bluetooth module',
   siggen: 'signal generator', joystick: 'joystick', fourdigit: 'number display', rtc: 'clock', rfid: 'card reader', tilt: 'tilt sensor', hc595: 'shift register', sdcard: 'SD card', encoder: 'turning knob', dht22: 'temperature sensor', touch: 'touch sensor', sound: 'sound sensor', flame: 'flame sensor', rain: 'rain sensor',
+  zener: 'Zener diode', timer555: '555 timer', hc08: 'AND gate chip', hc32: 'OR gate chip', hc04: 'NOT gate chip', hc00: 'NAND gate chip', hc86: 'XOR gate chip', reg7805: '5 V regulator', lm317: 'adjustable regulator',
 }
 const nameOf = (x: Part) => x.type === 'resistor' ? `${ohms(+(x.props?.ohms ?? 220))} resistor` : NAMES[x.type] ?? 'part'
 
@@ -62,20 +63,23 @@ const NEEDS: Record<string, string[]> = {
   lcd1602: ['SDA', 'SCL'], oled: ['SDA', 'SCL'], sevenseg: ['COM.1'], switch: ['2'], pir: ['OUT'], soil: ['AO'], lm35: ['OUT'],
   siggen: ['+', '-'], remote: ['OUT'], lcd16: ['V0', 'RS', 'RW', 'E', 'D4', 'D5', 'D6', 'D7'], neopixel: ['DIN'], matrix: ['DIN', 'CS', 'CLK'], stepper: ['IN1', 'IN2', 'IN3', 'IN4'],
   fourdigit: ['CLK', 'DIO'], rtc: ['SDA', 'SCL'], rfid: ['SDA', 'SCK', 'MOSI', 'MISO', 'RST'], tilt: ['SDA', 'SCL'], hc595: ['SER', 'SRCLK', 'RCLK', 'OE', 'SRCLR'], sdcard: ['MISO', 'MOSI', 'SCK', 'CS'], encoder: ['CLK', 'DT'], dht22: ['DATA'], touch: ['SIG'],
+  zener: ['A', 'K'], timer555: ['TRIG', 'THR'], lm317: ['ADJ', 'OUT', 'IN'],
 }
-const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'], remote: ['VCC', 'GND'], lcd16: ['VDD', 'VSS'], neopixel: ['5V', 'GND'], matrix: ['VCC', 'GND'], stepper: ['VCC', 'GND'], bluetooth: ['VCC', 'GND'], joystick: ['5V', 'GND'], fourdigit: ['VCC', 'GND'], rtc: ['VCC', 'GND'], rfid: ['3V3', 'GND'], tilt: ['VCC', 'GND'], hc595: ['VCC', 'GND'], sdcard: ['VCC', 'GND'], encoder: ['VCC', 'GND'], dht22: ['VCC', 'GND'], touch: ['VCC', 'GND'], sound: ['VCC', 'GND'], flame: ['VCC', 'GND'], rain: ['VCC', 'GND'] }
+const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'], remote: ['VCC', 'GND'], lcd16: ['VDD', 'VSS'], neopixel: ['5V', 'GND'], matrix: ['VCC', 'GND'], stepper: ['VCC', 'GND'], bluetooth: ['VCC', 'GND'], joystick: ['5V', 'GND'], fourdigit: ['VCC', 'GND'], rtc: ['VCC', 'GND'], rfid: ['3V3', 'GND'], tilt: ['VCC', 'GND'], hc595: ['VCC', 'GND'], sdcard: ['VCC', 'GND'], encoder: ['VCC', 'GND'], dht22: ['VCC', 'GND'], touch: ['VCC', 'GND'], sound: ['VCC', 'GND'], flame: ['VCC', 'GND'], rain: ['VCC', 'GND'], timer555: ['VCC', 'GND'], hc08: ['VCC', 'GND'], hc32: ['VCC', 'GND'], hc04: ['VCC', 'GND'], hc00: ['VCC', 'GND'], hc86: ['VCC', 'GND'], reg7805: ['IN', 'GND'] }
+/** Where the power comes from, for parts that need more than a pin of a board, or only one of them */
+const FEED: Record<string, string> = { l298n: 'the + of a battery', rfid: '3V3', reg7805: 'the + of a 9 V battery', timer555: '5V, or to the + of a 9 V battery,' }
 /** What boards with AO and DO tell */
 const MEASURES: Record<string, string> = { ldr: 'how bright it is', gas: 'how much gas there is', sound: 'the sound', flame: 'how near a fire is', rain: 'how wet it is' }
 /** Parts that need more than 3.3 V */
 const STRONG = ['hcsr04', 'servo', 'relay', 'lcd1602', 'pir', 'gas', 'lm35', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'sdcard']
 /** Legs of one part that must not be joined to each other */
 const APART: Record<string, [string, string][]> = {
-  led: [['A', 'K']], resistor: [['1', '2']], capacitor: [['1', '2']], inductor: [['1', '2']], ecap: [['+', '-']], button: [['1a', '2a']], buzzer: [['+', '-']], motor: [['+', '-']], rgbled: [['R', 'K'], ['G', 'K'], ['B', 'K']], diode: [['A', 'K']], switch: [['1', '2'], ['2', '3']],
+  led: [['A', 'K']], resistor: [['1', '2']], capacitor: [['1', '2']], inductor: [['1', '2']], ecap: [['+', '-']], button: [['1a', '2a']], buzzer: [['+', '-']], motor: [['+', '-']], rgbled: [['R', 'K'], ['G', 'K'], ['B', 'K']], diode: [['A', 'K']], switch: [['1', '2'], ['2', '3']], zener: [['A', 'K']], reg7805: [['IN', 'OUT']], lm317: [['IN', 'OUT']],
 }
 /** Pairs of legs that electricity can pass between, for tracing where a wire leads */
 const THROUGH: Record<string, [string, string][]> = {
   resistor: [['1', '2']], inductor: [['1', '2']], button: [['1a', '2a']], potentiometer: [['VCC', 'SIG'], ['SIG', 'GND']], motor: [['+', '-']], buzzer: [['+', '-']],
-  npn: [['C', 'E']], pnp: [['C', 'E']], nmos: [['D', 'S']], pmos: [['D', 'S']], relay: [['COM', 'NO'], ['COM', 'NC']], opamp: [], switch: [['1', '2'], ['2', '3']],
+  npn: [['C', 'E']], pnp: [['C', 'E']], nmos: [['D', 'S']], pmos: [['D', 'S']], relay: [['COM', 'NO'], ['COM', 'NC']], opamp: [], switch: [['1', '2'], ['2', '3']], reg7805: [['IN', 'OUT']], lm317: [['IN', 'OUT']],
 }
 
 /** Parts linked, wire by wire and part by part, to a board, battery or supply. The others are only lying on the table, so nothing is wrong with them yet. */
@@ -140,7 +144,7 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
         ? `Two of its legs are in the same row of the breadboard, so electricity goes past it. Move one leg to a different row.`
         : `A wire joins two of its legs, so electricity goes past it. Take that wire out.`)
     }
-    const power = POWER[t], supply = t === 'l298n' ? 'the + of a battery' : t === 'rfid' ? '3V3' : powerPin(board?.type, STRONG.includes(t) ? 5 : 3)
+    const power = POWER[t], supply = FEED[t] ?? powerPin(board?.type, STRONG.includes(t) ? 5 : 3)
     if (power) {
       const [v, g] = power, a = reach(at(x, v), x), b = reach(at(x, g), x)
       const back = minus.has(at(x, v)) && plus.has(at(x, g))

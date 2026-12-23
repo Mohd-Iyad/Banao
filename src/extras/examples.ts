@@ -3,6 +3,7 @@ import { button, h, led, plug, project, reach, resistor, stand, u, type W } from
 import { motorParts, wiring as m } from '../lessons/data/motor'
 import { boardType } from '../parts/boards'
 import { BOARD_EXAMPLES } from './examples-boards'
+import { CHIP_EXAMPLES } from './examples-chips'
 import { GEAR_EXAMPLES } from './examples-gear'
 import { INPUT_EXAMPLES } from './examples-inputs'
 import { SPI_EXAMPLES } from './examples-spi'
@@ -734,6 +735,6 @@ void loop() {
     [e('GND.1'), 'lcd1:GND', 'black'], [e('VIN'), 'lcd1:VCC', 'red'], [e('21'), 'lcd1:SDA', 'blue'], [e('22'), 'lcd1:SCL', 'green']]),
 }
 
-export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, espBlink, wifi, webSwitch, webWeather, webMessages, espNight, weather]
+export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, ...CHIP_EXAMPLES, espBlink, wifi, webSwitch, webWeather, webMessages, espNight, weather]
 /** The programs for the Uno, for tools/precompile.ts */
 export const EXAMPLE_SKETCHES = EXAMPLES.filter(e => boardType(e.project) === 'uno').map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))

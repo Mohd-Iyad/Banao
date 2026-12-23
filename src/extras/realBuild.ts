@@ -4,6 +4,7 @@ import { buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
 import { boardOf, codePin, isBoard, plusPins } from '../parts/boards'
+import { GATES } from '../parts/chips'
 import { bandsOf, ohmsText } from '../parts/resistor-code'
 import { cap, end, short, start, the } from './say'
 
@@ -83,6 +84,11 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'fourdigit': return [{ name: 'Number display, 4 digits, with 4 pins', detail: 'With the chip TM1637, and two dots in the middle' }]
     case 'rtc': return [{ name: 'Clock module, DS3231' }, { name: 'Coin battery for the clock', detail: 'CR2032 or LIR2032: read what fits your module' }]
     case 'hc595': return [{ name: 'Shift register chip, 74HC595', detail: 'The kind with 16 legs that fits a breadboard' }]
+    case 'timer555': return [{ name: '555 timer chip, such as NE555', detail: 'The kind with 8 legs that fits a breadboard', rare: true }]
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': { const g = GATES[x.type]; return [{ name: `${g.sign} gate chip, ${g.chip}`, detail: 'The kind with 14 legs that fits a breadboard', rare: true }] }
+    case 'zener': return [{ name: `Zener diode, ${prop(x, 'volts')} V, 0.5 W`, rare: true }]
+    case 'reg7805': return [{ name: 'Voltage regulator, 7805', detail: 'Often sold as L7805. It has 3 legs', rare: true }]
+    case 'lm317': return [{ name: 'Adjustable regulator, LM317', detail: 'It has 3 legs', rare: true }]
     case 'sdcard': return [{ name: 'SD card module (micro SD)', detail: 'The kind that takes 5 V' }, { name: 'Micro SD card', detail: '32 GB or less, formatted as FAT32' }]
     case 'rfid': return [{ name: 'Card reader, RC522, with a card and a tag', detail: 'Pins soldered on' }]
     case 'tilt': return [{ name: 'Tilt sensor module, MPU-6050', detail: 'Often sold as GY-521. Pins soldered on' }]
@@ -147,6 +153,11 @@ function how(x: Part, p: Project): string {
     case 'fourdigit': return 'It stays on the table. Read the names printed beside the pins: they can be in another order.'
     case 'rtc': return 'It stays on the table. Put its battery in with the + side up, so that it keeps the time.'
     case 'hc595': return `It goes across the middle gap. The dot marks the leg in ${at('QB') || 'the first hole'}. OE goes to GND, and SRCLR to 5V.`
+    case 'timer555': return `It goes across the middle gap. The dot marks the leg in ${at('GND') || 'the first hole'}.`
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': return `It goes across the middle gap. The dot marks the leg in ${at('1A') || 'the first hole'}. Join the inputs of the gates that you do not use to GND.`
+    case 'zener': return `The end with the stripe goes in ${at('K') || 'the + side'}. A normal diode looks almost the same, so read the tiny letters on it.`
+    case 'reg7805': return 'Hold it with the writing towards you. From left to right the legs are IN, GND, OUT.'
+    case 'lm317': return 'Hold it with the writing towards you. From left to right the legs are ADJ, OUT, IN. That is not the same as a 7805.'
     case 'sdcard': return 'It stays on the table. Push the card in before you plug in the USB cable. A real card keeps its files when the power is off.'
     case 'rfid': return 'It stays on the table. Its pins have no 5 V: the power goes to 3.3V. Hold the card flat, less than 3 cm above it.'
     case 'tilt': return 'Push it in with the names towards you. When it lies flat, it feels no tilt.'
@@ -209,6 +220,7 @@ function warnings(p: Project): string[] {
   if (has('rfid')) out.push('The card reader needs 3.3 V. On 5 V it breaks. Check that wire twice before you plug in the USB cable.')
   if (has('rtc')) out.push('Keep the coin battery of the clock away from small children. Never try to charge a CR2032.')
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
+  if (has('reg7805', 'lm317')) out.push('A regulator can get very hot. Do not touch its metal side while it works.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
   if (p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
   return out
@@ -273,6 +285,11 @@ const TROUBLE: Record<string, [string, string]> = {
   relay: ['The relay clicks, but nothing else happens', 'Check the wires on COM and NO.'],
   nmos: ['The MOSFET does nothing, or gets hot', 'Check G, D and S. It must be a logic level kind.'],
   opamp: ['The chip gets hot', 'Unplug it. It is probably the wrong way round: look for the dot.'],
+  timer555: ['The 555 timer does nothing', 'Look for the dot: is it the right way round? RESET and VCC go to the +. TRIG and THR go to the capacitor.'],
+  ...Object.fromEntries(Object.keys(GATES).map((t): [string, [string, string]] => [t, ['The gate gives the wrong answer', 'Every input needs a wire. An input with a button also needs a 10 kΩ resistor to GND.']])),
+  zener: ['The Zener diode does not hold the voltage', 'Turn it round: its stripe goes towards the +. It needs a resistor before it.'],
+  reg7805: ['The 7805 does not give 5 V', 'Check the order of its legs. It needs 7 V or more on IN, so an old battery is not enough.'],
+  lm317: ['The LM317 gives the wrong voltage', 'Check the order of its legs. Then check the two resistors on ADJ.'],
 }
 function trouble(p: Project): RealBuild['trouble'] {
   const board = boardOf(p), uno = !!board, code = p.code[0]?.text ?? '', rate = /Serial\.begin\s*\(\s*(\d+)/.exec(code)?.[1]

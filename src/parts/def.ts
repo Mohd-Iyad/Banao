@@ -36,7 +36,7 @@ export const ranged = (c: Slider, v: number) => c.log ? atTurn(c, v) : v
 /** What a part looks like right now, sent from the simulation. Keys are listed in each part's `stateKeys`. */
 export type PartState = Record<string, number | string | boolean>
 
-export type PartGroup = 'Boards' | 'Basic parts' | 'Lights' | 'Inputs' | 'Sensors' | 'Sound and movement' | 'Power' | 'Switching'
+export type PartGroup = 'Boards' | 'Basic parts' | 'Lights' | 'Inputs' | 'Sensors' | 'Sound and movement' | 'Power' | 'Switching' | 'Chips'
 
 export interface PartDef {
   type: string

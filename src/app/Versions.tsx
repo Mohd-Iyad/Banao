@@ -4,6 +4,15 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.8.0', date: '24 December 2026', news: [
+    'Blocks: snap blocks together and see the real code they make. Click "Blocks" above the code on the workbench',
+    'Share: one link opens your circuit and its code on another computer',
+    'Plan a workshop: choose lessons, send one link to your group, print a plan and the answers. It opens with an organiser code',
+    'A certificate to print when all lessons have a tick',
+    'New chips: the 555 timer and five logic gate chips (AND, OR, NOT, NAND, XOR)',
+    'New power parts: Zener diode, 7805 and LM317 voltage regulators',
+    'Four new examples, such as "Blink without code"',
+  ] },
   { n: '0.7.0', date: '24 December 2026', news: [
     'ESP32 and ESP8266 boards send and receive messages with MQTT (PubSubClient): see them in Instruments, on the tab "Messages"',
     'Messages stay on your computer, or go through a free public server if you choose that',

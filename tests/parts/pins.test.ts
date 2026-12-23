@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { PARTS } from '../../src/parts'
 import { legsAt } from '../../src/model/geometry'
 import { buildNets } from '../../src/model/nets'
@@ -7,6 +7,8 @@ import { SPECS } from '../../src/sim/board/specs'
 import { UNO, UNO_PINS } from '../../src/parts/uno-layout'
 
 const to = (n: number, pre = '', from = 1) => Array.from({ length: n - from + 1 }, (_, i) => pre + (i + from))
+/** The legs of every chip with four gates of two inputs, from 1 to 14 */
+const QUAD = ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC']
 const PLAN: Record<string, string[]> = {
   uno: [...to(13, '', 0), ...to(5, 'A', 0), '5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'GND.3', 'AREF', 'IOREF', 'RESET'],
   nano: [...to(13, '', 0), ...to(7, 'A', 0), '5V', '3V3', 'VIN', 'GND.1', 'GND.2', 'AREF', 'RESET', 'RESET.2'],
@@ -27,6 +29,8 @@ const PLAN: Record<string, string[]> = {
   joystick: ['GND', '5V', 'VRx', 'VRy', 'SW'], fourdigit: ['CLK', 'DIO', 'VCC', 'GND'], rtc: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'], rfid: ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3V3'],
   hc595: ['QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', 'GND', 'QHS', 'SRCLR', 'SRCLK', 'RCLK', 'OE', 'SER', 'QA', 'VCC'], sdcard: ['GND', 'VCC', 'MISO', 'MOSI', 'SCK', 'CS'],
   encoder: ['CLK', 'DT', 'SW', 'VCC', 'GND'], dht22: ['VCC', 'DATA', 'GND'], touch: ['GND', 'SIG', 'VCC'], sound: ['VCC', 'GND', 'DO', 'AO'], flame: ['VCC', 'GND', 'DO', 'AO'], rain: ['VCC', 'GND', 'DO', 'AO'],
+  timer555: ['GND', 'TRIG', 'OUT', 'RESET', 'CTRL', 'THR', 'DIS', 'VCC'], hc04: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'],
+  hc08: QUAD, hc32: QUAD, hc00: QUAD, hc86: QUAD, zener: ['A', 'K'], reg7805: ['IN', 'GND', 'OUT'], lm317: ['ADJ', 'OUT', 'IN'],
   tilt: ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
@@ -53,6 +57,7 @@ test('legs are whole holes apart', () => {
 })
 
 // A sensible place for each, and the holes the legs should fill there
+const QUAD_HOLES: [string, Record<string, string>] = ['e10', { '1A': 'e10', '1B': 'e11', '1Y': 'e12', '2A': 'e13', '2B': 'e14', '2Y': 'e15', GND: 'e16', '3Y': 'f16', '3A': 'f15', '3B': 'f14', '4Y': 'f13', '4A': 'f12', '4B': 'f11', VCC: 'f10' }]
 const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   nano: ['h3', Object.fromEntries(PARTS.nano.pins.map((q, i) => [q.id, `${i < 15 ? 'h' : 'd'}${i % 15 + 3}`]))],
   led: ['a10', { A: 'a10', K: 'a11' }], rgbled: ['a10', { R: 'a10', K: 'a11', G: 'a12', B: 'a13' }],
@@ -62,6 +67,9 @@ const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   buzzer: ['a5', { '+': 'a5', '-': 'a8' }], ecap: ['a5', { '+': 'a5', '-': 'a6' }],
   npn: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], pnp: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], nmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }], pmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }],
   hc595: ['e10', { QB: 'e10', QC: 'e11', QD: 'e12', QE: 'e13', QF: 'e14', QG: 'e15', QH: 'e16', GND: 'e17', QHS: 'f17', SRCLR: 'f16', SRCLK: 'f15', RCLK: 'f14', OE: 'f13', SER: 'f12', QA: 'f11', VCC: 'f10' }],
+  timer555: ['e10', { GND: 'e10', TRIG: 'e11', OUT: 'e12', RESET: 'e13', CTRL: 'f13', THR: 'f12', DIS: 'f11', VCC: 'f10' }], hc04: ['e10', { '1A': 'e10', '1Y': 'e11', '2A': 'e12', '2Y': 'e13', '3A': 'e14', '3Y': 'e15', GND: 'e16', '4Y': 'f16', '4A': 'f15', '5Y': 'f14', '5A': 'f13', '6Y': 'f12', '6A': 'f11', VCC: 'f10' }],
+  hc08: QUAD_HOLES, hc32: QUAD_HOLES, hc00: QUAD_HOLES, hc86: QUAD_HOLES,
+  reg7805: ['a5', { IN: 'a5', GND: 'a6', OUT: 'a7' }], lm317: ['a5', { ADJ: 'a5', OUT: 'a6', IN: 'a7' }],
   opamp: ['e10', { '1OUT': 'e10', '1IN-': 'e11', '1IN+': 'e12', 'V-': 'e13', '2IN+': 'f13', '2IN-': 'f12', '2OUT': 'f11', 'V+': 'f10' }],
   sevenseg: ['d10', { E: 'd10', D: 'd11', 'COM.1': 'd12', C: 'd13', DP: 'd14', G: 'h10', F: 'h11', 'COM.2': 'h12', A: 'h13', B: 'h14' }],
   switch: ['a5', { 1: 'a5', 2: 'a6', 3: 'a7' }], pir: ['a5', { VCC: 'a5', OUT: 'a6', GND: 'a7' }], soil: ['a5', { GND: 'a5', VCC: 'a6', AO: 'a7' }],
@@ -101,4 +109,10 @@ test('the board matches the agreed layout', () => {
   expect([UNO.reset, UNO.usb, UNO.usbChip, UNO.regulator, UNO.crystal, UNO.mainChip, UNO.progHeader, UNO.power, UNO.logo].map(b => [b.x, b.y, b.w, b.h])).toEqual(
     [[16, 9, 19, 19], [0, 36, 58, 44], [75, 46, 19, 24], [58, 90, 30, 23], [101, 118, 13, 32], [124, 119, 124, 38], [231, 80, 21, 31], [0, 142, 50, 38], [135, 80, 74, 16]])
   expect(UNO_PINS['13']).toEqual([114, 10]); expect(UNO_PINS['0']).toEqual([250, 10]); expect(UNO_PINS.A5).toEqual([250, 200])
+})
+test('a search for a plain word finds the chips and the regulators', async () => {
+  vi.stubGlobal('document', { baseURI: 'http://localhost/', addEventListener() {} }); const { searchParts } = await import('../../src/editor/PartsDrawer')
+  const found = (text: string) => searchParts(Object.values(PARTS), text).map(d => d.type), gates = ['hc08', 'hc32', 'hc04', 'hc00', 'hc86']
+  for (const w of ['ic', 'chip']) expect(found(w)).toEqual(expect.arrayContaining(['timer555', ...gates, 'opamp', 'hc595', 'reg7805', 'lm317']))
+  expect(found('gate').slice(0, 5).sort()).toEqual([...gates].sort()); expect(found('timer')[0]).toBe('timer555'); expect(found('555')).toEqual(['timer555']); expect(found('voltage')).toEqual(expect.arrayContaining(['reg7805', 'lm317', 'zener']))
 })

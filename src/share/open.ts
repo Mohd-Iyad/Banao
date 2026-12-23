@@ -1,0 +1,22 @@
+// Opens what a link carries. It goes through the same checks as a file, never runs by itself, and the work on the screen is kept first.
+import { lessons, plan } from '../lessons/state'
+import { goLessons, who } from '../app/place'
+import { openText, tell } from '../save/actions'
+import { readHash, unpack } from './link'
+
+const CUT = 'This link does not work. Part of it may be missing. Ask for the link again, and copy all of it.'
+export async function openLink(): Promise<void> {
+  const shared = readHash(location.hash, lessons.peek().map(l => l.id)); if (!shared) return
+  // Out of the address, so that a reload brings back this person's own changes and not the first version
+  history.replaceState(history.state, '', location.pathname + location.search)
+  const at = { x: innerWidth / 2, y: 90 }
+  if (shared.kind === 'plan') {
+    if (!shared.plan.ids.length) return tell(CUT, at)
+    plan.value = shared.plan; who.value = 'workshop'; return goLessons()
+  }
+  let text: string
+  try { text = await unpack(shared.packed) } catch { return tell(CUT, at) }
+  if (await openText(text, at)) who.value = 'advanced'
+}
+/** Also when a link is pasted into a page that is already open */
+export function watchLinks() { void openLink(); addEventListener('hashchange', () => void openLink()) }

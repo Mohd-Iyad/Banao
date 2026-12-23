@@ -18,7 +18,8 @@ export const MODELS: Record<string, [Size, string]> = {
   lcd1602: ['module', SALLU], oled: ['module', SALLU], pir: ['module', SALLU], soil: ['module', SALLU], gas: ['module', SALLU], l298n: ['module', SALLU],
   keypad: ['module', SALLU], remote: ['module', SALLU], lcd16: ['module', SALLU], neopixel: ['module', SALLU], matrix: ['module', SALLU], stepper: ['module', SALLU], bluetooth: ['module', SALLU],
   joystick: ['module', SALLU], fourdigit: ['module', SALLU], rtc: ['module', SALLU], rfid: ['module', SALLU], tilt: ['module', SALLU],
-  hc595: ['small', IYAD], sdcard: ['module', IYAD],
+  hc595: ['small', IYAD], timer555: ['small', IYAD], hc08: ['small', IYAD], hc32: ['small', IYAD], hc04: ['small', IYAD], hc00: ['small', IYAD], hc86: ['small', IYAD], zener: ['small', IYAD], reg7805: ['small', IYAD], lm317: ['small', IYAD],
+  sdcard: ['module', IYAD],
   dht22: ['small', IYAD], encoder: ['small', IYAD], touch: ['small', IYAD], sound: ['module', IYAD], flame: ['small', IYAD], rain: ['module', IYAD], siggen: ['module', IYAD],
 }
 
@@ -56,6 +57,7 @@ export const PAGE: Credit[] = [
   { name: 'CodeMirror', what: 'The code box', by: MARIJN, licence: 'MIT', from: 'https://codemirror.net', packages: ['codemirror', ...['autocomplete', 'commands', 'lang-cpp', 'language', 'lint', 'search', 'state', 'view'].map(p => `@codemirror/${p}`)] },
   { name: 'Lezer', what: 'Colours the words in the code', by: MARIJN, licence: 'MIT', from: 'https://lezer.codemirror.net', packages: ['common', 'cpp', 'highlight', 'lr'].map(p => `@lezer/${p}`) },
   { name: 'style-mod, w3c-keyname, crelt and find-cluster-break', what: 'Small helpers of the code box', by: MARIJN, licence: 'MIT', from: 'https://code.haverbeke.berlin/marijn', packages: ['style-mod', 'w3c-keyname', 'crelt', '@marijn/find-cluster-break'] },
+  { name: 'Blockly', what: 'The blocks that fit together', by: 'Google and the Blockly contributors', licence: 'Apache License 2.0', from: 'https://www.blockly.com', packages: ['blockly'] },
 ]
 export const BOARD: Credit[] = [
   { name: 'avr8js', what: 'Behaves like the chip on the board', by: 'Uri Shaked', licence: 'MIT', from: 'https://github.com/wokwi/avr8js', packages: ['avr8js'] },
