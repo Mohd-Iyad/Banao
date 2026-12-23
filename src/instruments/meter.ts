@@ -1,0 +1,105 @@
+// What the meter shows. All the rules are here, so they can be tested without a page.
+import { computed, effect, signal } from '@preact/signals'
+import { faults, frame, nets, project, run } from '../app/store'
+import type { Ref } from '../model/types'
+import { splitRef } from '../model/types'
+import { PARTS } from '../parts'
+import { sim } from '../sim/client'
+import type { MeasureResult } from '../sim/protocol'
+import { groundPoint, islands, partPins } from './circuit'
+import { show } from './format'
+import { slow } from './steady'
+
+export type Range = 'volts' | 'amps' | 'ohms' | 'beep'
+export const range = signal<Range>('volts')
+const known = (r: Ref | null): r is Ref => !!r && nets.value.of(r) >= 0
+export const red = signal<Ref | null>(null)
+const chosenBlack = signal<Ref | null>(null)
+export const black = computed(() => known(chosenBlack.value) ? chosenBlack.value : groundPoint(project.value, PARTS))
+export const setBlack = (r: Ref | null) => { chosenBlack.value = r }
+/** Amps: through this part, or null for a gap between the two tips */
+export const through = signal<string | null>(null)
+/** Amps in a gap is a separate choice, because the meter then becomes part of the circuit */
+export const gap = signal(false)
+export const fuseBlown = signal(false)
+export const FUSE = 10
+
+/** The meter is in the circuit now, between these tips */
+export const ammeterIn = computed(() => range.value === 'amps' && gap.value && !fuseBlown.value && known(red.value) && known(black.value) && !nets.value.joined(red.value, black.value))
+
+export type Reading =
+  | { is: 'value'; text: string; note: string }
+  /** Nothing to show, and what to do about it */
+  | { is: 'none'; text: string; note: string; todo?: 'red' | 'black' | 'run' | 'stop' | 'fuse' }
+const none = (text: string, note: string, todo?: Extract<Reading, { is: 'none' }>['todo']): Reading => ({ is: 'none', text, note, todo })
+
+const circuits = computed(() => islands(project.value, PARTS, nets.value))
+/** Why there is no voltage between these points, or null if there can be one */
+export function whyNoVolts(a: Ref, b: Ref, name: (t: 'red' | 'black') => string = t => `The ${t} tip`): string | null {
+  const p = project.value, n = nets.value
+  for (const [r, t] of [[a, 'red'], [b, 'black']] as const) {
+    const pins = partPins(p, n, r); if (!pins.length) return `${name(t)} is in an empty row. No part or wire end is there.`
+    if (pins.every(q => { const [id, pin] = splitRef(q); return p.parts.find(x => x.id === id)?.type === 'uno' && frame.value?.pins[pin]?.mode === 'input' })) return `${name(t)} is on an input pin, and nothing is joined to that pin.`
+  }
+  return circuits.value[n.of(a)] === circuits.value[n.of(b)] ? null : 'The two tips are in separate circuits, so there is no voltage between them.'
+}
+
+function pickFirst(): Reading | null {
+  if (!known(red.value)) return none('Choose a point', 'Click Pick beside the red tip, then click a pin or hole.', 'red')
+  if (!known(black.value)) return none('Choose a point', 'Click Pick beside the black tip, then click a pin or hole.', 'black')
+  return null
+}
+const stuck = () => faults.value.some(f => f.kind === 'cannot-solve') ? none('No reading', 'Banao cannot work out this circuit. Look in Problems.') : null
+const powerOn = (what: string) => run.value !== 'running' ? none('No power', `Click Run to measure ${what}.`, 'run') : null
+
+function volts(): Reading {
+  const wait = pickFirst() ?? powerOn('volts') ?? stuck(); if (wait) return wait
+  const a = red.value!, b = black.value!, why = whyNoVolts(a, b); if (why) return none('Not connected', why)
+  const v = slow.value?.volts, x = v?.[nets.value.of(a)], y = v?.[nets.value.of(b)]; if (x === undefined || y === undefined) return none('One moment', 'The circuit is starting.')
+  return { is: 'value', text: show(x - y, 'V'), note: x - y < -0.0005 ? 'Minus means the black tip is the higher one.' : 'The push between the two tips.' }
+}
+function amps(): Reading {
+  if (!gap.value) {
+    const id = through.value; if (!id || !project.value.parts.some(p => p.id === id)) return none('Choose a part', 'Choose a part in the list to see how much electricity goes through it.')
+    const wait = powerOn('amps') ?? stuck(); if (wait) return wait
+    const v = slow.value?.amps[id]; return v === undefined ? none('No reading', 'Banao does not measure amps for this part.') : { is: 'value', text: show(Math.abs(v), 'A'), note: 'The flow through this part.' }
+  }
+  if (fuseBlown.value) return none('Fuse blown', `More than ${FUSE} A went through the meter, so its fuse melted to protect it. Find the short circuit first.`, 'fuse')
+  const wait = pickFirst(); if (wait) return wait
+  if (nets.value.joined(red.value!, black.value!)) return none('No gap here', 'These two points are already joined, so the electricity goes round the meter. Take a wire out, then put the tips on both sides of the gap.')
+  const more = powerOn('amps') ?? stuck(); if (more) return more
+  const v = slow.value?.amps.meter; if (v === undefined) return none('One moment', 'The meter is going into the circuit.')
+  return { is: 'value', text: show(v, 'A'), note: v < -1e-7 ? 'Minus means it flows from the black tip to the red tip.' : 'The meter is now part of the circuit, like a wire.' }
+}
+/** The last answer about ohms, and what it was for */
+export const measured = signal<{ key: string; result: MeasureResult } | null>(null)
+export const JOINED = 30
+/** More than this is only air */
+const NO_PATH = 5e7
+const ohmsKey = computed(() => (range.value === 'ohms' || range.value === 'beep') && run.value === 'stopped' && known(red.value) && known(black.value) ? `${range.value} ${red.value} ${black.value}` : '')
+function ohms(): Reading {
+  const beep = range.value === 'beep', wait = pickFirst(); if (wait) return wait
+  if (run.value !== 'stopped') return none('Turn the power off', `${beep ? 'The beep test' : 'Ohms'} only works when the circuit is stopped. Electricity would upset the reading.`, 'stop')
+  const m = measured.value; if (!m || m.key !== ohmsKey.value) return none('One moment', 'Measuring.')
+  if (!m.result.ok) return none('No reading', m.result.why)
+  const r = m.result.ohms, open = !(r < NO_PATH)
+  if (beep) return open || r > JOINED ? { is: 'value', text: 'No beep', note: open ? 'There is no path between the two tips.' : `There is a path, but not a direct one: ${show(r, 'Ω')}.` } : { is: 'value', text: 'Beep!', note: 'The two tips are joined.' }
+  return open ? { is: 'value', text: 'No path', note: 'Electricity cannot get from one tip to the other.' } : { is: 'value', text: show(r, 'Ω'), note: r <= 1 ? 'Almost nothing in the way: the two tips are joined.' : 'How much the circuit slows electricity down here.' }
+}
+export const reading = computed<Reading>(() => range.value === 'volts' ? volts() : range.value === 'amps' ? amps() : ohms())
+/** True while the beep test finds a direct path */
+export const beeping = computed(() => range.value === 'beep' && reading.value.is === 'value' && reading.value.text === 'Beep!')
+
+/** Keeps the simulation in step with the meter. Returns how to stop. */
+export function startMeter() {
+  let ticket = 0
+  const stops = [
+    effect(() => { const on = ammeterIn.value; if (run.value === 'running') sim.ammeter(on ? [red.value!, black.value!] : null) }),
+    effect(() => { const a = frame.value?.amps.meter; if (ammeterIn.value && run.value === 'running' && a !== undefined && Math.abs(a) > FUSE) fuseBlown.value = true }),
+    effect(() => {
+      const key = ohmsKey.value, p = project.value, mine = ++ticket; if (!key) return
+      sim.measure(p, { kind: key.startsWith('beep') ? 'continuity' : 'ohms', a: red.value!, b: black.value! }).then(result => { if (mine === ticket) measured.value = { key, result } }, () => { if (mine === ticket) measured.value = { key, result: { ok: false, why: 'This did not work. Try again.' } } })
+    }),
+  ]
+  return () => { ticket++; stops.forEach(f => f()); if (ammeterIn.peek() && run.peek() === 'running') sim.ammeter(null) }
+}

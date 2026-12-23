@@ -1,0 +1,22 @@
+// Programs used by the simulation tests. After a change: node tests/sim/record.ts
+export const SKETCHES: Record<string, string> = {
+  on9: `void setup() { pinMode(9, OUTPUT); digitalWrite(9, HIGH); }\nvoid loop() {}\n`,
+  empty: `void setup() {}\nvoid loop() {}\n`,
+  blink9: `void setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(9, HIGH);\n  delay(200);\n  digitalWrite(9, LOW);\n  delay(300);\n}\n`,
+  dim9: `void setup() { pinMode(9, OUTPUT); analogWrite(9, 64); }\nvoid loop() {}\n`,
+  copy: `void setup() { pinMode(2, INPUT); pinMode(9, OUTPUT); Serial.begin(9600); }\nvoid loop() { int b = digitalRead(2); digitalWrite(9, b); Serial.println(b); delay(20); }\n`,
+  read: `void setup() { Serial.begin(115200); }\nvoid loop() { Serial.println(analogRead(A0)); delay(20); }\n`,
+  filter: `void setup() { pinMode(9, OUTPUT); Serial.begin(115200); analogWrite(9, 128); }\nvoid loop() { Serial.println(analogRead(A0)); delay(20); }\n`,
+  sonar: `#define TRIG 9\n#define ECHO 10\nvoid setup() { Serial.begin(115200); pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT); }\nvoid loop() {\n  digitalWrite(TRIG, LOW); delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH); delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  long us = pulseIn(ECHO, HIGH, 30000);\n  Serial.println(us * 0.0343 / 2);\n  delay(40);\n}\n`,
+  sweep: `#include <Servo.h>\nServo s;\nvoid setup() { s.attach(9); Serial.begin(115200); }\nvoid loop() { int d = map(analogRead(A0), 0, 1023, 0, 180); s.write(d); Serial.println(d); delay(30); }\n`,
+  dht7: `#include <DHT.h>\nDHT dht(7, DHT11);\nvoid setup() { Serial.begin(115200); dht.begin(); }\nvoid loop() {\n  delay(2000);\n  float h = dht.readHumidity(), t = dht.readTemperature();\n  Serial.print(t); Serial.print(' '); Serial.println(h);\n}\n`,
+  tone440: `void setup() { tone(9, 440); }\nvoid loop() {}\n`,
+  all: `void setup() { for (int i = 2; i < 14; i++) { pinMode(i, OUTPUT); digitalWrite(i, HIGH); } }\nvoid loop() {}\n`,
+  motor: `void setup() { pinMode(9, OUTPUT); analogWrite(9, 128); }\nvoid loop() {}\n`,
+  pulse9: `void setup() { pinMode(9, OUTPUT); }\nvoid loop() { digitalWrite(9, HIGH); delay(100); digitalWrite(9, LOW); delay(100); }\n`,
+  rgb: `void setup() { pinMode(9, OUTPUT); pinMode(10, OUTPUT); pinMode(11, OUTPUT); }\nvoid loop() {\n  int k = analogRead(A0) / 4;\n  analogWrite(9, k); analogWrite(10, 255 - k); analogWrite(11, k / 2);\n  delay(10);\n}\n`,
+  alarm: `void setup() { pinMode(9, OUTPUT); pinMode(10, INPUT); }\nvoid loop() {\n  digitalWrite(9, LOW); delayMicroseconds(2); digitalWrite(9, HIGH); delayMicroseconds(10); digitalWrite(9, LOW);\n  long cm = pulseIn(10, HIGH, 30000) / 58;\n  if (cm > 0 && cm < 60) tone(8, 1000); else noTone(8);\n  delay(60);\n}\n`,
+  charge: `void setup() { Serial.begin(115200); pinMode(2, INPUT); pinMode(9, OUTPUT); delay(100); unsigned long t = micros(); digitalWrite(9, HIGH); while (digitalRead(2) == LOW); Serial.println(micros() - t); }\nvoid loop() {}\n`,
+  lines: `int n = 0;\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(9, HIGH);\n  delay(5);\n  digitalWrite(9, LOW);\n  delay(5);\n  n = n + 1;\n}\n`,
+  forever: `void setup() { Serial.begin(9600); }\nvoid loop() { while (true) { Serial.print("x"); } }\n`,
+}

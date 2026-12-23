@@ -1,0 +1,182 @@
+// Everything that floats beside the drawing: names, the bar for the selection, sliders, faults, and the From / To boxes.
+import { effect, signal } from '@preact/signals'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { edit, faults, project, run, selected } from '../app/store'
+import type { Fault } from '../sim/protocol'
+import { type Part, type Pt, type Ref, partOf } from '../model/types'
+import { PARTS } from '../parts'
+import type { ControlDef, PropDef } from '../parts/def'
+import { actions, type Action, chosenParts, chosenProps, chosenWires, propText } from './actions'
+import { COLORS } from './colors'
+import { addWire, onlyOne, setColor, setProp, taken } from './ops'
+import { along } from './route'
+import { Stick } from './Stick'
+import { around, type Box, boxOf, defOf, joinBoxes, pointOf } from './shape'
+import { cam, cancel, commit, controlValue, fit, hand, hasClip, hover, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, showCurrent, shown, size, tell, toWorld, typing, zoomAt } from './state'
+import { findPin, lower, openPin, partName, pinName, readValue, showValue, suggest } from './words'
+
+const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] }
+
+/** Name and purpose of what is under the pointer */
+export function Tag() {
+  const h = hover.value, held = hand.value, p = project.value, named = marked.value
+  if (menu.value || held && held.kind !== 'wire') return null
+  const r = held?.kind === 'wire' ? held.over : h?.kind === 'pin' ? h.ref : named.at(-1)
+  if (r) {
+    const [id, pin] = [r.slice(0, r.indexOf(':')), r.slice(r.indexOf(':') + 1)], q = defOf(PARTS, partOf(p, id))?.pins.find(x => x.id === pin); if (!q) return null
+    const used = held?.kind === 'wire' && r !== held.from && taken(p, x => x === held.move?.id).has(r) && onlyOne(p, PARTS, r)
+    return <Stick cls="ed-tag" side="above" box={() => dot(pointOf(p, PARTS, r))}><b>{q.hole ? q.name : pinName(p, PARTS, r)}</b><span>{used ? 'Already used. Pick a free one.' : q.help}</span></Stick>
+  }
+  if (h?.kind === 'wire') { const w = p.wires.find(x => x.id === h.id), way = w && routes.value.get(w.id); return w && way ? <Stick cls="ed-tag late" side="above" box={() => dot(along(way.pts).at)}><b>{pinName(p, PARTS, w.from)} to {pinName(p, PARTS, w.to)}</b></Stick> : null }
+  if (h?.kind === 'part' && !selected.value.includes(h.id)) {
+    const part = partOf(p, h.id), def = defOf(PARTS, part); if (!part || def?.mount === 'base') return null
+    return <Stick cls="ed-tag late" side="below" gap={6} box={() => boxOf(p, PARTS, part)}><b>{partName(p, PARTS, h.id)}{def?.props[0]?.kind === 'number' ? `, ${propText(def.props[0], part)}` : ''}</b></Stick>
+  }
+  return null
+}
+/** Why the thing in the hand does not fit here */
+export function Blocked() {
+  const o = outcome.value, h = hand.value; if (!o?.blocked || !h || h.kind === 'carry' && h.outside) return null
+  const box = h.kind === 'carry' ? () => joinBoxes(o.project.parts.filter(x => h.ids.includes(x.id)).map(x => boxOf(o.project, PARTS, x))) : () => dot((h as { to: Pt }).to)
+  return <Stick cls="ed-tag ed-stop" side="below" box={box}><b>{o.blocked}</b></Stick>
+}
+
+const setAll = (parts: Part[], d: PropDef, v: string | number) => edit(p => parts.reduce((q, x) => setProp(q, x.id, d.id, v), p), `prop.${d.id}`)
+function Value({ parts, d }: { parts: Part[]; d: PropDef }) {
+  const now = parts[0].props?.[d.id] ?? d.default, [text, setText] = useState(''), [wrong, setWrong] = useState('')
+  const put = (v: string | number) => { setAll(parts, d, v); setWrong(''); tell(`${d.name} ${d.kind === 'number' ? showValue(v as number, d.unit) : d.choices.find(c => c.value === v)?.name}`) }
+  if (d.kind === 'choice') return <fieldset><legend>{d.name}</legend><div class="ed-choices">{d.choices.map(c => <button type="button" key={c.value} class="ed-btn" aria-pressed={c.value === now} onClick={() => put(c.value)}>{COLORS.some(x => x.id === c.value) && <i class="ed-swatch" style={{ background: `var(--w-${c.value})` }} />}{c.name}</button>)}</div></fieldset>
+  const own = (e: Event) => { e.preventDefault(); const v = readValue(text, d.unit); if (v === null) setWrong(`Type a number, like ${showValue(d.default, d.unit)}`); else if (v < d.min || v > d.max) setWrong(`Use ${showValue(d.min, d.unit)} to ${showValue(d.max, d.unit)}`); else { put(v); setText('') } }
+  return <fieldset><legend>{d.name}</legend><div class="ed-choices">{(d.choices ?? []).map(v => <button type="button" key={v} class="ed-btn" aria-pressed={v === now} onClick={() => put(v)}>{showValue(v, d.unit)}</button>)}</div>
+    <form class="ed-own" onSubmit={own}><label>Another value <input value={text} onInput={e => setText(e.currentTarget.value)} placeholder={showValue(Number(now), d.unit)} size={9} /></label><button class="ed-btn">Use it</button></form>{wrong && <p class="ed-wrong" role="alert">{wrong}</p>}</fieldset>
+}
+function Popover() {
+  const what = popover.value, parts = chosenParts(), wires = chosenWires(), el = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (what && what !== 'help') (el.current?.querySelector<HTMLElement>('[aria-pressed=true]') ?? el.current?.querySelector<HTMLElement>('button,input'))?.focus({ preventScroll: true }) }, [what])
+  // Above the bar if it fits, so that the part stays in view and the bar stays where it is
+  useLayoutEffect(() => effect(() => {
+    cam.value; const h = size.value.h, e = el.current, bar = e?.parentElement; if (!e || !bar) return
+    const top = new DOMMatrix(bar.style.transform).f, tall = e.offsetHeight, y = top - tall - 6 >= 8 ? -tall - 6 : top + bar.offsetHeight + 6 + tall <= h - 8 ? bar.offsetHeight + 6 : Math.max(8, h - 8 - tall) - top
+    e.style.transform = `translateY(${Math.round(y)}px)`
+  }))
+  if (!what) return null
+  const def = parts[0] && defOf(PARTS, parts[0])
+  return <div class="ed-pop" ref={el}>
+    {what === 'value' && chosenProps(parts).map(d => <Value key={d.id} parts={parts} d={d} />)}
+    {what === 'color' && wires.length > 0 && <fieldset><legend>Wire colour</legend><div class="ed-colors">{COLORS.map(c => <button type="button" key={c.id} class="ed-btn" aria-pressed={c.id === wires[0].color} onClick={() => { edit(p => setColor(p, wires.map(w => w.id), c.id)); tell(`${c.name} wire`) }}><i class="ed-swatch" style={{ background: `var(--w-${c.id})` }} />{c.name}</button>)}</div></fieldset>}
+    {what === 'help' && def && <div class="ed-help"><b>{def.name}</b><p>{def.help}</p>{def.pins.length <= 8 && <ul>{def.pins.map(q => <li key={q.id}><b>{q.name}</b> {q.help}</li>)}</ul>}</div>}
+  </div>
+}
+/** The box round everything that is selected */
+const chosenBox = () => {
+  const p = shown.value, ids = selected.value, b = joinBoxes(p.parts.filter(x => ids.includes(x.id)).map(x => boxOf(p, PARTS, x))), w = around(p.wires.filter(x => ids.includes(x.id)).flatMap(x => { const r = routes.value.get(x.id); return r ? [along(r.pts).at] : [] }))
+  return b && w ? joinBoxes([b, w]) : b ?? w
+}
+export const barFocus = signal(0)
+export function Bar() {
+  const ids = selected.value, el = useRef<HTMLSpanElement>(null), jump = barFocus.value
+  useEffect(() => { if (jump) { el.current?.querySelector('button')?.focus({ preventScroll: true }); barFocus.value = 0 } }, [jump])
+  if (!ids.length || hand.value || menu.value) return null
+  const all = actions(); if (!all.length) return null
+  return <Stick rank={1} cls="ed-bar" side="above" box={chosenBox} role="toolbar" aria-label="Selection">
+    <span class="ed-row" ref={el}>{all.map(a => <button type="button" key={a.id} class="ed-btn" data-act={a.id} title={a.label + (a.keys ? ` (${a.keys})` : '')} aria-label={a.id === 'value' ? `${a.label}: ${a.short}` : a.label} aria-expanded={['value', 'color', 'help'].includes(a.id) ? popover.value === a.id : undefined} onClick={e => a.do(e.currentTarget)}>{a.icon}{a.id !== 'help' && <span>{a.short}</span>}</button>)}</span>
+    <Popover />
+  </Stick>
+}
+export function Menu({ all }: { all: () => void }) {
+  const at = menu.value, el = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { const e = el.current; if (!e || !at) return; const s = size.peek(); e.style.transform = `translate(${Math.max(8, Math.min(at.x, s.w - e.offsetWidth - 8))}px,${Math.max(8, Math.min(at.y, s.h - e.offsetHeight - 8))}px)`; e.querySelector('button')?.focus({ preventScroll: true }) }, [at])
+  if (!at) return null
+  const spot = () => { const r = el.current!.parentElement!.getBoundingClientRect(); return { x: r.left + at.x, y: r.top + at.y } }, can = !readOnly.value
+  const items: Pick<Action, 'id' | 'label' | 'keys' | 'icon' | 'do'>[] = selected.value.length ? actions() : [
+    ...(can && hasClip() ? [{ id: 'paste', label: 'Paste', keys: 'Ctrl+V', icon: null, do: () => { if (mayEdit(spot())) pasteAt(toWorld(at.x, at.y)) } }] : []),
+    { id: 'all', label: 'Select everything', keys: 'Ctrl+A', icon: null, do: all }, { id: 'fit', label: 'Fit the circuit on the screen', keys: 'F', icon: null, do: fit }]
+  const keys = (e: KeyboardEvent) => { const b = [...el.current!.querySelectorAll('button')], i = b.indexOf(document.activeElement as HTMLButtonElement), to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : NaN; if (!Number.isNaN(to)) { e.preventDefault(); b[(to + b.length) % b.length].focus() } }
+  return <div class="ed-float ed-menu" role="menu" ref={el} onKeyDown={keys}>{items.map(a => <button type="button" role="menuitem" key={a.id} onClick={() => { menu.value = null; a.do(spot()) }}>{a.icon ?? <i />}<span>{a.label}</span><kbd>{a.keys}</kbd></button>)}</div>
+}
+
+/** Sliders and switches that are shown now, and whose they are */
+export function panels(): { part: Part; list: ControlDef[] }[] {
+  const ids = selected.value, on = run.value === 'running'
+  return project.value.parts.flatMap(part => {
+    const def = defOf(PARTS, part); if (!def?.controls.length) return []
+    const list = def.controls.filter(c => c.kind !== 'press' && (ids.includes(part.id) && ids.length === 1 || on && !def.grab?.some(g => g.control === c.id)))
+    return list.length ? [{ part, list }] : []
+  })
+}
+export function Panels() {
+  if (hand.value && hand.value.kind !== 'wire') return null
+  return <>{panels().map(({ part, list }) => <Stick rank={0} key={part.id} cls="ed-panel" side="above" gap={8} box={() => boxOf(shown.value, PARTS, partOf(shown.value, part.id) ?? part)} role="group" aria-label={`${partName(project.value, PARTS, part.id)} controls`}>{list.map(c => <Control key={c.id} part={part} c={c} />)}</Stick>)}</>
+}
+function Control({ part, c }: { part: Part; c: ControlDef }) {
+  const v = controlValue(part.id, c)
+  if (c.kind === 'switch') return <button type="button" class="ed-btn ed-toggle" role="switch" aria-checked={!!v} aria-label={c.name} onClick={() => setControl(part.id, c, !v)}><i /><span>{v ? c.on : c.off}</span></button>
+  if (c.kind !== 'slider') return null
+  const n = v as number, text = c.id === 'cm' && n === 0 ? c.low : c.unit ? `${+n.toFixed(2)} ${c.unit}` : `${Math.round((n - c.min) / (c.max - c.min) * 100)}%`
+  return <label class="ed-slide"><span><b>{c.name}</b><output>{text}</output></span><input type="range" min={c.min} max={c.max} step={c.step} value={n} aria-valuetext={text} style={{ '--at': `${(n - c.min) / (c.max - c.min) * 100}%` }} onInput={e => setControl(part.id, c, +e.currentTarget.value)} /><span class="ends"><span>{c.low}</span><span>{c.high}</span></span></label>
+}
+
+const BadMark = () => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /><path d="M8 6v4M8 12v.1" stroke="var(--mark)" stroke-width="1.8" stroke-linecap="round" /></svg>
+/** Faults beside the part or pin they are about. `why` false: only what a person can see, not the cause. */
+export function Faults({ why }: { why: boolean }) {
+  const [open, setOpen] = useState<string | null>(null), p = project.value, groups = new Map<string, Fault[]>()
+  for (const f of faults.value) { const k = f.at.part ?? (f.at.ref ? f.at.ref.slice(0, f.at.ref.indexOf(':')) + (partOf(p, f.at.ref.slice(0, f.at.ref.indexOf(':')))?.leads ? '' : f.at.ref) : f.at.wire ?? ''); groups.set(k, [...groups.get(k) ?? [], f]) }
+  if (hand.value && hand.value.kind !== 'wire') return null
+  return <>{[...groups].map(([key, all]) => {
+    all.sort((a, b) => +(b.level === 'part') - +(a.level === 'part')); const f = all[0], shownNow = open === key, burned = all.find(x => x.kind === 'burned' && x.at.part)
+    const box = (): Box | null => { const q = shown.value, part = f.at.part && partOf(q, f.at.part); if (part) return boxOf(q, PARTS, part); if (f.at.ref) return dot(pointOf(q, PARTS, f.at.ref)); const r = f.at.wire && routes.value.get(f.at.wire); return r ? dot(along(r.pts).at) : null }
+    return <Stick rank={2} key={key} cls={`ed-fault ${f.level === 'part' ? 'bad' : 'warn'}${shownNow ? ' open' : ''}`} side="above" gap={6} box={box}>
+      <div class="ed-row"><button type="button" class="ed-sym" aria-expanded={shownNow} onClick={() => setOpen(shownNow ? null : key)}><BadMark /><span>{f.symptom}</span>{all.length > 1 && !shownNow && <em>+{all.length - 1}</em>}</button>
+        {burned && !readOnly.value && <button type="button" class="ed-btn ed-swap" onClick={() => { setOpen(null); replacePart(burned.at.part!) }}>Replace part</button>}</div>
+      {shownNow && <div class="ed-why">{all.map((x, i) => <div key={x.id}>{i > 0 && <b>{x.symptom}</b>}{why ? <p>{x.explain}</p> : i === 0 && <p>Look closely at this part and the wires around it. What do you notice?</p>}</div>)}</div>}
+    </Stick>
+  })}</>
+}
+
+export function Zoom() {
+  return <div class="ed-zoom">{project.value.wires.length > 0 && <button type="button" class="ed-btn ed-flow" role="switch" aria-checked={showCurrent.value} onClick={() => { showCurrent.value = !showCurrent.value }}><i /><span>Show current</span></button>}
+    <button type="button" class="ed-btn sq" aria-label="Zoom out" title="Zoom out" onClick={() => zoomAt(1 / 1.25)}>&minus;</button><button type="button" class="ed-btn sq" aria-label="Zoom in" title="Zoom in" onClick={() => zoomAt(1.25)}>+</button><button type="button" class="ed-btn" title="Fit the circuit on the screen (F)" onClick={fit}>Fit</button></div>
+}
+/** What to do with the thing in the hand, and a way out that can be clicked */
+export function Hint() {
+  const h = hand.value; let text = ''
+  if (h?.kind === 'wire' && !h.held) text = h.move ? 'Click the pin or hole where this end should go.' : 'Click the pin or hole where the wire should end. Click an empty place to bend it.'
+  else if (h?.kind === 'carry' && !h.held) { const one = h.ids.length === 1 ? lower(partName(h.base, PARTS, h.ids[0]).replace(/ \d+$/, '')) : 'parts'; text = h.keys ? 'Arrow keys move it. Enter drops it.' : `Click where the ${one} should go.` }
+  return text ? <div class="ed-hint"><span>{text}</span><button type="button" class="ed-btn" onClick={cancel}>Cancel <kbd>Esc</kbd></button></div> : null
+}
+export function Empty({ children }: { children?: ComponentChildren }) {
+  return project.value.parts.length || hand.value && hand.value.kind === 'carry' && !hand.value.outside ? null : <div class="ed-empty"><div><p>Drag a board here</p>{children && <div class="ed-ui">{children}</div>}</div></div>
+}
+
+function PinBox({ label, text, set, wrong, id, first }: { label: string; text: string; set: (s: string) => void; wrong: string; id: string; first?: boolean }) {
+  const [open, setOpen] = useState(false), [i, setI] = useState(-1), found = open ? suggest(project.value, PARTS, text) : [], el = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => { if (first) el.current?.focus({ preventScroll: true }) }, [])
+  const take = (s: string) => { set(s); setOpen(false); setI(-1) }
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); if (found.length) setI((i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + found.length) % found.length) }
+    else if (e.key === 'Enter' && open && i >= 0 && found[i]) { e.preventDefault(); take(found[i].label) }
+    else if (e.key === 'Escape' && open && found.length) { e.stopPropagation(); setOpen(false) }
+  }
+  return <div class="ed-pin"><label for={id}>{label}</label><input id={id} ref={el} value={text} autocomplete="off" spellcheck={false} role="combobox" aria-expanded={open && found.length > 0} aria-controls={`${id}-list`} aria-activedescendant={i >= 0 ? `${id}-${i}` : undefined} aria-invalid={!!wrong} aria-describedby={wrong ? `${id}-wrong` : undefined}
+    onInput={e => { set(e.currentTarget.value); setOpen(true); setI(-1) }} onKeyDown={keys} onBlur={() => setOpen(false)} />
+    {found.length > 0 && <ul role="listbox" id={`${id}-list`} aria-label={`${label} suggestions`}>{found.map((x, k) => <li key={x.ref} id={`${id}-${k}`} role="option" aria-selected={k === i} onMouseDown={e => { e.preventDefault(); take(x.label) }}><b>{x.label}</b><span>{x.name}</span></li>)}</ul>}
+    {wrong && <p class="ed-wrong" id={`${id}-wrong`} role="alert">{wrong}</p>}</div>
+}
+/** Adds a wire by typing both ends */
+export function FromTo({ done }: { done: () => void }) {
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [wrong, setWrong] = useState<[string, string]>(['', '']), [added, setAdded] = useState(''), [n, setN] = useState(0)
+  const see = (t: string): Ref | null => { const f = t.trim() ? findPin(project.peek(), PARTS, t) : null; return f?.ok ? f.ref : null }
+  useEffect(() => { marked.value = [see(from), see(to)].filter(x => x !== null) }, [from, to]); useEffect(() => () => { marked.value = [] }, [])
+  const add = (e: Event) => {
+    e.preventDefault(); const p = project.peek(), open = (t: string) => { const f = findPin(p, PARTS, t); return f.ok ? openPin(p, PARTS, f.ref) : f }, a = open(from), b = open(to)
+    if (!a.ok || !b.ok) return setWrong([a.ok ? '' : a.why, b.ok ? '' : b.why])
+    const r = addWire(p, PARTS, a.ref, b.ref)
+    if (!r.ok) { const fromUsed = taken(p).has(a.ref) && onlyOne(p, PARTS, a.ref); return setWrong(fromUsed ? [r.why, ''] : ['', r.why]) }
+    commit(r.project); const text = `Wire from ${pinName(p, PARTS, a.ref)} to ${pinName(p, PARTS, b.ref)}`; tell(text); setAdded(text); setWrong(['', '']); setFrom(''); setTo(''); setN(n + 1)
+  }
+  return <form class="ed-float ed-fromto" aria-label="Add a wire" onSubmit={add} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); typing.value = false; done() } }}>
+    <PinBox key={`f${n}`} id="ed-from" label="From" text={from} set={setFrom} wrong={wrong[0]} first /><PinBox key={`t${n}`} id="ed-to" label="To" text={to} set={setTo} wrong={wrong[1]} />
+    <button class="ed-btn main">Add wire</button><button type="button" class="ed-btn" onClick={() => { typing.value = false; done() }}>Close</button>
+    <p class="ed-note">{added ? `Added: ${added}` : 'Type a pin, like "uno 13" or "a10"'}</p></form>
+}

@@ -1,0 +1,73 @@
+.save-menu { position: relative; display: flex; gap: 8px }
+.save-btn { height: 36px; padding: 0 14px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); font: 600 15px/1 var(--ui); white-space: nowrap; cursor: pointer }
+.save-btn:hover { background: var(--tint); border-color: var(--action) }
+.save-btn.small { height: 32px; padding: 0 10px; font-size: 14px }
+.save-btn.main { background: var(--action); border-color: var(--action); color: var(--panel) }
+.save-btn.main:hover { background: var(--action-d) }
+.save-btn.danger { background: var(--bad); border-color: var(--bad); color: var(--panel) }
+.save-btn[aria-disabled=true] { background: var(--sunken); border-color: var(--edge); color: var(--ink2); cursor: default }
+.save-btn svg { fill: none; stroke: currentColor; stroke-width: 2; margin-left: 4px; vertical-align: 2px }
+.save-menu :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+
+.save-pop { position: absolute; z-index: 30; top: 42px; right: 0; width: 290px; padding: 6px; background: var(--panel); border: 1px solid var(--control); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 26 44 / .2) }
+.save-pop button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: var(--ink); font: 400 15px/1.35 var(--ui); text-align: left; cursor: pointer }
+.save-pop button:hover, .save-pop button:focus { background: var(--tint) }
+.save-pop button:focus-visible { outline-offset: -3px }
+.save-pop b, .save-pop small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.save-pop b { font-weight: 600 }
+.save-pop small { font-size: 13px; color: var(--ink2) }
+.save-pop hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--edge) }
+
+.save-card { position: absolute; z-index: 20; top: 42px; right: 0; width: 360px; padding: 12px 14px; background: var(--info-t); color: var(--ink); border: 1px solid var(--info); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 26 44 / .2); font-size: 15px; line-height: 1.45 }
+.save-card.bad { background: var(--bad-t); border-color: var(--bad) }
+.save-card p { margin: 0 0 10px }
+.save-card ul { margin: 4px 0 10px; padding-left: 18px; max-height: 40vh; overflow: auto }
+.save-card .save-btn { margin-right: 8px }
+
+.save-dialog { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--control); border-radius: 10px; background: var(--panel); color: var(--ink); font: 400 15px/1.5 var(--ui); box-shadow: 0 16px 48px rgb(20 26 44 / .35) }
+.save-dialog.wide { width: min(740px, calc(100vw - 48px)) }
+.save-dialog[open] { display: flex }
+.save-dialog::backdrop { background: rgb(20 26 44 / .45) }
+.save-inside { flex: 1; min-width: 0; padding: 20px 24px 24px; display: flex; flex-direction: column }
+.save-dialog p { margin: 0 }
+.save-head { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+.save-head h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 750 }
+.save-lead { font-size: 16px; color: var(--ink2); padding: 6px 0 16px }
+.save-none { padding: 32px 24px; border-radius: 6px; background: var(--canvas); color: var(--ink2); text-align: center; font-size: 16px }
+.save-bad, .save-good { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px !important }
+.save-bad { background: var(--bad-t); color: var(--bad) }
+.save-bad ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink); font: 400 13px/1.5 var(--mono); overflow-wrap: anywhere; max-height: 20vh; overflow: auto }
+.save-good { background: var(--ok-t); color: var(--ok) }
+.save-good b, .save-bad > b { display: block; font-size: 16px }
+
+.save-list { list-style: none; margin: 0; padding: 0; overflow: auto; border-top: 1px solid var(--edge) }
+.save-list li[data-id] { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 16px; padding: 14px 4px; border-bottom: 1px solid var(--edge) }
+.save-list li.gone { display: flex; align-items: center; justify-content: space-between; background: var(--canvas); padding: 10px 12px }
+.save-pic { width: 136px; height: 92px; padding: 6px; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 6px; background: var(--canvas) }
+.save-pic.empty { display: grid; place-content: center; color: var(--ink2); font-size: 14px }
+.save-pic polygon { fill: var(--sunken); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+.save-pic [data-group=Boards] { fill: var(--board) }
+.save-pic [data-group=Breadboard] { fill: var(--bread) }
+.save-pic [data-group='Basic parts'], .save-pic [data-group=Inputs] { fill: var(--metal) }
+.save-pic [data-group=Lights] { fill: var(--w-red) }
+.save-pic [data-group=Sensors], .save-pic [data-group=Switching] { fill: var(--live) }
+.save-pic [data-group='Sound and movement'], .save-pic [data-group=Power] { fill: var(--plastic) }
+.save-pic polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+.save-info > span { display: block; font-size: 14px; color: var(--ink2) }
+.save-name { display: block; font-size: 17px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere }
+.save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.save-rename { display: flex; gap: 8px; margin: 4px 0 }
+.save-inside > .save-rename { margin-top: 14px }
+.save-rename input { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--w-white); color: var(--ink); font: 400 15px/1 var(--ui) }
+.save-older { margin: 10px 0 0 !important; padding: 8px 12px; list-style: none; border-radius: 6px; background: var(--canvas); font-size: 14px }
+.save-older li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 }
+.save-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 16px }
+.save-foot span, .save-foot b { flex: 1; font-size: 14px }
+.save-foot span { color: var(--ink2) }
+.save-progress { margin-bottom: 8px }
+.save-progress progress { display: block; width: 100%; height: 14px; margin: 6px 0; appearance: none; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--sunken); overflow: hidden }
+.save-progress progress::-webkit-progress-bar { background: var(--sunken) }
+.save-progress progress::-webkit-progress-value { background: var(--action) }
+.save-progress progress::-moz-progress-bar { background: var(--action) }
+.save-drop { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; background: rgb(42 75 160 / .25); border: 4px solid var(--action); pointer-events: none }
+.save-drop b { padding: 14px 22px; border-radius: 8px; background: var(--action); color: var(--panel); font: 600 20px/1.3 var(--ui) }

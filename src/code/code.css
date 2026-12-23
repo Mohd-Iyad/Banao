@@ -1,0 +1,111 @@
+.code-panel { --code-least: 232px; --serial-least: 120px; height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; position: relative; background: var(--panel); color: var(--ink); font: 400 15px/1.5 var(--ui) }
+.code-panel *, .code-help, .code-help * { box-sizing: border-box }
+.code-panel p, .code-panel h2, .code-help p { margin: 0 }
+.code-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.code-bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--edge) }
+.code-bar h2 { flex: 1; font: 600 15px/1.3 var(--ui); white-space: nowrap }
+
+.code-btn { height: 30px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); font: 600 14px/1 var(--ui); white-space: nowrap; cursor: pointer }
+.code-btn:hover:not(:disabled) { background: var(--tint); border-color: var(--action) }
+.code-btn:disabled { color: var(--ink2); border-color: var(--edge); cursor: default }
+.code-link { border: 0; padding: 4px 0; background: none; color: var(--ink); font: 400 14px/1.4 var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.code-seg { display: flex; padding: 2px; border-radius: 6px; background: var(--sunken) }
+.code-seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--ink2); font: 600 14px/1 var(--ui); cursor: pointer }
+.code-seg button[aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(20 26 44 / .25) }
+.code-panel :is(button, input, canvas, .serial-lines):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--panel) }
+.code-panel :is(canvas, .serial-lines):focus-visible { outline-offset: -2px; box-shadow: none }
+
+/* The ring is drawn in the 6 px around the text, so nothing can cover a side of it */
+.code-box { min-height: 0; min-width: 0; padding: 6px; cursor: text }
+.code-box:has(.cm-focused) { outline: 2px solid var(--focus); outline-offset: -4px }
+.code-box .cm-editor { height: 100%; background: none; color: var(--ink) }
+.code-box .cm-editor.cm-focused { outline: none }
+.code-box .cm-editor .cm-scroller { container-type: inline-size; font: 400 14px/22px var(--mono); font-variant-ligatures: none; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent }
+.code-box .cm-editor .cm-content { padding: 4px 0 }
+.code-box .cm-editor .cm-line { padding: 0 28px 0 0 }
+.code-box .cm-editor .cm-gutters { min-width: 38px; border: 0; background: var(--panel); color: #5E6472 }
+.code-box .cm-editor .cm-lineNumbers { min-width: 38px; cursor: pointer }
+.code-box .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 38px; padding: 0 12px 0 0; border-left: 3px solid transparent }
+.code-box .cm-editor .cm-cursor, .code-box .cm-editor .cm-dropCursor { border-left: 2px solid var(--ink); margin-left: -1px }
+.code-box .cm-editor .cm-selectionLayer .cm-selectionBackground { background: rgb(42 75 160 / .22) }
+.code-box .cm-editor .cm-matchingBracket, .code-box .cm-editor.cm-focused .cm-matchingBracket { background: none; outline: 1px solid var(--control); border-radius: 2px }
+.code-box .cm-editor .cm-nonmatchingBracket { background: none }
+.code-k { color: var(--action); font-weight: 600 } .code-f { color: #9A3F12 } .code-n { color: var(--ok) } .code-m { color: #5E6472 }
+
+.code-box .cm-editor .cm-line, .code-box .cm-editor .cm-gutterElement { transition: background-color .12s }
+.code-box .cm-editor .code-was3 { background: color-mix(in srgb, var(--tint) 30%, var(--panel)) }
+.code-box .cm-editor .code-was2 { background: color-mix(in srgb, var(--tint) 50%, var(--panel)) }
+.code-box .cm-editor .code-was1 { background: color-mix(in srgb, var(--tint) 75%, var(--panel)) }
+.code-box .cm-editor .code-on { background: var(--tint) }
+.code-box .cm-editor .cm-gutterElement.code-on { border-left-color: var(--action) }
+.code-box .cm-editor .code-bad { background: var(--bad-t) }
+.code-box .cm-editor .cm-gutterElement.code-bad { border-left-color: var(--bad); color: var(--ink) }
+
+.code-problem { position: sticky; left: 38px; width: calc(100cqw - 38px); padding: 4px 8px 10px 0; font: 400 15px/1.4 var(--ui); white-space: normal; cursor: default }
+.code-problem-box { padding: 10px 12px; border: 1px solid var(--bad); border-radius: 6px; background: var(--bad-t); color: var(--ink) }
+.code-problem b { display: block; color: var(--bad); font-weight: 600 }
+.code-problem-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px }
+.code-problem pre { margin: 8px 0 0; padding: 8px; border-radius: 4px; background: var(--panel); font: 400 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text }
+
+.code-box .cm-tooltip { z-index: 30; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); box-shadow: 0 4px 14px rgb(20 26 44 / .18) }
+/* Clicks go through it, so it never blocks the code behind it */
+.code-box .cm-tooltip:has(.code-help), .code-help { pointer-events: none }
+.code-help { max-width: 320px; padding: 8px 12px; font: 400 15px/1.4 var(--ui) }
+.code-help b { font: 600 14px/1.4 var(--mono) }
+.code-help code { display: block; margin-top: 4px; color: var(--ink2); font: 400 13px/1.5 var(--mono); overflow-wrap: anywhere }
+.code-box .cm-tooltip.code-list > ul { max-height: none; min-width: 0; max-width: min(440px, 94vw); padding: 3px; font: 400 14px/1.4 var(--mono) }
+.code-box .cm-tooltip.code-list > ul > li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 8px; border-radius: 4px }
+.code-box .cm-tooltip.code-list > ul > li[aria-selected] { background: var(--tint); color: var(--ink) }
+.code-list .cm-completionMatchedText { text-decoration: none }
+.code-list .cm-completionDetail { margin: 0; color: var(--ink2); font: 400 14px/1.4 var(--ui); overflow: hidden; text-overflow: ellipsis }
+
+.code-divider { position: relative; z-index: 2; display: grid; place-items: center; border-block: 1px solid var(--edge); background: var(--desk); cursor: row-resize; touch-action: none }
+.code-divider::before { content: ""; position: absolute; inset: -5px 0 }
+.code-divider span { width: 36px; height: 3px; border-radius: 2px; background: var(--control) }
+.code-divider:hover { background: var(--tint) }
+.code-divider:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px }
+
+.serial { container-type: size; min-height: 0; min-width: 0; display: flex; flex-direction: column }
+.serial > * { flex: none }
+.serial .code-bar h2 { margin-right: auto }
+.serial-reads { display: flex; border-bottom: 1px solid var(--edge); color: var(--ink2); font-size: 14px; line-height: 1.25 }
+.serial-reads > div { flex: 1 1 0; min-width: 0; padding: 5px 12px }
+.serial-reads > div + div { border-left: 1px solid var(--edge) }
+.serial-reads b { display: block; color: var(--ink); font: 600 20px/1.2 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.serial .serial-body { flex: 1; min-height: 0; position: relative }
+.serial-empty { padding: 10px 12px; color: var(--ink2) }
+.serial-empty code { color: var(--ink); font: 400 14px/1.4 var(--mono); white-space: nowrap }
+.serial-text { height: 100% }
+.serial-lines { height: 100%; overflow: auto; padding: 4px 12px; font: 400 14px/22px var(--mono); font-variant-ligatures: none; white-space: pre; scrollbar-width: thin; scrollbar-color: var(--control) transparent; overflow-anchor: none }
+.serial-lines > div > div { width: max-content; min-width: 100% }
+.serial-lines > div > div > div { height: 22px }
+.serial-jump { position: absolute; bottom: 8px; left: 50%; translate: -50%; box-shadow: 0 2px 8px rgb(20 26 44 / .22) }
+.serial-send { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 12px; border-top: 1px solid var(--edge) }
+p.serial-send { color: var(--ink2); font-size: 14px }
+.serial-send input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); color: var(--ink); font: 400 14px/1 var(--mono) }
+.serial-send input::placeholder { color: var(--ink2); opacity: 1; font-family: var(--ui) }
+
+.serial-graph { height: 100%; display: flex; flex-direction: column }
+.serial-legend { flex: none; display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; padding: 4px 12px 0; list-style: none; font-size: 14px }
+.serial-legend svg, .serial-tip svg { margin-right: 6px; vertical-align: middle }
+.serial-legend b, .serial-tip b { font: 600 14px/1.4 var(--mono) }
+.serial-plot { flex: 1; min-height: 0; position: relative; margin: 6px 12px; background: var(--canvas); border-radius: 6px }
+.serial-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; font-family: var(--ui) }
+.serial-plot .serial-empty { position: relative }
+.serial-tip { position: absolute; top: 6px; padding: 4px 8px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); font-size: 13px; line-height: 1.5; pointer-events: none; white-space: nowrap }
+
+/* When there is little room: readings on one line, then no send box. The divider brings them back. */
+@container (max-height: 200px) { .serial-reads > div { display: flex; align-items: baseline; gap: 8px; padding: 3px 12px; white-space: nowrap; overflow: hidden; font-size: 13px } .serial-reads b { font-size: 15px } }
+@container (max-height: 160px) { .serial-send { display: none } }
+/* A graph needs the height more than the other pieces do */
+@container (max-height: 290px) {
+  .serial:has(.serial-graph) .serial-send { display: none }
+  .serial:has(.serial-graph) .serial-reads > div { display: flex; align-items: baseline; gap: 8px; padding: 3px 12px; white-space: nowrap; overflow: hidden; font-size: 13px }
+  .serial:has(.serial-graph) .serial-reads b { font-size: 15px }
+  .serial-legend { gap: 0 10px; font-size: 13px }
+  .serial-legend b { font-size: 13px }
+  .serial-legend svg { width: 16px; margin-right: 4px }
+  .serial-plot { margin-top: 4px }
+}
+@media (prefers-reduced-motion: reduce) { .code-box .cm-editor .cm-line, .code-box .cm-editor .cm-gutterElement { transition: none } .code-box .cm-editor .cm-cursorLayer { animation: none !important } }
+@media (min-width: 1700px) { .code-panel { --code-least: 260px } }

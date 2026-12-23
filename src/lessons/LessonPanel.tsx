@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { goBench, goLesson, goLessons } from '../app/place'
+import { PartPic } from '../app/PartPic'
+import { Rich, Text } from '../app/Rich'
+import { problems, project, run } from '../app/store'
+import { splitRef, type Ref } from '../model/types'
+import { PARTS } from '../parts'
+import * as C from './controller'
+import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
+import { at, checking, lesson, lessons, nextLesson } from './state'
+import { Tick } from './LessonsPage'
+import type { Hint, Lesson, Step } from './types'
+
+const LATE = 20_000
+/** True after 20 seconds in which `key` did not change */
+function useLate(key: string) {
+  const [late, setLate] = useState('')
+  useEffect(() => { const t = setTimeout(() => setLate(key), LATE); return () => clearTimeout(t) }, [key])
+  return late === key
+}
+const Pass = ({ children }: { children: string }) => <div class="pass" role="status"><Text>{children}</Text></div>
+const No = ({ children }: { children: string }) => <div class="no" role="status"><Text>{children}</Text></div>
+
+function Next({ children }: { children: string }) {
+  const b = useRef<HTMLButtonElement>(null)
+  useEffect(() => { b.current?.focus({ preventScroll: true }); b.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  return <div class="choices"><button type="button" class="btn main" ref={b} data-next onClick={C.next}>{children}</button></div>
+}
+const nextName = (l: Lesson, s: LessonState) => { const n = l.steps[s.step + 1]; return n ? `Next: ${NEXT_NAMES[n.kind]}` : 'Finish' }
+
+function Choices({ of, s, row }: { of: { choices: string[]; answer: number }; s: LessonState; row?: boolean }) {
+  return <div class={`choices${row && of.choices.every(c => c.length < 9) ? ' row' : ''}`} data-choices>{of.choices.map((c, i) =>
+    <button type="button" key={i} class={`btn${s.ok && i === of.answer ? ' right' : s.picked === i ? ' wrong' : ''}`} aria-pressed={s.picked === i} disabled={s.ok && s.picked !== i && i !== of.answer} onClick={() => C.pick(i)}><Rich>{c}</Rich></button>)}</div>
+}
+
+const pinName = (r: Ref) => {
+  const [id, pin] = splitRef(r), def = PARTS[project.value.parts.find(p => p.id === id)?.type ?? ''], p = def?.pins.find(x => x.id === pin)
+  return !def || !p ? pin : p.hole ? `Hole ${pin}` : def.type === 'uno' ? p.name : `${def.name}: ${p.name}`
+}
+const PartTile = ({ type }: { type: string }) => <span class="partpic"><PartPic type={type} /></span>
+
+function Build({ st }: { st: Extract<Step, { kind: 'build' }> }) {
+  const done = C.tasks.value, now = done.indexOf(false), late = useLate(`${st.intro}${now}`)
+  return <><Text>{st.intro}</Text>
+    <ol class="tasks">{st.tasks.map((t, i) => <li key={i} class={done[i] ? 'did' : i === now ? 'cur' : ''}>
+      <span class="box">{done[i] && <Tick />}</span>
+      <div><Rich>{t.say}</Rich>{done[i] && <span class="sr"> Done</span>}
+        {i === now && t.part && <PartTile type={t.part.type} />}
+        {i === now && t.wire && <span class="ends"><span>{pinName(t.wire[0])}</span><i /><span>{pinName(t.wire[1])}</span></span>}
+        {i === now && late && <button type="button" class="btn small" onClick={() => C.doTask(i)}>Do it for me</button>}</div>
+    </li>)}</ol></>
+}
+
+function Hints({ hints, s }: { hints: readonly Hint[]; s: LessonState }) {
+  return <>{hints.slice(0, s.hints).map((h, i) => <div class="hint" key={i} role={i === s.hints - 1 ? 'status' : undefined}><b>Hint {i + 1}</b> <Rich>{h.say}</Rich></div>)}
+    {s.hints < 3 && <div class="choices"><button type="button" class="btn" onClick={C.hint}>{s.hints ? 'Another hint' : 'Give me a hint'}</button></div>}</>
+}
+const Verdict = ({ s }: { s: LessonState }) => checking.value ? <p class="quiet" role="status">Checking your answer...</p> : s.no ? <No>{s.no}</No> : null
+
+function Change({ st, s, l }: { st: Extract<Step, { kind: 'change' }>; s: LessonState; l: Lesson }) {
+  const e = st.edits[s.edit], late = useLate(`${s.edit}`)
+  if (s.ok) return <><Pass>{e.pass}</Pass><Next>{s.edit < st.edits.length - 1 ? 'Next: one more change' : nextName(l, s)}</Next></>
+  return <><Text>{e.say}</Text>{e.example && <><p class="quiet">It looks like this:</p><pre class="eg" tabIndex={0}>{e.example}</pre></>}<Verdict s={s} />
+    {(late || s.no) && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}
+    {st.edits.length > 1 && <p class="quiet">Change {s.edit + 1} of {st.edits.length}</p>}</>
+}
+
+function Read({ st, s, l }: { st: Extract<Step, { kind: 'read' }>; s: LessonState; l: Lesson }) {
+  const p = st.parts[s.part], first = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (s.part) first.current?.focus({ preventScroll: true }) }, [s.part])
+  if (p) return <>{p.say.map((t, i) => <Text key={i}>{t}</Text>)}
+    <div class="pair">{s.part > 0 && <button type="button" class="btn" onClick={() => C.morePart(-1)}>Back</button>}<button type="button" class="btn main" ref={first} onClick={() => C.morePart(1)}>{s.part < st.parts.length - 1 ? 'Next part' : 'I am ready'}</button></div>
+    <p class="quiet">Part {s.part + 1} of {st.parts.length}</p></>
+  return <><p>Quick question. <Rich>{st.quiz.ask}</Rich></p><Choices of={st.quiz} s={s} row />
+    {s.ok ? <><Pass>{st.quiz.right}</Pass><Next>{nextName(l, s)}</Next></> : <>{s.picked !== null && <No>{`${st.quiz.wrong}\n\nTry another answer.`}</No>}
+      <div class="choices"><button type="button" class="btn" onClick={() => C.morePart(-1)}>Read the lines again</button></div></>}</>
+}
+
+function Body({ l, s }: { l: Lesson; s: LessonState }) {
+  const st = l.steps[s.step], running = run.value === 'running'
+  if (problems.value.length && !s.ok) { const p = problems.value[0]; return <><p>The code has a small mistake, so it cannot run yet.</p><p>Look at <b>line {p.line}</b>. {p.title}</p></> }
+  if (st.kind === 'predict') return <><Text>{st.ask}</Text><Choices of={st} s={s} />
+    {s.ok && <>{s.picked === st.answer ? <Pass>{`You are right. ${st.why}`}</Pass> : <div class="learn" role="status"><Text>{`Good try. ${st.why}`}</Text></div>}<Next>{nextName(l, s)}</Next></>}</>
+  if (st.kind === 'build') return <><Build st={st} />{s.ok && <><Pass>The circuit is ready.</Pass><Next>{nextName(l, s)}</Next></>}</>
+  if (st.kind === 'run' || st.kind === 'measure') {
+    const q = st.kind === 'run' ? l.steps.find(x => x.kind === 'predict') : undefined, guess = q?.kind === 'predict' && s.guess !== null ? q : null
+    return <>{st.kind === 'run' ? <Text>{running || s.ok ? st.then : st.say}</Text> : <>{!running && !s.ok && <p>Click <b>Run</b> so the numbers show again.</p>}<Text>{st.say}</Text></>}
+      {!s.ok && running && guess && <p>You said: <b>{guess.choices[s.guess!]}</b></p>}
+      {s.ok && <><Pass>{guess && s.guess === guess.answer ? `${st.pass}\n\nYou were right.` : st.pass}</Pass><Next>{nextName(l, s)}</Next></>}</>
+  }
+  if (st.kind === 'read') return <Read st={st} s={s} l={l} />
+  if (st.kind === 'change') return <Change st={st} s={s} l={l} />
+  if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} s={s} />}</>
+  return <><Text>{st.say}</Text><p>Click <b>Run</b> to check your answer.</p><Verdict s={s} /><Hints hints={st.hints} s={s} /></>
+}
+
+/** After the last step: what to open next, right here */
+function End({ l, s }: { l: Lesson; s: LessonState }) {
+  const did = finished(l, s), after = did ? nextLesson.value : lessons.value.find(x => x.kind === l.kind && x.n === l.n + 1), b = useRef<HTMLButtonElement>(null)
+  useEffect(() => { b.current?.focus({ preventScroll: true }) }, [])
+  return <><p>{did ? <><b>{l.title}</b> is complete.</> : <>You skipped the last step, so <b>{l.title}</b> has no tick yet. You can come back to it any time.</>}</p>
+    <div class="choices">{after && <button type="button" class="btn main" ref={b} data-next onClick={() => goLesson(after.id)}>Next: {after.title}</button>}
+      <button type="button" class={`btn${after ? '' : ' main'}`} ref={after ? undefined : b} data-next={!after} onClick={goLessons}>All lessons</button></div></>
+}
+
+export function LessonPanel() {
+  const l = lesson.value, s = at.value, now = useRef<HTMLLIElement>(null)
+  useEffect(() => { now.current?.scrollIntoView({ block: 'nearest' }) }, [s?.step, s?.ok, s?.hints, s?.no])
+  if (!l || !s) return null
+  const total = lessons.value.filter(x => x.kind === l.kind).length
+  return <><div class="crumb">{l.kind === 'lesson' ? `Lesson ${l.n} of ${total}` : 'Challenge'}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
+    <h2>{l.title}</h2>
+    <ol class="steps">{l.steps.map((st, i) => {
+      const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]
+      return <li key={i} ref={cur ? now : undefined} class={`${ok ? 'done' : ''}${cur ? ' now' : ''}${i <= s.reached ? '' : ' later'}`} aria-current={cur ? 'step' : undefined}>
+        <span class="plug" aria-hidden="true">{ok ? <Tick /> : i + 1}</span>
+        <h3>{!cur && i <= s.reached ? <button type="button" class="stepname" onClick={() => C.goTo(i)}>{name}</button> : name}{ok && <span class="sr"> (done)</span>}</h3>
+        {cur && <div class="body">{s.ended ? <End l={l} s={s} /> : <Body l={l} s={s} />}
+          {!s.ok && !s.ended && <button type="button" class="link skip" onClick={C.skip}>Skip this step</button>}</div>}
+      </li> })}</ol>
+    <button type="button" class="btn small copy" onClick={() => goBench({ ...project.value, meta: { ...project.value.meta, title: `${l.title} (copy)` } })}>Open in workbench</button></>
+}

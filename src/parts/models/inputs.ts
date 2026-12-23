@@ -1,0 +1,40 @@
+import type { Resistor } from '../../sim/circuit/types'
+import type { Branch, Kit, MakeModel } from './types'
+import { clamp, slow, watts } from './say'
+
+const OPEN = 1e9, CLOSED = 0.05
+
+export const button: MakeModel = () => {
+  let kit: Kit, r: Branch<Resistor>
+  const set = () => { r.dev.ohms = kit.control('down') ? CLOSED : OPEN }
+  return {
+    build(k) { kit = k; r = k.resistor('1a', '2a', OPEN); set() },
+    control() { set(); kit.touch() },
+    read: () => ({ down: !!kit.control('down'), broken: false }),
+    main: () => r,
+  }
+}
+
+/** The slider never quite reaches the ends of its track */
+const END = 2, WIPER = 5, POT_WATTS = 0.25, POT_BURN = 0.5
+
+export const potentiometer: MakeModel = () => {
+  let kit: Kit, low: Branch<Resistor>, high: Branch<Resistor>, broken = false, killer = 0; const heat = [slow(1), slow(1)]
+  const set = () => {
+    const total = Math.max(10, +kit.prop('ohms')), t = clamp(kit.control('turn'))
+    low.dev.ohms = broken ? OPEN : END + total * t; high.dev.ohms = broken ? OPEN : END + total * (1 - t)
+  }
+  return {
+    build(k) { kit = k; const slider = k.node(); low = k.resistor(slider, 'GND', OPEN); high = k.resistor('VCC', slider, OPEN); k.resistor(slider, 'SIG', WIPER); set() },
+    control() { set(); kit.touch() },
+    tick(dt) {
+      if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The knob burned out.', explain: `It got ${watts(killer)} of heat in one small spot. Put 5V and GND on its outside legs, and the board pin on its middle leg. Click Replace part.` })
+      const w = [low, high].map((r, i) => (heat[i].add(r.meanWatts, dt), r.meanWatts)), most = Math.max(...heat.map(h => h.value))
+      if (most > POT_BURN) { broken = true; killer = Math.max(...w); set(); kit.touch() }
+      else if (most > POT_WATTS) kit.trouble({ kind: 'too-much-current', level: 'part', size: most, symptom: 'The knob is getting hot.', explain: `Put 5V and GND on its outside legs, and the board pin on its middle leg.` })
+    },
+    read: () => ({ turn: kit.control('turn'), broken }),
+    main: () => Math.abs(low.frameAmps) > Math.abs(high.frameAmps) ? low : high,
+    repair() { broken = false; heat.forEach(h => h.clear()); set(); kit.touch() },
+  }
+}

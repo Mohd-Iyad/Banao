@@ -1,0 +1,103 @@
+.crumb { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; color: var(--ink2); font-size: 14px }
+.left h2 { font-size: 20px; line-height: 1.25; font-weight: 700; margin-bottom: 14px }
+.steps { list-style: none; padding: 0; position: relative }
+.steps > li { position: relative; padding: 0 0 9px 38px; color: var(--ink2) }
+.steps > li::before { content: ""; position: absolute; left: 9px; top: 12px; bottom: -12px; width: 7px; background: var(--sunken); border-radius: 4px }
+.steps > li:last-child::before { display: none }
+.steps > li.done::before { background: var(--action); box-shadow: 0 0 0 1.5px var(--ink) }
+.steps .plug { position: absolute; left: 0; top: 1px; width: 25px; height: 24px; border-radius: 6px; background: var(--panel); border: 1.5px solid var(--control); display: grid; place-items: center; font-size: 13px; font-weight: 600; z-index: 1 }
+.plug svg { width: 15px; height: 15px }
+.steps > li.now .plug { background: var(--action); border-color: var(--ink); color: #fff }
+.steps > li.done .plug { background: var(--ok); border-color: var(--ink); color: #fff; animation: click .2s ease-out }
+@keyframes click { from { transform: translateY(-7px) } }
+.steps h3 { font-size: 16px; font-weight: 600 }
+.steps > li.now { color: var(--ink); padding-bottom: 18px }
+.steps > li.now h3 { font-weight: 700 }
+.stepname { border: 0; background: none; padding: 0; font-weight: 600; border-radius: 3px }
+.stepname:hover { color: var(--action); text-decoration: underline; text-underline-offset: 3px }
+.body { font-size: 16px; margin-top: 4px }
+.body p + p { margin-top: 8px }
+.body code { font: 600 15px/1.3 var(--mono) }
+.quiet { color: var(--ink2); font-size: 14px; margin-top: 8px }
+.choices { display: grid; gap: 8px; margin-top: 12px }
+.choices .btn { text-align: left; height: auto; min-height: 36px; padding: 6px 14px; white-space: normal; line-height: 1.35 }
+.choices.row { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)) }
+.choices.row .btn { text-align: center }
+.choices .btn.right { background: var(--ok-t); border-color: var(--ok); color: var(--ok) }
+.choices .btn.wrong { background: var(--warn-t); border-color: var(--warn); color: var(--warn) }
+.pair { display: flex; gap: 8px; margin-top: 12px }
+.pair .btn { flex: 1 }
+.pass, .no, .learn { padding: 12px 14px; border-radius: 6px; margin-top: 10px; font-weight: 600 }
+.pass { background: var(--ok-t); color: var(--ok) }
+.learn { background: var(--info-t); color: var(--info) }
+.no { background: var(--warn-t); color: var(--warn) }
+.hint { background: var(--sunken); padding: 12px 14px; border-radius: 6px; margin-top: 8px }
+.hint > b:first-child { display: block; font-size: 14px; color: var(--ink2) }
+.body .eg { margin: 6px 0 0; padding: 8px 9px; background: var(--canvas); border: 1.5px solid var(--edge); border-radius: 6px; font: 400 13px/1.5 var(--mono); font-variant-ligatures: none; white-space: pre; overflow-x: auto }
+.skip { display: block; margin-top: 10px; font-size: 14px; color: var(--ink2); font-weight: 400 }
+.copy { margin-top: 14px }
+
+.tasks { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 10px }
+.tasks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; color: var(--ink2) }
+.tasks li.cur { color: var(--ink) }
+.tasks .box { width: 22px; height: 22px; margin-top: 1px; border: 1.5px solid var(--control); border-radius: 50%; display: grid; place-items: center; background: var(--panel) }
+.tasks .cur .box { border: 3px solid var(--action) }
+.tasks .did .box { background: var(--ok); border-color: var(--ok); color: #fff }
+.tasks .box svg { width: 13px; height: 13px }
+.ends { display: flex; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.25 }
+.ends span { padding: 5px 9px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff }
+.ends i { flex: 1; min-width: 14px; max-width: 56px; height: 7px; background: var(--action); border: solid var(--ink); border-width: 1.5px 0 }
+.tasks .btn { margin-top: 10px }
+.partpic { display: grid; width: 92px; height: 72px; place-items: center; margin-top: 8px; background: var(--canvas); border-radius: 6px }
+.partpic svg { width: 76px; height: 58px }
+
+.lessons { background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 32px }
+.lessons h2 { font-size: 28px; line-height: 1.2; font-weight: 700 }
+.lessons h2 + p { font-size: 16px; color: var(--ink2); margin: 4px 0 26px }
+.lessons h2:not(:first-child) { margin-top: 60px; font-size: 22px }
+.lessons h2:not(:first-child) + p { margin-bottom: 14px }
+.lgrid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 44px }
+.lgrid:empty { display: none }
+.lwire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+.lcard { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; background: var(--panel); border: 1.5px solid var(--control); border-radius: 8px; padding: 14px; min-height: 112px }
+.lcard:hover { border-color: var(--action) }
+.lcard .num { width: 34px; height: 34px; border-radius: 6px; border: 1.5px solid var(--control); background: var(--canvas); display: grid; place-items: center; font-size: 17px; font-weight: 700 }
+.lcard .num svg { width: 20px; height: 20px }
+.lcard b { display: block; font-size: 17px; line-height: 1.25; font-weight: 700 }
+.lcard small { display: block; font-size: 15px; line-height: 1.35; color: var(--ink2); margin-top: 3px }
+.lcard .th { display: flex; gap: 4px }
+.lcard .th svg { width: 44px; height: 58px }
+.lcard.next { background: #fff; border-color: var(--action); box-shadow: 0 0 0 3px var(--action); animation: next 1.4s ease-in-out infinite }
+@keyframes next { 50% { box-shadow: 0 0 0 6px var(--action) } }
+.lcard.next .num { background: var(--action); border-color: var(--action); color: #fff }
+.lcard .go { color: var(--action); font-weight: 700 }
+.lcard.did { border-color: var(--ok) }
+.lcard.did .num { border: 0; border-radius: 50%; background: var(--ok); color: #fff }
+.lcard .okay, .chal .okay { color: var(--ok); font-weight: 700 }
+.lcard.next:focus-visible { outline-offset: 8px }
+.here { right: 20px; bottom: calc(100% + 14px) }
+/* Between two rows there is a wire, so the label sits on the card's own edge */
+.lcard:nth-of-type(n + 4) .here { bottom: calc(100% - 13px); padding: 3px 10px; font-size: 14px }
+.lcard:nth-of-type(n + 4) .here::after { display: none }
+.chal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px }
+.chal button { display: flex; flex-direction: column; text-align: left; background: none; border: 1.5px dashed var(--control); border-radius: 6px; padding: 12px 14px; line-height: 1.3 }
+.chal button:hover { background: var(--panel) }
+.chal button.next { border: 1.5px solid var(--action); box-shadow: 0 0 0 2px var(--action); background: #fff }
+.chal button.did { border: 1.5px solid var(--ok); background: var(--panel) }
+.chal small { font-size: 14px; color: var(--ink2); margin-top: 2px }
+.chal .okay { display: flex; align-items: center; gap: 6px; margin-top: 6px }
+.chal .okay svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ok); color: #fff }
+.fine { margin-top: 56px; font-size: 14px; color: var(--ink2) }
+@media (max-width: 1000px) { .chal { grid-template-columns: repeat(3, minmax(0, 1fr)) } .lcard .th svg:nth-child(2) { display: none } }
+
+.credits { max-width: 860px; margin: 0 auto; padding: 24px 24px 48px; font-size: 16px }
+.credits section { margin-top: 32px }
+.credits h2 { font-size: 22px; line-height: 1.25 }
+.credits section > p { margin-top: 8px; max-width: 68ch }
+.credit-list { list-style: none; padding: 0; margin-top: 12px; border-top: 1px solid var(--edge) }
+.credit-list li { padding: 12px 0; border-bottom: 1px solid var(--edge) }
+.credit-list h3 { font-size: 16px }
+.credit-list p { color: var(--ink2); font-size: 15px }
+.credits a, .credits summary { color: var(--action); font-weight: 600 }
+.credits summary { cursor: pointer; width: max-content; font-size: 15px }
+.credits pre { margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; font: 400 13px/1.5 var(--mono); white-space: pre-wrap }

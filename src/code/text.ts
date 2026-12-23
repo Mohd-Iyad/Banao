@@ -1,0 +1,31 @@
+/** The same text with comments (and the insides of quotes, if asked) turned into spaces, so every position stays the same */
+export function blank(text: string, quotes = false) {
+  return text.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g, m =>
+    m[0] !== '/' && !quotes ? m : m.replace(/[^\n]/g, ' '))
+}
+
+/** First and last line (from 1) matching these pieces of code. Spacing does not matter; comments are only searched last. */
+export function findLines(text: string, line: string, to?: string): [number, number] | null {
+  const plain = (s: string) => s.replace(/\s+/g, ''), want = plain(line); if (!want) return null
+  const raw = text.split('\n').map(plain), clean = blank(text).split('\n').map(plain)
+  const look = (piece: string, from: number) => { const i = clean.findIndex((l, n) => n >= from && l.includes(piece)); return i >= 0 ? i : raw.findIndex((l, n) => n >= from && l.includes(piece)) }
+  const a = look(want, 0); if (a < 0) return null
+  const b = to ? look(plain(to), a) : a
+  return [a + 1, Math.max(a, b) + 1]
+}
+
+/** The smallest single change that turns one text into the other */
+export function difference(a: string, b: string) {
+  let from = 0, end = 0; const most = Math.min(a.length, b.length)
+  while (from < most && a[from] === b[from]) from++
+  while (end < most - from && a[a.length - 1 - end] === b[b.length - 1 - end]) end++
+  return { from, to: a.length - end, insert: b.slice(from, b.length - end), kept: from + end }
+}
+
+/** Typing } on an empty line just above a } that is already there, when every { has its }: gives the empty piece to skip. */
+export function overBrace(text: string, pos: number): { from: number; to: number } | null {
+  const from = text.lastIndexOf('\n', pos - 1), stop = text.indexOf('\n', pos); if (from < 0 || stop < 0 || text.slice(from, stop).trim()) return null
+  const gap = /^\s*(?=\})/.exec(text.slice(stop)), code = blank(text, true); if (!gap) return null
+  let open = 0; for (const c of code) if (c === '{') open++; else if (c === '}') open--
+  return open === 0 ? { from, to: stop } : null
+}

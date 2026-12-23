@@ -1,0 +1,42 @@
+import { effect, signal, useSignal } from '@preact/signals'
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import { codeBridge, say } from '../app/bridge'
+import { code, frame, problems, run, speed, undo } from '../app/store'
+import { createEditor, replaceCode, type CodeEditor } from './editor'
+import { runningLine } from './runningLine'
+
+/** Read out by screen readers */
+const spoken = signal('')
+
+export function CodeBox({ resetTo }: { resetTo?: string | null }) {
+  const host = useRef<HTMLDivElement>(null), editor = useRef<CodeEditor | null>(null), changed = useSignal(false)
+  const speak = (text: string) => { spoken.value = ''; requestAnimationFrame(() => { spoken.value = text }) }
+
+  useLayoutEffect(() => {
+    const ed = editor.current = createEditor(host.current!, speak), lines = runningLine(); let last = lines.clear()
+    const stops = [
+      effect(() => { void code.value; void problems.value; ed.sync(); ed.problems(problems.value) }),
+      effect(() => {
+        const f = run.value === 'running' ? frame.value : null, pace = speed.value === 1 ? 'full' : speed.value === 'line' ? 'each' : 'slow'
+        const lit = f ? lines.frame(performance.now(), f.line, f.trail, pace) : lines.clear()
+        if (lit !== last) { last = lit; ed.running(lit, pace !== 'full') }
+      }),
+    ]
+    codeBridge.value = { find: ed.find, reveal: ed.reveal }
+    return () => { stops.forEach(s => s()); codeBridge.value = null; ed.destroy(); editor.current = null; spoken.value = '' }
+  }, [])
+  useLayoutEffect(() => effect(() => { changed.value = resetTo != null && code.value !== resetTo }), [resetTo])
+
+  const reset = (e: Event) => {
+    if (resetTo == null) return
+    replaceCode(resetTo); editor.current?.view.focus()
+    say("The lesson's code is back.", e.currentTarget as Element, { label: 'Undo', do: () => { if (code.value === resetTo) undo() } })
+    speak("The lesson's code is back. Press Control and Z to undo.")
+  }
+  return <>
+    <div class="code-bar"><h2>Code</h2>{changed.value && <button type="button" class="code-btn" onClick={reset}>Reset code</button>}</div>
+    <div class="code-box" data-guide="code" ref={host} onMouseDown={e => { if (e.target === host.current) { e.preventDefault(); editor.current?.view.focus() } }} />
+    <p id="code-keys" class="code-sr">Press Tab to indent. To leave the box, press Escape, then Tab.</p>
+    <p class="code-sr" role="status">{spoken.value}</p>
+  </>
+}

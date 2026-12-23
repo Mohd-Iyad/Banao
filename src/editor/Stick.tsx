@@ -1,0 +1,37 @@
+// Keeps floating boxes beside things on the table while the view moves, inside the canvas and off each other, without rendering again.
+import { effect, signal, untracked } from '@preact/signals'
+import type { ComponentChildren } from 'preact'
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import type { Box } from './shape'
+import { cam, size } from './state'
+
+interface Item { el: HTMLElement; box: () => Box | null; side: 'above' | 'below'; gap: number; rank: number }
+const items = new Set<Item>(), changed = signal(0), bump = () => { changed.value = changed.peek() + 1 }
+interface Spot { x: number; y: number; w: number; h: number }
+const hits = (a: Spot, b: Spot) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 4 && b.y < a.y + a.h + 4
+
+function place(i: Item, taken: Spot[], c: { x: number; y: number; k: number }, s: { w: number; h: number }): Spot | null {
+  const b = i.box(); if (!b) return null
+  const w = i.el.offsetWidth, h = i.el.offsetHeight, x = Math.max(8, Math.min(s.w - w - 8, (b.x0 + b.x1) / 2 * c.k + c.x - w / 2))
+  const go = (side: 'above' | 'below'): Spot | null => {
+    const at: Spot = { x, y: side === 'above' ? b.y0 * c.k + c.y - i.gap - h : b.y1 * c.k + c.y + i.gap, w, h }
+    for (let n = 0; n < 8; n++) { const o = taken.find(t => hits(at, t)); if (!o) break; at.y = side === 'above' ? o.y - h - 6 : o.y + o.h + 6 }
+    return at.y >= 8 && at.y + h <= s.h - 8 ? at : null
+  }
+  const other = i.side === 'above' ? 'below' : 'above', found = go(i.side) ?? go(other)
+  return found ?? { x, w, h, y: Math.max(8, Math.min(s.h - h - 8, i.side === 'above' ? b.y0 * c.k + c.y - i.gap - h : b.y1 * c.k + c.y + i.gap)) }
+}
+effect(() => {
+  changed.value; const c = cam.value, s = size.value, taken: Spot[] = []
+  for (const i of [...items].sort((a, b) => a.rank - b.rank)) {
+    const at = place(i, i.rank > 8 ? [] : taken, c, s); i.el.style.visibility = at ? 'visible' : 'hidden'; if (!at) continue
+    if (i.rank <= 8) taken.push(at)
+    i.el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px)`
+  }
+})
+/** rank: lower ones choose their place first. Without one it may lie over the others. */
+export function Stick({ box, side, gap = 12, rank = 9, cls, children, ...more }: { box: () => Box | null; side: 'above' | 'below'; gap?: number; rank?: number; cls: string; children: ComponentChildren; [k: string]: unknown }) {
+  const el = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { const i: Item = { el: el.current!, box, side, gap, rank }; items.add(i); untracked(bump); return () => { items.delete(i) } })
+  return <div ref={el} class={`ed-float ${cls}`} {...more}>{children}</div>
+}

@@ -1,0 +1,100 @@
+// The Guide Wire: runs from the current step to the exact thing it means, with a ring round it and a short label. Never blocks a click.
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { canvasBridge, codeBridge, moved } from '../app/bridge'
+import { instrumentsOpen, project, run, screen, view } from '../app/store'
+import { hand } from '../editor/state'
+import { aim } from '../lessons/controller'
+import type { Aim } from '../lessons/engine'
+import { at, pointed } from '../lessons/state'
+import type { Point, Target } from '../lessons/types'
+import { splitRef } from '../model/types'
+import { PARTS } from '../parts'
+import { type Box, dottedRoute, panelRoute, type Placed, placeLabel, type Side, wrap } from './place'
+
+interface Ring { box: Box; round?: boolean; tight?: boolean }
+interface Label extends Placed { w: number; h: number; lines: string[] }
+interface Drawing { rings: Ring[]; labels: Label[]; solid?: string; dotted?: string }
+
+const FONT = '600 15px "Atkinson Hyperlegible Next", "Segoe UI", sans-serif', MAX = 236, LINE = 19
+let pen: CanvasRenderingContext2D | null = null
+const width = (s: string) => { pen ??= document.createElement('canvas').getContext('2d')!; pen.font = FONT; return pen.measureText(s).width }
+
+const boxOf = (e: Element | null | undefined): Box | null => { const r = e?.getBoundingClientRect(); return r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null }
+const el = (sel: string) => [...document.querySelectorAll(sel)].map(boxOf).find(Boolean) ?? null
+const onCanvas = (t: Target): t is Exclude<Target, { el: string } | { line: string }> => !('el' in t) && !('line' in t)
+const spots = (t: Target) => 'refs' in t ? t.refs.map(ref => ({ ref })) : onCanvas(t) ? [t as { ref: string } | { part: string } | { wire: string }] : []
+const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by })
+
+/** A pin in the upper half of its part: a label above it hides no pin names */
+const atTop = (t: Target) => {
+  if (!('ref' in t)) return false
+  const [id, pin] = splitRef(t.ref), def = PARTS[project.value.parts.find(p => p.id === id)?.type ?? ''], y = def?.pins.find(p => p.id === pin)?.at[1]; return y !== undefined && y < def!.size[1] / 2
+}
+
+interface Found { ring: Ring; sides: Side[]; say: string }
+function find(p: Point): Found | null {
+  const t = p.at
+  if ('el' in t) { const b = el(`[data-guide="${t.el}"]`); return b && { ring: { box: grow(b, 3) }, say: p.say, sides: t.el === 'run' ? ['left', 'below'] : t.el === 'serial' || t.el === 'volts' || t.el === 'code' ? ['left', 'above'] : ['above', 'below'] } }
+  if ('line' in t) { const r = codeBridge.value?.find(t.line, t.to), all = el('.codebox'); return r && all && r.height > 6 ? { ring: { box: { x: all.x + 4, y: r.top + 1, w: all.w - 12, h: r.height - 2 }, tight: true }, say: p.say, sides: ['left', 'below', 'above'] } : null }
+  if (view.value === '3d') { const b = el('[data-guide="view"]'); return b && { ring: { box: grow(b, 3) }, say: 'Click Wiring to go back', sides: ['below'] } }
+  const stage = el('.stage'), c = spots(t).map(s => canvasBridge.value?.find(s)).filter(x => !!x); if (!c.length || !stage) return null
+  const r = c.map(s => Math.max(12, s.r)), x = Math.min(...c.map((s, i) => s.x - r[i])), y = Math.min(...c.map((s, i) => s.y - r[i])), w = Math.max(...c.map((s, i) => s.x + r[i])) - x, h = Math.max(...c.map((s, i) => s.y + r[i])) - y
+  if (x + w / 2 < stage.x || y + h / 2 < stage.y || x + w / 2 > stage.x + stage.w || y + h / 2 > stage.y + stage.h) return null
+  return { ring: { box: { x, y, w, h }, round: c.length === 1 }, say: p.say, sides: atTop(t) ? ['above', 'below', 'right', 'left'] : ['below', 'above', 'right', 'left'] }
+}
+
+function draw(a: Aim): Drawing | null {
+  const screenBox: Box = { x: 0, y: 0, w: innerWidth, h: innerHeight }, lesson = screen.value === 'lesson', panel = lesson ? boxOf(document.querySelector('.left')) : null
+  const buttons = [...document.querySelectorAll('.left button, .runbar button, .zoom button')].map(boxOf).filter(b => !!b)
+  // While a wire is being drawn from one end, only the other end is left to click
+  const h = hand.value, begun = h?.kind === 'wire' && !h.move ? a.points.findIndex(p => 'ref' in p.at && p.at.ref === h.from) : -1, two = a.points.length > 1
+  const main = a.points.map((p, i) => i === begun && two ? null : find(two ? { ...p, say: `${i + 1}. ${p.say}` } : p)).filter(f => !!f), marks = a.marks.map(find).filter(f => !!f), rings = [...main, ...marks].map(f => f.ring), labels: Label[] = []
+  const add = (f: Found, text: string) => {
+    const lines = wrap(text, MAX, width), size = { w: Math.ceil(Math.max(...lines.map(width))) + 28, h: lines.length * LINE + 19 }
+    const l: Label = { ...placeLabel(f.ring.box, size, screenBox, [...buttons, ...labels, ...rings.filter(r => r !== f.ring).map(r => r.box)], f.sides), ...size, lines }; labels.push(l); return l
+  }
+  const named = main.map(f => add(f, f.say)); marks.forEach(f => add(f, f.say))
+  const also = a.also && find({ at: a.also, say: '' }); if (also) rings.push(also.ring)
+  if (a.ring) { const b = el(a.ring === 'next' ? '.left [data-next]' : '.left [data-choices]'); if (b) rings.push({ box: grow(b, 3) }) }
+  const out: Drawing = { rings, labels }, first = main[0]
+  if (first) {
+    const plug = el('.steps .now .plug'), step = el('.steps .now'), stage = el('.stage'), lane = (stage?.y ?? 48) + 56
+    const inside = panel && plug && step ? panelRoute(plug, step, panel) : null, problems = pointed.value ? el('[data-guide="problems"]') : null
+    const from = inside?.out ?? (panel && plug ? { x: panel.x + panel.w - 1, y: Math.max(panel.y + 20, Math.min(panel.y + panel.h - 20, plug.y + 12)) } : problems && { x: problems.x + problems.w, y: problems.y + 4 })
+    if (from && first.ring.box.x > from.x) { out.solid = inside?.d; out.dotted = dottedRoute(from, first.ring.box, named[0], lane) }
+  }
+  return rings.length ? out : null
+}
+
+export function Guide() {
+  const [pic, setPic] = useState<Drawing | null>(null), a: Aim = pointed.value ? { points: [pointed.value], marks: [] } : screen.value === 'lesson' ? aim.value : { points: [], marks: [] }
+  const now = useRef(a); now.current = a
+  const key = JSON.stringify(a), frame = useRef(0)
+  const again = () => { cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(() => setPic(draw(now.current))) }
+
+  useEffect(() => { // bring the new target into sight, then draw while things settle
+    const all = [...now.current.points, ...now.current.marks].map(p => p.at), wires = all.flatMap(spots), line = all.find(t => 'line' in t)
+    if (wires.length && view.value === '2d') canvasBridge.value?.reveal(wires)
+    if (line && 'line' in line) codeBridge.value?.reveal(line.line, line.to)
+    if (all.some(t => 'el' in t && t.el === 'volts')) document.querySelector('[data-guide="volts"]')?.scrollIntoView({ block: 'nearest' })
+    again(); const late = [60, 200, 450, 900].map(ms => setTimeout(again, ms)); return () => late.forEach(clearTimeout)
+  }, [key, view.value, canvasBridge.value, codeBridge.value])
+  useEffect(again, [moved.value, hand.value?.kind, project.value, run.value, at.value, instrumentsOpen.value, screen.value])
+  useEffect(() => {
+    const app = document.querySelector('.app'), o = new ResizeObserver(again); app?.querySelectorAll('.left, .stage, .code, .steps').forEach(e => o.observe(e))
+    const clear = () => { if (pointed.peek()) pointed.value = null }
+    addEventListener('resize', again); document.addEventListener('scroll', again, true); document.addEventListener('pointerdown', clear, true); void document.fonts.ready.then(again)
+    return () => { o.disconnect(); cancelAnimationFrame(frame.current); removeEventListener('resize', again); document.removeEventListener('scroll', again, true); document.removeEventListener('pointerdown', clear, true) }
+  }, [screen.value])
+
+  if (!pic) return null
+  const shape = ({ box: { x, y, w, h }, round }: Ring, cls: string) => round ? <circle class={cls} cx={x + w / 2} cy={y + h / 2} r={w / 2} /> : <rect class={cls} x={x} y={y} width={w} height={h} rx="8" />
+  return <div class="guide" aria-hidden="true">
+    <svg>
+      {pic.dotted && <><path class="dots-back" d={pic.dotted} /><path class="dots" d={pic.dotted} /></>}
+      {pic.solid && <><path class="cable-edge" d={pic.solid} /><path class="cable" d={pic.solid} /></>}
+      {pic.rings.map((r, i) => <g key={i}>{!r.tight && shape(r, 'ring-back')}{shape(r, 'ring')}</g>)}
+    </svg>
+    {pic.labels.map((l, i) => <div key={i} class={`point ${l.side}`} style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px`, '--at': `${l.arrow}px` }}>{l.lines.map((t, j) => <div key={j}>{t}</div>)}</div>)}
+  </div>
+}

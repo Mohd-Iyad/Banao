@@ -1,0 +1,126 @@
+// Joins the lesson engine to the circuit, the code and the simulation
+import { computed, effect, signal } from '@preact/signals'
+import { started, stopRun } from '../app/actions'
+import { controls, edit, frame, lessonId, nets, openProject, problems, project, run, serialText, setCode, view } from '../app/store'
+import { lineText } from '../app/lineText'
+import { addWire } from '../editor/ops'
+import type { Project } from '../model/types'
+import { PARTS } from '../parts'
+import { sim } from '../sim/client'
+import * as E from './engine'
+import type { ExpectContext } from './expect'
+import { test } from './expect'
+import { at, checking, doneIds, lesson, lessonCode, pointed } from './state'
+import type { Check, Step } from './types'
+import { createWatch } from './watch'
+
+/** The student's circuit while a Fix step shows a broken one */
+export const own = signal<Project | null>(null)
+const watch = createWatch()
+
+const live = (): ExpectContext => ({
+  state: watch.state, blinks: watch.blinks, said: serialText.value,
+  volts: r => { const n = nets.value.of(r); return n < 0 ? undefined : watch.volts(n) },
+  control: name => {
+    if (name in controls.value) return controls.value[name]
+    const [id, key] = name.split('.'), c = PARTS[project.value.parts.find(p => p.id === id)?.type ?? '']?.controls.find(x => x.id === key)
+    return c && 'default' in c ? c.default : undefined
+  },
+  joined: (a, b) => nets.value.joined(a, b),
+})
+
+export const step = computed<Step | null>(() => { const l = lesson.value, s = at.value; return l && s ? l.steps[s.step] : null })
+export const tasks = computed(() => { const st = step.value; return st?.kind === 'build' ? E.tasksDone(st, live()) : [] })
+/** The project as it was when the step began or last ran */
+const seen = signal<Project | null>(null)
+export const changed = computed(() => { const p = project.value, q = seen.value; return !!q && (p.parts !== q.parts || p.wires !== q.wires || p.code[0]?.text !== q.code[0]?.text) })
+export const aim = computed<E.Aim>(() => {
+  const l = lesson.value, s = at.value; if (!l || !s) return { points: [], marks: [] }
+  return E.aim(l, s, { running: run.value === 'running', changed: changed.value, done: tasks.value, problem: problems.value.length ? lineText(problems.value[0].line) : null })
+})
+
+const set = (s: E.LessonState) => { at.value = s; pointed.value = null }
+/** Prepares the page for the step that starts now */
+function enter() {
+  const l = lesson.peek()!, s = at.peek()!, st = l.steps[s.step]
+  if (own.peek()) { stopRun(); openProject(own.peek()!); own.value = null }
+  if (st.kind === 'fix' && !s.ended) {
+    stopRun(); own.value = project.peek()
+    const p = st.broken.project ?? project.peek(), text = st.broken.code
+    openProject(text === undefined ? p : { ...p, code: [{ name: 'sketch.ino', text }] })
+  }
+  lessonCode.value = E.lessonCodeAt(l, s); seen.value = project.peek()
+}
+function move(s: E.LessonState) {
+  const was = at.peek()!; if (s === was) return
+  set(s); if (s.step !== was.step || s.ended !== was.ended) enter(); else { lessonCode.value = E.lessonCodeAt(lesson.peek()!, s); seen.value = project.peek() }
+}
+
+/** Begins a lesson, or goes on where the student was */
+export function openLesson(id: string, kept?: { project: Project; state: E.LessonState; own: Project | null }) {
+  stopRun(); watch.clear(); lessonId.value = id
+  const l = lesson.peek(); if (!l) { lessonId.value = null; return false }
+  const usable = kept && kept.state.passed.length === l.steps.length && !kept.state.ended
+  own.value = usable ? kept.own : null; openProject(usable ? kept.project : l.start); set(usable ? kept.state : E.begin(l))
+  lessonCode.value = E.lessonCodeAt(l, at.peek()!); seen.value = project.peek()
+  if (!usable && l.steps[0].kind === 'fix') enter()
+  return true
+}
+export function closeLesson() { stopRun(); lessonId.value = null; at.value = null; own.value = null; lessonCode.value = null; pointed.value = null }
+
+export const next = () => move(E.next(lesson.peek()!, at.peek()!))
+export const goTo = (n: number) => move(E.goTo(at.peek()!, n))
+export const pick = (n: number) => set(E.pick(lesson.peek()!, at.peek()!, n))
+export const morePart = (by: 1 | -1) => set(E.morePart(lesson.peek()!, at.peek()!, by))
+export const hint = () => set(E.hint(at.peek()!))
+export function skip() {
+  const st = step.peek()
+  if (st?.kind === 'build') st.tasks.forEach((_, i) => doTask(i)) // the next steps need the circuit
+  move(E.skip(at.peek()!))
+}
+
+export function doTask(i: number) {
+  const st = step.peek(); if (st?.kind !== 'build' || tasks.peek()[i]) return
+  const t = st.tasks[i]; stopRun()
+  if (t.part) { const { type, id, props, leads } = t.part; edit(p => p.parts.some(x => x.id === id) ? { ...p, parts: p.parts.map(x => x.id === id ? { id, type, leads, props: { ...x.props, ...props } } : x) } : { ...p, parts: [...p.parts, { id, type, leads, props }] }) }
+  if (t.wire) {
+    const [a, b] = t.wire, keep = new Set(lesson.peek()!.start.wires.map(w => w.id)), free = (r: string) => ![a, b].includes(r)
+    edit(p => { const q = { ...p, wires: p.wires.filter(w => keep.has(w.id) || free(w.from) && free(w.to)) }, r = addWire(q, PARTS, a, b); return r.ok ? r.project : p })
+  }
+}
+export function typeAnswer() { const st = step.peek(), s = at.peek()!; if (st?.kind === 'change') setCode(st.edits[s.edit].answer) }
+
+const checksOf = (st: Step, s: E.LessonState): Check | null => st.kind === 'change' ? st.edits[s.edit].checks : st.kind === 'fix' || st.kind === 'challenge' ? st.checks : null
+let round = 0
+async function check() {
+  const st = step.peek(), s = at.peek(), go = started.peek(), checks = st && s && checksOf(st, s); if (!checks || !go) return
+  const mine = ++round; checking.value = true
+  let r: Awaited<ReturnType<typeof sim.check>>
+  try { r = await sim.check(go.project, go.program, checks) } catch { r = { ok: false, message: 'Your answer could not be checked. Click Run to try again.' } }
+  if (mine !== round) return
+  checking.value = false
+  const now = at.peek(); if (now && step.peek() === st && now.step === s!.step && now.edit === s!.edit) at.value = E.judged(lesson.peek()!, now, r)
+}
+
+/** Everything a lesson watches while the app is open */
+export function watchLessons() {
+  let n = started.peek()?.n ?? 0, shown: string | null = null
+  const stops = [
+    effect(() => { const f = frame.value; if (f) watch.add(f); else watch.clear() }),
+    effect(() => { // steps that pass by themselves
+      const st = step.value, s = at.value; if (!st || !s || s.ok || s.ended) return
+      frame.value; tasks.value
+      const done = st.kind === 'build' ? tasks.value.every(Boolean) : (st.kind === 'run' || st.kind === 'measure') && test(st.until, live())
+      if (done) at.value = E.pass(lesson.peek()!, s)
+    }),
+    effect(() => { const go = started.value; if (go && go.n !== n) { n = go.n; seen.value = go.project; pointed.value = null; if (at.peek()) void check() } }),
+    effect(() => { const s = at.value, l = lesson.value; if (l && s && E.finished(l, s) && !doneIds.peek().includes(l.id)) doneIds.value = [...doneIds.peek(), l.id] }),
+    effect(() => { project.value; if (run.peek() !== 'running') { round++; checking.value = false } }),
+    effect(() => { // a new thing to do on the wiring: show the wiring
+      const s = at.value, key = s && [s.step, s.edit, s.hints, tasks.value.indexOf(false), s.ok].join(); if (key === shown) return
+      shown = key; if (needsWiring(aim.peek()) && view.peek() === '3d') view.value = '2d'
+    }),
+  ]
+  return () => stops.forEach(f => f())
+}
+const needsWiring = (a: E.Aim) => [...a.points, ...a.marks].some(p => 'ref' in p.at || 'refs' in p.at || 'part' in p.at || 'wire' in p.at)

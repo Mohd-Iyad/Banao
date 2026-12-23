@@ -1,5 +1,76 @@
-import type { SimApi } from './protocol'
-const nothing = () => {}
-/** Placeholder until the simulation worker is connected */
-export const sim: SimApi = { run: nothing, stop: nothing, restart: nothing, speed: nothing, nextLine: nothing, control: nothing, serial: nothing, replacePart: nothing, scope: nothing, ammeter: nothing,
-  measure: async () => ({ ok: false, why: 'Not ready yet' }), check: async () => ({ ok: true }), inspect: async () => [] }
+// The page's side of the simulation. Fills frame, serialText, faults and run in the store.
+import { batch, effect } from '@preact/signals'
+import * as store from '../app/store'
+import type { Project, Ref } from '../model/types'
+import { cannotSolve } from './faults'
+import type { FromWorker, Job, ToWorker } from './messages'
+import type { Fault, Frame, ScopeSettings, SimApi, Speed } from './protocol'
+
+const SERIAL_MAX = 20_000
+let runner: Worker | null = null, helper: Worker | null = null, run = 0, jobs = 0
+let speed: Speed = 1, scope: ScopeSettings | null = null, meter: [Ref, Ref] | null = null
+const waiting = new Map<number, { done(x: unknown): void; fail(e: Error): void }>()
+
+const start = (listen: (m: FromWorker) => void) => { const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => listen(e.data as FromWorker); return w }
+const live = () => runner ??= Object.assign(start(hear), { onerror: () => { runner?.terminate(); runner = null; broke() } })
+const tell = (m: ToWorker) => { if (store.run.peek() === 'running') live().postMessage(m) }
+const broke = () => batch(() => { run++; store.run.value = 'stopped'; store.faults.value = [cannotSolve()] })
+
+function hear(m: FromWorker) {
+  if (!('run' in m) || m.run !== run) return
+  if ('failed' in m) return broke()
+  live().postMessage({ do: 'shown' } satisfies ToWorker)
+  show(m.frame)
+}
+const same = (a: Fault[], b: Fault[]) => a.length === b.length && a.every((f, i) => f.id === b[i].id && f.explain === b[i].explain && f.level === b[i].level)
+const show = (f: Frame) => batch(() => {
+  store.frame.value = f
+  if (f.serial) store.serialText.value = (store.serialText.peek() + f.serial).slice(-SERIAL_MAX)
+  if (!same(store.faults.peek(), f.faults)) store.faults.value = f.faults
+})
+
+function ask<T>(job: Job): Promise<T> {
+  helper ??= Object.assign(start(m => { if (!('job' in m)) return; const w = waiting.get(m.job); waiting.delete(m.job); if ('error' in m) w?.fail(new Error(m.error)); else w?.done(m.result) }), {
+    onerror: () => { helper?.terminate(); helper = null; for (const w of waiting.values()) w.fail(new Error('The simulation stopped')); waiting.clear() },
+  })
+  const id = ++jobs, w = helper
+  return new Promise<T>((done, fail) => { waiting.set(id, { done: done as (x: unknown) => void, fail }); w.postMessage({ do: 'job', id, job } satisfies ToWorker) })
+}
+
+export const sim: SimApi = {
+  run(project, program) {
+    run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.faults.value = []; store.run.value = 'running' })
+    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6) })
+  },
+  // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
+  stop() { tell({ do: 'stop' }); run++; store.run.value = 'stopped' },
+  restart() { tell({ do: 'restart' }) },
+  speed(s) { speed = s; tell({ do: 'speed', speed: s }) },
+  nextLine() { tell({ do: 'next' }) },
+  control(part, control, value) {
+    const name = `${part}.${control}`
+    if (store.controls.peek()[name] !== value) store.controls.value = { ...store.controls.peek(), [name]: value }
+    tell({ do: 'control', part, control, value })
+  },
+  serial(text) { tell({ do: 'serial', text }) },
+  replacePart(part) {
+    tell({ do: 'replace', part }); const f = store.frame.peek()
+    batch(() => { if (f?.parts[part]?.broken) store.frame.value = { ...f, parts: { ...f.parts, [part]: { ...f.parts[part], broken: false } } }; store.faults.value = store.faults.peek().filter(x => x.at.part !== part || x.kind !== 'burned') })
+  },
+  scope(s) { scope = s; tell({ do: 'scope', scope: s }) },
+  ammeter(between) { meter = between; tell({ do: 'meter', between }) },
+  measure: (project, m) => ask({ do: 'measure', project, measure: m, controls: store.controls.peek() }),
+  check: (project, program, check) => ask({ do: 'check', project, program, check }),
+  inspect: project => ask({ do: 'inspect', project }),
+}
+
+/** After a change to the circuit, faults that were fixed go away. New ones only appear when the circuit runs. */
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => tell({ do: 'hidden', hidden: document.hidden }))
+  let shown: Project | null = null
+  effect(() => {
+    const p = store.project.value, old = shown; shown = p
+    if (!old || (old.parts === p.parts && old.wires === p.wires) || !store.faults.peek().length || store.run.peek() !== 'stopped') return
+    void sim.inspect(p).then(left => { if (store.project.peek() !== p || store.run.peek() !== 'stopped') return; const ids = new Set(left.map(f => f.id)); store.faults.value = store.faults.peek().filter(f => ids.has(f.id) || (f.kind === 'burned' && p.parts.some(x => x.id === f.at.part))) }).catch(() => {})
+  })
+}

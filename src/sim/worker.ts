@@ -1,0 +1,50 @@
+/// <reference lib="webworker" />
+// Runs the simulation away from the page. One worker runs the circuit on screen, another one does hidden checks.
+import { PARTS } from '../parts'
+import { check } from './check'
+import { inspect } from './faults'
+import type { FromWorker, Job, ToWorker } from './messages'
+import { measure } from './ohms'
+import { type Pace, createPace } from './pace'
+import { World } from './world'
+
+let world: World | null = null, pace: Pace | null = null, run = 0, timer: ReturnType<typeof setTimeout> | undefined
+const post = (m: FromWorker) => postMessage(m)
+/** Comes back sooner than setTimeout, which waits at least 4 ms */
+const soon = new MessageChannel(); let queued = false
+soon.port1.onmessage = () => { queued = false; go() }
+
+function go() {
+  clearTimeout(timer); if (!pace) return
+  try { const wait = pace.slice(); if (wait === null) { pace = null; return } if (wait > 0) timer = setTimeout(go, wait); else if (!queued) { queued = true; soon.port2.postMessage(0) } }
+  catch (e) { pace = world = null; post({ failed: String(e), run }) }
+}
+const doJob = (j: Job) => j.do === 'check' ? check(j.project, j.program, j.check) : j.do === 'measure' ? measure(j.project, j.measure, j.controls) : inspect(j.project, PARTS)
+
+onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
+  if (m.do === 'job') { try { post({ job: m.id, result: doJob(m.job) }) } catch (e) { post({ job: m.id, error: String(e) }) } return }
+  if (m.do === 'run') {
+    run = m.id
+    try {
+      const id = m.id; world = new World(m.project, m.program, { controls: m.controls, seed: m.seed })
+      if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope)
+      pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
+    } catch (e) { pace = world = null; post({ failed: String(e), run }) }
+    return go()
+  }
+  if (!world || !pace) return
+  switch (m.do) {
+    case 'stop': pace = world = null; clearTimeout(timer); return
+    case 'restart': world.reset(); break
+    case 'next': pace.nextLine(); break
+    case 'shown': pace.shown(); return
+    case 'speed': pace.speed(m.speed); break
+    case 'control': world.control(m.part, m.control, m.value); break
+    case 'serial': world.serial(m.text); break
+    case 'replace': world.replacePart(m.part); break
+    case 'scope': world.watchWith(m.scope); break
+    case 'meter': world.ammeter(m.between); break
+    case 'hidden': pace.hidden(m.hidden); break
+  }
+  go()
+}
