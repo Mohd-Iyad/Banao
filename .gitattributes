@@ -1,0 +1,7 @@
+# The same bytes on every computer. The compiler and programs are checked by size and checksum.
+* text=auto eol=lf
+public/compiler/** -text
+public/programs/** -text
+*.glb binary
+*.woff2 binary
+*.png binary

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { edit, project, saved } from '../app/store'
 import { dropping, exportFile, exportSketch, fileNotes, openFile } from './actions'
 import { Dialog } from './Dialog'
@@ -41,7 +41,8 @@ export default function FileMenu() {
   const [open, setOpen] = useState(false), [panel, setPanel] = useState<Panel | null>(null), [hidden, setHidden] = useState(false)
   const button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
   useEffect(() => setHidden(false), [readOnly.value, refusedChange.value, fileNotes.value, saveProblem.value])
-  useEffect(() => {
+  // Before the next paint, so a quick second key press already lands in the menu
+  useLayoutEffect(() => {
     if (!open) return
     menu.current!.querySelector<HTMLElement>('[role=menuitem]')!.focus()
     const away = (e: PointerEvent) => { if (!box.current!.contains(e.target as Node)) setOpen(false) }
