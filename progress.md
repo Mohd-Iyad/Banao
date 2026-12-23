@@ -23,7 +23,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## In progress now
 
-Updated at every step. Last change: 23 December 2026, 20:39.
+Updated at every step. Last change: 23 December 2026, 20:47.
 
 | What | Who | State |
 |---|---|---|
@@ -31,12 +31,14 @@ Updated at every step. Last change: 23 December 2026, 20:39.
 | Browse examples on the empty table. Written goals | Claude, for Mohammed Iyad | Done in 0.4.3 |
 | Hide a fault must not give the answer away | Sallu-k | Done in 0.4.2 |
 | Rotary encoder, DHT22, touch, sound, flame and rain sensors | Claude helper | Built and looked at in both views, waiting to be merged |
-| 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Started |
-| Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Started |
-| Signal generator and logic analyser | Claude helper | Started |
+| 74HC595 chip, SD card, lessons 19 (UART) and 20 (SPI) | Claude helper | Built and checked, waiting for the last tests |
+| Lessons 21 to 25: interrupts, timers, EEPROM, two projects with an unseen fault | Claude helper | Built and checked, waiting for the last tests |
+| Signal generator and logic analyser | Claude helper | Built and checked, waiting for the last tests |
 | List of authors and licences, logo check, size check in the build | Claude helper | Built, waiting to be merged |
 | Nano and Mega boards | Claude helper | Built and looked at in both views, waiting to be merged |
-| Scripted student walk-through of all lessons | Claude, for Mohammed Iyad | Waiting for the new lessons |
+| Ready-made programs for the example circuits | Claude, for Mohammed Iyad | Built and checked, waiting for the last tests |
+| Clock alarms, and the pins SQW, 32K, IRQ and INT | Claude helper | Started |
+| Scripted student walk-through of all 25 lessons and 5 challenges | Claude, for Mohammed Iyad | Running now |
 
 Sallu-k: please leave the rows above to us, so nothing is built twice.
 
