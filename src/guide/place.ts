@@ -44,11 +44,11 @@ export function panelRoute(plug: Box, step: Box, panel: Box): { d: string; out: 
   return { d: `M${x} ${top}V${y - 14}Q${x} ${y} ${x + 14} ${y}H${edge}`, out: { x: edge, y } }
 }
 /** From the panel's edge to the target, or to its label when that is in the way. `lane` is a free height above the circuit. */
-export function dottedRoute(from: { x: number; y: number }, ring: Box, label: Placed & { h: number }, lane: number): string {
+export function dottedRoute(from: { x: number; y: number }, ring: Box, label: Placed & { w: number; h: number }, lane: number): string {
   const x = from.x + 8, y = from.y, ry = ring.y + ring.h / 2
   if (label.side === 'left') {
     const ly = label.y + label.h / 2
-    if (label.y > lane + 30) { const tx = label.x + 24; return `M${x} ${y}C${x + 53} ${y} ${x + 3} ${lane} ${x + 73} ${lane}H${tx - 14}Q${tx} ${lane} ${tx} ${lane + 14}V${label.y - 7}` }
+    if (label.y > lane + 30) { const tx = label.x + label.w - 24; return `M${x} ${y}C${x + 53} ${y} ${x + 3} ${lane} ${x + 73} ${lane}H${tx - 14}Q${tx} ${lane} ${tx} ${lane + 14}V${label.y - 7}` }
     return `M${x} ${y}C${x + 53} ${y} ${x + 3} ${lane} ${x + 73} ${lane}H${Math.max(x + 74, label.x - 50)}C${label.x - 20} ${lane} ${label.x - 30} ${ly} ${label.x - 6} ${ly}`
   }
   const end = ring.x - 5, bend = Math.min(110, Math.max(30, (end - x) / 2))

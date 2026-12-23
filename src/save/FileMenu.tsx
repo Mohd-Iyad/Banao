@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { edit, project, saved } from '../app/store'
-import { dropping, exportFile, exportSketch, fileNotes, openFile } from './actions'
+import { dropping, exportFile, exportSketch, fileNotes, newProject, openFile } from './actions'
 import { Dialog } from './Dialog'
 import MyProjects from './MyProjects'
 import Prepare from './Prepare'
@@ -66,6 +66,7 @@ export default function FileMenu() {
       <button type="button" class="save-btn" onClick={e => exportFile(e.currentTarget)}>Export</button>
       {open && (
         <div class="save-pop" role="menu" aria-label="File" ref={menu} onKeyDown={keys}>
+          {item('New project', 'Start with an empty table', () => void newProject(at()))}
           {item('Open a file', 'A .banao file from this computer', () => openFile(at()))}
           {item('My projects', STATUS[saved.value], () => setPanel('projects'))}
           {item('Rename this project', project.value.meta.title || 'Untitled project', () => setPanel('rename'))}

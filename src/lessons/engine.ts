@@ -82,7 +82,7 @@ const RUN: Target = { el: 'run' }
 export function aim(l: Lesson, s: LessonState, live: Live): Aim {
   const st = l.steps[s.step], to = (...points: Point[]): Aim => ({ points, marks: [] })
   if (s.ended) return to()
-  if (s.ok) return { ...to(), ring: 'next' }
+  if (s.ok) return { ...to(), ring: 'next', also: st.kind === 'measure' && live.running ? st.also : undefined }
   if (live.problem) return to({ at: { line: live.problem }, say: 'Look at this line' })
   if (st.kind === 'predict') return { points: [], marks: st.look, ring: 'choices' }
   if (st.kind === 'build') { const t = st.tasks.find((_, i) => !live.done[i]); return t ? to(t.from, ...(t.to ? [t.to] : [])) : to() }

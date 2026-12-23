@@ -2,9 +2,9 @@
 import { signal } from '@preact/signals'
 import { say } from '../app/bridge'
 import { project } from '../app/store'
-import { LIMITS } from '../model/types'
+import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
-import { readOnly, saveNow, saveProblem, showFile, snapshot } from './store'
+import { current, readOnly, saveNow, saveProblem, showFile, snapshot } from './store'
 
 type Spot = Element | { x: number; y: number }
 /** Says something under a button in the top bar, or at a point. Beside the button it would cover it. */
@@ -38,6 +38,13 @@ export function exportSketch(at: Spot) {
 
 /** What to tell people about the file that is open now: what was left out, unknown parts, a newer version. Empty when there is nothing to say. */
 export const fileNotes = signal<string[]>([])
+
+/** An empty table. The work on the screen stays in My projects. */
+export async function newProject(at: Spot, evenIfNotSaved = false): Promise<void> {
+  if (!await saveNow() && !evenIfNotSaved) return tell(`Your work on the screen is not saved. ${saveProblem.value}`, at, { label: 'Start a new one anyway', do: () => void newProject(at, true) })
+  const kept = current.value !== null; showFile(emptyProject()); fileNotes.value = []
+  tell(kept ? 'New project. Your last one is in My projects.' : 'New project.', at)
+}
 
 export async function openText(text: string, at: Spot, evenIfNotSaved = false): Promise<boolean> {
   const r = fromFile(text)

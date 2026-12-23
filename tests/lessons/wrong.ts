@@ -126,6 +126,8 @@ export const WRONG: Record<string, Try[]> = {
   'lucky-button': [
     { why: 'always a win', swaps: [['random(2)', '1']], says: 'won every time' },
     { why: 'always a loss', swaps: [['random(2)', 'random(1)']], says: 'lost every time' },
+    { why: 'always a win, and waits until the button is let go', swaps: [['random(2)', '1'], ['    noTone(BUZZER);\n  }\n}', '    noTone(BUZZER);\n    while (digitalRead(BUTTON) == HIGH) {\n      delay(1);\n    }\n  }\n}']], says: 'won every time' },
+    { why: 'always a loss, and waits until the button is let go', swaps: [['random(2)', '0'], ['    noTone(BUZZER);\n  }\n}', '    noTone(BUZZER);\n    while (digitalRead(BUTTON) == HIGH) {\n      delay(1);\n    }\n  }\n}']], says: 'lost every time' },
     { why: 'no sound', swaps: [['      tone(BUZZER, 1000);\n', ''], ['      tone(BUZZER, 200);\n', '']], says: 'buzzer was silent' },
     { why: 'the sounds are swapped', swaps: [['tone(BUZZER, 1000)', 'tone(BUZZER, 201)'], ['tone(BUZZER, 200)', 'tone(BUZZER, 1000)']], says: 'did not fit' },
     { why: 'does not go off', swaps: [['    digitalWrite(LOSE, LOW);\n', ''], ['    digitalWrite(WIN, LOW);\n', '']], says: 'did not end|Both LEDs' },
@@ -141,7 +143,7 @@ export const RIGHT: Record<string, { why: string; swaps?: Swap[]; code?: string 
   'distance-alarm': [{ why: 'longer gaps and another sound', swaps: [['delay(150)', 'delay(250)'], ['1000);\n    delay', '700);\n    delay']] }],
   'guard-dog': [{ why: 'does not ask about 0', swaps: [['distance > 0 && ', '']] }, { why: 'one question with or', swaps: [['  if (distance > 0 && distance < 20) {\n    tone(BUZZER, 800);\n  } else if (back == LOW) {', '  if ((distance > 0 && distance < 20) || back == LOW) {']] }, { why: 'barks with gaps', swaps: [['tone(BUZZER, 800);', 'tone(BUZZER, 800);\n    delay(200);\n    noTone(BUZZER);\n    delay(200);']] }],
   'smart-doorbell': [{ why: 'uses a stopwatch', code: 'unsigned long start = 0;\nbool on = false;\n\nvoid setup() {\n  pinMode(2, INPUT);\n  pinMode(7, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == HIGH) {\n    start = millis();\n    on = true;\n    digitalWrite(7, HIGH);\n    tone(8, 500);\n  }\n  if (on && millis() - start > 3000) {\n    on = false;\n    digitalWrite(7, LOW);\n    noTone(8);\n  }\n}\n' }],
-  'lucky-button': [{ why: '0 means a win', swaps: [['luck == 1', 'luck == 0']] }],
+  'lucky-button': [{ why: '0 means a win', swaps: [['luck == 1', 'luck == 0']] }, { why: 'waits until the button is let go', swaps: [['    noTone(BUZZER);\n  }\n}', '    noTone(BUZZER);\n    while (digitalRead(BUTTON) == HIGH) {\n      delay(1);\n    }\n  }\n}']] }],
   relay: [{ why: 'waits for ever in loop', swaps: [['void loop() {\n', 'void loop() {\n  delay(1000);\n']] }],
   'flyback-diode': [{ why: 'counts from 1', swaps: [['int i = 0; i < 5', 'int i = 1; i <= 5']] }],
 }

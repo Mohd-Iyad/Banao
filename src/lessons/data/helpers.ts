@@ -85,6 +85,8 @@ export function vary(p: Project, change: { part?: Part; wire?: [id: string, from
 
 export const wait = (seconds: number): CheckStep => ({ wait: seconds })
 export const set = (values: Record<string, number | boolean>): CheckStep => ({ set: values })
+/** Moves controls and goes on counting blinks and text */
+export const also = (values: Record<string, number | boolean>): CheckStep => ({ set: values, keep: true })
 export const see = (what: Expect, otherwise: string): CheckStep => ({ expect: what, else: otherwise })
 export const at = (say: string, target: Point['at']): Point => ({ at: target, say })
 export const hints = (...x: Fix['hints']): Fix['hints'] => x

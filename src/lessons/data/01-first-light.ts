@@ -100,7 +100,7 @@ export const firstLight: Lesson = {
       hints: hints(
         { say: 'The wires are fine. Look closely at the green LED.', point: at('Look here', { part: 'led2' }) },
         { say: 'Move the mouse over each leg of the green LED. An LED only works when electricity enters its **long** leg.', point: at('Which leg is here?', { ref: h('g22') }) },
-        { say: 'The green LED is the wrong way round. Its long leg belongs in hole **g22** and its short leg in hole **g21**.', point: at('The long leg goes here', { ref: h('g22') }) },
+        { say: 'The green LED is the wrong way round. Click it, then click **Rotate** two times. Drag it until its long leg is in hole **g22** and its short leg is in hole **g21**.', point: at('The long leg goes here', { ref: h('g22') }) },
       ),
       pass: 'Fixed. Electricity can only go through an LED one way: in at the long leg, out at the short leg.',
       answer: { project: done },

@@ -5,7 +5,7 @@ import { partName } from '../editor/words'
 import { PARTS } from '../parts'
 import { beep } from './beep'
 import * as m from './meter'
-import { said } from './names'
+import { said, typed } from './names'
 import { PointField } from './PointField'
 import { pick } from './probe'
 
@@ -25,7 +25,7 @@ export function Meter() {
         <button type="button" aria-pressed={!gap} title="Easy: no need to change the wiring" onClick={() => m.choose('amps', false)}>Through a part</button>
         <button type="button" aria-pressed={gap} title="Like a real meter: it takes the place of a wire" onClick={() => m.choose('amps', true)}>In place of a wire</button></div></div>}
       {tips ? <>
-        <PointField want="red" value={m.red.value} set={x => m.setTip('red', x)} />
+        <PointField want="red" value={m.red.value} hint={!gap && m.firstPoint.value ? `like ${typed(m.firstPoint.value)}` : undefined} set={x => m.setTip('red', x)} />
         <PointField want="black" value={m.black.value} set={x => m.setTip('black', x)} />
         <button type="button" class="link in-swap" onClick={swap}>Swap the tips</button></>
         : <label class="in-part">Part <select value={m.through.value ?? ''} onChange={e => { const id = e.currentTarget.value; m.through.value = id || null; if (id) selected.value = [id] }}><option value="">Choose a part</option>{list.map(p => <option key={p.id} value={p.id}>{partName(project.value, PARTS, p.id)}</option>)}</select></label>}
@@ -37,6 +37,7 @@ export function Meter() {
       {todo === 'run' && <button type="button" class="btn small" onClick={() => void startRun()}>Run the circuit</button>}
       {todo === 'stop' && <button type="button" class="btn small" onClick={stopRun}>Stop the circuit</button>}
       {todo === 'fuse' && <button type="button" class="btn small" onClick={() => { m.fuseBlown.value = false }}>New fuse</button>}
+      {todo === 'red' && !gap && m.firstPoint.value && <button type="button" class="btn small main" onClick={() => m.setTip('red', m.firstPoint.value!)}>Try {said(m.firstPoint.value).replace(/^Pin/, 'pin')}</button>}
       {(todo === 'red' || todo === 'black') && <button type="button" class="btn small" onClick={() => pick(todo, x => m.setTip(todo, x))}>Pick a point</button>}
     </div>
   </div>

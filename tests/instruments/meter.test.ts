@@ -80,3 +80,9 @@ test('tips are shown for the open instrument only, and never on a pin that is go
   m.range.value = 'amps'; m.gap.value = true; m.setBlack('bb1:a10'); instrumentsOpen.value = false; expect(probes.value.map(p => p.want)).toEqual(['red', 'black'])
   m.gap.value = false; tab.value = 'meter'; m.range.value = 'volts'; instrumentsOpen.value = true; m.red.value = 'led1:A'; expect(probes.value.length).toBe(2); project.value = { ...project.value, parts: PARTS_.filter(p => p.id !== 'led1') }; expect(probes.value.map(p => p.want)).toEqual(['black'])
 })
+test('the first point offered for the red tip is a pin in use, never the ground', () => {
+  expect(m.firstPoint.value).toBe('uno:13')
+  project.value = { ...project.value, wires: [wire('w2', 'uno:GND.1', 'bb1:a12'), wire('w3', 'uno:5V', 'bb1:a5'), wire('w4', 'bat:+', 'bb1:a6')] }; expect(m.firstPoint.value).toBe('bat:+')
+  project.value = { ...project.value, wires: [] }; expect(m.firstPoint.value).toBe('uno:5V')
+  project.value = { ...project.value, parts: [] }; expect(m.firstPoint.value).toBeNull()
+})

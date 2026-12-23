@@ -2,7 +2,7 @@
 import { batch, computed, effect, signal } from '@preact/signals'
 import { faults, frame, nets, project, run } from '../app/store'
 import type { Ref } from '../model/types'
-import { splitRef } from '../model/types'
+import { ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
 import { sim } from '../sim/client'
 import type { MeasureResult } from '../sim/protocol'
@@ -20,6 +20,12 @@ const chosenBlack = signal<Ref | null>(null)
 /** The meter goes into the circuit as if it were a wire, so there the black tip is never put anywhere by itself: that could be a short circuit */
 const inside = computed(() => range.value === 'amps' && gap.value)
 export const black = computed(() => known(chosenBlack.value) ? chosenBlack.value : inside.value ? null : groundPoint(project.value, PARTS))
+/** A good first point for the red tip: a pin the code uses, or the + side of the power */
+export const firstPoint = computed<Ref | null>(() => {
+  const p = project.value, wired = new Set(p.wires.flatMap(w => [w.from, w.to])), all = p.parts.flatMap(x => (PARTS[x.type]?.pins ?? []).filter(q => !q.hole).map(q => ({ part: x, q, r: ref(x.id, q.id) })))
+  const uno = all.filter(x => x.part.type === 'uno' && x.q.role !== 'ground'), use = [...uno.filter(x => x.q.role !== 'power'), ...all.filter(x => x.part.type !== 'uno' && x.q.id === '+' && x.q.role === 'power'), ...uno]
+  return (use.find(x => wired.has(x.r)) ?? uno.find(x => x.q.id === '5V'))?.r ?? null
+})
 export const setBlack = (r: Ref | null) => { chosenBlack.value = r }
 /** Amps: through this part, or null for a gap between the two tips */
 export const through = signal<string | null>(null)

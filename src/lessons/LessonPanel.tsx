@@ -55,7 +55,7 @@ function Hints({ hints, s }: { hints: readonly Hint[]; s: LessonState }) {
   return <>{hints.slice(0, s.hints).map((h, i) => <div class="hint" key={i} role={i === s.hints - 1 ? 'status' : undefined}><b>Hint {i + 1}</b> <Rich>{h.say}</Rich></div>)}
     {s.hints < 3 && <div class="choices"><button type="button" class="btn" onClick={C.hint}>{s.hints ? 'Another hint' : 'Give me a hint'}</button></div>}</>
 }
-const Verdict = ({ s }: { s: LessonState }) => checking.value ? <p class="quiet">Testing your circuit...</p> : s.no ? <No>{s.no}</No> : null
+const Verdict = ({ s }: { s: LessonState }) => checking.value || run.value === 'compiling' ? <p class="quiet">Testing your circuit...</p> : s.no ? <No>{s.no}</No> : null
 
 function Change({ st, s, l }: { st: Extract<Step, { kind: 'change' }>; s: LessonState; l: Lesson }) {
   const e = st.edits[s.edit], late = useLate(`${s.edit}`)

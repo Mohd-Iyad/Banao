@@ -45,7 +45,7 @@ function find(p: Point): Found | null {
 
 function draw(a: Aim): Drawing | null {
   const screenBox: Box = { x: 0, y: 0, w: innerWidth, h: innerHeight }, lesson = screen.value === 'lesson', panel = lesson ? boxOf(document.querySelector('.left')) : null
-  const buttons = [...document.querySelectorAll('.left button, .runbar button, .zoom button')].map(boxOf).filter(b => !!b)
+  const buttons = [...document.querySelectorAll('.left button, .runbar button, .zoom button, .ed-bar, .ed-panel, .ed-sym, .ed-hint, .ed-tag')].map(boxOf).filter(b => !!b)
   // While a wire is being drawn from one end, only the other end is left to click
   const h = hand.value, begun = h?.kind === 'wire' && !h.move ? a.points.findIndex(p => 'ref' in p.at && p.at.ref === h.from) : -1, two = a.points.length > 1
   const main = a.points.map((p, i) => i === begun && two ? null : find(two ? { ...p, say: `${i + 1}. ${p.say}` } : p)).filter(f => !!f), marks = a.marks.map(find).filter(f => !!f), rings = [...main, ...marks].map(f => f.ring), labels: Label[] = []

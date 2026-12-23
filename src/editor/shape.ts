@@ -47,3 +47,9 @@ export function groupOf(p: Project, defs: Defs, r: Ref): Ref[] {
   const [id, pin] = splitRef(r), g = defOf(defs, partOf(p, id))?.joined?.find(x => x.includes(pin))
   return g ? g.map(x => ref(id, x)) : [r]
 }
+/** Way out of a part at one of its pins, in degrees from straight up. A meter tip on that side does not cover the pin's name. */
+export function wayOut(p: Project, defs: Defs, r: Ref): number {
+  const [id, pin] = splitRef(r), part = partOf(p, id), def = defOf(defs, part), q = def?.pins.find(x => x.id === pin); if (!part || !def || !q || q.hole || def.mount === 'stretch') return 0
+  const [x, y] = q.at, [w, h] = def.size, sides: [number, number][] = [[y, 0], [w - x, 90], [h - y, 180], [x, 270]]
+  return (sides.reduce((a, b) => b[0] < a[0] ? b : a)[1] + placeOf(p, defs, part).deg) % 360
+}

@@ -23,7 +23,7 @@ export function check(project: Project, program: Program | null, steps: Check): 
   const look = { state: watch.state, volts: (r: string) => watch.volts(w.nets.of(r)), control: (n: string) => w.controlOf(n), get said() { return said }, blinks: watch.blinks, joined: w.nets.joined }
   let looked = false
   for (const s of steps) {
-    if ('set' in s) { for (const [name, value] of Object.entries(s.set)) { const i = name.indexOf('.'); w.control(name.slice(0, i), name.slice(i + 1), value) } said = ''; watch.clear(); looked = false }
+    if ('set' in s) { for (const [name, value] of Object.entries(s.set)) { const i = name.indexOf('.'); w.control(name.slice(0, i), name.slice(i + 1), value) } if (!s.keep) { said = ''; watch.clear() } looked = false }
     else if ('wait' in s) { wait(s.wait); looked = true }
     else { if (!looked) { wait(0.1); looked = true } if (!w.stuck && !late && !test(s.expect, look)) return { ok: false, message: s.else } }
     if (w.stuck) return { ok: false, message: 'Banao cannot work out this circuit. Look for supplies that are joined to each other.' }

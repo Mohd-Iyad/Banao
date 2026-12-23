@@ -1,0 +1,65 @@
+.ex-menu { position: relative }
+.ex-menu > .btn svg { margin-left: 2px; vertical-align: 2px }
+.ex-why { padding: 12px 14px; border-radius: 6px; margin: 0 0 14px !important; background: var(--warn-t); color: var(--warn); font-weight: 600 }
+.ex-levels { display: grid; gap: 10px }
+.ex-levels button { display: grid; grid-template-columns: 90px 1fr; align-items: baseline; gap: 4px 12px; padding: 14px 16px; border: 2px solid var(--control); border-radius: 6px; background: var(--panel); text-align: left; font-size: 16px }
+.ex-levels button:hover { border-color: var(--action); background: var(--tint) }
+.ex-levels b { font-size: 18px; font-weight: 700 }
+.ex-small { margin-top: 14px !important; font-size: 14px; color: var(--ink2) }
+.ex-busy { display: grid; justify-items: center; gap: 14px; padding: 26px 20px; border-radius: 6px; background: var(--canvas); text-align: center; font-size: 16px }
+.ex-dots { display: flex; gap: 8px }
+.ex-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--action); animation: ex-dot 1.2s ease-in-out infinite }
+.ex-dots i:nth-child(2) { animation-delay: .2s } .ex-dots i:nth-child(3) { animation-delay: .4s }
+@keyframes ex-dot { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
+
+.ex-gallery { list-style: none; margin: 0; padding: 4px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px }
+.save-dialog.wide:has(.ex-gallery) { width: min(1060px, calc(100vw - 48px)) }
+.ex-gallery li { display: grid }
+.ex-gallery button { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; padding: 8px 10px 12px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); text-align: left; line-height: 1.35 }
+.ex-gallery button:hover { border-color: var(--action); background: var(--tint) }
+.ex-gallery b { font-size: 16px; font-weight: 700 }
+.ex-gallery button > span:last-child { font-size: 14px; color: var(--ink2) }
+.ex-pic { display: block; height: 150px; margin-bottom: 6px; border-radius: 4px; background: var(--canvas); padding: 4px }
+.ex-pic svg { display: block; width: 100%; height: 100% }
+
+.ex-hunt-host { position: absolute; z-index: 6; inset: 0 0 auto }
+.stage:has(> .ex-hunt-host) > :is(.view2d, .view3d) { top: var(--hunt, 84px) }
+.stage:has(> .ex-hunt-host) > .over { top: calc(var(--hunt, 84px) + 12px) }
+.ex-hunt { padding: 10px 14px; background: var(--info-t); border-bottom: 1px solid var(--info) }
+.ex-hunt.found { background: var(--ok-t); border-color: var(--ok) }
+.ex-hunt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+.ex-hunt h2 { font-size: 17px; line-height: 1.3; font-weight: 700 }
+.ex-hunt.found h2 { color: var(--ok) }
+.ex-clock, .ex-tries { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.ex-hunt-acts { display: flex; gap: 8px; margin-left: auto }
+.ex-hunt-say { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px }
+.ex-no { font-weight: 600 }
+
+.rb { max-width: 900px; margin: 0 auto; padding: 20px 32px 48px; font-size: 16px; background: var(--panel); min-height: 100% }
+.rb-bar { display: flex; gap: 10px; margin-bottom: 20px } .rb-bar span { flex: 1 }
+.rb-head { display: block; padding: 0; border: 0; background: none }
+.rb h2 { font-size: 30px; line-height: 1.2; font-weight: 750; overflow-wrap: anywhere }
+.rb h3 { font-size: 21px; line-height: 1.3; font-weight: 700; margin: 28px 0 10px }
+.rb h4 { font-size: 16px; font-weight: 700; margin: 0 }
+.rb p, .rb ul, .rb ol { margin: 0 }
+.rb-note, .rb-how, .rb small { color: var(--ink2) }
+.rb-note, .rb small { font-size: 14px }
+.rb-draw { margin-top: 16px } .rb-draw svg { display: block; width: 100%; max-height: 520px; padding: 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--w-white) }
+.rb-draw p { margin-top: 6px }
+.rb ul { list-style: none; padding: 0 }
+.rb label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer }
+.rb input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--action) }
+.rb-needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px }
+.rb-needs b, .rb-needs small, .rb-needs em { display: block } .rb-needs b { font-weight: 600 }
+.rb-needs em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--warn) }
+.rb-list li { padding: 7px 0; border-bottom: 1px solid var(--edge) }
+.rb-group { margin-top: 16px }
+.rb-num { flex: none; min-width: 24px; height: 24px; border: 1.5px solid var(--ink); border-radius: 12px; font: 700 13px/21px var(--ui); text-align: center }
+.rb-color { flex: none; width: 26px; height: 8px; margin-top: 8px; border: 1.5px solid var(--ink); border-radius: 4px }
+.rb-care { margin-top: 28px; padding: 14px 18px; border-radius: 6px; background: var(--warn-t); border: 1px solid var(--warn) }
+.rb-care h3 { margin: 0 0 6px; color: var(--warn) }
+.rb-care ul { list-style: disc; padding-left: 20px } .rb-care li { margin: 4px 0 }
+.rb-steps { padding-left: 24px } .rb-steps li { margin: 6px 0 } .rb-save { margin-left: 10px }
+.rb-code { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 6px; background: var(--canvas); font: 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+.rb-help dl { margin: 0; display: grid; gap: 8px } .rb-help dt { font-weight: 600 } .rb-help dd { margin: 0; color: var(--ink2) }
+.rb-none { display: grid; justify-items: center; gap: 16px; padding: 80px 24px; font-size: 16px; text-align: center }

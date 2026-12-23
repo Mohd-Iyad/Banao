@@ -14,7 +14,8 @@ export type Expect =
   | { all: Expect[] }
   | { any: Expect[] }
 
-export type CheckStep = { set: Record<string, number | boolean> } | { wait: number } | { expect: Expect; else: string }
+/** `set` moves controls, and forgets the text and blinks seen so far. With `keep` it goes on counting, for example over several presses. */
+export type CheckStep = { set: Record<string, number | boolean>; keep?: true } | { wait: number } | { expect: Expect; else: string }
 /** `else` is said to the student when the expectation fails: what they would notice, never the answer. */
 export type Check = CheckStep[]
 
@@ -22,7 +23,7 @@ export type Check = CheckStep[]
 export type Target =
   | { el: 'run' | 'serial' | 'volts' | 'code' | 'speed' | 'instruments' | 'problems' | 'view' | 'parts' }
   | { ref: Ref } | { refs: Ref[] } | { part: string } | { wire: string }
-  /** Code lines from the first match to the second (or just the first) */
+  /** Code lines from the first match to the second (or just the first). Both are plain text that is part of the line, not patterns. */
   | { line: string; to?: string }
 export interface Point { at: Target; say: string }
 

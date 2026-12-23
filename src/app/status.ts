@@ -10,6 +10,7 @@ export function statusOf(run: RunState, compiler: CompilerState, frame: Pick<Fra
   if (run === 'compiling') return { tone: '', text: compiler.phase === 'loading' ? `Getting the compiler ready ${compiler.total ? Math.min(99, Math.floor(compiler.loaded / compiler.total * 100)) : 0}%` : compiler.phase === 'failed' ? 'Trying again to get the compiler' : 'Getting your code ready' }
   if (run === 'stopped') return { tone: note ? 'slow' : '', text: note ?? (ran ? 'Stopped' : 'Ready') }
   if (speed === 'line') return { tone: 'live', text: frame?.line ? `Waiting at line ${frame.line}` : 'Waiting for the next line' }
-  if (slow && frame) return { tone: 'slow', text: `Running at ${Math.max(0.1, Math.round(frame.speed * 10) / 10)}x speed` }
+  const x = frame ? Math.max(0.1, Math.round(frame.speed * 10) / 10) : speed
+  if (slow && x < speed) return { tone: 'slow', text: `Running at ${x}x speed` }
   return { tone: 'live', text: `Running ${clock(frame?.t ?? 0)}` }
 }
