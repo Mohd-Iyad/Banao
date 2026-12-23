@@ -48,6 +48,8 @@
 .ed-float{position:absolute;left:0;top:0;z-index:3;width:max-content;max-width:calc(100% - 16px)}
 .ed-tag{pointer-events:none;z-index:6;max-width:290px;background:var(--ink);color:var(--panel);border-radius:6px;padding:7px 11px;font-size:14px;line-height:1.35;animation:ed-in .12s ease-out both}
 .ed-tag b,.ed-tag span{display:block}.ed-tag b{font-weight:600}.ed-tag.late{animation-delay:.35s}
+/* Beside the Wiring / 3D view switch */
+.ed-corner{left:174px;top:12px;max-width:min(460px,calc(100% - 186px));box-shadow:none}.ed-corner b,.ed-corner span{display:inline}.ed-corner b+span{margin-left:8px}
 @keyframes ed-in{from{opacity:0}}
 .ed-bar,.ed-menu,.ed-panel,.ed-fromto{background:var(--panel);border:1px solid var(--control);border-radius:8px;box-shadow:0 4px 14px rgb(20 26 44/.16);user-select:none}
 .ed-bar{padding:4px;z-index:5}

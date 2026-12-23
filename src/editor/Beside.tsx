@@ -20,6 +20,9 @@ import { findPin, lower, openPin, partName, pinName, readValue, samplePin, showV
 
 const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] }
 
+/** While the circuit runs, the names stay in the corner beside the view switch, so that nothing covers what is happening */
+const Name = ({ children, late, ...more }: { children: ComponentChildren; late?: boolean; side: 'above' | 'below'; gap?: number; box: () => Box | null }) =>
+  run.value === 'stopped' ? <Stick cls={`ed-tag${late ? ' late' : ''}`} {...more}>{children}</Stick> : <div class="ed-float ed-tag ed-corner">{children}</div>
 /** Name and purpose of what is under the pointer */
 export function Tag() {
   const h = hover.value, held = hand.value, p = project.value, named = marked.value
@@ -28,12 +31,12 @@ export function Tag() {
   if (r) {
     const [id, pin] = [r.slice(0, r.indexOf(':')), r.slice(r.indexOf(':') + 1)], q = defOf(PARTS, partOf(p, id))?.pins.find(x => x.id === pin); if (!q) return null
     const used = held?.kind === 'wire' && r !== held.from && taken(p, x => x === held.move?.id).has(r) && onlyOne(p, PARTS, r)
-    return <Stick cls="ed-tag" side="above" box={() => dot(pointOf(p, PARTS, r))}><b>{q.hole ? q.name : pinName(p, PARTS, r)}</b><span>{used ? 'Already used. Pick a free one.' : q.help}</span></Stick>
+    return <Name side="above" box={() => dot(pointOf(p, PARTS, r))}><b>{q.hole ? q.name : pinName(p, PARTS, r)}</b><span>{used ? 'Already used. Pick a free one.' : q.help}</span></Name>
   }
-  if (h?.kind === 'wire') { const w = p.wires.find(x => x.id === h.id), way = w && routes.value.get(w.id); return w && way ? <Stick cls="ed-tag late" side="above" box={() => dot(along(way.pts).at)}><b>{pinName(p, PARTS, w.from)} to {pinName(p, PARTS, w.to)}</b></Stick> : null }
+  if (h?.kind === 'wire') { const w = p.wires.find(x => x.id === h.id), way = w && routes.value.get(w.id); return w && way ? <Name late side="above" box={() => dot(along(way.pts).at)}><b>{pinName(p, PARTS, w.from)} to {pinName(p, PARTS, w.to)}</b></Name> : null }
   if (h?.kind === 'part' && !selected.value.includes(h.id)) {
     const part = partOf(p, h.id), def = defOf(PARTS, part); if (!part || def?.mount === 'base') return null
-    return <Stick cls="ed-tag late" side="below" gap={6} box={() => boxOf(p, PARTS, part)}><b>{partName(p, PARTS, h.id)}{def?.props[0]?.kind === 'number' ? `, ${propText(def.props[0], part)}` : ''}</b></Stick>
+    return <Name late side="below" gap={6} box={() => boxOf(p, PARTS, part)}><b>{partName(p, PARTS, h.id)}{def?.props[0]?.kind === 'number' ? `, ${propText(def.props[0], part)}` : ''}</b></Name>
   }
   return null
 }

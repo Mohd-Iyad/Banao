@@ -4,6 +4,10 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.2.2', date: '23 December 2026', news: [
+    'Labels no longer cover the buttons of a chosen part, or each other',
+    'While the code runs, the name of what you point at shows at the top left, so it does not cover the circuit',
+  ] },
   { n: '0.2.1', date: '23 December 2026', news: [
     'The U8g2 and U8x8 libraries for the OLED screen',
     'The Bounce2 and ezButton libraries for the push button',
