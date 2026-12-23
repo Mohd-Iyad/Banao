@@ -17,7 +17,7 @@ export function CodeBox({ resetTo }: { resetTo?: string | null }) {
     const stops = [
       effect(() => { void code.value; void problems.value; ed.sync(); ed.problems(problems.value) }),
       effect(() => {
-        const f = run.value === 'running' ? frame.value : null, pace = speed.value === 1 ? 'full' : speed.value === 'line' ? 'each' : 'slow'
+        const f = run.value === 'running' ? frame.value : null, pace = speed.value === 'line' ? 'each' : speed.value < 1 ? 'slow' : 'full'
         const lit = f ? lines.frame(performance.now(), f.line, f.trail, pace) : lines.clear()
         if (lit !== last) { last = lit; ed.running(lit, pace !== 'full') }
       }),

@@ -197,6 +197,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
   .who em { margin-top: 2px }
 }
 @media (max-width: 520px) {
+  .speed .seg button { padding-inline: 6px }
   .foot:has(.made-by) { padding-bottom: 24px }
   .foot .made-by { top: auto; bottom: 4px; left: 0; right: 0; transform: none; text-align: center }
 }

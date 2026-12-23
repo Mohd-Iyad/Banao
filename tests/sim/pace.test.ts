@@ -27,6 +27,7 @@ describe('lines', () => {
 })
 describe('pace', () => {
   it('keeps real time and sends 30 frames a second', () => { const d = drive(1); d.go(1000); expect(d.w.t).toBeCloseTo(1, 1); expect(d.frames.length).toBeGreaterThan(26); expect(d.frames.length).toBeLessThan(32); expect(d.frames.at(-1)!.speed).toBe(1) })
+  it.each([1.5, 2] as const)('runs at %sx without following every line', s => { const d = drive(s); d.go(1000); expect(d.w.t).toBeCloseTo(s, 1); expect(d.frames.at(-1)!.speed).toBe(s); expect(d.w.exact).toBe(false) })
   it('runs ten times slower', () => { const d = drive(0.1); d.go(1000); expect(d.w.t).toBeCloseTo(0.1, 2); expect(d.frames.at(-1)!.speed).toBe(0.1) })
   it('does not catch up after a sleep', () => { const d = drive(1); d.go(200); const t = d.w.t; d.skip(60_000); d.go(50); expect(d.w.t - t).toBeLessThan(0.3) })
   it('waits for the next line', () => { const d = drive('line'); d.go(300); expect(d.frames.at(-1)!.line).toBe(3); d.pace.nextLine(); d.go(300); expect(d.frames.at(-1)!.line).toBe(6); d.go(500); expect(d.frames.at(-1)!.line).toBe(6) })
