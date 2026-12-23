@@ -14,8 +14,8 @@
 .code-ask #ask-text { margin-bottom: 4px }
 .code-ask-after { color: var(--ink2); font-size: 14px }
 /* Blocks need more room than code. The circuit gives it, and stays wide enough to work in. */
-.work.bench:has(.blocks-on) { --right: max(520px, 47%) }
-@media (min-width: 1081px) and (max-width: 1300px) { .work.bench:has(.blocks-on) { --side: 220px } }
+.work.bench:has(.blocks-on) { --right: 420px; --code: var(--own-blocks, max(520px, 47%)) }
+@media (min-width: 1081px) and (max-width: 1300px) { .work.bench:has(.blocks-on) { --side: var(--own-parts, 220px) } }
 @media (min-width: 1700px) { .work.bench:has(.blocks-on) .runbar { flex-wrap: nowrap } .work.bench:has(.blocks-on) .speed { width: auto; flex: none; flex-wrap: nowrap } }
 @media (max-width: 940px) { .code-open .codebox:has(.blocks-on) { height: 72vh } }
 .code-bar h2 { flex: 1; font: 600 15px/1.3 var(--ui); white-space: nowrap }

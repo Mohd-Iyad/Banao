@@ -13,7 +13,7 @@ import { PARTS } from '../parts'
 import { type Box, dottedRoute, keepWhole, panelRoute, type Placed, placeLabel, type Side, wrap } from './place'
 
 /** `spots`: in the circuit, which draws the mark itself */
-interface Ring { box: Box; spots?: Spot[]; tight?: boolean }
+interface Ring { box: Box; spots?: Spot[]; tight?: boolean; /** How round the corners of the thing are */ round?: number }
 interface Label extends Placed { w: number; h: number; lines: string[] }
 interface Drawing { rings: Ring[]; labels: Label[]; solid?: string; dotted?: string }
 
@@ -23,6 +23,7 @@ const width = (s: string) => { pen ??= document.createElement('canvas').getConte
 
 const boxOf = (e: Element | null | undefined): Box | null => { const r = e?.getBoundingClientRect(); return r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null }
 const el = (sel: string) => [...document.querySelectorAll(sel)].map(boxOf).find(Boolean) ?? null
+const seen = (sel: string): Ring | null => { for (const e of document.querySelectorAll(sel)) { const box = boxOf(e); if (box) return { box, round: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 } } return null }
 const onCanvas = (t: Target): t is Exclude<Target, { el: string } | { line: string }> => !('el' in t) && !('line' in t)
 const spots = (t: Target): Spot[] => 'refs' in t ? t.refs.map(ref => ({ ref })) : onCanvas(t) ? [t as Spot] : []
 const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by })
@@ -41,9 +42,9 @@ const small = () => project.value.parts.length > 12 ? [] : project.value.parts.f
 interface Found { ring: Ring; sides: Side[]; say: string; /** better not covered by the label */ keep?: Box[] }
 function find(p: Point): Found | null {
   const t = p.at
-  if ('el' in t) { const b = el(`[data-guide="${t.el}"]`); return b && { ring: { box: grow(b, 3) }, say: p.say, sides: t.el === 'run' ? ['left', 'below'] : t.el === 'serial' || t.el === 'volts' || t.el === 'code' ? ['left', 'above'] : ['above', 'below'] } }
+  if ('el' in t) { const ring = seen(`[data-guide="${t.el}"]`); return ring && { ring, say: p.say, sides: t.el === 'run' ? ['left', 'below'] : t.el === 'serial' || t.el === 'volts' || t.el === 'code' ? ['left', 'above'] : ['above', 'below'] } }
   if ('line' in t) { const r = codeBridge.value?.find(t.line, t.to), all = el('.codebox'); return r && all && r.height > 6 ? { ring: { box: { x: all.x + 4, y: r.top + 1, w: all.w - 12, h: r.height - 2 }, tight: true }, say: p.say, sides: ['left', 'below', 'above'] } : null }
-  if (view.value === '3d') { const b = el('[data-guide="view"]'); return b && { ring: { box: grow(b, 3) }, say: 'Click Wiring to go back', sides: ['below'] } }
+  if (view.value === '3d') { const ring = seen('[data-guide="view"]'); return ring && { ring, say: 'Click Wiring to go back', sides: ['below'] } }
   const stage = el('.stage'), c = spots(t).map(s => canvasBridge.value?.find(s)).filter(x => !!x); if (!c.length || !stage) return null
   const x = Math.min(...c.map(s => s.box.x)), y = Math.min(...c.map(s => s.box.y)), w = Math.max(...c.map(s => s.box.x + s.box.w)) - x, h = Math.max(...c.map(s => s.box.y + s.box.h)) - y
   if (x + w / 2 < stage.x || y + h / 2 < stage.y || x + w / 2 > stage.x + stage.w || y + h / 2 > stage.y + stage.h) return null
@@ -62,7 +63,7 @@ function draw(a: Aim): Drawing | null {
   }
   const named = main.map(f => add(f, f.say)); marks.forEach(f => add(f, f.say))
   const also = a.also && find({ at: a.also, say: '' }); if (also) rings.push(also.ring)
-  if (a.ring) { const b = el(a.ring === 'next' ? '.left [data-next]' : '.left [data-choices]'); if (b) rings.push({ box: grow(b, a.ring === 'next' ? 3 : 7) }) }
+  if (a.ring) { const r = seen(a.ring === 'next' ? '.left [data-next]' : '.left [data-choices]'); if (r) rings.push(r) }
   for (const r of rings) if (!r.spots) r.box = keepWhole(r.box, screenBox)
   const out: Drawing = { rings, labels }, first = main[0]
   if (first) {
@@ -99,12 +100,13 @@ export function Guide() {
   useEffect(() => () => { lit.value = [] }, [])
 
   if (!pic) return null
-  const shape = ({ box: { x, y, w, h } }: Ring, cls: string) => <rect class={cls} x={x} y={y} width={w} height={h} rx="8" />
+  /** `by`: how far inside the edge the middle of the line runs */
+  const shape = ({ box, round = 0 }: Ring, cls: string, by: number) => { const { x, y, w, h } = grow(box, -by); return w > 0 && h > 0 && <rect class={cls} x={x} y={y} width={w} height={h} rx={Math.max(2, (round || 6) - by)} /> }
   return <div class="guide" aria-hidden="true">
     <svg>
       {pic.dotted && <><path class="dots-back" d={pic.dotted} /><path class="dots" d={pic.dotted} /></>}
       {pic.solid && <><path class="cable-edge" d={pic.solid} /><path class="cable" d={pic.solid} /></>}
-      {pic.rings.filter(r => !r.spots).map((r, i) => <g key={i}>{!r.tight && shape(r, 'ring-back')}{shape(r, 'ring')}</g>)}
+      {pic.rings.filter(r => !r.spots).map((r, i) => <g key={i} class="mark">{!r.tight && shape(r, 'ring-back', 4)}{shape(r, 'ring', 1.5)}</g>)}
     </svg>
     {pic.labels.map((l, i) => <div key={i} class={`point to-${l.side}`} style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px`, '--at': `${l.arrow}px` }}>{l.lines.map((t, j) => <div key={j}>{t}</div>)}</div>)}
   </div>

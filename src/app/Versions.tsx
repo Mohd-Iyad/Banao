@@ -4,6 +4,13 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.8.1', date: '24 December 2026', news: [
+    'Drag the line between two panels to make them bigger or smaller. Click it twice for the usual size',
+    'The organiser page shows what Banao Pro will be',
+    'Live classes: an organiser sees where each student is and who needs help',
+    'In 3D, wires go over parts and other wires, or round them, and never through them',
+    'The blue outline is thinner and stays inside the thing it points at',
+  ] },
   { n: '0.8.0', date: '24 December 2026', news: [
     'Blocks: snap blocks together and see the real code they make. Click "Blocks" above the code on the workbench',
     'Share: one link opens your circuit and its code on another computer',

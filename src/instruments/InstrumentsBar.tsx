@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { Sizer } from '../app/Sizer'
 import { nudge } from '../app/bridge'
 import { code, instrumentsOpen, mode, shutPages } from '../app/store'
 import './instruments.css'
@@ -43,6 +44,7 @@ export default function InstrumentsBar({ advanced = mode.value === 'advanced', h
     e.preventDefault(); const k = (to + tabs.length) % tabs.length; tab.value = tabs[k][0]; (row.current?.children[k] as HTMLElement).focus()
   }
   return <div class="in-bar">
+    {open && <Sizer name="tray" at="top" panel="#in-tray" what="the instruments" />}
     <div class="footrow">
       <button type="button" class="btn small" data-guide="instruments" aria-expanded={open} onClick={() => { if (!open && now === 'problems') tab.value = last.current; instrumentsOpen.value = !open }}>Instruments</button>
       <button type="button" id="in-tab-problems" class={`btn small${n === 'No problems' || n === HIDDEN ? '' : ' has'}${open && now === 'problems' ? ' in-shown' : ''}`} data-guide="problems" aria-expanded={open && now === 'problems'} onClick={() => { const shut = open && now === 'problems'; tab.value = shut ? last.current : 'problems'; instrumentsOpen.value = !shut }}>{n}</button>

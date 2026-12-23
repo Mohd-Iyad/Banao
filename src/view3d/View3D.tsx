@@ -54,7 +54,7 @@ class Viewer {
   /** Puts the project's parts and wires in the scene, getting missing models first */
   sync() {
     const missing = this.circuit.sync(project.peek()); this.home = fit(this.circuit.points, this.w, this.h); if (!kept) this.look = this.home; this.draw()
-    if (missing.length) Promise.all(missing.map(load)).then(() => { if (!this.gone) this.sync() }, () => { if (!this.gone) this.tell.failed() })
+    if (missing.length) Promise.all(missing.map(t => load(t))).then(() => { if (!this.gone) this.sync() }, () => { if (!this.gone) this.tell.failed() })
     else this.tell.ready()
   }
   private resize() {

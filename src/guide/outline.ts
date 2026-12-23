@@ -6,7 +6,7 @@ import type { Box } from '../editor/shape'
 export interface Edge { d: string; pts: Pt[] }
 
 /** The line keeps this far from the drawing. Gaps narrower than twice OFF + SHUT, such as between two legs, are closed. */
-const OFF = 2, SHUT = 3, FINE = 0.08, MOST = 1400, KEEP = 300
+const OFF = 0.5, SHUT = 3, FINE = 0.08, MOST = 1400, KEEP = 300
 type Pen = CanvasRenderingContext2D
 let pen: Pen | null = null
 const kept = new Map<string, Edge>()

@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 0.8.0.
+Last updated: 24 December 2026, version 0.8.1.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.8.0 |
+| Version | 0.8.1 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -370,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 0.8.1 | The panels can be resized by dragging the line between them: lesson, parts, code, blocks, sensors and instruments [src/app/Sizer.tsx, sizes.ts]. The sizes stay on the computer, and the circuit always keeps 320 pixels. The blue outline is drawn inside the box it means, always 3 pixels thick, and follows the edge of a part closely [src/guide]. In 3D, wires no longer go through parts or other wires: they find a way over them or round them. In the examples 129 places touched before, and none do now [src/view3d/ways.ts, tests/view3d/clash.ts]. The Banao Pro card shows the real class page and has one button that writes an email; it promises only what exists, with no countdown and no invented numbers [src/organise/Pro.tsx] |
 | 24 December | Mohammed Iyad | `ac0e52c` | Live classes [server/, src/live]: one link, a first name to join, and the organiser sees the step of each student and who needs help. The server checks the organiser code. It is on the live site and waits for its database. The hourly job in `iyadlabs` now packs the server too. Known: on slow internet the blocks can take about ten seconds the first time, because the compiler is downloading as well |
 | 24 December | Mohammed Iyad | Version 0.8.0 | Block coding with the real code beside it [src/blocks]. Share: one link holds the circuit, the code and the blocks [src/share]. A page to plan a workshop, with a link for the group, a plan, answers and certificates to print [src/organise]. That page opens with a code, for ten hours in one tab [src/organise/access.ts, tools/codes.ts]. New parts: 555 timer, 74HC08, 74HC32, 74HC04, 74HC00, 74HC86, Zener diode, 7805 and LM317, and four examples. The question "Where do you want to go?" has a way back, and the way to the organiser page. New words in the footer |
 | 24 December | Mohammed Iyad | Version 0.7.0 | MQTT messages with PubSubClient on the ESP boards, with a practice server inside Banao and, by choice and after a warning, a free public server [src/sim/mqtt.ts, src/instruments/Messages.tsx, publicServer.ts]. Tab "Blocked page" to paste the text of a site that does not let Banao read it [src/instruments/ShutPage.tsx]. A warning when memory is almost full or has run out, on every board [src/sim/board/core.ts, src/compiler/elf.ts]. Site and documents now speak to all learners and teachers. All 30 lessons and challenges were played in the browser; fixed: nothing was pointed at for a moment after typing, and two labels overlapped in lesson 1 |

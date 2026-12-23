@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { between, fit, hold, OPENING, type Look, pan, type Spot, TILT, toScreen, toTable, zoomAt } from '../../src/view3d/camera'
-import { leadPath, mesh, WIRE, wirePath, wireTubes } from '../../src/view3d/tubes'
+import { leadPath, mesh, WIRE, wireTubes } from '../../src/view3d/tubes'
+import { Heights, wayOf } from '../../src/view3d/ways'
 
 const corners: Spot[] = [[0, 0, 0], [33, 0, 0], [0, 48, 0], [33, 48, 0], [0, 25, 3], [33, 48, 5]], limits = { x0: 0, y0: 0, x1: 33, y1: 48, k: 12 }
 describe('looking', () => {
@@ -26,6 +27,7 @@ describe('looking', () => {
   it('copes with an empty table', () => { expect(Object.values(fit([], 700, 600)).every(Number.isFinite)).toBe(true) })
 })
 
+const wirePath = (a: Spot, b: Spot, bends: [number, number][]) => wayOf(new Heights({ x0: 0, y0: 0, x1: 40, y1: 40 }), a, b, bends, [])
 describe('wires', () => {
   const a: Spot = [16, 20, 3], b: Spot = [5, 31, 3.35], bends: [number, number][][] = [[], [[20, 25]], [[34, 4], [34, 26]], [[16, 20], [16, 20], [5, 31]]]
   it.each(bends.map(x => [x]))('start and end straight above their pins, through %j', way => {

@@ -39,10 +39,20 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .saved { font-size: 14px; color: var(--ink2); white-space: nowrap }
 .saved.bad { color: var(--bad); font-weight: 600 }
 
-.work { --bar-h: auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / var(--side) minmax(0, 1fr) var(--right); grid-template-areas: "left stage code" "foot foot foot" }
-.work.lesson { --side: var(--left) }
-.work.bench { --side: 264px }
-@media (min-width: 1700px) { .work.bench { --side: 320px } }
+.work { --bar-h: auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(min(var(--side-least), var(--side)), var(--side)) minmax(320px, 1fr) minmax(min(300px, var(--right)), var(--code, var(--right))); grid-template-areas: "left stage code" "foot foot foot" }
+.work { --code: var(--own-code, var(--right)) }
+.work.lesson { --side: var(--own-lesson, var(--left)); --side-least: 260px }
+.work.bench { --side: var(--own-parts, 264px); --side-least: 150px }
+@media (min-width: 1700px) { .work.bench { --side: var(--own-parts, 320px) } }
+/* The edges that change the size of a panel. They lie over the line between two panels and take no room. */
+.sizer { position: relative; z-index: 4; width: 11px; cursor: col-resize; touch-action: none; user-select: none }
+.sizer.on-right { grid-area: left; justify-self: end; margin-right: -9px } .sizer.on-left { grid-area: code; justify-self: start; margin-left: -9px }
+.sizer.for-sensors { grid-area: 1 / 2 }
+.sizer::before { content: ""; position: absolute; inset: 0 4px; border-radius: 2px }
+.sizer:is(:hover, :active, :focus-visible)::before { background: var(--action) }
+.sizer:focus-visible { outline: none; box-shadow: none }
+.sizer.on-top { position: absolute; top: -9px; left: 0; right: 0; width: auto; height: 11px; cursor: row-resize }
+.sizer.on-top::before { inset: 4px 0 }
 .left { grid-area: left; background: var(--panel); border-right: 1px solid var(--edge); overflow: auto; padding: 16px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
 .bench .left { padding: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) }
 .drawer { min-height: 0; overflow: auto; grid-row: 2; padding: 12px }
@@ -118,9 +128,11 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 
 .guide { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden }
 .guide svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round }
-.ring { stroke: var(--action); stroke-width: 3; animation: ring 1.4s ease-in-out infinite }
-.ring-back { stroke: var(--panel); stroke-width: 8 }
-@keyframes ring { 50% { stroke-width: 7 } }
+/* Drawn inside the box it means, always equally thick. The light line within it shows on a blue button. */
+.ring { stroke: var(--action); stroke-width: 3 }
+.ring-back { stroke: var(--panel); stroke-width: 2 }
+.mark { animation: ring 1.6s ease-in-out infinite }
+@keyframes ring { 50% { opacity: .6 } }
 .dots-back { stroke: var(--panel); stroke-width: 8; opacity: .9 }
 .dots { stroke: var(--action); stroke-width: 3.6; stroke-dasharray: .1 8 }
 .cable-edge { stroke: var(--ink); stroke-width: 6 }
@@ -196,12 +208,14 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 }
 @media (max-width: 1080px) {
   .work.bench { --side: 76px }
+  .sizer.for-parts { display: none }
   .drawer-toggle { display: block; margin: 12px 8px; padding: 0 }
   .bench:not(.drawer-open) .drawer { visibility: hidden }
   .bench.drawer-open .left { width: 264px; z-index: 5; box-shadow: 8px 0 24px rgb(20 26 44 / .18) }
 }
 @media (max-width: 940px) {
-  .work { grid-template: auto minmax(0, 1fr) auto / var(--side) minmax(0, 1fr); grid-template-areas: "left code" "left stage" "foot foot" }
+  .sizer:is(.for-code, .for-blocks) { display: none }
+  .work { grid-template: auto minmax(0, 1fr) auto / min(var(--side), 46%) minmax(0, 1fr); grid-template-areas: "left code" "left stage" "foot foot" }
   .code { border-left: 0; grid-template-rows: auto auto; grid-template-columns: minmax(0, 1fr) }
   .code-toggle { display: block; justify-self: start; margin: 6px 12px; grid-row: 2 }
   .codebox { display: none; grid-row: 3 }
@@ -217,6 +231,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 }
 @media (max-width: 720px) {
   .app { grid-template-rows: auto minmax(0, 1fr) }
+  .sizer { display: none }
   header { flex-wrap: wrap; padding: 6px 12px; min-height: var(--top) }
   header .title { flex: 1 1 90px }
   header .save-menu { margin-left: auto }

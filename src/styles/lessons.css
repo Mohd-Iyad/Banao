@@ -20,6 +20,8 @@
 .body code { font: 600 15px/1.3 var(--mono) }
 .quiet { color: var(--ink2); font-size: 14px; margin-top: 8px }
 .choices { display: grid; gap: 8px; margin-top: 12px }
+/* Room for the blue outline, which stays inside this box */
+.choices[data-choices] { margin: 6px -8px 0; padding: 8px }
 .choices .btn { text-align: left; height: auto; min-height: 36px; padding: 6px 14px; white-space: normal; line-height: 1.35 }
 .choices.row { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)) }
 .choices.row .btn { text-align: center }

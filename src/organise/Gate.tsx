@@ -1,6 +1,7 @@
 // The way in to the organiser page: a code, or later a subscription
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goHome } from '../app/place'
+import { Pro } from './Pro'
 import { enter, HOURS, LENGTH, tidy } from './access'
 
 const SAY = { no: 'This code is not right. Check every letter, or ask for a new one.', over: 'This code has ended. Ask for a new one.', wait: 'Too many tries. Wait ten minutes and try again.', broken: 'This browser could not check the code. Update the browser, or try another one.' }
@@ -25,7 +26,7 @@ export function Gate() {
         <p id="gate-say" class={wrong ? 'gate-bad' : ''} role="status">{state === 'busy' ? 'Checking...' : wrong ? SAY[state] : `The page stays open in this tab for ${HOURS} hours. After that it asks for the code again.`}</p>
         <button class="btn main" aria-disabled={state === 'busy'}>Open the organiser page</button>
         <p class="gate-ask">No code yet? Write to Mohd Iyad: <a href="mailto:mohdiyad26@gmail.com?subject=Banao%20organiser%20code">mohdiyad26@gmail.com</a></p></form>
-      <section class="off"><h3>Banao Pro</h3><p>A subscription for organisers. With the Pro plan you get your own organiser code and can plan workshops whenever you like.</p><button type="button" class="btn" disabled>Not released yet</button></section>
+      <Pro />
     </div>
     <p class="gate-free">Learning stays free for everyone: all lessons, the workbench, and links from an organiser need no code.</p>
   </main>

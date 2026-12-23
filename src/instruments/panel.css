@@ -2,7 +2,7 @@
 .stage { container-type: size }
 .bay { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
 .bay > :is(.view2d, .view3d, .over) { grid-area: 1 / 1 / 2 / 2 } /* with both ends, or a view would reach under the panel */
-.bay.sensing { grid-template-columns: minmax(0, 1fr) clamp(216px, 30cqi, 264px) }
+.bay.sensing { grid-template-columns: minmax(0, 1fr) clamp(200px, var(--own-sensors, clamp(216px, 30cqi, 264px)), 60cqi) }
 .bay .over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; right: 12px; pointer-events: none }
 .bay .over > * { pointer-events: auto }
 .sensors-show .long { display: inline }
@@ -25,11 +25,13 @@
 
 @container (max-width: 439.98px) or ((max-width: 559.98px) and (max-aspect-ratio: 1/1)) {
   .bay.sensing { grid-template: minmax(0, 1fr) fit-content(44%) / minmax(0, 1fr) }
+  .sizer.for-sensors { display: none }
   .sensors { grid-area: 2 / 1; border-left: 0; border-top: 1px solid var(--edge) }
   .sensors header { padding: 6px 12px }
   .sensors-list { padding-bottom: 10px }
 }
 @container (max-width: 440px) {
+  .view3d .v3-help { display: none }
   .sensors-show .long { display: none }
   .sensors-show .short { display: inline }
 }

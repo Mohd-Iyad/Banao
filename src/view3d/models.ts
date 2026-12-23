@@ -14,9 +14,9 @@ export interface Model { pieces: Piece[]; pins: Map<string, Spot>; extras: Extra
 const cache = new Map<string, Promise<Model>>(), ready = new Map<string, Model>()
 let loader: GLTFLoader | null = null
 
-async function fetchModel(type: string): Promise<Model> {
+async function fetchModel(type: string, data?: ArrayBuffer): Promise<Model> {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const root = (await loader.loadAsync(`${import.meta.env.BASE_URL}models/${type}.glb`)).scene.children[0], pieces: Piece[] = [], pins = new Map<string, Spot>(), size = 1 / HOLE; let top = 0
+  const root = (await (data ? loader.parseAsync(data, '') : loader.loadAsync(`${import.meta.env.BASE_URL}models/${type}.glb`))).scene.children[0], pieces: Piece[] = [], pins = new Map<string, Spot>(), size = 1 / HOLE; let top = 0
   for (const node of root.children) {
     const name = String(node.userData.name ?? node.name), at = node.position.clone().multiplyScalar(size)
     if (name.startsWith('pin_')) { pins.set(name.slice(4), [at.x, at.z, at.y]); continue }
@@ -27,12 +27,13 @@ async function fetchModel(type: string): Promise<Model> {
   }
   return { pieces, pins, extras: root.userData as Extras, top }
 }
-export function load(type: string): Promise<Model> {
+/** `data`: the file itself, if it is already here */
+export function load(type: string, data?: ArrayBuffer): Promise<Model> {
   let p = cache.get(type)
-  if (!p) { p = fetchModel(type); cache.set(type, p); p.then(m => ready.set(type, m), () => cache.delete(type)) }
+  if (!p) { p = fetchModel(type, data); cache.set(type, p); p.then(m => ready.set(type, m), () => cache.delete(type)) }
   return p
 }
 /** The model if it has already arrived */
 export const got = (type: string) => ready.get(type)
 /** Gets these models before they are needed. Any other model comes when its part is first drawn. */
-export const loadModels = (types: Iterable<string>) => Promise.all([...types].filter(t => t in PARTS).map(load))
+export const loadModels = (types: Iterable<string>) => Promise.all([...types].filter(t => t in PARTS).map(t => load(t)))

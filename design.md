@@ -187,7 +187,19 @@ The footer has the licence on the left, the version in the middle and the develo
 - Children use this, so it keeps as little as possible: a first name, the lesson, the step and the ticks, deleted when the class ends or a few days after the workshop. **[Call]**
 - Upstash Redis was chosen because the site already runs on Vercel and a free database can be connected there. **[Call]**
 
+### Sizes of the panels [You]
+
+- Every line between two panels can be dragged. Nothing is drawn on it: the cursor changes and the line turns blue. A double click brings the usual size back.
+- Panels never leave their places. The circuit always keeps 320 pixels, and each panel has a smallest size that still works. **[Call]**
+- The sizes stay on the computer. Windows below 940 pixels arrange themselves. **[Call]**
+
+### Wires in 3D [You]
+
+- A wire never goes through a part or another wire. It goes over it, or round it when that is shorter, and the space above a pin stays free for the wire that plugs in there.
+
 ### Pointing at things
+
+The blue outline is thin, equally thick everywhere and drawn inside the box it means. Round a part it follows the part's own edge. **[You]**
 
 When an instruction names something, the page visibly points at that exact button, pin or hole. Students must never have to search the page. **[You]**
 
