@@ -4,6 +4,9 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.4.2', date: '23 December 2026', news: [
+    'Hide a fault no longer gives the answer away: warnings stay hidden until the fault is found or the answer is shown',
+  ] },
   { n: '0.4.1', date: '23 December 2026', news: [
     'Run now lists all the mistakes it can find in the code, not only the first five',
     'Repairing one mistake leaves the messages of the others in place',

@@ -6,7 +6,7 @@ import './instruments.css'
 import { Inputs } from './Inputs'
 import { startMeter } from './meter'
 import { Meter } from './MeterTab'
-import { summary } from './problems'
+import { HIDDEN, summary } from './problems'
 import { Problems } from './ProblemsTab'
 import { watchPicking } from './probe'
 import { startSteady } from './steady'
@@ -40,7 +40,7 @@ export default function InstrumentsBar({ advanced = mode.value === 'advanced', h
   return <div class="in-bar">
     <div class="footrow">
       <button type="button" class="btn small" data-guide="instruments" aria-expanded={open} onClick={() => { if (!open && now === 'problems') tab.value = last.current; instrumentsOpen.value = !open }}>Instruments</button>
-      <button type="button" id="in-tab-problems" class={`btn small${n === 'No problems' ? '' : ' has'}${open && now === 'problems' ? ' in-shown' : ''}`} data-guide="problems" aria-expanded={open && now === 'problems'} onClick={() => { const shut = open && now === 'problems'; tab.value = shut ? last.current : 'problems'; instrumentsOpen.value = !shut }}>{n}</button>
+      <button type="button" id="in-tab-problems" class={`btn small${n === 'No problems' || n === HIDDEN ? '' : ' has'}${open && now === 'problems' ? ' in-shown' : ''}`} data-guide="problems" aria-expanded={open && now === 'problems'} onClick={() => { const shut = open && now === 'problems'; tab.value = shut ? last.current : 'problems'; instrumentsOpen.value = !shut }}>{n}</button>
       <span class="sr" role="status">{n}</span>
       {open && <><div class="in-tabs" role="tablist" aria-label="Instruments" ref={row} onKeyDown={keys}>{tabs.map(([t, name]) => <button type="button" key={t} role="tab" id={`in-tab-${t}`} aria-selected={t === now} aria-controls="in-tray" tabIndex={t === now || now === 'problems' && t === last.current ? 0 : -1} onClick={() => { tab.value = t }}>{name}</button>)}</div>
         {big && <button type="button" class="btn small in-size" onClick={() => { tall.value = { ...tall.value, [now]: !high } }}>{high ? 'Smaller' : 'Bigger'}</button>}</>}

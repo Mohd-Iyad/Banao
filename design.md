@@ -297,7 +297,7 @@ The owner wants it to stand out from other online simulators. **[You]** Four thi
 
 1. **It points at the exact thing.** The Guide Wire joins every instruction, hint and problem to the button, pin, hole or code line it means.
 2. **Slow motion.** A speed switch beside **Run** (2x, 1.5x, 1x, 1/10, 1/100, and one line at a time) lets a student watch the code line, the pin, the wire and the part change together. Moving dots on the wires show which way current flows and how much.
-3. **Hide a fault.** In the workbench, one click hides a random, fixable mistake in a working circuit, so friends can challenge each other to find it. Asking for the answer is always possible.
+3. **Hide a fault.** In the workbench, one click hides a random, fixable mistake in a working circuit, so friends can challenge each other to find it. Asking for the answer is always possible. Until then, warnings are hidden and danger is shown without its cause.
 4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file.
 
 ## 6. Visual style [Call]

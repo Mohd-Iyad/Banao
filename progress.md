@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.4.1.
+Last updated: 23 December 2026, version 0.4.2.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.4.1 |
+| Version | 0.4.2 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 49, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 35 |
-| Type check and build | Pass, on version 0.4.1 |
-| Tests | All 3,216 pass on version 0.4.1 |
+| Type check and build | Pass, on version 0.4.2 |
+| Tests | All 3,219 pass on version 0.4.2 |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -72,7 +72,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 - [x] Pointing at the exact thing
 - [x] Slow motion with moving current dots
-- [ ] Hide a fault. The game is built, but nothing hides the fault messages and the Problems list during it, so they can give the answer away
+- [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
 - [ ] Show the written goal of an exercise file. It is saved in the file but not shown
 
@@ -315,10 +315,9 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Next steps
 
-1. Stop Hide a fault from giving the answer away.
-2. Add **Browse examples** to the empty table, and show an exercise's goal.
-3. Finish the student walk-through, now with lessons 15 to 18.
-4. Add the list of authors and licences, and the size check.
+1. Add **Browse examples** to the empty table, and show an exercise's goal.
+2. Finish the student walk-through, now with lessons 15 to 18.
+3. Add the list of authors and licences, and the size check.
 
 ## Log of changes
 
@@ -326,6 +325,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 20:14 | Sallu-k | Version 0.4.2 | Hide a fault no longer gives the answer away. The bar says "Warnings are hidden" all through the game, so that it does not tell whether there is one. Everything shows again when the fault is found, the answer is shown or the game stops [src/app/store.ts, src/extras/hunt.ts] |
 | 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
 | 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |

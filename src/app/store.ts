@@ -26,6 +26,11 @@ export const frame = signal<Frame | null>(null)
 export const serialText = signal('')
 export const faults = signal<Fault[]>([])
 export const problems = signal<CodeProblem[]>([])
+/** On while someone looks for a hidden fault */
+export const searching = signal(false)
+/** The faults to show. Hidden faults are always safe, so in that game a warning may be the answer, and danger only comes from the person's own changes. */
+export const shownFaults = computed(() => searching.value ? faults.value.filter(f => f.level === 'part') : faults.value)
+export const shownProblems = computed(() => searching.value && problems.value.some(p => p.soft) ? problems.value.filter(p => !p.soft) : problems.value)
 export const compiler = signal<CompilerState>({ phase: 'idle' })
 /** Values people have set on controls, "pot1.turn" -> 0.4. Kept when the circuit stops. */
 export const controls = signal<Record<string, number | boolean>>({})

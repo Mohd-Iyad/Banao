@@ -8,7 +8,7 @@ import { EditorView, drawSelection, keymap, lineNumbers, type Command } from '@c
 import { tagHighlighter, tags as t } from '@lezer/highlight'
 import { batch } from '@preact/signals'
 import { nudge, say } from '../app/bridge'
-import { code, edit, problems, project, redo, undo } from '../app/store'
+import { code, edit, problems, project, redo, shownProblems, undo } from '../app/store'
 import type { CodeProblem } from '../compiler/types'
 import { boardType } from '../parts/boards'
 import { problemBoxes, showProblems } from './problemBoxes'
@@ -125,7 +125,7 @@ export function createEditor(parent: HTMLElement, speak: (text: string) => void)
         }
         const left = boxes.list(u.state), before = boxes.list(u.startState)
         // New problems may already be waiting in the store; those must not be lost
-        if (problems.peek() === shown && (left.length !== before.length || left.some((p, i) => p !== before[i]))) problems.value = shown = left
+        if (shownProblems.peek() === shown && (left.length !== before.length || left.some((p, i) => p !== before[i]))) problems.value = shown = left
       })
     }),
   ] }) })
