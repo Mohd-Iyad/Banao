@@ -91,7 +91,7 @@ Measured on a 12-core PC. A slow laptop has about a third of this. When a projec
 | `ledcAttach` at 20 kHz on the ESP32 | fewer than 8 pins at once |
 | Switching a pin through `PORTB` without a pause | always slower, about 0.15x |
 
-On the Uno, `sleep_mode()` does not stop the board yet. Banao has the libraries Servo, DHT, Wire, EEPROM, NewPing, LiquidCrystal_I2C and Adafruit_SSD1306. A sketch that needs another one, such as Keypad, Stepper, IRremote or Adafruit_NeoPixel, gets a message that names it.
+On the Uno, `sleep_mode()` does not stop the board yet. Banao has the libraries Servo, DHT, Wire, EEPROM, NewPing, Bounce2, ezButton, LiquidCrystal_I2C, Adafruit_SSD1306 and U8g2 (with U8x8). Banao's U8g2 is a small version: it is for the SSD1306 screen on SDA and SCL, all its letters have one shape in the size the font's name says, and it has no fonts with small pictures. A sketch that needs another one, such as Keypad, Stepper, IRremote or Adafruit_NeoPixel, gets a message that names it.
 
 Electrical values of all parts are typical ones, and a real part can differ. Before you build a circuit with a motor or a strong battery, ask someone who knows.
 

@@ -39,6 +39,9 @@ function closeness(typed: string, name: string): number | null {
   return name.split(/(?=[A-Z])|[._]/).some((_, i, parts) => i > 0 && parts.slice(i).join('').toLowerCase().startsWith(t)) ? 2 : null
 }
 
+/** Each kind of screen has its own long name in U8g2, and all of them can do the same things */
+const family = (type?: string) => type?.startsWith('U8G2_') ? 'U8G2' : type
+
 /** What to offer for the word being typed, best first. Empty when there is nothing useful to add. */
 export function suggest(typed: string, own: Own[], most = 6, board: BoardType = 'uno'): Suggestion[] {
   const words = wordsOf(board)
@@ -46,10 +49,10 @@ export function suggest(typed: string, own: Own[], most = 6, board: BoardType = 
   const dot = typed.indexOf('.'), owner = dot > 0 ? own.find(o => o.name === typed.slice(0, dot)) : undefined
   let all: Suggestion[]
   if (dot > 0) {
-    const always = ['Serial', 'WiFi'].find(x => x.toLowerCase() === typed.slice(0, dot).toLowerCase()), type = owner?.type ?? always, before = owner?.name ?? always
+    const always = ['Serial', 'WiFi'].find(x => x.toLowerCase() === typed.slice(0, dot).toLowerCase()), type = family(owner?.type) ?? always, before = owner?.name ?? always
     if (!type) return []
     all = words.filter(x => x.word.startsWith(type + '.')).map(x => ({ label: before + x.word.slice(type.length), about: x.short }))
-  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...words.filter(x => !/^(Servo|DHT|LiquidCrystal_I2C|Adafruit_SSD1306)\./.test(x.word)).map(x => ({ label: x.word, about: x.short }))]
+  } else all = [...own.map(o => ({ label: o.name, about: `your ${o.kind}, line ${o.line}` })), ...words.filter(x => !/^(Servo|DHT|LiquidCrystal_I2C|Adafruit_SSD1306|U8G2)\./.test(x.word)).map(x => ({ label: x.word, about: x.short }))]
   if (all.some(x => x.label === typed)) return []
   return all.map((x, i) => ({ x, i, c: closeness(typed, x.label) })).filter(r => r.c !== null).sort((a, b) => a.c! - b.c! || a.i - b.i).slice(0, most).map(r => r.x)
 }
@@ -61,7 +64,7 @@ export function wordAt(text: string, pos: number, board: BoardType = 'uno'): { f
     if (at < m.index || at > m.index + m[0].length) continue
     if (blank(text, true)[start + m.index] === ' ') return null
     const [name, part] = m[0].split('.'), onPart = part !== undefined && at > m.index + name.length
-    const fixed = name === 'Serial' || name === 'WiFi', type = part === undefined || fixed ? name : ownNames(text).find(o => o.name === name)?.type
+    const fixed = name === 'Serial' || name === 'WiFi', type = part === undefined || fixed ? name : family(ownNames(text).find(o => o.name === name)?.type)
     const word = part === undefined ? findWord(name, board) : onPart || fixed ? findWord(`${type}.${part}`, board) : undefined
     return word ? { from: start + m.index, to: start + m.index + m[0].length, word } : null
   }

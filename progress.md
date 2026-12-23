@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.2.0.
+Last updated: 23 December 2026, version 0.2.1.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.2.0 |
+| Version | 0.2.1 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 37, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 22 |
-| Type check and build | Pass, on version 0.2.0 |
-| Tests | All 2,670 pass on version 0.2.0. Two browser tests ran out of time when everything ran at once, and pass alone |
+| Type check and build | Pass, on version 0.2.1 |
+| Tests | All 2,692 pass on version 0.2.1. One first failed: a quick Enter in the Export window closed it. That is fixed, and the test passed 8 times in a row |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -60,7 +60,9 @@ This file says what is built, what is left and what changed. [design.md](design.
 - [x] Motor, relay, 9 V battery, MOSFETs, transistors, diode, capacitors, inductor, op-amp
 - [x] Two screens, number display, motor driver, slide switch, and motion, soil, gas and LM35 sensors
 - [x] ESP32 and ESP8266 on a stand-in chip, with practice Wi-Fi only. The limits are in design.md section 15
+- [x] Libraries: Servo, DHT, Wire, EEPROM, NewPing, Bounce2, ezButton, LiquidCrystal_I2C, Adafruit_SSD1306, U8g2 and U8x8
 - [ ] More Arduino boards, function generator, logic analyser
+- [ ] More parts and their libraries, in this order: RGB LED strip (Adafruit_NeoPixel, FastLED), keypad (Keypad), stepper motor (Stepper, AccelStepper), joystick, remote control (IRremote), 4-digit display (TM1637Display), 8 x 8 LED grid (LedControl), clock module (RTClib), card reader (MFRC522), tilt sensor (MPU6050). Order proposed by Claude, not yet agreed
 
 ### What makes Banao different (section 5)
 
@@ -290,6 +292,7 @@ There are two real speed changes, both in 3453f01:
 | The missing requests from the list for Sallu-k | Done, see the table above |
 | Challenges must explain the code first | Done, for all five |
 | Logo in the middle of the home page | Done |
+| More libraries, first U8g2 | U8g2, U8x8, Bounce2 and ezButton are in. The rest need a new part first |
 | Banao on iyadlabs, updated from this repo | See "How the live site is updated" |
 
 ## How the live site is updated
@@ -314,6 +317,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 16:20 | Mohammed Iyad | Version 0.2.1 | Libraries U8g2 and U8x8 for the OLED, Bounce2 and ezButton for the push button. A sketch that names `SPI.h` without using it works. A U8g2 name for another screen gets a button that puts in the right name. A quick Enter in the Export window no longer closes it |
 | 16:05 | Mohammed Iyad | Version 0.2.0 | Home page, with Workshop and Advanced as separate pages. Sensor panel, and an object to move in front of sensors. Export as Banao, PDF, Word or Arduino code. Outlines instead of circles. List of versions. Slower steps after Run. All five challenges explain their code first. Credit for Salsabeel Kobattey. Fixed: the cursor jumped after typing a closing brace, extra closing braces, a page error in the Serial monitor, and the cut-off sound button |
 | 15:26 | Mohammed Iyad | `f291491` | Two faster running speeds: 1.5x and 2x |
 | 15:23 | Mohammed Iyad | `2e66097` | Narrow windows fixed on every screen. The logo stays still from startup to the first question. New footer layout. Phones recognised better. Tidier motor wiring, and lesson 11 waits for a full on, off, on. File messages go away after 5 seconds. Clearer power rail names in Hide a fault. Link preview tags. This file |

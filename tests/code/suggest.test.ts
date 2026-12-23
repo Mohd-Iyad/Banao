@@ -36,6 +36,7 @@ describe('suggestions', () => {
   it('are quiet when the word is finished', () => { expect(labels('delay')).toEqual([]); expect(labels('Serial.print')).toEqual([]) })
   it('know what a servo can do', () => { expect(labels('arm.')).toEqual(['arm.attach', 'arm.write', 'arm.read', 'arm.detach']); expect(labels('what.')).toEqual([]) })
   it('know what a screen can do', () => { const mine = ownNames('LiquidCrystal_I2C lcd(0x27, 16, 2);'); expect(suggest('lcd.', mine).map(x => x.label)).toEqual(['lcd.init', 'lcd.backlight', 'lcd.setCursor', 'lcd.print', 'lcd.clear']) })
+  it('know what every U8g2 screen can do', () => { const mine = ownNames('U8G2_SSD1306_128X64_NONAME_F_HW_I2C face(U8G2_R0, U8X8_PIN_NONE);'); expect(suggest('face.', mine).map(x => x.label)).toEqual(['face.clearBuffer', 'face.setFont', 'face.drawStr', 'face.sendBuffer']) })
   it('offer the words of the ESP boards only there', () => {
     const on = (typed: string, board: 'uno' | 'esp32' | 'esp8266') => suggest(typed, [], 6, board).map(x => x.label)
     expect(on('ledc', 'uno')).toEqual([]); expect(on('ledc', 'esp8266')).toEqual([]); expect(on('ledc', 'esp32')).toEqual(['ledcAttach', 'ledcWrite'])

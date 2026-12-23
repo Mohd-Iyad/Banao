@@ -1,4 +1,4 @@
-// Two small libraries for every board, written for Banao with the names people know from the real ones.
+// Small libraries for every board, written for Banao with the names people know from the real ones.
 
 /** The chip keeps these bytes when it is reset. Stop forgets them. */
 const EEPROM = `#pragma once
@@ -53,5 +53,52 @@ public:
 };
 `
 
+const BOUNCE = `#pragma once
+#include <Arduino.h>
+class Bounce {
+protected:
+  uint8_t pin; uint16_t wait; bool now, seen, turned; unsigned long since, held, before;
+public:
+  Bounce() : pin(255), wait(10), now(true), seen(true), turned(false), since(0), held(0), before(0) {} Bounce(uint8_t p, uint16_t ms) : Bounce() { attach(p); wait = ms; }
+  void attach(int p) { pin = p; now = seen = digitalRead(pin); since = held = millis(); } void attach(int p, int mode) { pinMode(p, mode); attach(p); }
+  void interval(uint16_t ms) { wait = ms; }
+  bool update() {
+    bool v = digitalRead(pin); unsigned long t = millis(); turned = false; if (v != seen) { seen = v; since = t; }
+    if (seen != now && t - since >= wait) { now = seen; turned = true; before = t - held; held = t; }
+    return turned;
+  }
+  bool read() { return now; } bool changed() { return turned; } bool rose() { return turned && now; } bool fell() { return turned && !now; }
+  unsigned long currentDuration() { return millis() - held; } unsigned long previousDuration() { return before; } unsigned long duration() { return currentDuration(); }
+};
+namespace Bounce2 {
+  typedef ::Bounce Bounce;
+  class Button : public ::Bounce {
+    bool down;
+  public:
+    Button() : down(true) {} void setPressedState(bool s) { down = s; } bool getPressedState() { return down; }
+    bool isPressed() { return now == down; } bool pressed() { return turned && now == down; } bool released() { return turned && now != down; }
+  };
+}
+`
+const EZBUTTON = `#pragma once
+#include <Arduino.h>
+#define COUNT_FALLING 0
+#define COUNT_RISING 1
+#define COUNT_BOTH 2
+class ezButton {
+  uint8_t pin, way; unsigned long wait, since, times; bool now, seen, last;
+public:
+  ezButton(int p, int mode = INPUT_PULLUP) : pin(p), way(COUNT_FALLING), wait(0), since(0), times(0) { pinMode(p, mode); now = seen = last = digitalRead(p); }
+  void setDebounceTime(unsigned long ms) { wait = ms; } void setCountMode(int m) { way = m; } unsigned long getCount() { return times; } void resetCount() { times = 0; }
+  int getState() { return now; } int getStateRaw() { return digitalRead(pin); } bool isPressed() { return last && !now; } bool isReleased() { return !last && now; }
+  void loop() {
+    bool v = digitalRead(pin); unsigned long t = millis(); if (v != seen) { seen = v; since = t; }
+    last = now; if (t - since >= wait) now = seen; if (last != now && (way == COUNT_BOTH || now == (way == COUNT_RISING))) times++;
+  }
+};
+`
+
 /** The files that this code asks for */
-export const moreHeaders = (code: string): Record<string, string> => ({ ...(/EEPROM\.h/.test(code) && { 'EEPROM.h': EEPROM }), ...(/NewPing\.h/.test(code) && { 'NewPing.h': NEWPING }) })
+export const moreHeaders = (code: string): Record<string, string> => ({ ...(/EEPROM\.h/.test(code) && { 'EEPROM.h': EEPROM }), ...(/NewPing\.h/.test(code) && { 'NewPing.h': NEWPING }), ...(/Bounce2\.h/.test(code) && { 'Bounce2.h': BOUNCE }), ...(/ezButton\.h/.test(code) && { 'ezButton.h': EZBUTTON }),
+  // No part uses these wires yet, but many sketches name the file without using it
+  ...(/SPI\.h/.test(code) && !/\bSPI(?:\.(?!h\b)|Class|Settings)/.test(code) && { 'SPI.h': '#pragma once\n' }) })

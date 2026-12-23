@@ -8,6 +8,8 @@ import { LCD } from './headers/lcd.ts'
 import { moreHeaders } from './headers/more.ts'
 import { useStd } from './headers/std.ts'
 import { OLED } from './headers/oled.ts'
+import { u8g2Headers } from './headers/u8g2.ts'
+import { screenMistakes } from './screens.ts'
 import type { CompileResult, CompileStep, Program } from './types.ts'
 
 /** public/compiler/v1/compiler.js */
@@ -28,7 +30,7 @@ export async function buildRaw(tools: Toolchain, code: string, board: BoardType 
 const withTurns = (code: string) => { const m = /\bvoid\s+(loop)\s*\(\s*(?:void)?\s*\)\s*\{/.exec(code); return m ? `${code.slice(0, m.index)}${m[0].replace('loop', 'bzLoop')}${code.slice(m.index + m[0].length).trimEnd()}\nvoid loop() { bzLoop(); yield(); }\n` : code }
 
 async function run(tools: Toolchain, code: string, board: BoardType, wide: Prepared | null, onStep?: (s: CompileStep) => void): Promise<RawResult> {
-  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...moreHeaders(code) }
+  const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code) }
   try {
     const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? code : useStd(usesTasks(code) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], onStep })
     const bytes = readHex(hex), sections = readSections(elf)
@@ -54,6 +56,6 @@ export function toResult(code: string, r: RawResult, board: BoardType = 'uno'): 
   return { ok: true, program: r.program, ...(warnings.length ? { warnings } : {}) }
 }
 export async function build(tools: Toolchain, code: string, board: BoardType = 'uno', onStep?: (s: CompileStep) => void): Promise<CompileResult> {
-  const wrong = isEsp(board) ? espMistakes(code, board) : []; if (wrong.length) return { ok: false, problems: wrong }
+  const wrong = [...(isEsp(board) ? espMistakes(code, board) : []), ...screenMistakes(code)]; if (wrong.length) return { ok: false, problems: wrong }
   return toResult(code, await buildRaw(tools, code, board, onStep), board)
 }

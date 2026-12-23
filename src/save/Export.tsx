@@ -1,5 +1,5 @@
 // Asks for the name and the kind of file before anything is saved
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { project } from '../app/store'
 import { exportAs, exportName, type Kind } from './actions'
 import { Dialog } from './Dialog'
@@ -12,7 +12,8 @@ const KINDS: { id: Kind; name: string; about: string }[] = [
 export default function Export({ first, from, close }: { first: Kind; from: Element; close: () => void }) {
   const [name, setName] = useState(project.value.meta.title), [kind, setKind] = useState(first), [state, setState] = useState<'ask' | 'busy' | 'failed'>('ask')
   const input = useRef<HTMLInputElement>(null), closed = useRef(false), busy = state === 'busy'
-  useEffect(() => { input.current!.focus(); input.current!.select(); return () => { closed.current = true } }, [])
+  // Before the page is drawn: until then the Close button has the focus, and a quick Enter would press it
+  useLayoutEffect(() => { input.current!.focus(); input.current!.select(); return () => { closed.current = true } }, [])
   const go = async () => {
     if (busy) return
     setState('busy')
