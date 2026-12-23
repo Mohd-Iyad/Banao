@@ -84,7 +84,8 @@ export const esp = (type: EspBoard) => (): Model => {
         if (worst > 0.06 && (p.drive.high ? v < 0.35 * top : v > 0.65 * top) && near.length === 0)
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take ${amps(limit)}, so a real board could be damaged.` })
         else if (worst > limit) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take ${amps(limit)}. ${near.includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
-        const extra = p.toRail && p.toGround ? p.toRail.meanAmps - p.toGround.meanAmps : 0
+        // What the pin itself sends into a sagging supply does not come from outside
+        const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
         // A short pulse counts too: ECHO is only high for a moment
         if (Math.abs(extra) > 1e-3) strain.set(p.id, { extra, until: kit.us + 300_000 })
         const strained = strain.get(p.id)

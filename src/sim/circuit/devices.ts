@@ -325,11 +325,15 @@ export class InductorPart implements Inductor {
   y0 = 0; y1 = 0; f0 = 0; f1 = 0; f2 = 0
   /** Largest recent size */
   big = 0
+  /** Largest size ever */
+  top = 0
   ref = 0
   amps = 0
   /** Which way it is sparking over: -1, 0 or 1 */
   spark = 0
   private j = 0
+  /** The emf that f0 was worked out with */
+  private e0 = 0
   constructor(public a: Node, public b: Node, public henries: number, public ohms: number) {}
   private get l(): number { return this.henries > 1e-9 ? this.henries : 1e-9 }
   private get r(): number { return this.ohms > 0 ? this.ohms : 0 }
@@ -352,9 +356,12 @@ export class InductorPart implements Inductor {
   read(x: Float64Array, gh: number): number {
     const h = gh / this.l, v = x[this.p] - x[this.q] - finite(this.emf)
     const i = (this.ref + h * v) / (1 + h * this.r)
+    this.e0 = finite(this.emf)
     this.f2 = (v - i * this.r) / this.l
     return i
   }
+  /** A new emf changes how fast the current changes, but not the current or any voltage at this instant */
+  turn(): void { const e = finite(this.emf); if (e !== this.e0) { this.f0 += (this.e0 - e) / this.l; this.e0 = e } }
   load(): void { this.y0 = finite(this.amps) }
   commit(): void { this.amps = this.y0; this.leak = this.j }
 }

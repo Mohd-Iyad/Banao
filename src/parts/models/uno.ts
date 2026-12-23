@@ -109,7 +109,8 @@ export function uno(): Model {
         if (worst > 0.1 && (p.drive.high ? v < 0.35 * 5 : v > 0.65 * 5) && !kit.neighbours(p.id).some(t => LOADS.includes(t) || t === 'motor'))
           kit.trouble({ kind: 'short', level: 'part', pin: p.id, size: worst, symptom: `${name} is short-circuited.`, explain: `${amps(worst)} is flowing through it. It is joined straight to ${p.drive.high ? 'GND' : 'power'}. A pin can only take 40 mA, so a real board could be damaged.` })
         else if (worst > PIN_AMPS) kit.trouble({ kind: 'too-much-current', level: 'part', pin: p.id, size: worst, symptom: `${name} is giving too much electricity.`, explain: `${amps(worst)} is going through it, and it can only take 40 mA. ${kit.neighbours(p.id).includes('motor') ? 'A motor needs a transistor or MOSFET and its own power.' : 'Add a resistor, like 220 Ω.'}` })
-        const extra = p.toRail && p.toGround ? p.toRail.meanAmps - p.toGround.meanAmps : 0
+        // What the pin itself sends into a sagging supply does not come from outside
+        const own = Math.max(0, -p.out!.meanAmps), extra = p.toRail && p.toGround ? Math.max(0, p.toRail.meanAmps - own) - p.toGround.meanAmps : 0
         if (Math.abs(extra) > 1e-4) {
           kit.trouble({ kind: 'too-much-voltage', level: 'part', pin: p.id, symptom: `${name} is getting a voltage it cannot take.`, explain: extra > 0 ? 'More than 5 V is going into it. A pin can only take 0 to 5 V.' : 'Less than 0 V is going into it. A pin can only take 0 to 5 V.' })
           if (hurt.add(Math.abs(extra) > 0.03 ? 1 : 0, dt) > 0.8) return die(`${extra > 0 ? 'More than 5 V' : 'Less than 0 V'} went into pin ${p.id}.`)

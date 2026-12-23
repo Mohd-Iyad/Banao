@@ -4,7 +4,7 @@
 // near 0 V, or near whatever feeds it through a leaky part. Those volts mean nothing in real life; the caller must
 // find floating inputs from the wiring.
 import { BjtPart, CapacitorPart, DiodePart, InductorPart, MosfetPart, OpAmpPart, ResistorPart, SPARK_G, SPARK_VOLTS, SourcePart, siemens, type Sys } from './devices'
-import { Reduction, factor, pivoted, substitute } from './linear'
+import { Reduction, Shape, factor, pivoted, substitute } from './linear'
 import type { CircuitEngine, Node, Resistor } from './types'
 
 /** The time method: each step solves twice, both times over G * h. Second order, and it damps fast transients. */
@@ -12,6 +12,10 @@ const G = 1 - Math.SQRT1_2
 /** Shortest inner steps: coils must show their spikes, capacitors may jump */
 const H_COIL = 2e-8
 const H_CAP = 1e-6
+/** A coil current this small beside the biggest one it ever had needs no fine steps */
+const FAINT = 1e-3
+/** A short moment, to find a way into a difficult instant */
+const SOFT = 1e-4
 /** After this many inner steps in one call, spread the rest evenly so the call always ends soon */
 const MANY = 30
 /** Give up on one way of solving after this many iterations */
@@ -54,6 +58,10 @@ class Engine implements CircuitEngine {
   private before = new Float64Array(0)
   private diag = new Float64Array(0)
   private order = new Int32Array(0)
+  /** Where the matrix can be anything but zero */
+  private shape!: Shape
+  /** The kept factors belong to `shape`, not to an order found on the way */
+  private plainOrder = false
   private kept = false
   private rounds = 0
   private work = 0
@@ -146,6 +154,7 @@ class Engine implements CircuitEngine {
     // The rates of change at the start come from settling first
     if (!this.smooth && !this.instant()) return this.end(false)
     this.smooth = true
+    for (const c of this.coils) c.turn()
     return this.end(this.advance(dt))
   }
 
@@ -178,6 +187,8 @@ class Engine implements CircuitEngine {
     const first = fewestFirst(passive, near)
     const order = [...fewestFirst(active, near), ...fewestFirst(last, near)]
     this.red = new Reduction(this.nodes, first, order)
+    // What is left in `near` of an eliminated node: its links to nodes that come after it
+    this.shape = new Shape(order.map((n) => [...near[n]].map((o) => this.red.pos[o] - this.red.nl)))
 
     const m = this.m = order.length
     const w = m + 1
@@ -247,7 +258,11 @@ class Engine implements CircuitEngine {
   private instant(): boolean {
     for (const c of this.caps) c.ref = c.y0
     for (const c of this.coils) c.ref = c.y0
-    if (!this.settle(0, true)) return false
+    // A coil that pushes its current into a transistor has nothing to soften it at one instant. A moment later is easier, and close by.
+    if (this.coils.length === 0 || !this.settle(0, false, CALM)) {
+      if (this.coils.length > 0) this.settle(G * SOFT, false)
+      if (!this.settle(0, true)) return false
+    }
     for (const c of this.caps) { c.read(this.y.x, 0); c.f0 = c.f2 }
     for (const c of this.coils) { c.read(this.y.x, 0); c.f0 = c.f2 }
     this.good.set(this.y.x)
@@ -255,7 +270,7 @@ class Engine implements CircuitEngine {
   }
 
   /** Solve one stage of length gh. With `hard` it tries every way there is; on failure x is the last good answer. */
-  private settle(gh: number, hard: boolean): boolean {
+  private settle(gh: number, hard: boolean, limit = hard ? 50 : 25): boolean {
     if (gh !== this.stageGh) {
       this.stageGh = gh
       this.kept = false
@@ -272,7 +287,7 @@ class Engine implements CircuitEngine {
     this.leakNow.set(this.leak)
     this.reachable()
     this.rounds = 0
-    const done = this.newton(hard ? 50 : 25) || (hard && this.tryHarder())
+    const done = this.newton(limit) || (hard && this.tryHarder())
     this.hard = false
     if (!done) {
       this.reset()
@@ -358,8 +373,8 @@ class Engine implements CircuitEngine {
   }
 
   private newton(limit: number): boolean {
-    const { y, m, diag, order, stageRhs, leakNow, limited, diodes, bjts, mosfets, opamps, coils, most, before } = this
-    const { s, r, x, scale } = y
+    const { y, m, diag, order, shape, leakNow, limited, diodes, bjts, mosfets, opamps, coils, most, before } = this
+    const { s, r, x } = y
     const curved = limited.length + diodes.length + bjts.length + mosfets.length + opamps.length > 0
     for (const p of opamps) p.begin()
     for (let round = 0; round < limit; round++) {
@@ -367,19 +382,25 @@ class Engine implements CircuitEngine {
       if (this.hard && ++this.work > WORK >> this.trouble) return false
       let sparks = false
       for (const p of coils) if (p.spark !== 0) sparks = true
-      for (let i = 0; i < m; i++) r[i] = stageRhs[i] * scale
       const reuse = !curved && !sparks && this.kept
       if (!reuse) {
         this.assemble()
         this.kept = false
-        if (factor(s, leakNow, diag, order, m)) {
-          this.kept = !curved && !sparks
+        if (shape.factor(s, leakNow, diag)) {
+          this.kept = !curved && !sparks; this.plainOrder = true
+          shape.substitute(s, diag, r, x)
+        } else if (this.assemble(), factor(s, leakNow, diag, order, m)) {
+          this.kept = !curved && !sparks; this.plainOrder = false
           substitute(s, diag, order, r, x, m)
         } else {
           this.assemble()
           if (!pivoted(s, leakNow, r, x, m)) return false
         }
-      } else substitute(s, diag, order, r, x, m)
+      } else {
+        this.currents()
+        if (this.plainOrder) shape.substitute(s, diag, r, x)
+        else substitute(s, diag, order, r, x, m)
+      }
       let done = true
       for (let i = 0; i < m; i++) {
         if (x[i] - x[i] !== 0) return false
@@ -407,8 +428,11 @@ class Engine implements CircuitEngine {
     return false
   }
 
+  private currents(): void { const { y, stageRhs, m } = this; for (let i = 0; i < m; i++) y.r[i] = stageRhs[i] * y.scale }
+
   private assemble(): void {
     const y = this.y
+    this.currents()
     y.s.set(this.stage)
     for (const p of this.limited) p.stamp(y)
     for (const p of this.diodes) p.stamp(y)
@@ -465,7 +489,7 @@ class Engine implements CircuitEngine {
       }
       for (const c of coils) {
         c.y1 = c.read(x, gh)
-        if (h > H_COIL) worst = Math.max(worst, miss(c, h) / (2e-6 + 1e-3 * Math.max(c.big, Math.abs(c.y1))))
+        if (h > H_COIL) worst = Math.max(worst, miss(c, h) / (2e-6 + FAINT * c.top + 1e-3 * Math.max(c.big, Math.abs(c.y1))))
       }
       const change = worst > 0 ? 0.9 * Math.cbrt(1 / worst) : 5
       if (worst > 1 && count < MANY) {
@@ -473,7 +497,7 @@ class Engine implements CircuitEngine {
         continue
       }
       for (const c of caps) { c.y0 = c.y1; c.f0 = c.f2; c.big = Math.max(c.big, Math.abs(c.y0)) }
-      for (const c of coils) { c.y0 = c.y1; c.f0 = c.f2; c.big = Math.max(c.big, Math.abs(c.y0)) }
+      for (const c of coils) { c.y0 = c.y1; c.f0 = c.f2; c.big = Math.max(c.big, Math.abs(c.y0)); c.top = Math.max(c.top, c.big) }
       this.good.set(x)
       left -= h
       h *= Math.max(0.3, Math.min(5, change))

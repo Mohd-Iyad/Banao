@@ -107,6 +107,62 @@ export class Reduction {
   }
 }
 
+/** Factoring and solving in the given order, looking only at places that can be other than zero. Same matrix layout as `factor`. */
+export class Shape {
+  private readonly m: number
+  private readonly start: Int32Array
+  private readonly cols: Int32Array
+
+  /** `later[k]`: the nodes after k that k is linked to when its turn comes */
+  constructor(later: number[][]) {
+    this.m = later.length
+    this.start = new Int32Array(this.m + 1)
+    later.forEach((l, k) => { this.start[k + 1] = this.start[k] + l.length })
+    this.cols = Int32Array.from(later.flatMap((l) => l.sort((a, b) => a - b)))
+  }
+
+  /** False if a pivot is too weak in this order. The matrix is spoiled then. */
+  factor(s: Float64Array, leak: Float64Array, d: Float64Array): boolean {
+    const { m, start, cols } = this, w = m + 1
+    for (let i = 0; i < m; i++) d[i] = leak[i] - s[i * w + m]
+    for (let k = 0; k < m; k++) {
+      const kr = k * w, from = start[k], to = start[k + 1]
+      let sum = d[k], big = 0
+      for (let p = from; p < to; p++) {
+        const x = s[kr + cols[p]]
+        sum -= x
+        if (x > big) big = x; else if (-x > big) big = -x
+      }
+      if (!(Math.abs(sum) > 1e-4 * big)) return false
+      const ek = d[k], inv = 1 / sum
+      for (let q = from; q < to; q++) {
+        const i = cols[q], ir = i * w
+        if (s[ir + k] === 0) continue
+        const f = s[ir + k] *= inv
+        for (let p = from; p < to; p++) { const j = cols[p]; s[ir + j] -= f * s[kr + j] }
+        d[i] -= f * ek
+      }
+      d[k] = inv
+    }
+    return true
+  }
+
+  substitute(s: Float64Array, d: Float64Array, r: Float64Array, x: Float64Array): void {
+    const { m, start, cols } = this, w = m + 1
+    for (let k = 0; k < m; k++) x[k] = r[k]
+    for (let k = 0; k < m; k++) {
+      const rk = x[k]
+      if (rk !== 0) for (let p = start[k]; p < start[k + 1]; p++) x[cols[p]] -= s[cols[p] * w + k] * rk
+    }
+    for (let k = m - 1; k >= 0; k--) {
+      let sum = x[k]
+      const kr = k * w
+      for (let p = start[k]; p < start[k + 1]; p++) sum -= s[kr + cols[p]] * x[cols[p]]
+      x[k] = sum * d[k]
+    }
+  }
+}
+
 /** Columns of the present pivot row that are not zero */
 let cols = new Int32Array(64)
 const room = (m: number): void => { if (cols.length < m) cols = new Int32Array(2 * m) }

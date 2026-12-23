@@ -159,7 +159,7 @@ export class Circuit {
     this.tickTime += dt
     this.move(dt)
   }
-  private move(dt: number) { for (const m of this.movers) if (m.step!(dt)) { this.engine.touch(); this.steady = false } }
+  private move(dt: number) { for (const m of this.movers) if (m.step!(dt)) this.steady = false }
 
   /** One time step of a circuit with capacitors, coils or motors. False if it cannot be solved. */
   step(dt: number): boolean {
