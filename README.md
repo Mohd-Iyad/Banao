@@ -9,7 +9,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Examples:** 29 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
-There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a `.banao` file.
+There is no account and no server. The compiler runs in the browser too, and work is saved on the device or exported as a Banao file, a PDF, a Word document or Arduino code.
 
 ## Start it
 
@@ -98,8 +98,8 @@ On the Uno, `sleep_mode()` does not stop the board yet. It also slows down when 
 | For | Libraries |
 |---|---|
 | Movement | Servo, Stepper |
-| Screens and lights | LiquidCrystal_I2C, LiquidCrystal, Adafruit_SSD1306, Adafruit_NeoPixel, LedControl |
-| Sensors and buttons | DHT, NewPing, Keypad, IRremote |
+| Screens and lights | LiquidCrystal_I2C, LiquidCrystal, Adafruit_SSD1306, U8g2 (with U8x8), Adafruit_NeoPixel, LedControl |
+| Sensors and buttons | DHT, NewPing, Bounce2, ezButton, Keypad, IRremote |
 | Talking to other parts | Wire, SPI, SoftwareSerial |
 | Data | ArduinoJson, EEPROM |
 | Only on the ESP boards | WiFi, Ticker, Preferences, `Serial2` (ESP32) |
@@ -109,6 +109,7 @@ Servo, Wire, DHT and ArduinoJson are the original libraries. The others are writ
 What is different from the real ones:
 
 - `SoftwareSerial`, and `Serial1` and `Serial2` of the ESP32, cannot listen while they send. One board cannot test them by talking to itself.
+- Banao's U8g2 is a small version: it is for the SSD1306 screen on SDA and SCL, all its letters have one shape in the size the font's name says, and it has no fonts with small pictures.
 - `LedControl` works with one dot display, not with several in a row.
 - The Bluetooth module comes with its own phone on the table. It is not joined to a real phone.
 

@@ -64,13 +64,14 @@ export const MEMBERS: Record<string, Record<string, [number, number, string]>> =
 }
 /** Which library file each class or word comes from */
 export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h', DHT11: 'DHT.h', DHT22: 'DHT.h', Wire: 'Wire.h', LiquidCrystal_I2C: 'LiquidCrystal_I2C.h', Adafruit_SSD1306: 'Adafruit_SSD1306.h', SSD1306_WHITE: 'Adafruit_SSD1306.h', SSD1306_SWITCHCAPVCC: 'Adafruit_SSD1306.h',
+  U8G2_SSD1306_128X64_NONAME_F_HW_I2C: 'U8g2lib.h', U8G2_SSD1306_128X64_NONAME_1_HW_I2C: 'U8g2lib.h', U8G2_R0: 'U8g2lib.h', U8X8_SSD1306_128X64_NONAME_HW_I2C: 'U8x8lib.h',
   LiquidCrystal: 'LiquidCrystal.h', Keypad: 'Keypad.h', makeKeymap: 'Keypad.h', NO_KEY: 'Keypad.h', Stepper: 'Stepper.h', SoftwareSerial: 'SoftwareSerial.h', Adafruit_NeoPixel: 'Adafruit_NeoPixel.h', NEO_GRB: 'Adafruit_NeoPixel.h', NEO_KHZ800: 'Adafruit_NeoPixel.h',
   LedControl: 'LedControl.h', SPI: 'SPI.h', SPISettings: 'SPI.h', IrReceiver: 'IRremote.h', IRrecv: 'IRremote.h', decode_results: 'IRremote.h', JsonDocument: 'ArduinoJson.h', StaticJsonDocument: 'ArduinoJson.h', DynamicJsonDocument: 'ArduinoJson.h', deserializeJson: 'ArduinoJson.h', serializeJson: 'ArduinoJson.h',
 }
 /** The ESP boards have their own servo and Wi-Fi files */
 export const headersOf = (b: BoardType): Record<string, string> => b === 'uno' ? HEADER_OF : { ...HEADER_OF, Servo: b === 'esp32' ? 'ESP32Servo.h' : 'Servo.h', WiFi: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h', WL_CONNECTED: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h' }
 /** Library files Banao really has */
-export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'LiquidCrystal_I2C.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'ESP32Servo.h', 'WiFi.h', 'ESP8266WiFi.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'EEPROM.h', 'NewPing.h', 'Keypad.h', 'LiquidCrystal.h', 'Stepper.h', 'SoftwareSerial.h', 'Adafruit_NeoPixel.h', 'LedControl.h', 'SPI.h', 'IRremote.h', 'IRremote.hpp', 'ArduinoJson.h', 'Preferences.h', 'Ticker.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
+export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'LiquidCrystal_I2C.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'U8g2lib.h', 'U8x8lib.h', 'ESP32Servo.h', 'WiFi.h', 'ESP8266WiFi.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'EEPROM.h', 'NewPing.h', 'Bounce2.h', 'ezButton.h', 'Keypad.h', 'LiquidCrystal.h', 'Stepper.h', 'SoftwareSerial.h', 'Adafruit_NeoPixel.h', 'LedControl.h', 'SPI.h', 'IRremote.h', 'IRremote.hpp', 'ArduinoJson.h', 'Preferences.h', 'Ticker.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
 /** Packed library files Banao has, by their name in public/compiler/v1/libs */
 export const LIBRARIES = ['Servo', 'DHT_sensor_library', 'Adafruit_Unified_Sensor', 'Wire']
 export const LIBRARIES_IN_WORDS = 'Banao has the usual ones, such as Servo, Stepper, DHT, Keypad, IRremote, LiquidCrystal, Adafruit_NeoPixel, Wire, SPI and ArduinoJson.'

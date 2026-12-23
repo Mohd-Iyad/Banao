@@ -56,16 +56,16 @@ export const temperature: Lesson = {
     { kind: 'build', intro: 'Three wires are missing. The names are printed next to the legs of the sensor.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**.', then: 'Slide the **Temperature** on the sensor above 30, and watch the LED. The sensor is slow, so wait a moment.',
+      say: 'Click **Run**.', then: 'In **Sensors and controls**, slide the **Temperature** above 30 and watch the LED. The sensor is slow, so wait a moment.',
       until: { all: [{ control: 'dht1.temp', above: 30 }, lit('led1')] },
-      point: at('Slide the temperature up', { part: 'dht1' }),
+      point: at('Slide the temperature up', { el: 'control:dht1.temp' }),
       pass: 'Above 30 degrees the warning LED comes on.',
     },
     {
       kind: 'measure',
       say: 'Look at the Serial monitor. The first number is the temperature, the second is the humidity. Slide the **Humidity** above 70 and find the number that changes.',
       until: { all: [{ control: 'dht1.hum', above: 70 }, { said: '^(7[1-9]|[89]\\d)\\.\\d\\d\\s*$' }] },
-      point: at('Slide the humidity up', { part: 'dht1' }), also: { el: 'serial' },
+      point: at('Slide the humidity up', { el: 'control:dht1.hum' }), also: { el: 'serial' },
       pass: 'You read a sensor. Humidity goes from 0 to 100, in percent. More than 70 feels sticky.',
     },
     {
@@ -150,7 +150,7 @@ export const temperature: Lesson = {
       ],
       hints: hints(
         { say: 'Look at the question that switches the LED. It only asks about the temperature.', point: at('Look at this question', { line: 'temp > 26' }) },
-        { say: 'Try all four kinds of air with the sliders. When should the LED be on? Is one yes enough, or do you need both?', point: at('Try the sliders', { part: 'dht1' }) },
+        { say: 'Click Run, and make all four kinds of air with the sliders in **Sensors and controls**. When should the LED be on? Is one yes enough, or do you need both?', point: at('This sensor feels the air', { part: 'dht1' }) },
         { say: 'One yes is enough, so use `||`. Ask `if (temp > 30 || damp > 70)`.', point: at('Change this question', { line: 'temp > 26' }) },
       ),
       pass: 'You did it! One LED now listens to two numbers.',

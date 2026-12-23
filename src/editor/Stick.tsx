@@ -2,17 +2,24 @@
 import { effect, signal, untracked } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { findRoom, hits, type Spot } from './room'
 import type { Box } from './shape'
 import { cam, size } from './state'
 
 interface Item { el: HTMLElement; box: () => Box | null; side: 'above' | 'below'; gap: number; rank: number; avoid?: () => Box[] }
 const items = new Set<Item>(), changed = signal(0), bump = () => { changed.value = changed.peek() + 1 }
-interface Spot { x: number; y: number; w: number; h: number }
-const hits = (a: Spot, b: Spot) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 4 && b.y < a.y + a.h + 4
+/** Cards that do not follow the circuit, and what a card opens beside itself. They have their place already. */
+const fixed = (el: HTMLElement, which: string): Spot[] => {
+  const ed = el.closest('.ed'), o = ed?.getBoundingClientRect(); if (!ed || !o) return []
+  return [...ed.querySelectorAll(which)].map(e => { const r = e.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height } }).filter(r => r.w > 0)
+}
 
 function place(i: Item, taken: Spot[], c: { x: number; y: number; k: number }, s: { w: number; h: number }): Spot | null {
   const b = i.box(); if (!b) return null
-  const w = i.el.offsetWidth, h = i.el.offsetHeight, x = Math.max(8, Math.min(s.w - w - 8, (b.x0 + b.x1) / 2 * c.k + c.x - w / 2))
+  const w = i.el.offsetWidth, h = i.el.offsetHeight
+  const near = () => findRoom({ x: b.x0 * c.k + c.x, y: b.y0 * c.k + c.y, w: (b.x1 - b.x0) * c.k, h: (b.y1 - b.y0) * c.k }, w, h, i.side, i.gap, taken, s)
+  if (i.rank > 8 && !i.avoid) return near()
+  const x = Math.max(8, Math.min(s.w - w - 8, (b.x0 + b.x1) / 2 * c.k + c.x - w / 2))
   if (i.avoid) {
     // The side that hides least of the circuit
     const l = b.x0 * c.k + c.x, r = b.x1 * c.k + c.x, t = b.y0 * c.k + c.y, u = b.y1 * c.k + c.y, mid = (t + u) / 2 - h / 2, parts = i.avoid()
@@ -27,17 +34,19 @@ function place(i: Item, taken: Spot[], c: { x: number; y: number; k: number }, s
     return at.y >= 8 && at.y + h <= s.h - 8 ? at : null
   }
   const other = i.side === 'above' ? 'below' : 'above', found = go(i.side) ?? go(other)
-  return found ?? { x, w, h, y: Math.max(8, Math.min(s.h - h - 8, i.side === 'above' ? b.y0 * c.k + c.y - i.gap - h : b.y1 * c.k + c.y + i.gap)) }
+  return found ?? near()
 }
 effect(() => {
-  changed.value; const c = cam.value, s = size.value, taken: Spot[] = []
-  for (const i of [...items].sort((a, b) => a.rank - b.rank)) {
-    const at = place(i, i.rank > 8 ? [] : taken, c, s); i.el.style.visibility = at ? 'visible' : 'hidden'; if (!at) continue
-    if (i.rank <= 8) taken.push(at)
+  changed.value; const c = cam.value, s = size.value, all = [...items].sort((a, b) => a.rank - b.rank), taken = all.length ? fixed(all[0].el, '.ed-zoom, .ed-hint, .ed-fromto') : []
+  let label = false
+  for (const i of all) {
+    if (i.rank > 8 && !label) { label = true; taken.push(...fixed(i.el, '.ed-pop, .ed-pin ul')) }
+    const at = place(i, taken, c, s); i.el.style.visibility = at ? 'visible' : 'hidden'; if (!at) continue
+    taken.push(at)
     i.el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px)`
   }
 })
-/** rank: lower ones choose their place first. Without one it may lie over the others. */
+/** rank: lower ones choose their place first, and stay where they are. Without one it is a label that comes and goes: it takes the free place nearest to its thing. */
 export function Stick({ box, side, gap = 12, rank = 9, avoid, cls, children, ...more }: { avoid?: () => Box[]; box: () => Box | null; side: 'above' | 'below'; gap?: number; rank?: number; cls: string; children: ComponentChildren; [k: string]: unknown }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { const i: Item = { el: el.current!, box, side, gap, rank, avoid }; items.add(i); untracked(bump); return () => { items.delete(i) } })

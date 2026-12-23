@@ -8,7 +8,7 @@ import codemirror from '../../node_modules/@codemirror/state/LICENSE?raw'
 import lezer from '../../node_modules/@lezer/common/LICENSE?raw'
 import avr8js from '../../node_modules/avr8js/LICENSE?raw'
 import json from '../compiler/vendor/ArduinoJson.LICENSE.txt?raw'
-import { goLessons } from './place'
+import { goHome } from './place'
 
 interface Credit { name: string; what: string; licence: string; text?: string; from: string }
 const PAGE: Credit[] = [
@@ -37,8 +37,9 @@ const Part = ({ title, children }: { title: string; children: ComponentChildren 
 
 export default function Credits() {
   return <main class="credits">
-    <button type="button" class="btn" onClick={goLessons}>All lessons</button>
+    <button type="button" class="btn" onClick={goHome}>Home page</button>
     <Part title="About Banao"><p>Banao is made for the AITM IoT club. Its drawings, 3D models, lessons and sounds are its own work.</p>
+      <p>Made by Mohammed Iyad. Thanks to Salsabeel Kobattey.</p>
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>
       <p><b>Banao is independent and not endorsed by Arduino.</b> The word Arduino is only used to say which code works here.</p></Part>
     <Part title="The page"><List of={PAGE} /></Part>

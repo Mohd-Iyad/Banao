@@ -76,16 +76,16 @@ export const nightLight: Lesson = {
     { kind: 'build', intro: 'The light sensor has two missing wires. The names of its legs are printed next to them.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**.', then: 'Move the **Light** slider on the sensor to Dark, and watch the LED.',
+      say: 'Click **Run**.', then: 'A panel opens: **Sensors and controls**. Move its **Light** slider to Dark, and watch the LED.',
       until: { all: [{ control: 'ldr1.light', below: 0.3 }, lit('led1')] },
-      point: at('Slide this to Dark', { part: 'ldr1' }),
+      point: at('Slide this to Dark', { el: 'control:ldr1.light' }),
       pass: 'It is dark, so the LED turned on. Nobody pressed anything.',
     },
     {
       kind: 'measure',
       say: 'Now slide slowly to **Bright**. Watch the voltage and the number in the Serial monitor. Do they go up or down?',
       until: { all: [{ control: 'ldr1.light', above: 0.8 }, { ref: u('A0'), below: 2 }] },
-      point: at('Slide this to Bright', { part: 'ldr1' }), also: { el: 'volts' },
+      point: at('Slide this to Bright', { el: 'control:ldr1.light' }), also: { el: 'volts' },
       pass: 'They go **down**. For this sensor, a big number means dark and a small number means bright.',
     },
     {
@@ -113,7 +113,7 @@ export const nightLight: Lesson = {
       ],
       hints: hints(
         { say: 'All the wires are fine. The mistake is in the code, where the board makes its choice.', point: at('Look at the code', { el: 'code' }) },
-        { say: 'Click Run and slide to Dark. Is the number big or small? Now read the question in the code again.', point: at('Read this question', { line: 'darkness < LIMIT' }) },
+        { say: 'Click Run and slide **Light** to Dark. Is the number big or small? Now read the question in the code again.', point: at('Read this question', { line: 'darkness < LIMIT' }) },
         { say: 'The sign is the wrong way round. `<` means less than. Dark is a big number, so use `>`.', point: at('Change the sign here', { line: 'darkness < LIMIT' }) },
       ),
       pass: 'Fixed. One small sign can turn a whole machine around. Always test both dark and bright.',

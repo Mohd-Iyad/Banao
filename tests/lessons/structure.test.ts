@@ -105,6 +105,7 @@ describe.each(LESSONS.map(l => [l.id, l] as const))('%s', (_, l) => {
     for (const { where, target, project } of pointed(l)) {
       for (const r of refsIn(target)) if (!refPos(project, PARTS, r)) bad.push(`${where}: no ${r}`)
       if ('part' in target && !partOf(project, target.part)) bad.push(`${where}: no part ${target.part}`)
+      if ('el' in target && target.el.startsWith('control:')) bad.push(...known(project, [{ control: target.el.slice(8) }]).map(b => `${where}: ${b}`))
       if ('wire' in target && !project.wires.some(w => w.id === target.wire)) bad.push(`${where}: no wire ${target.wire}`)
       if ('line' in target) {
         const code = codeOf(project), found = findLines(code, target.line, target.to)

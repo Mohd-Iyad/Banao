@@ -23,7 +23,8 @@ export type Check = CheckStep[]
 
 /** What the page points at */
 export type Target =
-  | { el: 'run' | 'serial' | 'volts' | 'code' | 'speed' | 'instruments' | 'problems' | 'view' | 'parts' }
+  /** `sensors`: the side panel while the circuit runs. `control:ldr1.light`: one slider, switch or button in it. */
+  | { el: 'run' | 'serial' | 'volts' | 'code' | 'speed' | 'instruments' | 'problems' | 'view' | 'parts' | 'sensors' | `control:${string}` }
   | { ref: Ref } | { refs: Ref[] } | { part: string } | { wire: string }
   /** Code lines from the first match to the second (or just the first). Both are plain text that is part of the line, not patterns. */
   | { line: string; to?: string }

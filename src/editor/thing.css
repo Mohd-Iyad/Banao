@@ -1,0 +1,9 @@
+.ed-svg .ed-thing{cursor:grab;touch-action:none}.ed-svg .ed-thing.held{cursor:grabbing}
+.ed-thing .ring{fill:var(--panel);fill-opacity:.01;stroke:var(--action);stroke-width:2;stroke-opacity:0}
+.ed-thing:hover .ring,.ed-thing.held .ring{fill-opacity:.55;stroke-opacity:.6}
+.ed-svg .ed-thing:focus-visible .ring{stroke:var(--focus);stroke-width:3;stroke-opacity:1}
+.ed-zones,.ed-at-card{pointer-events:none}
+.ed-zones polygon{fill:var(--action);fill-opacity:.1;stroke:var(--action);stroke-width:1.5;stroke-opacity:.45;stroke-dasharray:5 4;stroke-linejoin:round}
+.ed-zones polygon.on{fill:var(--live);fill-opacity:.2;stroke:var(--live);stroke-opacity:.9}
+.ed-at-card{fill:none;stroke:var(--action);stroke-width:3}
+.ed-says{max-width:142px;font-weight:600;z-index:4}

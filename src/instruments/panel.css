@@ -1,0 +1,40 @@
+/* The circuit and, while it runs, the panel with its sensors. The panel has its own column, or its own row when the circuit's area is slim and tall. */
+.stage { container-type: size }
+.bay { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
+.bay > :is(.view2d, .view3d, .over) { grid-area: 1 / 1 / 2 / 2 } /* with both ends, or a view would reach under the panel */
+.bay.sensing { grid-template-columns: minmax(0, 1fr) clamp(216px, 30cqi, 264px) }
+.bay .over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; right: 12px; pointer-events: none }
+.bay .over > * { pointer-events: auto }
+.sensors-show .long { display: inline }
+.sensors-show .short { display: none }
+
+.sensors { grid-area: 1 / 2; min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel); border-left: 1px solid var(--edge) }
+.sensors header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 0; padding: 10px 12px; border: 0; background: none }
+.sensors h2 { font-size: 15px; font-weight: 700; line-height: 1.25 }
+.sensors h3 { font-size: 15px; font-weight: 700; line-height: 1.25 }
+.sensors small { font-size: 13px; color: var(--ink2) }
+.sensors-list { position: relative; overflow: auto; padding: 2px 12px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); align-content: start; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
+.sensors-list > section { min-width: 0; background: var(--canvas); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 11px 11px; display: grid; gap: 10px; align-content: start }
+.sensors-list > section:hover, .sensors-list > section:focus-within { border-color: var(--action) }
+.sensors-list > section.sel { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action) }
+.sensors input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--action); cursor: pointer }
+.sensors input[type=checkbox] { width: 18px; height: 18px; vertical-align: -4px; accent-color: var(--action) }
+.sensors .in-press { flex-wrap: wrap; align-items: center; gap: 8px 12px }
+.sensors .in-control { margin: 0 -5px; padding: 0 5px }
+.sensors .in-switch span { line-height: 1.3 }
+
+@container (max-width: 439.98px) or ((max-width: 559.98px) and (max-aspect-ratio: 1/1)) {
+  .bay.sensing { grid-template: minmax(0, 1fr) fit-content(44%) / minmax(0, 1fr) }
+  .sensors { grid-area: 2 / 1; border-left: 0; border-top: 1px solid var(--edge) }
+  .sensors header { padding: 6px 12px }
+  .sensors-list { padding-bottom: 10px }
+}
+@container (max-width: 440px) {
+  .sensors-show .long { display: none }
+  .sensors-show .short { display: inline }
+}
+/* On a slim window the page scrolls, so the circuit keeps its height above the panel, and the row with Stop is never squeezed */
+@media (max-width: 720px) {
+  .work.bench:has(.bay.sensing) { grid-template-rows: max-content minmax(560px, 1fr) auto }
+  .work.lesson:has(.bay.sensing) { grid-template-rows: minmax(150px, 36%) max-content minmax(560px, 1fr) auto }
+}

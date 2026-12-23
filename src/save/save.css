@@ -71,3 +71,23 @@
 .save-progress progress::-moz-progress-bar { background: var(--action) }
 .save-drop { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; background: rgb(42 75 160 / .25); border: 4px solid var(--action); pointer-events: none }
 .save-drop b { padding: 14px 22px; border-radius: 8px; background: var(--action); color: var(--panel); font: 600 20px/1.3 var(--ui) }
+
+.save-export { display: flex; flex-direction: column; gap: 14px; margin-top: 14px }
+.save-field b, .save-export legend { display: block; padding: 0; margin-bottom: 6px; font-size: 15px; font-weight: 600 }
+.save-field input { width: 100%; height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--w-white); color: var(--ink); font: 400 16px/1 var(--ui) }
+.save-export fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0 }
+/* As tall as it needs, so that a low window can scroll to the room under the button */
+.save-inside:has(> .save-export) { align-self: flex-start }
+.save-export legend { float: left; grid-column: 1 / -1; margin-bottom: -2px }
+.save-kind { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 6px; cursor: pointer }
+.save-kind:hover { background: var(--tint) }
+.save-kind:has(:checked) { background: var(--tint); border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action) }
+.save-kind:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.save-kind input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--action); outline: none !important }
+.save-kind b { display: block; font-weight: 600; line-height: 1.35 }
+.save-kind i { font-style: normal; font-weight: 400; color: var(--ink2) }
+.save-kind small { display: block; font-size: 14px; line-height: 1.35; color: var(--ink2) }
+.save-as { overflow-wrap: anywhere }
+.save-export .save-bad { margin: 0 !important }
+.save-go { display: flex; align-items: center; gap: 12px }
+.save-go .save-btn { height: 40px; padding: 0 22px; font-size: 16px }

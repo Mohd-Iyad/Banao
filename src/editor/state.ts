@@ -76,15 +76,25 @@ export const everything = (p: Project): Box | null => {
 /** True while the view still shows the whole circuit, so a new window size keeps it whole */
 let fitted = true
 const EDGE = { top: 60, side: 20, bottom: 58 }
+/** Table that must be seen besides the circuit: the space in front of the sensors while a thing can be moved there */
+export const room = signal<Box | null>(null)
+effect(() => { room.value; untracked(() => { if (fitted) fit() }) })
 function show(b: Box, most: number) {
   const { w, h } = size.peek(); if (!w || !h) return
   const k = Math.max(ZOOM[0], Math.min(most, (w - EDGE.side * 2) / Math.max(1, b.x1 - b.x0), (h - EDGE.top - EDGE.bottom) / Math.max(1, b.y1 - b.y0))), c = middle(b)
   cam.value = { k, x: w / 2 - c[0] * k, y: (EDGE.top + h - EDGE.bottom) / 2 - c[1] * k }
 }
-export function fit() { const b = everything(project.peek()); if (b) show(b, 24); else cam.value = { x: size.peek().w / 2 - 200, y: 80, k: 14 }; fitted = true }
+export function fit() { const all = everything(project.peek()), b = all && room.peek() ? joinBoxes([all, room.peek()!]) : all; if (b) show(b, 24); else cam.value = { x: size.peek().w / 2 - 200, y: 80, k: 14 }; fitted = true }
+/** `bars`: height of the buttons at the top and bottom, which may lie over things */
+export const inView = (b: Box, bars = 0) => { const c = cam.peek(), { w, h } = size.peek(); return b.x0 * c.k + c.x >= 0 && b.y0 * c.k + c.y >= bars && b.x1 * c.k + c.x <= w && b.y1 * c.k + c.y <= h - bars }
+/** The person's own zoom, from before a smaller window made it impossible. It comes back with the size it was made for. */
+let own: { cam: typeof cam.value; w: number; h: number; now: typeof cam.value } | null = null
 export function resized(w: number, h: number) {
-  const s = size.peek(), c = cam.peek(); size.value = { w, h }
-  if (fitted || !s.w) fit(); else cam.value = { ...c, x: c.x + (w - s.w) / 2, y: c.y + (h - s.h) / 2 }
+  const s = size.peek(), c = cam.peek(), all = everything(project.peek()), whole = !!all && inView(all); size.value = { w, h }
+  if (own && own.now === c && own.w === w && own.h === h) { cam.value = own.cam; fitted = false; own = null; return }
+  if (fitted || !s.w) return fit()
+  cam.value = { ...c, x: c.x + (w - s.w) / 2, y: c.y + (h - s.h) / 2 }
+  if (whole && !inView(all!)) { fit(); own = { cam: c, w: s.w, h: s.h, now: cam.peek() } }
 }
 /** Moves the view only when some of this cannot be seen */
 export function reveal(b: Box) {

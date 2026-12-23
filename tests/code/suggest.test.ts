@@ -41,6 +41,7 @@ describe('suggestions', () => {
     expect(rest('x.beg', 'Adafruit_NeoPixel x(8, 6, 1);')).toBe('x.begin'); expect(rest('x.set', 'Stepper x(2048, 8, 10, 9, 11);')).toBe('x.setSpeed'); expect(rest('x.ava', 'SoftwareSerial x(10, 11);')).toBe('x.available'); expect(rest('x.shut', 'LedControl x = LedControl(12, 11, 10, 1);')).toBe('x.shutdown')
     expect(labels('IrReceiver.de')).toEqual(['IrReceiver.decode']); expect(labels('getKey')).toEqual([])
   })
+  it('know what every U8g2 screen can do', () => { const mine = ownNames('U8G2_SSD1306_128X64_NONAME_F_HW_I2C face(U8G2_R0, U8X8_PIN_NONE);'); expect(suggest('face.', mine).map(x => x.label)).toEqual(['face.clearBuffer', 'face.setFont', 'face.drawStr', 'face.sendBuffer']) })
   it('offer the words of the ESP boards only there', () => {
     const on = (typed: string, board: 'uno' | 'esp32' | 'esp8266') => suggest(typed, [], 6, board).map(x => x.label)
     expect(on('ledcA', 'uno')).toEqual([]); expect(on('ledcA', 'esp8266')).toEqual([]); expect(on('ledc', 'esp32')).toEqual(['ledcAttach', 'ledcWrite', 'LedControl'])

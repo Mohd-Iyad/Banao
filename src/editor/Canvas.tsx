@@ -18,7 +18,8 @@ import { bend } from './ops'
 import { along, simple, toLine } from './route'
 import { around, type Box, boxOf, defOf, inside, joinBoxes, middle, onlyButton, pointOf } from './shape'
 import { cam, cancel, commit, controlValue, copySelected, deleteSelected, drop, endWire, findPart, fit, hand, hover, mayEdit, menu, outcome, pan, pasteAt, popover, readOnly as onlyLook, resized, reveal, routes, setControl, shown, size, spoken, tell, toWorld, typing, whyNotHere, zoomAt } from './state'
-import { Chosen, ChosenWires, Focused, Halo, InHand, Joined, Landing, Loose, Parts, Probes, Wires } from './Table'
+import { Chosen, ChosenWires, drawnBox, Focused, Halo, InHand, Joined, Landing, Lit, Loose, markSize, Parts, Probes, Wires } from './Table'
+import { OnTable, Words } from './OnTable'
 import { pinName } from './words'
 import './editor.css'
 
@@ -31,7 +32,7 @@ const partUnder = (t: EventTarget | null) => (t as Element | null)?.closest?.('[
 const inUi = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.ed-float,.ed-zoom,.ed-hint,.ed-ui')
 
 export default function Canvas({ readOnly = false, explain = true, children }: { readOnly?: boolean; /** false: faults give only the symptom, for Fix and Challenge steps */ explain?: boolean; /** buttons for the empty workspace */ children?: ComponentChildren }) {
-  const root = useRef<HTMLDivElement>(null), world = useRef<SVGGElement>(null), flow = useRef<SVGGElement>(null), press = useRef<Press | null>(null), space = useRef(false), tabbed = useRef(false), spot = useRef<{ x: number; y: number } | null>(null)
+  const root = useRef<HTMLDivElement>(null), world = useRef<SVGGElement>(null), marks = useRef<SVGGElement>(null), flow = useRef<SVGGElement>(null), press = useRef<Press | null>(null), space = useRef(false), tabbed = useRef(false), spot = useRef<{ x: number; y: number } | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   useLayoutEffect(() => { onlyLook.value = readOnly; if (readOnly) cancel() }, [readOnly])
 
@@ -206,9 +207,9 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
 
   useLayoutEffect(() => {
     const el = root.current!, watch = new ResizeObserver(() => resized(el.clientWidth, el.clientHeight)); watch.observe(el); resized(el.clientWidth, el.clientHeight)
-    const wheel = (e: WheelEvent) => { if (inUi(e.target) && !(e.target as Element).closest('.ed-tag')) return; e.preventDefault(); const l = local(e), u = e.deltaMode === 1 ? 24 : 1; if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * 0.006), l.x, l.y); else pan(e.shiftKey && !e.deltaX ? -e.deltaY * u : -e.deltaX * u, e.shiftKey && !e.deltaX ? 0 : -e.deltaY * u) }
+    const wheel = (e: WheelEvent) => { if (inUi(e.target) && !(e.target as Element).closest('.ed-tag,.ed-thing')) return; e.preventDefault(); const l = local(e), u = e.deltaMode === 1 ? 24 : 1; if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * 0.006), l.x, l.y); else pan(e.shiftKey && !e.deltaX ? -e.deltaY * u : -e.deltaX * u, e.shiftKey && !e.deltaX ? 0 : -e.deltaY * u) }
     el.addEventListener('wheel', wheel, { passive: false })
-    const place = effect(() => { const c = cam.value; world.current!.setAttribute('transform', `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${(c.k / 10).toFixed(4)})`) })
+    const place = effect(() => { const c = cam.value, t = `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${(c.k / 10).toFixed(4)})`; world.current!.setAttribute('transform', t); marks.current!.setAttribute('transform', t) })
     const opened = effect(() => { project.value; untracked(() => { if (hand.peek()) hand.value = null; if (!canUndo.peek() && !canRedo.peek()) fit(); const p = project.peek(), ids = selected.peek().filter(id => p.parts.some(x => x.id === id) || p.wires.some(x => x.id === id)); if (ids.length !== selected.peek().length) selected.value = ids; hover.value = null }) })
     const look = effect(() => { const h = hand.value, o = hover.value; el.dataset.hand = h ? h.kind : probing.value ? 'wire' : o?.kind === 'pin' ? 'pin' : o ? 'thing' : '' })
     const live = startLive(flow.current!)
@@ -228,8 +229,11 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
     const boxFor = (t: { ref: string } | { part: string } | { wire: string }): Box | null => { const p = shown.peek(); if ('ref' in t) { const at = pointOf(p, PARTS, t.ref); return at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] } } return boxOfId('part' in t ? t.part : t.wire) }
     canvasBridge.value = {
       find(t) {
-        const k = cam.peek().k; if ('wire' in t) { const r = routes.peek().get(t.wire); return r ? { ...page(along(r.pts).at), r: Math.max(12, k * 0.8) } : null }
-        const b = boxFor(t); return b && { ...page(middle(b)), r: 'ref' in t ? Math.max(9, k * 0.55) : Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 * k }
+        const k = cam.peek().k, round = (at: Pt, r: number) => { const c = page(at); return { ...c, r, box: { x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r } } }
+        if ('wire' in t) { const r = routes.peek().get(t.wire), m = r && along(r.pts), c = m && round(m.at, Math.max(6, k * 0.55)); if (c && Math.abs(Math.sin(m.deg * Math.PI / 180)) > 0.7) { c.box.y -= 6; c.box.h += 12 }
+          return c ? { ...c, way: r.pts.slice(1).map((q, i) => { const a = page(r.pts[i]), z = page(q); return { x: Math.min(a.x, z.x) - 6, y: Math.min(a.y, z.y) - 6, w: Math.abs(a.x - z.x) + 12, h: Math.abs(a.y - z.y) + 12 } }) } : null }
+        const p = shown.peek(), part = 'part' in t && partOf(p, t.part), b = part && drawnBox(p, part) || boxFor(t); if (!b) return null; if ('ref' in t) return round(middle(b), markSize(k))
+        const w = (b.x1 - b.x0) * k, h = (b.y1 - b.y0) * k; return { ...page(middle(b)), r: Math.max(w, h) / 2, box: { ...page([b.x0, b.y0]), w, h } }
       },
       reveal(ts) { const b = joinBoxes(ts.map(boxFor).filter(x => x !== null)); if (b) reveal({ x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }) },
     }
@@ -237,8 +241,9 @@ export default function Canvas({ readOnly = false, explain = true, children }: {
   }, [])
 
   return <div class="ed" ref={root} tabIndex={0} role="application" aria-roledescription="circuit" aria-label="Circuit. Tab moves between parts. Press W to add a wire by typing its ends, A to find a part." onPointerDown={down} onMouseDown={e => { if (!inUi(e.target)) e.preventDefault() }} onContextMenu={context} onDblClick={double} onKeyDown={key} onKeyUp={keyUp} onFocusIn={focusIn} onFocusOut={() => setFocused(null)}>
-    <svg class="ed-svg"><g ref={world}><Parts /><g class="ed-marks"><Halo /><ChosenWires /></g><Wires /><g ref={flow} class="ed-current" /><g class="ed-marks" aria-hidden="true"><Joined /><Loose /><Landing /><Chosen /><Focused id={focused} /><Probes /><InHand /></g></g></svg>
-    <Empty>{children}</Empty><Faults why={explain} /><Panels /><Bar /><Tag /><Blocked /><Typing done={home} /><Hint /><Zoom /><Menu all={all} />
+    <svg class="ed-svg"><g ref={world}><Parts /><g class="ed-marks"><Halo /><ChosenWires /></g><Wires /><g ref={flow} class="ed-current" /><g class="ed-marks" aria-hidden="true"><Joined /><Loose /><Landing /><Chosen /><Focused id={focused} /><Probes /><InHand /></g><OnTable /></g></svg>
+    <svg class="ed-point" aria-hidden="true"><g ref={marks}><Lit /></g></svg>
+    <Empty>{children}</Empty><Faults why={explain} /><Panels /><Bar /><Tag /><Words /><Blocked /><Typing done={home} /><Hint /><Zoom /><Menu all={all} />
     <Said />
   </div>
 }

@@ -7,12 +7,13 @@ import { at, doneIds, lessons } from '../lessons/state'
 import { stopRun } from './actions'
 import { lessonId, openProject, project, screen, type Screen } from './store'
 
-export type Who = 'student' | 'beginner' | 'advanced'
+/** The page chosen on the home page. Only the home page leads from one to the other. */
+export type Way = 'workshop' | 'advanced'
 interface Kept { project: Project; state: LessonState; own: Project | null }
-interface Tab { who: Who | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept> }
+interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept> }
 
 const KEY = 'banao.tab'
-export const who = signal<Who | null>(null)
+export const who = signal<Way | null>(null)
 const bench = signal<Project | null>(null)
 let kept: Record<string, Kept> = {}, restoring = true
 
@@ -43,16 +44,17 @@ export function goBench(copy?: Project) {
   if (copy) { openProject(copy); bench.value = copy } else openProject(bench.peek() ?? emptyProject())
   show('bench')
 }
+export function goHome() { put(); closeLesson(); show('hello') }
 export function goCredits() { put(); closeLesson(); show('credits') }
 export function goReal() { put(); stopRun(); show('real') }
-export function choose(w: Who) { who.value = w; if (w === 'advanced') goBench(); else goLessons() }
+export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else goLessons() }
 
-/** After loading: back to where this tab was, or the first question */
+/** After loading: back to where this tab was, or the home page */
 export function begin() {
   const t = read()
   if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {} }
   restoring = false; inHistory = true
-  if (!t?.who) screen.value = 'hello'
+  if (!t?.who || t.screen === 'hello') screen.value = 'hello'
   else if (t.screen === 'lesson' && t.lesson && lessons.peek().some(l => l.id === t.lesson)) goLesson(t.lesson)
   else if (t.screen === 'bench' || t.screen === 'real') goBench()
   else if (t.screen === 'credits') goCredits()

@@ -4,7 +4,7 @@ import type { Project, Ref } from '../model/types'
 import type { PartState } from '../parts/def'
 import type { Check } from '../lessons/types'
 
-export type Speed = 1 | 0.1 | 0.01 | 'line'
+export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 
 export interface Fault {
   /** Stable while the fault lasts */

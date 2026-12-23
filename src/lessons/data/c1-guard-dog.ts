@@ -34,6 +34,12 @@ const tasks = [
   add('**Pin 10** goes to hole **e21**, above ECHO.', u('10'), h('e21'), 'Click pin 10 here'),
   add('Connect the infrared sensor. **Pin 2** goes to hole **j3**, above OUT.', u('2'), h('j3'), 'Click pin 2 here'),
 ]
+const front = swap(CODE, '  delay(100);', `  if (distance > 0 && distance < 50) {
+    tone(BUZZER, 800);
+  } else {
+    noTone(BUZZER);
+  }
+  delay(100);`)
 const answer = swap(CODE, '  delay(100);', `  if (distance > 0 && distance < 20) {
     tone(BUZZER, 800);
   } else if (back == LOW) {
@@ -52,9 +58,9 @@ export const guardDog: Lesson = {
     { kind: 'build', intro: 'This dog guards two doors. The distance sensor looks at the front door. The infrared sensor looks at the back door. Three signal wires are missing.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**. The code only shows two numbers for now: first the front door, then the back door.', then: 'Switch on **Object in front** on the infrared sensor, and watch the second number.',
+      say: 'Click **Run**. The code only shows two numbers for now: first the front door, then the back door.', then: 'Drag the small thing in front of the infrared sensor, or switch on **Object in front** in **Sensors and controls**. Watch the second number.',
       until: { all: [{ control: 'ir1.near', is: true }, { said: '^0\\s*$' }] },
-      point: at('Switch this on', { part: 'ir1' }),
+      point: at('Something must be near', { el: 'control:ir1.near' }),
       pass: 'Did you see it? The number is 1 when nothing is there, and **0** when something is near.',
     },
     {
@@ -65,13 +71,30 @@ export const guardDog: Lesson = {
       ],
       quiz: {
         ask: 'Somebody stands at the back door. What is in the box `back`?', choices: ['HIGH', 'LOW', '20'], answer: 1,
-        right: 'Yes! LOW means that something is near.', wrong: 'Not quite. Look at the number you saw when you switched on the object.',
+        right: 'Yes! LOW means that something is near.', wrong: 'Not quite. Look at the number you saw when something was near.',
         point: at('This line fills the box', { line: 'int back' }),
       },
     },
     {
+      kind: 'change',
+      edits: [
+        {
+          say: 'Start with the front door only. The dog barks when something is closer than 50 cm. `distance > 0` leaves out the 0 that means nothing is there. Type these lines above `delay(100);`, then click **Run**.',
+          example: 'if (distance > 0 && distance < 50) {\n  tone(BUZZER, 800);\n} else {\n  noTone(BUZZER);\n}',
+          point: at('Type above this line', { line: 'delay(100)' }),
+          checks: [
+            set({ 'sonar1.cm': 150, 'ir1.near': false }), wait(1.3), see(silent, 'The dog barked at something 150 cm away.'),
+            set({ 'sonar1.cm': 40 }), wait(1.3), see(barks, 'Somebody was 40 cm from the front door, but the dog was silent.'),
+            set({ 'sonar1.cm': 0 }), wait(1.2), set({}), wait(1), see(silent, 'Nobody was at the front door, but the dog barked.'),
+          ],
+          pass: 'The front door is safe. The dog does not watch the back door yet.',
+          answer: front,
+        },
+      ],
+    },
+    {
       kind: 'challenge',
-      say: 'Make the dog bark. The buzzer must sound when something is **closer than 20 cm** at the front door. It must also sound when something is at the back door. When nobody is there, it must be silent.',
+      say: 'Two more things. The dog barks too early: change the front door to **closer than 20 cm**. It must also bark when something is at the **back door**. When nobody is there, it must be silent.',
       checks: [
         set({ 'sonar1.cm': 0, 'ir1.near': false }), wait(1.3), see(silent, 'The dog barked, but nobody was at a door.'),
         set({ 'sonar1.cm': 150 }), wait(1.3), see(silent, 'The dog barked at something 150 cm away.'),
@@ -83,9 +106,9 @@ export const guardDog: Lesson = {
         set({ 'ir1.near': false }), wait(1.2), set({}), wait(1.2), see(silent, 'The back door was empty again, but the dog did not stop barking.'),
       ],
       hints: hints(
-        { say: 'Both answers are already in boxes: `distance` and `back`. Your new lines go after them.', point: at('Type under these lines', { line: 'int back', to: 'println' }) },
-        { say: 'Move the object with the sliders and watch the two numbers. When should each one make a sound?', point: at('Look at the numbers', { el: 'serial' }) },
-        { say: 'Ask `if (distance > 0 && distance < 20)`, then `else if (back == LOW)`. Use `tone` in both. In `else`, use `noTone`.', point: at('Type under these lines', { line: 'int back', to: 'println' }) },
+        { say: 'The box `back` already knows about the back door. You need one more question, between the bark and `else`.', point: at('Your question goes in here', { line: 'distance > 0', to: 'noTone' }) },
+        { say: 'Click Run. Use the slider and the switch in **Sensors and controls**, and watch the two numbers. When should each one make a sound?', point: at('Look at the numbers', { el: 'serial' }) },
+        { say: 'Change 50 to 20. Then add `else if (back == LOW) { tone(BUZZER, 800); }` before the last `else`.', point: at('Change these lines', { line: 'distance > 0', to: 'noTone' }) },
       ),
       pass: 'Good dog! Both doors are safe. You can say exactly when it barks: closer than 20 cm.',
       answer: { code: answer },

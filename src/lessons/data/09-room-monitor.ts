@@ -64,16 +64,16 @@ export const roomMonitor: Lesson = {
     { kind: 'build', intro: 'The long rows marked **+** and **-** bring electricity to every part. Only the three signal wires are missing.', tasks },
     {
       kind: 'run',
-      say: 'Click **Run**.', then: 'Slide the light sensor to Dark, and watch the LED and the Serial monitor.',
+      say: 'Click **Run**.', then: 'In **Sensors and controls**, slide **Light** to Dark. Watch the LED and the Serial monitor.',
       until: { all: [{ control: 'ldr1.light', below: 0.3 }, lit('led1')] },
-      point: at('Slide this to Dark', { part: 'ldr1' }),
+      point: at('Slide this to Dark', { el: 'control:ldr1.light' }),
       pass: 'One board looks after two sensors at the same time.',
     },
     {
       kind: 'measure',
       say: 'Now change the air. Slide the **Temperature** above 30, and find it in the Serial monitor.',
       until: { all: [{ control: 'dht1.temp', above: 30 }, { said: 'Temperature: (3[1-9]|[45]\\d)' }] },
-      point: at('Slide the temperature up', { part: 'dht1' }), also: { el: 'serial' },
+      point: at('Slide the temperature up', { el: 'control:dht1.temp' }), also: { el: 'serial' },
       pass: 'The names in each line tell you which number is which.',
     },
     {
@@ -103,7 +103,7 @@ export const roomMonitor: Lesson = {
       ],
       hints: hints(
         { say: 'Start with the numbers. The temperature says `nan`, so the board gets no answer from the air sensor.', point: at('Start with this sensor', { part: 'dht1' }) },
-        { say: 'Which pin does the code name for the air sensor? Then slide the light and ask: is the LED on at the right time?', point: at('Look at this line', { line: 'DHT dht' }) },
+        { say: 'Which pin does the code name for the air sensor? Then slide **Light** and ask: is the LED on at the right time?', point: at('Look at this line', { line: 'DHT dht' }) },
         { say: 'Move the wire from pin **3** to pin **2**. Then change `<` to `>` in the question about `LIMIT`.', point: at('The question is here', { line: 'darkness < LIMIT' }) },
       ),
       pass: 'Fixed, both of them. Testing one thing at a time is how engineers find faults.',
@@ -149,7 +149,7 @@ export const roomMonitor: Lesson = {
       ],
       hints: hints(
         { say: 'The buzzer needs its own question. Keep the one for the LED as it is.', point: at('Leave this question alone', { line: 'darkness > LIMIT' }) },
-        { say: 'Try 40 degrees with 50 percent, then 24 degrees with 88 percent. Both should make a sound. Which sign means or?', point: at('Try the sliders', { part: 'dht1' }) },
+        { say: 'Click Run. In **Sensors and controls**, try 40 degrees with 50 percent, then 24 degrees with 88 percent. Both should make a sound. Which sign means or?', point: at('This sensor feels the air', { part: 'dht1' }) },
         { say: 'Above `delay`, ask `if (temp > 35 || damp > 80)`. For yes, use `tone(BUZZER, 1000);`. For `else`, use `noTone(BUZZER);`.', point: at('Type above this line', { line: 'delay' }) },
       ),
       pass: 'You did it! You built a real smart room, and you finished all nine lessons.',

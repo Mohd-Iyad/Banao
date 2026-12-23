@@ -27,7 +27,7 @@ export function createPace(w: World, hasProgram: boolean, first: Speed, send: (f
   const anchor = () => { wall = clock(); sim = w.cycle; marks.length = 0 }
   const lineMode = () => speed === 'line' && hasProgram
   const rate = () => typeof speed === 'number' ? speed : 1
-  const set = () => { w.exact = hasProgram && speed !== 1; reached = rate(); anchor() }
+  const set = () => { w.exact = hasProgram && (speed === 'line' || speed < 1); reached = rate(); anchor() }
   set()
   const measured = (now: number) => {
     if (lineMode()) return 1

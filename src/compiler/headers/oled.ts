@@ -128,5 +128,4 @@ public:
   }
 };
 `
-/** SPI.h: many sketches name it, although this screen does not use it */
-export const OLED: Record<string, string> = { 'Adafruit_GFX.h': GFX, 'Adafruit_SSD1306.h': SSD1306, 'SPI.h': '#pragma once\n' }
+export const OLED: Record<string, string> = { 'Adafruit_GFX.h': GFX, 'Adafruit_SSD1306.h': SSD1306 }

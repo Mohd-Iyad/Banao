@@ -1,11 +1,16 @@
+import { useState } from 'preact/hooks'
 import { version } from '../../package.json'
 import { step } from '../lessons/controller'
 import { Piece } from './pieces'
+import Versions from './Versions'
 import { instrumentsOpen, screen } from './store'
 
-export const MadeBy = () => <span class="made-by">Developed by Mohammed Iyad</span>
-/** The number in package.json */
-export const VersionName = () => <span class="version">Banao v{version}</span>
+export const MadeBy = () => <span class="made-by">Made by Mohammed Iyad<span class="helped">. Thanks to Salsabeel Kobattey.</span></span>
+/** The number in package.json. Two clicks, or Enter, open the list of versions. */
+export function VersionName() {
+  const [open, setOpen] = useState(false)
+  return <><button type="button" class="version" title="Click twice to see what is new" aria-label={`Banao version ${version}: what is new`} onDblClick={() => setOpen(true)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) } }}>Banao v{version}</button>{open && <Versions close={() => setOpen(false)} />}</>
+}
 
 /** The instruments and the list of problems. Fix and Challenge steps do not give the cause away. */
 export function FootBar() {

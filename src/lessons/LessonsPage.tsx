@@ -35,10 +35,14 @@ const Cards = ({ of }: { of: Lesson[] }) => <div class={`lgrid${of.findIndex(l =
 
 export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
-  const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null)
+  const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   return <main class="lessons" ref={page}>
-    <h2>Pick a lesson</h2>
+    {upNext && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
+      <p>{doneIds.value.length ? `Next: ${upNext.title}. ${upNext.about}.` : 'You learn by doing: build a circuit, run its code, then fix and change it.'}</p>
+      <button type="button" class="btn main" onClick={() => goLesson(upNext.id)}>{upNext.kind === 'lesson' ? `Open lesson ${upNext.n}` : 'Open the challenge'}</button></div>
+      <span class="pics" aria-hidden="true">{upNext.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span></section>}
+    <h2>All lessons</h2>
     <p>{!main.length ? 'The lessons are not ready yet.' : done ? `${done} of ${main.length} complete. Follow the wire to the next one.` : 'Start at 1 and follow the wire.'}</p>
     <Cards of={main} />
     {challenges.length > 0 && <><h2>Challenges</h2><p>Each one uses what the lessons teach. {count(challenges) > 0 && `${count(challenges)} of ${challenges.length} complete.`}</p>

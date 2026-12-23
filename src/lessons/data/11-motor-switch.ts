@@ -69,7 +69,7 @@ export const motorSwitch: Lesson = {
     {
       kind: 'run',
       say: 'Click **Run**.', then: 'Watch the motor for one round: it starts, stops, and starts again.',
-      until: spins,
+      until: { all: [spins, { said: 'Motor on[\\s\\S]*Motor off[\\s\\S]*Motor on' }] },
       point: at('Watch the motor', { part: 'motor1' }),
       pass: 'It spins! The battery gives the power, and pin 9 gives the orders.',
     },

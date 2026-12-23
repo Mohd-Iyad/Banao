@@ -51,16 +51,16 @@ export const motionAlarm: Lesson = {
     },
     {
       kind: 'run',
-      say: 'Click **Run**.', then: 'Click the motion sensor and let someone move. Watch the LED.',
+      say: 'Click **Run**.', then: 'Drag the small thing about in front of the motion sensor, or switch on **Movement** in **Sensors and controls**. Watch the LED.',
       until: { all: [{ control: 'pir1.move', is: true }, lit('led1')] },
-      point: at('Let someone move here', { part: 'pir1' }),
+      point: at('Someone must move', { el: 'control:pir1.move' }),
       pass: 'The LED is on. The board knows that somebody is there.',
     },
     {
       kind: 'measure',
       say: 'Now let everybody stand still again. Watch the Serial monitor, and count the seconds until the **1** becomes a **0**.',
       until: { all: [{ control: 'pir1.move', is: false }, { said: '1\\s+0\\s*$' }] },
-      point: at('Switch the movement off', { part: 'pir1' }), also: { el: 'serial' },
+      point: at('Nobody must move', { el: 'control:pir1.move' }), also: { el: 'serial' },
       pass: 'It takes about 3 seconds. Many real sensors have a small screw that makes this time longer or shorter.',
     },
     {

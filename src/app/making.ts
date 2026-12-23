@@ -10,8 +10,8 @@ export const making = signal<Making | null>(null)
 export const WORDS: Record<Stage, string> = {
   wait: 'Getting your code ready', check: 'Reading your code', build: 'Checking and building', join: 'Adding the libraries', made: 'This code is already built', start: 'Starting the circuit',
 }
-/** Shortest time on the screen, in ms: one second at most in all */
-const HOLD: Record<Stage, number> = { wait: 0, check: 280, build: 280, join: 200, made: 400, start: 240 }
+/** Shortest time on the screen, in ms: long enough to read each step, about two and a half seconds in all */
+const HOLD: Record<Stage, number> = { wait: 0, check: 650, build: 750, join: 550, made: 900, start: 550 }
 
 /** Shows the steps of one Run, one after the other. `mine`: this Run is still the newest one. */
 export function presenter(mine: () => boolean) {

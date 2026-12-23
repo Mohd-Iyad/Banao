@@ -3,11 +3,14 @@ import { signal } from '@preact/signals'
 import type { Ref } from '../model/types'
 import type { Target } from '../lessons/types'
 
+/** Something in the circuit that can be pointed at */
+export type Spot = { ref: Ref } | { part: string } | { wire: string }
+interface ScreenBox { x: number; y: number; w: number; h: number }
 export interface CanvasBridge {
-  /** Middle and radius on the screen (page pixels) of a pin, hole, part or wire. Null if it is not there. */
-  find(t: { ref: Ref } | { part: string } | { wire: string }): { x: number; y: number; r: number } | null
+  /** Middle and radius on the screen (page pixels) of a pin, hole, part or wire, and the box round what is drawn there. For a wire: the middle of it, taller than wide where it goes up or down. Null if it is not there. */
+  find(t: Spot): { x: number; y: number; r: number; box: ScreenBox; /** the pieces of a wire, so that its label does not cover it */ way?: ScreenBox[] } | null
   /** Move or zoom the view so all of these can be seen */
-  reveal(t: ({ ref: Ref } | { part: string } | { wire: string })[]): void
+  reveal(t: Spot[]): void
 }
 export interface CodeBridge {
   /** Box on the screen of the code lines matching these patterns, cut to the visible area */
@@ -15,6 +18,8 @@ export interface CodeBridge {
   reveal(line: string, to?: string): void
 }
 export const canvasBridge = signal<CanvasBridge | null>(null)
+/** What the guide points at in the circuit. The circuit draws the marks itself, so they stay on the parts while things move. Spots in one group belong together. */
+export const lit = signal<Spot[][]>([])
 export const codeBridge = signal<CodeBridge | null>(null)
 /** Goes up whenever something moved (scroll, zoom, resize), so the guide draws again */
 export const moved = signal(0)

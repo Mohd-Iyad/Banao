@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blank, difference, findLines, overBrace } from '../../src/code/text'
+import { blank, difference, findLines, overBrace, spareBrace } from '../../src/code/text'
 
 const CODE = `// digitalWrite(LED, HIGH) turns it on
 const int LED = 9;
@@ -52,6 +52,12 @@ describe('typing } above one that was added for you', () => {
   it('skips the empty line', () => {
     const text = 'if (a) {\n  b();\n  \n}\nc();', pos = text.indexOf('\n}'), gap = overBrace(text, pos)!
     expect(text.slice(0, gap.from) + text.slice(gap.to)).toBe('if (a) {\n  b();\n}\nc();')
+    expect(gap.after).toBe('if (a) {\n  b();\n}'.length)
+  })
+  it('knows when a } waits for its {', () => {
+    expect(spareBrace('void loop() {\n  if (a) \n    b();\n  }\n}')).toBe(true)
+    expect(spareBrace('void loop() {\n  if (a) \n}')).toBe(false)
+    expect(spareBrace('void loop() {\n  // }\n}')).toBe(false)
   })
   it('types a real one when it is needed, or when the line has text', () => {
     expect(overBrace('void f() {\n  if (a) {\n  \n}', 24)).toBeNull()

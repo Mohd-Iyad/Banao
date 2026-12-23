@@ -1,0 +1,48 @@
+// What changed in each version, newest first. Add a line here whenever the number in package.json goes up.
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import { version } from '../../package.json'
+
+interface Version { n: string; date: string; news: string[] }
+export const VERSIONS: Version[] = [
+  { n: '0.3.0', date: '23 December 2026', news: [
+    'Seven new parts: keypad, remote control, 16-pin screen, colour lights, dot display, stepper motor and Bluetooth',
+    'An example circuit for each new part',
+    'More libraries, for the new parts, a second serial line and JSON',
+    'Circuits with many motors run faster',
+    'No more false pin warnings when USB power runs short',
+  ] },
+  { n: '0.2.2', date: '23 December 2026', news: [
+    'Labels no longer cover the buttons of a chosen part, or each other',
+    'While the code runs, the name of what you point at shows at the top left, so it does not cover the circuit',
+  ] },
+  { n: '0.2.1', date: '23 December 2026', news: [
+    'The U8g2 and U8x8 libraries for the OLED screen',
+    'The Bounce2 and ezButton libraries for the push button',
+    'Pressing Enter very quickly in the Export window saves the file',
+  ] },
+  { n: '0.2.0', date: '23 December 2026', news: [
+    'A home page, with Workshop and Advanced as two separate pages',
+    'A panel beside the circuit for every sensor, knob and button while the code runs, in the wiring view and the 3D view',
+    'An object to move in front of the infrared, motion and distance sensors',
+    'Export asks for a name and a file type: Banao, PDF, Word or Arduino code',
+    'The guide shows the outline of a part, not a circle around it',
+    'Code can run at 1.5x and 2x speed',
+    'Every challenge explains its code first, and then changes it in small steps',
+    'Better on slim windows',
+  ] },
+  { n: '0.1.0', date: '23 December 2026', news: [
+    'Wiring view and 3D view, real code, Serial monitor and instruments',
+    '18 lessons and 5 challenges',
+    'Uno-compatible, ESP32 and ESP8266 boards',
+    '22 example circuits',
+  ] },
+]
+
+export default function Versions({ close }: { close: () => void }) {
+  const box = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => { const d = box.current!; d.showModal(); return () => d.close() }, [])
+  return <dialog ref={box} class="versions" aria-label="Versions of Banao" onClose={close} onClick={e => { if (e.target === box.current) box.current!.close() }}><div>
+    <div class="top"><h2>Versions of Banao</h2><button type="button" class="btn small" onClick={() => box.current!.close()}>Close</button></div>
+    {VERSIONS.map(v => <section key={v.n}><h3>Version {v.n}{v.n === version && <em>You are using this one</em>}</h3><p>{v.date}</p><ul>{v.news.map(t => <li key={t}>{t}</li>)}</ul></section>)}
+  </div></dialog>
+}

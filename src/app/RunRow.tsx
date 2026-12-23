@@ -8,7 +8,7 @@ import { hasBuzzer, setSound, soundOn } from './sound'
 import { statusOf } from './status'
 import { compiler, frame, run, speed } from './store'
 
-const SPEEDS: [Speed, string, string][] = [[1, '1x', 'Real speed'], [0.1, '1/10', '10 times slower'], [0.01, '1/100', '100 times slower'], ['line', 'Line by line', 'Stop after every code line']]
+const SPEEDS: [Speed, string, string][] = [[2, '2x', '2 times faster'], [1.5, '1.5x', '1.5 times faster'], [1, '1x', 'Real speed'], [0.1, '1/10', '10 times slower'], [0.01, '1/100', '100 times slower'], ['line', 'Line by line', 'Stop after every code line']]
 
 /** Slower than asked for, for more than a second */
 function useSlow() {

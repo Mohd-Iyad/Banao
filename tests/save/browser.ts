@@ -49,11 +49,13 @@ export const until = (p: Page, f: () => Promise<boolean>) => expect.poll(() => p
 /** Until the files of the first visit are stored */
 export const settled = (p: Page) => until(p, async () => !!navigator.serviceWorker.controller && (await (await caches.open('banao-files')).keys()).some(k => k.url.includes('compiler/tool')))
 
+/** Clicks something that saves a file: its name and what is in it */
+export const saves = async (page: Page, click: () => Promise<unknown>) => { const [d] = await Promise.all([page.waitForEvent('download'), click()]); return { name: d.suggestedFilename(), bytes: readFileSync(await d.path()) } }
 /** A fresh browser with one tab for every test. `name` is the folder of this file's own build. */
 export function pages(name: string) {
   let browser: Browser, context: BrowserContext, broken: string[]; const site = new Site()
-  const t: { page: Page; tab(): Promise<Page>; T<R>(f: (T: any) => R, on?: Page): Promise<Awaited<R>> } = {
-    page: null as unknown as Page,
+  const t: { page: Page; site: Site; tab(): Promise<Page>; T<R>(f: (T: any) => R, on?: Page): Promise<Awaited<R>> } = {
+    page: null as unknown as Page, site,
     tab: async () => { const p = await context.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => broken.push(String(e))); return ready(p, site.url) },
     T: (f, on = t.page) => on.evaluate(`(${f})(window.T)`),
   }

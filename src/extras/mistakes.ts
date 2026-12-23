@@ -48,7 +48,7 @@ const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], esp32: ['1', '3'],
 /** "hole **a5**", "**pin 13**", "the **red wire (+)** of the motor" */
 const name = (p: Project, r: Ref) => {
   const alone = (t: string) => p.parts.filter(x => x.type === t).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
-  if (def?.pins.find(q => q.id === pin)?.hole) return `hole **${pin}**${alone('breadboard') ? '' : ` on ${the(p, id)}`}`
+  if (def?.pins.find(q => q.id === pin)?.hole) return /^[tb][pn]/.test(pin) ? endOf(p, r) : `hole **${pin}**${alone('breadboard') ? '' : ` on ${the(p, id)}`}`
   return isBoard(def?.type) ? `**${endOf(p, r).replace(' on the board', '')}**` : endOf(p, r)
 }
 const wire = (p: Project, w: Wire) => `the ${w.color} wire from ${name(p, w.from)} to ${name(p, w.to)}`
