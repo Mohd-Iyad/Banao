@@ -1,8 +1,9 @@
 // One compile, from code to program or problems. Used by the worker in the browser and by tools/precompile.ts in Node.
+import { allMistakes } from './all.ts'
 import { type BoardType, isEsp, type Prepared, widen } from './boards.ts'
 import { lineMap, ramUsed, readHex, readSections } from './elf.ts'
 import { espMistakes } from './esp.ts'
-import { explain, missingLibrary, silentMistakes, tooBig } from './explain.ts'
+import { silentMistakes, tooBig } from './explain.ts'
 import { glideHeaders } from './headers/glide.ts'
 import { gearHeaders } from './headers/gear.ts'
 import { espHeaders, usesTasks } from './headers/esp.ts'
@@ -55,14 +56,14 @@ const narrow = (log: string, column: (line: number, col: number) => number) => l
   return `${m[1]}:${m[2]}:${column(+m[2], +m[3])}: ${m[4].replace(/\blong int\b/g, 'int').replace(/\bbz([A-Z])(?=\w)/g, (_, c: string) => c.toLowerCase())}`
 }).join('\n')
 
-export function toResult(code: string, r: RawResult, board: BoardType = 'uno'): CompileResult {
-  if ('missing' in r) return { ok: false, problems: [missingLibrary(code, r.missing)] }
-  if ('log' in r) return { ok: false, problems: explain(code, r.log, board) }
-  const big = tooBig(code, r.program.flashUsed, r.program.ramUsed, board); if (big) return { ok: false, problems: [big] }
-  const warnings = silentMistakes(code).map(p => ({ ...p, soft: true }))
-  return { ok: true, program: r.program, ...(warnings.length ? { warnings } : {}) }
-}
 export async function build(tools: Toolchain, code: string, board: BoardType = 'uno', onStep?: (s: CompileStep) => void): Promise<CompileResult> {
-  const wrong = [...(isEsp(board) ? espMistakes(code, board) : []), ...screenMistakes(code)]; if (wrong.length) return { ok: false, problems: wrong }
-  return toResult(code, await buildRaw(tools, code, board, onStep), board)
+  let steps = onStep // only the first compile is shown
+  const { problems, last } = await allMistakes(code, {
+    board, first: c => [...(isEsp(board) ? espMistakes(c, board) : []), ...screenMistakes(c)],
+    compile: c => { const tell = steps; steps = undefined; return buildRaw(tools, c, board, tell) },
+  })
+  if (problems.length || !last || !('program' in last)) return { ok: false, problems }
+  const { program } = last, big = tooBig(code, program.flashUsed, program.ramUsed, board); if (big) return { ok: false, problems: [big] }
+  const warnings = silentMistakes(code).map(p => ({ ...p, soft: true }))
+  return { ok: true, program, ...(warnings.length ? { warnings } : {}) }
 }

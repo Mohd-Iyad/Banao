@@ -80,7 +80,11 @@ export function scan(code: string): Scan {
   tokens.forEach((t, i) => {
     if (t.k === 'p' && t.v === '}') d = Math.max(0, d - 1)
     depth.push(d); if (t.k !== 'p') return
-    if (t.v === '{') d++
+    if (t.v === '{') {
+      d++
+      // if (a > 5 {   This ( has no partner further down
+      while (stack.length && tokens[stack.at(-1)!].v === '(' && /^(if|while|for|switch)$/.test(tokens[stack.at(-1)! - 1]?.v ?? '') && tokens[i + 1]?.line !== t.line) stack.pop()
+    }
     if ('([{'.includes(t.v)) stack.push(i)
     else if (t.v in CLOSES) {
       // Leave unclosed ( and [ behind when a } arrives

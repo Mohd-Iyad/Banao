@@ -6,6 +6,7 @@ import type { Project } from '../model/types'
 import { boardType } from '../parts/boards'
 import { sim } from '../sim/client'
 import type { Speed } from '../sim/protocol'
+import { codeBridge } from './bridge'
 import { making, presenter } from './making'
 import { code, compiler, faults, frame, problems, project, redo, run, serialText, speed, undo } from './store'
 
@@ -54,8 +55,8 @@ export const setSpeed = (s: Speed) => { speed.value = s; sim.speed(s) }
 export const stepBack = () => { stopRun(); undo() }
 export const stepForward = () => { stopRun(); redo() }
 
-/** Changing the code stops the circuit: what runs is always what is written */
+/** Changing the code stops the circuit: what runs is always what is written. The code box takes away only the messages of the changed lines. */
 export function watchCode() {
   let last = code.peek()
-  return effect(() => { const now = code.value; if (now === last) return; last = now; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (problems.peek().length) problems.value = []; runNote.value = null })
+  return effect(() => { const now = code.value; if (now === last) return; last = now; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (!codeBridge.peek() && problems.peek().length) problems.value = []; runNote.value = null })
 }

@@ -17,6 +17,6 @@ export function MakingCard() {
         const how = i < at ? 'done' : i > at ? '' : wrong ? 'bad' : 'now'
         return <li key={s} class={how}><span class="making-dot">{how === 'done' ? <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg> : how === 'bad' ? <svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg> : null}</span>{name}</li>
       })}</ol>}
-    {wrong && <div class="making-end"><p>The circuit has not started. Fix the red line in the code, then click Run.</p><button type="button" class="btn small" onClick={close}>Close</button></div>}
+    {wrong && <div class="making-end"><p>The circuit has not started. Fix the red lines in the code, then click Run.</p><button type="button" class="btn small" onClick={close}>Close</button></div>}
   </div>
 }

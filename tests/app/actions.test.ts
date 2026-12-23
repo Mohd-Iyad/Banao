@@ -7,6 +7,7 @@ vi.mock('../../src/compiler/client', () => ({ compile: async (_code: string, boa
 vi.mock('../../src/sim/client', () => ({ sim: { run: () => {}, stop: () => {}, speed: () => {}, restart: () => {} } }))
 const { startRun, started, stopRun } = await import('../../src/app/actions'), { problems, project, run } = await import('../../src/app/store'), { making } = await import('../../src/app/making'), { watchCode, runNote } = await import('../../src/app/actions'), { setCode } = await import('../../src/app/store')
 
+const { codeBridge } = await import('../../src/app/bridge')
 const problem = (soft?: boolean): CodeProblem => ({ line: 3, title: 'Line 3 looks odd.', help: '', raw: '', soft }), program = { bytes: new Uint8Array(), lines: [], flashUsed: 0, ramUsed: 0 }
 describe('Run', () => {
   beforeEach(() => { stopRun(); problems.value = []; told = []; wait = null; asked = [] })
@@ -39,6 +40,10 @@ describe('Run', () => {
   })
   it('new code stops the steps', async () => {
     const stop = watchCode(); told = ['check']; answer = { ok: true, program }; const going = startRun(); setCode('void setup() {}'); await going; stop(); expect(run.value).toBe('stopped'); expect(making.value).toBeNull()
+  })
+  it('leaves the messages to the code box when it is there, and clears them when it is not', () => {
+    const stop = watchCode(); problems.value = [problem()]; codeBridge.value = { find: () => null, reveal: () => {} }
+    setCode('int a;'); expect(problems.value).toHaveLength(1); codeBridge.value = null; setCode('int b;'); expect(problems.value).toEqual([]); stop()
   })
   it('trouble with the compiler itself is not called a mistake in the code', async () => {
     answer = { ok: false, problems: [{ ...problem(), ours: true }] }; await startRun(); expect(problems.value).toEqual([]); expect(making.value).toBeNull(); expect(runNote.value).toBeTruthy()

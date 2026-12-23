@@ -74,5 +74,5 @@ export function espMistakes(whole: string, board: EspBoard): CodeProblem[] {
     if (no && !out.some(p => p.line === line)) out.push({ line, title: `Line ${line}: Banao cannot do ${no[1]} yet.`, help: `A real ${NAME[board]} can. Here you can use its pins, tasks, timers, Serial, WiFi.begin, and the libraries for sensors, screens, lights and motors.`, raw: `not in Banao: ${no[1]}` })
   })
   for (const p of strangePins(s, board)) if (!out.some(q => q.line === p.line)) out.push(p)
-  return out.sort((a, b) => a.line - b.line).slice(0, 5)
+  return out.sort((a, b) => a.line - b.line)
 }

@@ -6,7 +6,8 @@ import { scan, type Name, type Scan, type Token } from './scan.ts'
 import type { CodeProblem } from './types.ts'
 import { closest, constantsOf, FUNCTIONS, functionsOf, HEADER_OF, HEADERS, headersOf, KEYWORDS, LIBRARIES_IN_WORDS, MEMBERS, RESERVED, TYPES, type Guess } from './words.ts'
 
-const MOST = 5
+/** A mistake, and the word it is about if there is one */
+export type Seen = CodeProblem & { word?: string }
 const SILENT = 'The compiler accepts this, but it does not do what it looks like.'
 interface Message { line: number; col: number; text: string; raw: string; /** Line named in the note under it */ note?: number }
 
@@ -40,30 +41,36 @@ export function tooBig(code: string, flashUsed: number, ramUsed: number, board: 
 }
 
 /** Mistakes gcc does not report. Look for these when the code compiled. */
-export const silentMistakes = (code: string): CodeProblem[] => checks(scan(code)).map(p => ({ ...p, raw: SILENT })).slice(0, MOST)
+export const silentMistakes = (code: string): CodeProblem[] => checks(scan(code)).map(p => ({ ...p, raw: SILENT }))
 
-export function explain(code: string, log: string, board: BoardType = 'uno'): CodeProblem[] {
+/** The mistakes that can be trusted from one compile. all.ts repairs them and looks again. */
+export function look(code: string, log: string, board: BoardType = 'uno'): Seen[] {
   const s = scan(code), messages = parseLog(log), raw = (line: number) => (messages.find(m => m.line === line) ?? messages[0])?.raw ?? log.trim().split('\n').at(-1) ?? ''
-  const done = (list: Found[]) => list.sort((a, b) => a.line - b.line).slice(0, MOST).map(p => ({ ...p, raw: raw(p.line) }))
+  const done = (list: (Found & { word?: string })[]) => list.sort((a, b) => a.line - b.line).map(p => ({ ...p, raw: raw(p.line) }))
   const text = textProblem(s); if (text) return done([text])
   const seen = checks(s)
   const brackets = bracketProblem(s); if (brackets) return done([...seen.filter(p => p.line < brackets.line), brackets])
-  const all: Found[] = [...seen], spoiled = new Set(seen.map(p => p.line)), words = new Set<string>()
+  const all: (Found & { word?: string })[] = [...seen], spoiled = new Set(seen.map(p => p.line)), words = new Set<string>(), later = new Set<number>()
   let nameless = false
   for (const m of messages) {
     if (all.some(p => p.line === m.line)) continue
     const e = new Explainer(s, m, board), known = e.explain()
-    if (!known) { if (!all.length) all.push({ line: m.line, title: `Banao could not understand line ${m.line}.`, help: 'Look closely at this line and the one above it. Compare them with a line that works.' }); continue }
+    if (!known) { if (!all.length) all.push({ line: m.line, title: `Banao could not understand line ${m.line}.`, help: 'Look closely at this line and the one above it. Compare them with a line that works.' }); else { later.add(m.line); spoiled.add(m.line) } continue }
+    // A mistake that may be an echo waits, and so does everything it can cause
+    if (all.length && !known.alone) { later.add(known.line).add(m.line); spoiled.add(known.line); if (known.word) words.add(known.word); if (/needs a name/.test(known.title)) nameless = true; continue }
+    if (later.has(m.line)) continue
     // Later messages are often only echoes of the first mistake
-    if (all.length && (!known.alone || all.some(p => p.line === known.line) || (known.word && (nameless || words.has(known.word) || [...spoiled].some(l => new RegExp(`\\b${known.word}\\b`).test(s.lines[l - 1])))))) continue
+    if (all.length && (all.some(p => p.line === known.line) || (known.word && (nameless || words.has(known.word) || [...spoiled].some(l => new RegExp(`\\b${known.word}\\b`).test(s.lines[l - 1])))))) continue
     if (all.some(p => p.title === known.title)) continue
     if (/needs a name/.test(known.title)) nameless = true
-    const { line, title, help, fix, word } = known; spoiled.add(line).add(m.line); if (word) words.add(word); all.push({ line, title, help, ...(fix && { fix }) })
+    const { line, title, help, fix, word } = known; spoiled.add(line).add(m.line); if (word) words.add(word); all.push({ line, title, help, ...(fix && { fix }), ...(word && { word }) })
   }
   if (!all.length) all.push(...linkProblem(s, log))
   if (!all.length) all.push({ line: 1, title: 'Banao could not understand this code.', help: 'Undo your last change and try again.' })
   return done(all)
 }
+
+export const explain = (code: string, log: string, board: BoardType = 'uno'): CodeProblem[] => look(code, log, board).map(({ word: _, ...p }) => p)
 
 /** Quotes, notes, # lines and pasted characters: gcc gets lost after these */
 function textProblem(s: Scan): Found | null {
@@ -267,7 +274,7 @@ class Explainer {
 
   /** Wrong number of things in the brackets. few = null when gcc does not say. */
   things(what: string, few: boolean | null): Known {
-    const { s } = this, L = this.m.line, head = what.replace(/\(.*$/, ''), name = head.match(/(\w+)$/)?.[1] ?? head, kind = head.match(/(\w+)::\w+$/)?.[1]
+    const { s } = this, L = this.m.line, head = what.replace(/\(.*$/, ''), name = (head.match(/(\w+)$/)?.[1] ?? head).replace('analogScaled', 'analogRead'), kind = head.match(/(\w+)::\w+$/)?.[1]
     const own = s.names.find(n => n.fn && n.name === name)
     if (own) {
       const inside = what.slice(what.indexOf('(') + 1, -1), n = inside ? inside.split(',').length : 0

@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 23 December 2026, version 0.4.0.
+Last updated: 23 December 2026, version 0.4.1.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.4.0 |
+| Version | 0.4.1 |
 | Lessons | 18, in 3 groups, and 5 challenges |
 | Boards | Uno-compatible, ESP32, ESP8266 |
 | Parts | 49, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 35 |
-| Type check and build | Pass, on version 0.4.0 |
-| Tests | All 3,031 pass on version 0.4.0 |
+| Type check and build | Pass, on version 0.4.1 |
+| Tests | All 3,216 pass on version 0.4.1 |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Checklist against design.md
@@ -45,7 +45,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 - [x] Code box with plain-words mistakes, suggestions and **Reset code**
 - [x] Serial monitor and graph
 - [x] Run shows its steps: read, check and build, add libraries, start
-- [ ] **Show all mistakes in the code** (asked for by the owner). Partly done: the list stops at 5, and one mistake can hide another. A sketch with 7 missing semicolons lists only 5
+- [x] **Show all mistakes in the code** (asked for by the owner). Banao repairs each mistake in a hidden copy, compiles that copy and looks again. A missing } can still hide an else without its if, and a box made without a name can hide one unknown word. They show on the next Run
 - [x] A panel beside the circuit for every sensor, knob and button while the code runs, in both views
 - [x] An object to drag in front of the infrared, motion and distance sensors
 - [x] The page highlights a part's own outline
@@ -292,7 +292,7 @@ There are two real speed changes, both in 3453f01:
 | Lessons page: clean outline, visible wire, a gap before the challenges, ticks for one session | Done |
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
-| Show every mistake in the code | Partly. Paused by the owner |
+| Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
 | Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Made by Mohammed Iyad. Thanks to Salsabeel Kobattey." |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
@@ -311,15 +311,14 @@ The live copy is in the owner's `iyadlabs` repo, at `projects/banao/live/`. Once
 
 ## Unfinished work on the owner's computer
 
-On the local branch `unfinished-before-pull`, not on GitHub: the compiler change that lists every mistake. Both sides changed the same files, so it must be fitted into Sallu-k's new compiler code. Only the part that finds all mistakes is still needed (`src/compiler/all.ts` and what it uses).
+On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler change that lists every mistake. It is no longer needed: version 0.4.1 does this with a new `src/compiler/all.ts`. Do not merge the old branch over it.
 
 ## Next steps
 
-1. Fit "show all mistakes" into the new compiler code, and test it.
-2. Stop Hide a fault from giving the answer away.
-3. Add **Browse examples** to the empty table, and show an exercise's goal.
-4. Finish the student walk-through, now with lessons 15 to 18.
-5. Add the list of authors and licences, and the size check.
+1. Stop Hide a fault from giving the answer away.
+2. Add **Browse examples** to the empty table, and show an exercise's goal.
+3. Finish the student walk-through, now with lessons 15 to 18.
+4. Add the list of authors and licences, and the size check.
 
 ## Log of changes
 
@@ -327,6 +326,7 @@ All on 23 December 2026. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 18:40 | Sallu-k | Version 0.4.1 | Run lists all the mistakes it finds, each on its own line, on all three boards [src/compiler/all.ts]. ESP mistakes no longer hide the others. Repairing one mistake used to wipe the messages of all the others; now they stay [src/app/actions.ts]. New tests mix known mistakes at random and check that each is found and nothing extra is said |
 | 18:01 | Sallu-k | Version 0.4.0 | Five parts, each with a drawing, a 3D model and an example: joystick, 4-digit display, clock, card reader and tilt sensor. Their libraries, and FastLED and AccelStepper. Six examples. Dragging the joystick moves it both ways, and it springs back. A clock and a tilt sensor on the same address get a warning. A clock starts at a fixed time in Hide a fault, so that answers can be compared |
 | 17:14 | Sallu-k | Version 0.3.0 | Seven parts, each with a drawing, a 3D model and an example, and their libraries. Motors run faster. Fixed: false pin warnings when USB power runs short. In the sensor panel, a part with many buttons shows them as a small grid |
 | 16:50 | Mohammed Iyad | Version 0.2.2 | Labels on the table no longer cover other cards: each takes the nearest free place. While the code runs, the name of what you point at shows at the top left. New footer line |
