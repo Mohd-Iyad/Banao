@@ -7,7 +7,7 @@ import type { FromWorker, Job, ToWorker } from './messages'
 import type { Fault, Frame, ScopeSettings, SimApi, Speed } from './protocol'
 
 const SERIAL_MAX = 20_000
-let runner: Worker | null = null, helper: Worker | null = null, run = 0, jobs = 0
+let runner: Worker | null = null, helper: Worker | null = null, checking: { worker: Worker; fail(e: Error): void } | null = null, run = 0, jobs = 0
 let speed: Speed = 1, scope: ScopeSettings | null = null, meter: [Ref, Ref] | null = null
 const waiting = new Map<number, { done(x: unknown): void; fail(e: Error): void }>()
 
@@ -37,6 +37,17 @@ function ask<T>(job: Job): Promise<T> {
   return new Promise<T>((done, fail) => { waiting.set(id, { done: done as (x: unknown) => void, fail }); w.postMessage({ do: 'job', id, job } satisfies ToWorker) })
 }
 
+/** Each check gets a worker of its own, so it can be stopped at any moment and its memory is given back */
+function checkAlone<T>(job: Job): Promise<T> {
+  sim.cancelCheck()
+  return new Promise<T>((done, fail) => {
+    const mine = { worker: start(m => { if (!('job' in m) || checking !== mine) return; close(); if ('error' in m) fail(new Error(m.error)); else done(m.result as T) }), fail }
+    const close = () => { mine.worker.terminate(); if (checking === mine) checking = null }
+    mine.worker.onerror = () => { close(); fail(new Error('The simulation stopped')) }
+    checking = mine; mine.worker.postMessage({ do: 'job', id: ++jobs, job } satisfies ToWorker)
+  })
+}
+
 export const sim: SimApi = {
   run(project, program) {
     run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.faults.value = []; store.run.value = 'running' })
@@ -60,7 +71,8 @@ export const sim: SimApi = {
   scope(s) { scope = s; tell({ do: 'scope', scope: s }) },
   ammeter(between) { meter = between; tell({ do: 'meter', between }) },
   measure: (project, m) => ask({ do: 'measure', project, measure: m, controls: store.controls.peek() }),
-  check: (project, program, check) => ask({ do: 'check', project, program, check }),
+  check: (project, program, check) => checkAlone({ do: 'check', project, program, check }),
+  cancelCheck() { const c = checking; checking = null; c?.worker.terminate(); c?.fail(new Error('Cancelled')) },
   inspect: project => ask({ do: 'inspect', project }),
 }
 

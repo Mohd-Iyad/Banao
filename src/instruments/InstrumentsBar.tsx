@@ -1,0 +1,52 @@
+import type { ComponentType } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { nudge } from '../app/bridge'
+import { instrumentsOpen, mode } from '../app/store'
+import './instruments.css'
+import { Inputs } from './Inputs'
+import { startMeter } from './meter'
+import { Meter } from './MeterTab'
+import { summary } from './problems'
+import { Problems } from './ProblemsTab'
+import { watchPicking } from './probe'
+import { startSteady } from './steady'
+import { tab, type Tab, tall } from './tabs'
+
+const got = new Map<string, ComponentType>()
+/** The big instruments are only downloaded when somebody opens them */
+function Later({ name, load }: { name: string; load(): Promise<ComponentType> }) {
+  const [, again] = useState(0), [bad, setBad] = useState(false), View = got.get(name)
+  const go = () => { setBad(false); load().then(v => { got.set(name, v); again(n => n + 1) }, () => setBad(true)) }
+  useEffect(() => { if (!View) go() }, [name])
+  if (View) return <View />
+  return bad ? <div class="in-empty" role="alert"><p>The {name.toLowerCase()} could not be downloaded. Check the internet connection.</p><button type="button" class="btn small" onClick={go}>Try again</button></div> : <p class="in-empty">Getting the {name.toLowerCase()} ready...</p>
+}
+const Supply = () => <Later name="Power supply" load={() => import('./Supply').then(m => m.Supply)} />
+const Scope = () => <Later name="Oscilloscope" load={() => import('./scope/Scope').then(m => m.Scope)} />
+const Drawing = () => <Later name="Schematic" load={() => import('./Schematic').then(m => m.Schematic)} />
+
+interface Props { advanced?: boolean; /** In a lesson's Fix and Challenge steps: say what is wrong, but not why */ hideCauses?: boolean }
+/** The bottom bar. Its tray opens below the circuit and never covers it. */
+export default function InstrumentsBar({ advanced = mode.value === 'advanced', hideCauses = false }: Props) {
+  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['scope', 'Oscilloscope'], ['schematic', 'Schematic']] as [Tab, string][] : [])]
+  const now = tab.value === 'problems' || tabs.some(([t]) => t === tab.value) ? tab.value : 'meter', big = now in tall.value, high = !!tall.value[now], last = useRef<Tab>('meter'), row = useRef<HTMLDivElement>(null), n = summary.value
+  useEffect(() => { const stops = [startSteady(), startMeter(), watchPicking()]; return () => stops.forEach(f => f()) }, [])
+  useEffect(() => { if (now !== tab.peek()) tab.value = now; if (now !== 'problems') last.current = now }, [now])
+  useEffect(nudge, [open, now, tall.value])
+  const keys = (e: KeyboardEvent) => {
+    const i = Math.max(0, tabs.findIndex(([t]) => t === now)), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null; if (to === null) return
+    e.preventDefault(); const k = (to + tabs.length) % tabs.length; tab.value = tabs[k][0]; (row.current?.children[k] as HTMLElement).focus()
+  }
+  return <div class="in-bar">
+    <div class="footrow">
+      <button type="button" class="btn small" data-guide="instruments" aria-expanded={open} onClick={() => { if (!open && now === 'problems') tab.value = last.current; instrumentsOpen.value = !open }}>Instruments</button>
+      <button type="button" id="in-tab-problems" class={`btn small${n === 'No problems' ? '' : ' has'}${open && now === 'problems' ? ' in-shown' : ''}`} data-guide="problems" aria-expanded={open && now === 'problems'} onClick={() => { const shut = open && now === 'problems'; tab.value = shut ? last.current : 'problems'; instrumentsOpen.value = !shut }}>{n}</button>
+      <span class="sr" role="status">{n}</span>
+      {open && <><div class="in-tabs" role="tablist" aria-label="Instruments" ref={row} onKeyDown={keys}>{tabs.map(([t, name]) => <button type="button" key={t} role="tab" id={`in-tab-${t}`} aria-selected={t === now} aria-controls="in-tray" tabIndex={t === now || now === 'problems' && t === last.current ? 0 : -1} onClick={() => { tab.value = t }}>{name}</button>)}</div>
+        {big && <button type="button" class="btn small in-size" onClick={() => { tall.value = { ...tall.value, [now]: !high } }}>{high ? 'Smaller' : 'Bigger'}</button>}</>}
+    </div>
+    {open && <div class={`in-tray${high ? ' tall' : ''}`} id="in-tray" role={now === 'problems' ? 'region' : 'tabpanel'} aria-labelledby={`in-tab-${now}`}>
+      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'scope' ? <Scope /> : <Drawing />}
+    </div>}
+  </div>
+}

@@ -43,7 +43,7 @@ export const aim = computed<E.Aim>(() => {
 
 /** Goes up when an answer is tested, or when a test no longer matters */
 let round = 0
-const cancelCheck = () => { round++; checking.value = false }
+const cancelCheck = () => { round++; if (checking.peek()) sim.cancelCheck(); checking.value = false }
 
 const set = (s: E.LessonState) => { at.value = s; pointed.value = null }
 /** Prepares the page for the step that starts now */

@@ -36,7 +36,9 @@ export function edges(lo: ArrayLike<number>, hi: ArrayLike<number>, n: number, m
 }
 
 export function measure(t: ScopeTrace, ch: number, secPerDiv: number): Wave | null {
-  const lo = t.lo[ch], hi = t.hi[ch], n = t.n; if (!lo || !hi || !n) return null
+  // Columns from before the start are empty
+  let from = 0; while (from < t.n && !Number.isFinite(t.lo[ch]?.[from])) from++
+  const lo = t.lo[ch]?.subarray(from), hi = t.hi[ch]?.subarray(from), n = t.n - from; if (!lo || !hi || n < 2) return null
   let high = -Infinity, low = Infinity, sum = 0, full = 0
   for (let i = 0; i < n; i++) { const a = lo[i], b = hi[i]; if (!Number.isFinite(a) || !Number.isFinite(b)) return null; if (b > high) high = b; if (a < low) low = a; sum += a + b }
   const mean = sum / n / 2, tall = high - low, wave: Wave = { high, low, mean, hz: null, duty: null, rough: 1, why: 'flat' }
@@ -47,18 +49,16 @@ export function measure(t: ScopeTrace, ch: number, secPerDiv: number): Wave | nu
   if (best.length < 2) return { ...wave, why: 'slow' }
   const cycles = best.length - 1, span = best.at(-1)!.at - best[0].at; if (span / cycles < 4) return { ...wave, why: 'fast' }
   let above = 0; for (let i = 0; i < e.length - 1; i++) if (e[i].at >= best[0].at && e[i].at < best.at(-1)!.at && e[i].up) above += e[i + 1].at - e[i].at
-  return { ...wave, hz: cycles / (span * secPerDiv * DIVS / n), duty: above / span, rough: 1 / span, why: null }
+  return { ...wave, hz: cycles / (span * secPerDiv * DIVS / t.n), duty: above / span, rough: 1 / span, why: null }
 }
 
-/** Column where the trigger happened: the crossing in the right direction that is nearest to where the trace is lined up */
-export function triggerColumn(t: ScopeTrace, s: ScopeSettings['trigger'], near: number): number | null {
-  const lo = t.lo[s.channel], hi = t.hi[s.channel]; if (!t.triggered || !lo) return null
-  let best: number | null = null; const up = s.edge === 'rise'
-  for (let i = 0; i < t.n; i++) {
-    const before = i ? (lo[i - 1] + hi[i - 1]) / 2 : NaN, now = (lo[i] + hi[i]) / 2
-    if ((up ? hi[i] >= s.level && (before < s.level || lo[i] < s.level && now >= (Number.isNaN(before) ? now : before)) : lo[i] <= s.level && (before > s.level || hi[i] > s.level && now <= (Number.isNaN(before) ? now : before))) && (best === null || Math.abs(i - near) < Math.abs(best - near))) best = i
-  }
-  return best
+/** The simulation lines the trigger up here: one tenth from the left */
+export const TRIGGER_AT = 0.1
+/** Does the wave go through the trigger level, in the right direction, at the place where the trace is lined up? */
+export function crosses(t: ScopeTrace, s: ScopeSettings['trigger']): boolean {
+  const lo = t.lo[s.channel], hi = t.hi[s.channel], c = Math.round(t.n * TRIGGER_AT), up = s.edge === 'rise' ? 1 : -1; if (!t.triggered || !lo) return false
+  const before = (lo[c - 1] + hi[c - 1]) / 2, after = (lo[c + 1] + hi[c + 1]) / 2
+  return lo[c] <= s.level + 0.03 && hi[c] >= s.level - 0.03 && (after - before) * up > 0
 }
 
 export const TIMES = [10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 50e-3, 100e-3, 200e-3, 500e-3]

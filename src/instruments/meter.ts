@@ -1,5 +1,5 @@
 // What the meter shows. All the rules are here, so they can be tested without a page.
-import { computed, effect, signal } from '@preact/signals'
+import { batch, computed, effect, signal } from '@preact/signals'
 import { faults, frame, nets, project, run } from '../app/store'
 import type { Ref } from '../model/types'
 import { splitRef } from '../model/types'
@@ -12,20 +12,32 @@ import { slow } from './steady'
 
 export type Range = 'volts' | 'amps' | 'ohms' | 'beep'
 export const range = signal<Range>('volts')
+/** Amps in place of a wire is a separate choice, because the meter then becomes part of the circuit */
+export const gap = signal(false)
 const known = (r: Ref | null): r is Ref => !!r && nets.value.of(r) >= 0
 export const red = signal<Ref | null>(null)
 const chosenBlack = signal<Ref | null>(null)
-export const black = computed(() => known(chosenBlack.value) ? chosenBlack.value : groundPoint(project.value, PARTS))
+/** The meter goes into the circuit as if it were a wire, so there the black tip is never put anywhere by itself: that could be a short circuit */
+const inside = computed(() => range.value === 'amps' && gap.value)
+export const black = computed(() => known(chosenBlack.value) ? chosenBlack.value : inside.value ? null : groundPoint(project.value, PARTS))
 export const setBlack = (r: Ref | null) => { chosenBlack.value = r }
 /** Amps: through this part, or null for a gap between the two tips */
 export const through = signal<string | null>(null)
-/** Amps in a gap is a separate choice, because the meter then becomes part of the circuit */
-export const gap = signal(false)
 export const fuseBlown = signal(false)
 export const FUSE = 10
 
+/** Both ends of one wire: the meter takes the place of that wire */
+const onWire = (a: Ref, b: Ref) => project.value.wires.some(w => (w.from === a && w.to === b) || (w.from === b && w.to === a))
+/** Amps in place of a wire starts with free tips, unless they are already on the two ends of a wire */
+export function choose(r: Range, inGap = gap.peek()) {
+  batch(() => { if (r === 'amps' && inGap && !inside.peek() && !(red.peek() && black.peek() && onWire(red.peek()!, black.peek()!))) { red.value = null; chosenBlack.value = null } range.value = r; gap.value = inGap })
+}
+/** In place of a wire, one end is enough: the other tip goes to the other end */
+export function setTip(t: 'red' | 'black', r: Ref) {
+  batch(() => { if (t === 'red') red.value = r; else chosenBlack.value = r; const w = inside.peek() && !(t === 'red' ? black : red).peek() && project.peek().wires.find(w => w.from === r || w.to === r); if (w) { const other = w.from === r ? w.to : w.from; if (t === 'red') chosenBlack.value = other; else red.value = other } })
+}
 /** The meter is in the circuit now, between these tips */
-export const ammeterIn = computed(() => range.value === 'amps' && gap.value && !fuseBlown.value && known(red.value) && known(black.value) && !nets.value.joined(red.value, black.value))
+export const ammeterIn = computed(() => inside.value && !fuseBlown.value && known(red.value) && known(black.value) && (!nets.value.joined(red.value, black.value) || onWire(red.value, black.value)))
 
 export type Reading =
   | { is: 'value'; text: string; note: string }
@@ -65,11 +77,11 @@ function amps(): Reading {
     const v = slow.value?.amps[id]; return v === undefined ? none('No reading', 'Banao does not measure amps for this part.') : { is: 'value', text: show(Math.abs(v), 'A'), note: 'The flow through this part.' }
   }
   if (fuseBlown.value) return none('Fuse blown', `More than ${FUSE} A went through the meter, so its fuse melted to protect it. Find the short circuit first.`, 'fuse')
-  const wait = pickFirst(); if (wait) return wait
-  if (nets.value.joined(red.value!, black.value!)) return none('No gap here', 'These two points are already joined, so the electricity goes round the meter. Take a wire out, then put the tips on both sides of the gap.')
+  if (!known(red.value) || !known(black.value)) return none('Choose a wire', 'Click Pick, then click the end of a wire. The meter takes the place of that wire.', known(red.value) ? 'black' : 'red')
+  if (nets.value.joined(red.value!, black.value!) && !ammeterIn.value) return none('Already joined', 'The electricity would go round the meter. Put the tips on the two ends of one wire.')
   const more = powerOn('amps') ?? stuck(); if (more) return more
   const v = slow.value?.amps.meter; if (v === undefined) return none('One moment', 'The meter is going into the circuit.')
-  return { is: 'value', text: show(v, 'A'), note: v < -1e-7 ? 'Minus means it flows from the black tip to the red tip.' : 'The meter is now part of the circuit, like a wire.' }
+  return { is: 'value', text: show(v, 'A'), note: v < -1e-7 ? 'Minus means it flows from the black tip to the red tip.' : 'The electricity now flows through the meter.' }
 }
 /** The last answer about ohms, and what it was for */
 export const measured = signal<{ key: string; result: MeasureResult } | null>(null)

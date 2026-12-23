@@ -1,0 +1,12 @@
+.sk { position: relative; height: 100%; overflow: hidden; background: var(--canvas); cursor: grab; touch-action: none; user-select: none }
+.sk:active { cursor: grabbing }
+.sk svg { display: block; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.sk text { font: 400 13px var(--ui); fill: var(--ink); stroke: none }
+.sk text.name { font-weight: 700 } .sk text.value, .sk text.pin { fill: var(--ink2) } .sk text.net { font-weight: 600 }
+.sk .dot { fill: var(--ink); stroke: none } .sk .fill, .sk .block, .sk .loose { fill: var(--panel) } .sk .thin { stroke-width: 1.2 }
+.sk .tag rect { fill: var(--tint); stroke: var(--action); stroke-width: 1.3 } .sk .tag text { font-weight: 600 }
+.sk .sym { cursor: pointer; outline: none }
+.sk .back { fill: transparent; stroke: none } .sk .sym:hover .back { fill: var(--sunken) }
+.sk .sym.on .back { fill: var(--tint); stroke: var(--action); stroke-width: 2 }
+.sk .sym:focus-visible .back { stroke: var(--focus); stroke-width: 3 }
+.sk-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px }

@@ -49,7 +49,7 @@ export class Circuit {
   private seen = new Int32Array(1); private mark = 0; private stack: Node[] = []
 
   /** `probe`: power off, with only an ohmmeter's own small voltage between these two pins */
-  constructor(p: Project, defs: Record<string, PartDef>, readonly nets: Nets, private host: Host, models: Map<string, Model>, extra?: { probe?: [Ref, Ref]; meter?: [Ref, Ref] | null }) {
+  constructor(p: Project, defs: Record<string, PartDef>, readonly nets: Nets, private host: Host, models: Map<string, Model>, private extra?: { probe?: [Ref, Ref]; meter?: [Ref, Ref] | null }) {
     const types = new Map(p.parts.map(x => [x.id, x.type])), ground = groundRef(p)
     if (ground) this.nodes.set(nets.of(ground), 0)
     const board = p.parts.find(x => x.type === 'uno')
@@ -94,7 +94,8 @@ export class Circuit {
       id,
       prop: k => part.props?.[k] ?? def.props.find(x => x.id === k)?.default ?? 0,
       control: k => host.control(id, k),
-      used: pin => outside(pin).length > 0,
+      // An ammeter counts as a connection: it may have taken the place of the pin's only wire
+      used: pin => outside(pin).length > 0 || !!self.extra?.meter?.some(m => nets.joined(m, ref(id, pin))),
       joined: (a, b) => nets.joined(ref(id, a), ref(id, b)),
       present: (...kinds) => [...types.values()].some(t => kinds.includes(t)),
       floating: t => self.floating(node(t)),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { check } from '../../src/sim/check'
 import { measure } from '../../src/sim/ohms'
 import type { ScopeSettings } from '../../src/sim/protocol'
+import { COLUMNS, Scope } from '../../src/sim/scope'
 import { after, circuit, createWorld, program, run } from './kit'
 
 const lamp = circuit({ uno: 'uno', r1: ['resistor', { ohms: 330 }], led1: 'led' }, ['uno:9 - r1:1', 'r1:2 - led1:A', 'led1:K - uno:GND.1'])
@@ -19,6 +20,11 @@ describe('meter', () => {
     const w = createWorld(lamp, program('on9')); w.ammeter(['led1:K', 'uno:GND.1']); let f = after(w, 0.2); expect(f.amps.meter).toBeCloseTo(f.amps.led1, 5); expect(f.amps.meter).toBeGreaterThan(0.007)
     w.ammeter(null); f = after(w, 0.2); expect(f.amps.meter).toBeUndefined(); expect(f.wires.w3).toBeCloseTo(f.amps.led1, 5)
   })
+  it('measures current in place of the only wire of a pin', () => {
+    const wire = lamp.wires.find(w => w.from === 'uno:9' || w.to === 'uno:9')!
+    const w = createWorld(lamp, program('on9')); w.ammeter([wire.from, wire.to]); const f = after(w, 0.2)
+    expect(f.amps.led1).toBeGreaterThan(0.007); expect(Math.abs(f.amps.meter)).toBeCloseTo(f.amps.led1, 5)
+  })
 })
 describe('oscilloscope', () => {
   it('shows a steady PWM wave that starts at the trigger', () => {
@@ -32,6 +38,11 @@ describe('oscilloscope', () => {
   it('holds one picture in single mode, and waits in normal mode', () => {
     const w = createWorld(lamp, program('dim9')); w.watchWith(scope({ trigger: { channel: 0, level: 2.5, edge: 'fall', mode: 'single' } })); run(w, 0.1); const a = w.frame().scope!; run(w, 0.05); const b = w.frame().scope!
     expect(a.held).toBe(true); expect([...b.lo[0]]).toEqual([...a.lo[0]]); w.watchWith(scope({ trigger: { channel: 0, level: 9, edge: 'rise', mode: 'normal' } })); run(w, 0.1); expect(w.frame().scope!.triggered).toBe(false)
+  })
+  it('does not mark a trigger that happened before the screen was ready', () => {
+    const s = new Scope(scope()), col = 0.001 * 10 / COLUMNS
+    s.add(0, 0, 0); s.add(10 * col, 0, 0); s.add(0, 5, 0) // rises in column 10, then stays high
+    s.add(900 * col, 5, 0); expect(s.trace().triggered).toBe(false)
   })
   it('takes away the average in AC mode', () => { const w = createWorld(lamp, program('dim9')); w.watchWith(scope({ coupling: ['ac', 'dc'], trigger: { channel: 0, level: 0, edge: 'rise', mode: 'auto' } })); run(w, 0.2); const t = w.frame().scope!; expect(Math.min(...t.lo[0])).toBeLessThan(-0.8); expect(Math.max(...t.hi[0])).toBeLessThan(4.2) })
 })

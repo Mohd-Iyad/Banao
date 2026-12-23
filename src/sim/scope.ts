@@ -48,7 +48,10 @@ export class Scope {
     const { channel, level, edge } = this.set.trigger, s = edge === 'rise' ? 1 : -1, base = this.set.coupling[channel] === 'ac' ? this.mean : 0
     const from = (p[channel] - base - level) * s, to = (q[channel] - base - level) * s
     if (from < -0.02 || to < -0.02) this.armed = true
-    if (this.hit < 0 && this.armed && to >= 0 && this.at >= BEFORE) { this.hit = this.at; this.armed = false; this.quiet = 0 }
+    if (this.hit < 0 && this.armed && to >= 0) {
+      this.armed = false // also when it is too early to use, or a later moment would be marked by mistake
+      if (this.at >= BEFORE) { this.hit = this.at; this.quiet = 0 }
+    }
   }
   private next() {
     this.at++

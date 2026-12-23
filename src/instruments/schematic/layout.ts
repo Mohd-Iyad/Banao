@@ -1,7 +1,7 @@
 // Turns the wiring into a circuit drawing: what goes where, which wires are drawn, and which points only share a name.
 import type { Defs } from '../../model/geometry'
 import { buildNets } from '../../model/nets'
-import { type Part, type Project, type Ref, partOf, ref, splitRef } from '../../model/types'
+import { type Part, type Project, type Ref, partOf, ref } from '../../model/types'
 import { type End, G, Grid } from './route'
 import { block, type Box, CHAR, endsOf, isTwo, mirror, nameOf, type Shape, shapeOf, type Side, type Term, type Text, textBox, two, valueOf } from './symbols'
 
@@ -64,7 +64,14 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
   for (const part of [...parts].sort((a, b) => Number(isTwo(a.type)) - Number(isTwo(b.type)) || wiresOf(a).length - wiresOf(b).length)) if (!place.has(part.id)) { place.set(part.id, { col: 1, right: count(true) <= count(false) || !main, via: -1 }); order.push(part.id); spread([part.id]) }
 
   // --- The symbols, turned so that supplies are above and grounds below ---
+  const label = (g: string[]) => g.includes('5V') ? '5V' : g[0] === '3V3' ? '3.3V' : g[0].replace(/\.\d$/, '')
+  const boardShape = (part: Part, sides: Record<Side, { pins: string[]; label: string }[]>, ys: { l: number[]; r: number[] }): Shape => {
+    const name = nameOf(p.parts, part), all = [0, ...ys.l, ...ys.r], s = block(part.id, name, sides, ys, Math.max(180, up(Math.max(sides.t.length, sides.b.length) * 70 + 20)))
+    s.texts.push({ s: name, x: s.body[2] / 2, y: Math.round((Math.min(...all) + Math.max(...all)) / 2) + 5, anchor: 'middle', kind: 'name' }); return s
+  }
+  const sideOf = (g: string[], other: Side): Side => /GND/.test(g[0]) ? 'b' : /^(5V|3V3|VIN|IOREF)$/.test(g[0]) ? 't' : other
   const make = (part: Part): Shape => {
+    if (part.type === 'uno') { const sides: Record<Side, { pins: string[]; label: string }[]> = { l: [], r: [], t: [], b: [] }; for (const g of pinsOf(part)) sides[sideOf(g, 'l')].push({ pins: g, label: label(g) }); const s = boardShape(part, sides, { l: sides.l.map((_, i) => i * 20), r: [] }); return place.get(part.id)!.right ? s : mirror(s) }
     const def = defs[part.type], name = nameOf(p.parts, part, def), value = valueOf(part, def), at = place.get(part.id)!, face = (s: Shape) => at.right ? s : mirror(s)
     if (!isTwo(part.type)) return face(shapeOf(part, def, name, value))
     const [a, b] = endsOf(part.type).map(e => kindOf(ref(part.id, e[0])).kind), [na, nb] = endsOf(part.type).map(e => of(ref(part.id, e[0]))), rank = { power: 0, signal: 1, open: 2, ground: 3 }
@@ -103,10 +110,10 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
 
     // --- The board stretches, so its pins meet the parts straight on ---
     if (main) {
-      const label = (g: string[]) => g.includes('5V') ? '5V' : g[0] === '3V3' ? '3.3V' : g[0].replace(/\.\d$/, ''), pins: Record<Side, { pins: string[]; label: string }[]> = { l: [], r: [], t: [], b: [] }, wish = new Map<string, number>()
+      const pins: Record<Side, { pins: string[]; label: string }[]> = { l: [], r: [], t: [], b: [] }, wish = new Map<string, number>()
       for (const g of pinsOf(main)) {
         const n = of(ref(main.id, g[0])), q = { pins: g, label: label(g) }, right = !(place.size > 1 && [...onNet.get(n) ?? []].some(id => id !== main.id && senses(id)))
-        const side: Side = /GND/.test(g[0]) ? 'b' : /^(5V|3V3|VIN|IOREF)$/.test(g[0]) ? 't' : right ? 'r' : 'l'; pins[side].push(q)
+        const side = sideOf(g, right ? 'r' : 'l'); pins[side].push(q)
         if (side === 'l' || side === 'r') { const ys = pinY(n, columns.get(side === 'r' ? 1 : -1) ?? []); wish.set(g[0], ys.length ? Math.min(...ys) : 1e6) }
       }
       const ys = { l: [] as number[], r: [] as number[] }
@@ -116,10 +123,8 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
         for (const it of list) { if (it.want === 1e6) it.want = last + 20; last = it.want }
         settle(list, it => (it as typeof list[number]).want); ys[s] = list.map(x => x.y)
       }
-      const base = Math.min(...ys.l, ...ys.r, Infinity), y0 = Number.isFinite(base) ? base : 0, name = nameOf(p.parts, main)
-      const s = block(main.id, name, pins, { l: ys.l.map(y => y - y0), r: ys.r.map(y => y - y0) }, Math.max(160, up(Math.max(pins.t.length, pins.b.length) * 70 + 20))), w = s.body[2]
-      s.texts.push({ s: name, x: w / 2, y: Math.round((s.body[1] + s.body[3]) / 2) + 5, anchor: 'middle', kind: 'name' })
-      items.unshift({ id: main.id, name, shape: s, room: roomOf(s), col: 0, right: true, x: 0, y: y0, order: -1 })
+      const base = Math.min(...ys.l, ...ys.r, Infinity), y0 = Number.isFinite(base) ? base : 0, s = boardShape(main, pins, { l: ys.l.map(y => y - y0), r: ys.r.map(y => y - y0) })
+      items.unshift({ id: main.id, name: nameOf(p.parts, main), shape: s, room: roomOf(s), col: 0, right: true, x: 0, y: y0, order: -1 })
     }
 
     // --- Widths: room between columns for every wire that turns there ---
@@ -145,4 +150,3 @@ export function drawSchematic(p: Project, defs: Defs): Drawing {
 }
 
 export const textsOf = (s: Drawn): Text[] => s.texts.map(t => ({ ...t, x: t.x + s.x, y: t.y + s.y }))
-export { splitRef }

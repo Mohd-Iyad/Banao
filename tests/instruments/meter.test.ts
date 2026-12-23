@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+vi.mock('../../src/sim/client', () => ({ sim: { ammeter() {}, scope() {}, control() {}, measure: async () => ({ ok: false, why: '' }) } }))
 import { frame, instrumentsOpen, nets, openProject, project, run, scope } from '../../src/app/store'
 import * as m from '../../src/instruments/meter'
 import { pick, probes, probing, watchPicking } from '../../src/instruments/probe'
@@ -42,11 +43,17 @@ test('amps through a part', () => {
   m.range.value = 'amps'; expect(m.reading.value).toMatchObject({ text: 'Choose a part' }); m.through.value = 'led1'; send({}, { led1: -0.0132 }); expect(m.reading.value).toMatchObject({ text: '13.2 mA' })
 })
 test('amps in a gap: the meter goes in, comes out, and more than 10 A blows the fuse', () => {
-  const put = vi.spyOn(sim, 'ammeter'); m.range.value = 'amps'; m.gap.value = true; m.red.value = 'uno:13'; m.setBlack('bb1:a5')
-  send({}); expect(put).toHaveBeenLastCalledWith(null); expect(m.reading.value).toMatchObject({ text: 'No gap here' })
+  const put = vi.spyOn(sim, 'ammeter'); m.range.value = 'amps'; m.gap.value = true; m.red.value = 'uno:13'; m.setBlack('bb1:e5')
+  send({}); expect(put).toHaveBeenLastCalledWith(null); expect(m.reading.value).toMatchObject({ text: 'Already joined' })
+  m.setBlack('bb1:a5'); expect(put).toHaveBeenLastCalledWith(['uno:13', 'bb1:a5'])
   m.setBlack('bb1:a10'); expect(put).toHaveBeenLastCalledWith(['uno:13', 'bb1:a10']); send({}, { meter: 0.02 }); expect(m.reading.value).toMatchObject({ text: '20.0 mA' })
   send({}, { meter: -12 }); expect(m.fuseBlown.value).toBe(true); expect(put).toHaveBeenLastCalledWith(null); expect(m.reading.value).toMatchObject({ is: 'none', todo: 'fuse' })
   send({}, {}); m.fuseBlown.value = false; expect(put).toHaveBeenLastCalledWith(['uno:13', 'bb1:a10'])
+})
+test('changing to amps in place of a wire never makes a short circuit by itself, and one end of a wire is enough', () => {
+  const put = vi.spyOn(sim, 'ammeter'); m.red.value = 'uno:13'; send({ 'uno:13': 5 }); m.choose('amps', true); expect(m.ammeterIn.value).toBe(false); expect(m.black.value).toBeNull(); expect(m.reading.value).toMatchObject({ text: 'Choose a wire' })
+  m.setTip('red', 'bb1:a5'); expect(m.black.value).toBe('uno:13'); expect(put).toHaveBeenLastCalledWith(['bb1:a5', 'uno:13']); expect(put.mock.calls.every(([b]) => !b || !b.includes('uno:GND.1'))).toBe(true)
+  m.choose('volts'); expect(put).toHaveBeenLastCalledWith(null); m.setTip('black', 'uno:GND.1'); m.choose('amps'); expect(m.ammeterIn.value).toBe(false)
 })
 test('ohms only while stopped, and an old answer is never shown for new points', async () => {
   let answer: (o: number) => void = () => {}; vi.spyOn(sim, 'measure').mockImplementation(() => new Promise(r => { answer = ohms => r({ ok: true, ohms }) }))

@@ -79,6 +79,8 @@ export interface SimApi {
   measure(project: Project, m: Measure): Promise<MeasureResult>
   /** Run a hidden copy of the circuit as fast as possible and look at what it does */
   check(project: Project, program: Program | null, check: Check): Promise<{ ok: true } | { ok: false; message: string }>
+  /** Stop a check that is still working. Its promise fails. */
+  cancelCheck(): void
   /** Wiring mistakes that can be seen without running */
   inspect(project: Project): Promise<Fault[]>
 }

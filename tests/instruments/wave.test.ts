@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { fitVolts, measure, nextTime, stepOf, TIMES, triggerColumn, VOLTS } from '../../src/instruments/scope/wave'
+import { crosses, fitVolts, measure, nextTime, stepOf, TIMES, VOLTS } from '../../src/instruments/scope/wave'
+import { Scope } from '../../src/sim/scope'
+import type { ScopeSettings } from '../../src/sim/protocol'
 import { pwm, sine, trace } from './waves'
 
 const near = (v: number | null, want: number, share: number) => { expect(v).not.toBeNull(); expect(Math.abs(v! - want) / want).toBeLessThan(share) }
@@ -31,14 +33,19 @@ describe('automatic measurements', () => {
 })
 const measureMean = (hz: number, duty: number, shift: number, sec: number) => { const f = pwm(hz, duty, 1, shift); let s = 0; for (let i = 0; i < 20000; i++) s += f(i / 20000 * sec * 10); return s / 20000 }
 
-describe('trigger position', () => {
-  const t = (channel: 0 | 1, level: number, edge: 'rise' | 'fall') => ({ channel, level, edge, mode: 'auto' as const })
-  // A rising edge at 5 ms, the middle of ten 1 ms squares
-  const w = trace(pwm(100, 0.3, 5, -0.005), 1e-3)
-  test('rising and falling edges', () => { expect(Math.abs(triggerColumn(w, t(0, 2.5, 'rise'), 250)! - 250)).toBeLessThanOrEqual(1); expect(Math.abs(triggerColumn(w, t(0, 2.5, 'fall'), 250)! - 400)).toBeLessThanOrEqual(1) })
-  test('the crossing nearest to the lined-up place wins', () => { const many = trace(pwm(980, 0.5), 1e-3), c = triggerColumn(many, t(0, 1, 'rise'), 250)!; expect(Math.abs(c * 0.01 / 500 * 980 - Math.round(c * 0.01 / 500 * 980))).toBeLessThan(0.05); expect(Math.abs(c - 250)).toBeLessThan(27) })
-  test('a slow slope crosses at the level', () => { expect(Math.abs(triggerColumn(trace(x => x * 500, 1e-3), t(0, 2, 'rise'), 0)! - 200)).toBeLessThanOrEqual(1) })
-  test('no crossing, or not triggered: nothing is claimed', () => { expect(triggerColumn(w, t(0, 7, 'rise'), 250)).toBeNull(); expect(triggerColumn({ ...w, triggered: false }, t(0, 2.5, 'rise'), 250)).toBeNull() })
+/** Lets the real oscilloscope of the simulation watch a wave */
+function watch(f: (t: number) => number, set: Partial<ScopeSettings['trigger']>, secPerDiv = 1e-3, seconds = 0.05) {
+  const s = new Scope({ on: true, a: 'x', b: null, ground: null, secPerDiv, coupling: ['dc', 'dc'], trigger: { channel: 0, level: 2.5, edge: 'rise', mode: 'auto', ...set } }), dt = secPerDiv / 100
+  // Quiet on the far side of the level first, so the wave starts after the left edge is filled
+  const rest = set.level === 7 ? null : set.edge === 'fall' ? 5 : 0
+  for (let i = 1; i * dt < seconds; i++) s.add(dt, rest !== null && i < 120 ? rest : f(i * dt), 0)
+  return { t: s.trace(), trigger: s.set.trigger }
+}
+describe('trigger position, with the real simulated oscilloscope', () => {
+  for (const [name, f] of [['PWM 490 Hz', pwm(490, 0.3, 5, 0.0007)], ['PWM 980 Hz', pwm(980, 0.6)], ['sine', sine(300, 2, 2.5)]] as const) for (const edge of ['rise', 'fall'] as const) for (const mode of ['auto', 'normal', 'single'] as const)
+    test(`${name}, ${edge}, ${mode}`, () => { const { t, trigger } = watch(f, { edge, mode }); expect(t.triggered).toBe(true); expect(t.held).toBe(mode === 'single'); expect(crosses(t, trigger)).toBe(true); expect(crosses(t, { ...trigger, edge: edge === 'rise' ? 'fall' : 'rise' })).toBe(false) })
+  test('a level the wave never reaches', () => { for (const mode of ['auto', 'normal'] as const) { const { t, trigger } = watch(pwm(490, 0.5), { level: 7, mode }); expect(t.triggered).toBe(false); expect(crosses(t, trigger)).toBe(false); expect(measure(t, 0, 1e-3) === null).toBe(mode === 'normal') } })
+  test('a trace that has just begun is measured from where it starts', () => { const { t } = watch(pwm(980, 0.5), { level: 7 }, 1e-3, 0.006); expect(t.lo[0][0]).toBeNaN(); near(measure(t, 0, 1e-3)!.hz, 980, 0.01) })
 })
 
 describe('auto set', () => {

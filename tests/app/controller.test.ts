@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Fault } from '../../src/sim/protocol'
 
+let cancelled = 0
 let answer: (r: { ok: true } | { ok: false; message: string }) => void = () => {}
 const program = { bytes: new Uint8Array(), lines: [], flashUsed: 0, ramUsed: 0 }
 vi.mock('../../src/compiler/client', () => ({ compile: async () => ({ ok: true, program }), preloadCompiler: () => {} }))
-vi.mock('../../src/sim/client', async () => { const s = await import('../../src/app/store'); return { sim: { run: () => { s.run.value = 'running' }, stop: () => {}, speed: () => {}, restart: () => {}, check: () => new Promise(done => { answer = done }) } } })
+vi.mock('../../src/sim/client', async () => { const s = await import('../../src/app/store'); return { sim: { run: () => { s.run.value = 'running' }, stop: () => {}, speed: () => {}, restart: () => {}, check: () => new Promise(done => { answer = done }), cancelCheck: () => { cancelled++ } } } })
 const C = await import('../../src/lessons/controller'), S = await import('../../src/lessons/state'), A = await import('../../src/app/actions'), store = await import('../../src/app/store'), { LESSONS } = await import('../../src/lessons/data')
 S.lessons.value = LESSONS; C.watchLessons()
 const go = (kind: string) => { C.openLesson('first-light'); while (C.step.value!.kind !== kind) C.skip() }, settle = () => new Promise(r => setTimeout(r))
@@ -17,7 +18,7 @@ describe('testing the answer', () => {
     answer({ ok: true }); await settle(); expect(S.checking.value).toBe(false); expect(S.at.value!.ok).toBe(true)
   })
   it('is cancelled by Stop', async () => {
-    go('fix'); await A.startRun(); A.stopRun(); expect(S.checking.value).toBe(false)
+    go('fix'); await A.startRun(); cancelled = 0; A.stopRun(); expect(S.checking.value).toBe(false); expect(cancelled).toBe(1)
     answer({ ok: true }); await settle(); expect(S.at.value!.ok).toBe(false)
   })
   it('is cancelled by leaving the step', async () => {
