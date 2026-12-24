@@ -7,8 +7,8 @@ import type { Plugin } from 'vite'
 
 const print = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex').slice(0, 16)
 const mark = (build: string) => `\n<meta name="banao-build" content="${build}">`
-/** Not needed to work without internet: old font formats, source maps, checksums */
-const SKIP = /\.(map|woff)$|(^|\/)(\.|sw\.js$|SHA256SUMS$)/
+/** Not needed to work without internet: old font formats, source maps, checksums, and the page for phones */
+const SKIP = /^phone\.|^assets\/phone-|\.(map|woff)$|(^|\/)(\.|sw\.js$|SHA256SUMS$)/
 
 /** `later`: files that a first visit does not wait for */
 export function offlineFiles(later: () => Promise<string[]> = async () => []): Plugin {

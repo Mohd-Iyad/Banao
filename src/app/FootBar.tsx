@@ -4,10 +4,10 @@ import { step } from '../lessons/controller'
 import { lesson, unseen } from '../lessons/state'
 import { Piece } from './pieces'
 import { goCredits } from './place'
+import { MadeBy } from './MadeBy'
 import Versions from './Versions'
 import { instrumentsOpen, mode, screen, searching } from './store'
 
-export const MadeBy = () => <span class="made-by">Designed &amp; Developed by Mohd Iyad<span class="helped"> · Additional Testing by Salsabeel K.</span></span>
 /** The number in package.json. Two clicks, or Enter, open the list of versions. */
 export function VersionName() {
   const [open, setOpen] = useState(false)

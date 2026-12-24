@@ -28,7 +28,7 @@ function LessonWire({ count }: { count: number }) {
 
 function LessonCard({ l, n = l.n }: { l: Lesson; n?: number }) {
   const done = doneIds.value.includes(l.id), next = nextLesson.value?.id === l.id
-  return <button type="button" class={`lcard${done ? ' did' : ''}${next ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
+  return <button type="button" class={`lcard${done ? ' did' : ''}${next ? ' next' : ''}`} data-id={l.id} onClick={() => goLesson(l.id)}>
     {next && <span class="point to-above here" aria-hidden="true">{doneIds.value.length ? 'Open this one next' : 'Start here'}</span>}
     <span class="num">{done ? <Tick /> : n}</span>
     <span><b>{l.title}</b><small>{l.about}</small>{done ? <small class="okay">Complete</small> : next && <small class="go">Open lesson</small>}</span>
@@ -43,7 +43,7 @@ const Soon = ({ of }: { of: Lesson[] }) => <div class="soon"><h3>{of.length > 1 
 export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
-  useEffect(() => { const { top } = landing; landing.top = 0; if (top) page.current?.closest('.page')?.scrollTo(0, top); else page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
+  useEffect(() => { const { top, card } = landing; landing.top = 0; landing.card = null; if (card) page.current?.querySelector(`[data-id="${card}"]`)?.scrollIntoView({ block: 'nearest' }); else if (top) page.current?.closest('.page')?.scrollTo(0, top); else if (doneIds.peek().length) page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   const joining = inClass.value && !inClass.value.me && !inClass.value.over, mine = planned.value, own = count(mine)
   const rest = <>
     {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
@@ -54,7 +54,7 @@ export function LessonsPage() {
     <p>{!main.length ? 'The lessons are not ready yet.' : done === main.length ? `All ${done} complete.` : done ? `${done} of ${main.length} complete. Follow the wire to the next one.` : 'Start at 1 and follow the wire.'}</p>
     <Cards of={main} />
     {challenges.length > 0 && <><h2>Challenges</h2><p>Each one uses what the lessons teach. {count(challenges) > 0 && `${count(challenges)} of ${challenges.length} complete.`}</p>
-      <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
+      <div class="chal">{challenges.map(l => { const did = doneIds.value.includes(l.id); return <button type="button" key={l.id} data-id={l.id} class={`${did ? 'did' : ''}${nextLesson.value?.id === l.id ? ' next' : ''}`} onClick={() => goLesson(l.id)}>
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
     {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.'], ['engineer', 'Send signals, keep time, remember, and find hidden faults.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
   </>

@@ -1,0 +1,28 @@
+/* The page for phones, in the bold look: board blue, ink outlines, and one yellow button that works */
+* { box-sizing: border-box }
+body { color: var(--ink); font: 400 17px/1.45 var(--ui); -webkit-text-size-adjust: 100% }
+h1, h2, p, ul, figure { margin: 0; padding: 0 } ul { list-style: none } button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink) }
+section, footer { padding: 20px max(18px, calc(50vw - 240px)) }
+.ph-top { display: grid; justify-items: center; gap: 14px; padding-bottom: 30px; text-align: center; color: #fff }
+.logo { height: 30px; width: auto } .logo > path:nth-of-type(1), .logo > g { fill: #FFFAF0 } .logo > path:nth-of-type(2) { fill: var(--action) } .logo > path:nth-of-type(3) { fill: #FFFAF0 }
+.ph-say { min-height: 98px; display: grid; align-content: center; gap: 4px; animation: ph-in .2s ease-out } .ph-say h1 { font-size: clamp(30px, 9.2vw, 40px); line-height: 1.08; font-weight: 700; text-wrap: balance } .ph-say p { font-size: 18px } .ph-say p, .ph-only p, .ph-free, footer p { text-wrap: balance }
+@keyframes ph-in { from { opacity: 0; translate: 0 6px } }
+.ph-table { position: relative; width: 100%; aspect-ratio: 300 / 220; background: var(--canvas); border: 3px solid var(--ink); border-radius: 18px }
+.ph-wires { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round } .ph-wires .back { stroke: var(--ink); stroke-width: 9 } .ph-wires .front { stroke: #B9AE98; stroke-width: 5.5; transition: stroke .2s } .ph-wires .live .front { stroke: var(--action) }
+.ph-wires .flow { stroke: var(--w-yellow); stroke-width: 3; stroke-dasharray: .1 11; opacity: 0 } [data-lit] .ph-wires .live .flow { opacity: 1; animation: ph-flow .7s linear infinite } @keyframes ph-flow { to { stroke-dashoffset: -11.1 } }
+.toy { position: absolute; translate: -50% -50% } .toy svg { display: block; width: 100%; height: auto; overflow: visible; filter: grayscale(1) contrast(.5) brightness(1.3); transition: filter .2s } .toy.live svg { filter: none }
+.ph-push { position: absolute; left: 50%; top: 79%; translate: -50% -50%; width: 31%; padding: 0; border: 0; border-radius: 20px; background: none; -webkit-tap-highlight-color: transparent } .ph-push svg { display: block; width: 100%; height: auto } .ph-push:focus-visible { outline-color: var(--action) }
+.ph-push.first::after { content: ''; position: absolute; inset: 5% 9% 9%; border: 4px solid var(--action); border-radius: 18px; animation: ph-ring 1.8s ease-in-out infinite } @keyframes ph-ring { 50% { opacity: .25 } }
+.ph-only h2 { font-size: clamp(19px, 5.7vw, 22px); line-height: 1.25; font-weight: 700 } .ph-only p { margin-top: 4px }
+.ph-send { width: 100%; text-align: center }
+.ph-go { width: 100%; min-height: 62px; padding: 8px 18px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--w-yellow); color: var(--ink); font-size: 21px; font-weight: 700; box-shadow: inset 0 -6px 0 #D9A92E } .ph-go:active { translate: 0 3px; box-shadow: none; padding-bottom: 8px }
+.ph-send p { margin-top: 6px } .ph-send p :is(button, a) { display: inline-block; padding: 9px 4px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px } .ph-send .ph-said { min-height: 25px; margin: 0; font-weight: 600; overflow-wrap: anywhere }
+.ph-more { padding-top: 34px; background: var(--desk); border-top: 3px solid var(--ink) } .ph-more h2 { font-size: 29px; line-height: 1.12; font-weight: 700; text-wrap: balance }
+.ph-screen { margin: 18px 0 22px; padding: 7px; border-radius: 14px; background: var(--ink) } .ph-screen img { display: block; width: 100%; height: auto; border-radius: 8px }
+.ph-more li { padding: 14px 16px 16px; border: 2.5px solid var(--ink); border-radius: 14px; margin-bottom: 12px } .ph-more li b { display: block; font-size: 21px; line-height: 1.25 } .a { background: var(--w-yellow) } .b { background: #A9DBCA } .c { background: #FFCE94 }
+.ph-free { margin: 22px 0 14px; font-size: 21px; font-weight: 700; text-align: center } .ph-type { margin-bottom: 16px; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--panel); text-align: center } .ph-type b { display: block; overflow-wrap: anywhere }
+footer { background: var(--desk); padding-bottom: 28px; font-size: 14px; color: var(--ink2); text-align: center } footer p + p { margin-top: 4px }
+@media (prefers-reduced-motion: reduce) { .ph-say, .ph-push.first::after, [data-lit] .ph-wires .live .flow { animation: none } }
+/* A phone on its side */
+@media (orientation: landscape) and (max-height: 520px) { .ph-top { grid-template-columns: 1fr 1fr; align-items: center; gap: 6px 22px; padding: 10px 24px 14px } .ph-top .logo, .ph-top .ph-table { grid-column: 1 } .ph-top .ph-table { grid-row: 2 / 5; width: min(100%, (100vh - 70px) * 1.36) } .ph-say h1 { font-size: 27px } .ph-say p { font-size: 16px } .ph-top :is(.ph-say, .ph-only, .ph-send) { grid-column: 2 } .ph-say { min-height: 0 } }

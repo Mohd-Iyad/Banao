@@ -43,6 +43,7 @@ const MARIJN = 'Marijn Haverbeke and others', V = 'compiler/v1/'
 /** Made for Banao */
 export const OURS: Credit[] = [
   { name: 'Logo', what: 'The badge and the name, also in the browser tab', by: IYAD, licence: OWN, files: ['favicon.svg'] },
+  { name: 'Picture on the page for phones', what: 'A circuit running in Banao', by: IYAD, licence: OWN, files: ['phone.webp'] },
   { name: 'Drawings and icons', what: 'Drawn by the code of Banao, so there are no picture files', by: `${IYAD} and ${SALLU}`, licence: OWN },
   { name: 'Sounds', what: 'The buzzer and the beep of the meter are made by code while you listen. There are no sound files', by: `${IYAD} and ${SALLU}`, licence: OWN },
   { name: 'Lesson programs', what: 'The code of the lessons, already turned into programs. They include parts of the Arduino core below', by: `${IYAD} and ${SALLU}`, licence: `${OWN}, with parts under LGPL 2.1 or later`, files: ['programs/*.json'] },

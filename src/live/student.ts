@@ -47,8 +47,7 @@ export function stepAside() {
   const p = plan.peek()!; help.value = false; plan.value = null; set({ ...s, aside: { title: p.title, ids: p.ids, when: p.when, where: p.where } })
 }
 export function backToClass() { const s = seat.peek(); if (!s?.aside) return; use(s.aside); set({ ...s, aside: undefined }); void beat() }
-/** The code of a class out of what somebody typed or pasted: the code itself, or the whole link */
-export function codeIn(text: string): string | null { const c = (/#c=([^&\s]*)/i.exec(text)?.[1] ?? text).toUpperCase().replace(/[\s-]/g, ''); return /^[A-Z0-9]{6}$/.test(c) ? c : null }
+export { codeIn } from './code'
 
 let place = '', since = Date.now(), busy = false, again = false
 const news = (name: string) => { const l = lesson.peek(), a = at.peek(); return { name, lesson: l?.id ?? null, step: l && a ? Math.min(a.step + 1, l.steps.length) : 0, of: l?.steps.length ?? 0, stay: Math.round((Date.now() - since) / 1000), done: doneIds.peek(), help: help.peek() } }

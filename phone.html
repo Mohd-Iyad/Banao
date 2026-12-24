@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+// index.html sends phones here. Anybody else, for example with a link that was sent from a phone, belongs on the site itself.
+try { if (!sessionStorage.getItem('banao.phone') && location.search !== '?stay') location.replace('./' + location.hash) } catch (e) { /* no storage: index.html adds ?stay */ }
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banao: build and code circuits</title>
+<meta name="description" content="Wire a circuit, write real code and see what happens. Learn or teach IoT, electronics and robotics, free in the browser of your computer.">
+<link rel="canonical" href="https://iyadlabs.hubzero.in/projects/banao/live/">
+<meta name="theme-color" content="#2A4BA0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>html,body{margin:0;background:#2A4BA0}</style>
+</head>
+<body><div id="root"></div>
+<noscript><p style="padding:28px;color:#fff">This site works only on desktop. Open it on a laptop or computer.</p></noscript>
+<script type="module" src="/src/phone/phone.tsx"></script></body>
+</html>

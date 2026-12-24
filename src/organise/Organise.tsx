@@ -20,6 +20,9 @@ const ORDER: Group[] = ['lessons', 'challenges', 'motors', 'screens', 'engineer'
 const NAMES: Record<Group, string> = { ...GROUP_NAMES, lessons: 'First lessons', challenges: 'Challenges' }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
 
+/** A sheet or a class that is open on top of the plan */
+const subNow = () => (history.state as { sub?: string } | null)?.sub ?? null
+
 export function Organise() {
   useEffect(watchSession, [])
   return allowed.value ? <Planner /> : <Gate />
@@ -27,19 +30,25 @@ export function Organise() {
 
 function Planner() {
   const list = useMemo(() => ORDER.flatMap(g => all.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n)), [all.value])
-  const [p, setP] = useState<Plan>(() => loadDraft(list.map(l => l.id))), [sheet, setSheet] = useState<Kind | null>(null), [prepare, setPrepare] = useState(false)
+  const [p, setP] = useState<Plan>(() => loadDraft(list.map(l => l.id))), [sub, setSub] = useState(subNow), [mine, setMine] = useState<string[] | null>(null), [prepare, setPrepare] = useState(false)
   const top = useRef<HTMLDivElement>(null), chosen = list.filter(l => p.ids.includes(l.id)), slots = schedule(chosen)
   const change = (c: Partial<Plan>) => { const next = { ...p, ...c }; next.ids = list.filter(l => next.ids.includes(l.id)).map(l => l.id); setP(next); saveDraft(next) }
   const pick = (ids: string[], on: boolean) => change({ ids: on ? [...p.ids, ...ids] : p.ids.filter(x => !ids.includes(x)) })
-  useEffect(() => { top.current?.closest('.page')?.scrollTo(0, 0) }, [sheet])
-  const link = planLink(p), key = token(), [classes, setClasses] = useState<Klass[]>([]), [shown, setShown] = useState<string | null>(null), [no, setNo] = useState(''), [busy, setBusy] = useState(false)
-  useEffect(() => { if (key) void ask('classes', { token: key }).then(r => { if (r.ok) setClasses(r.classes); else if (r.error === 'closed') lock() }) }, [])
+  const height = useRef(0), sheet = sub?.startsWith('sheet:') ? sub.slice(6) as Kind : null, shown = sub?.startsWith('class:') ? sub.slice(6) : null
+  // A sheet and a class are steps of their own, so the browser's Back button and a reload keep to them
+  const open = (s: string) => { height.current = document.querySelector('.page')?.scrollTop ?? 0; history.pushState({ ...history.state, sub: s }, ''); setSub(s) }, back = () => history.back()
+  useEffect(() => { const look = () => setSub(subNow()); addEventListener('popstate', look); return () => removeEventListener('popstate', look) }, [])
+  useEffect(() => { document.querySelector('.page')?.scrollTo(0, sub ? 0 : height.current) }, [sub])
+  /** A ready-made set takes the place of lessons that were picked by hand. They can be put back. */
+  const take = (ids: string[]) => { if (p.ids.length && !SETS.some(s => same(s.ids, p.ids))) setMine(p.ids); change({ ids }) }
+  const link = planLink(p), key = token(), [classes, setClasses] = useState<Klass[]>([]), [no, setNo] = useState(''), [busy, setBusy] = useState(false)
+  useEffect(() => { if (key) void ask('classes', { token: key }).then(r => { if (r.ok) { setClasses(r.classes); const s = subNow(); if (s?.startsWith('class:') && !r.classes.some(c => c.id === s.slice(6))) { history.replaceState({ ...history.state, sub: undefined }, ''); setSub(null) } } else if (r.error === 'closed') lock() }) }, [])
   const put = (k: Klass) => setClasses(all => [...all.filter(c => c.id !== k.id), k]), failed = (error: string) => { if (error === 'closed') lock(); else setNo(why(error)) }
-  const start = async () => { setBusy(true); setNo(''); const r = await ask('create', { token: key, plan: p }); setBusy(false); if (r.ok) { put(r); setShown(r.id) } else failed(r.error) }
+  const start = async () => { setBusy(true); setNo(''); const r = await ask('create', { token: key, plan: p }); setBusy(false); if (r.ok) { put(r); open(`class:${r.id}`) } else failed(r.error) }
   const update = async (id: string) => { setBusy(true); setNo(''); const r = await ask('change', { token: key, id, plan: p }); setBusy(false); if (r.ok) put({ id, plan: r.plan, ends: r.ends }); else failed(r.error) }
   const board = classes.find(c => c.id === shown)
-  if (board && key) return <Board of={board} token={key} back={() => setShown(null)} closed={lock} ended={() => { setShown(null); setClasses(all => all.filter(c => c.id !== board.id)) }} />
-  if (sheet) return <div ref={top}><Sheet kind={sheet} p={p} lessons={chosen} link={link} back={() => setSheet(null)} /></div>
+  if (board && key) return <Board of={board} token={key} back={back} closed={lock} ended={() => { back(); setClasses(all => all.filter(c => c.id !== board.id)) }} />
+  if (sheet) return <div ref={top}><Sheet kind={sheet} p={p} lessons={chosen} link={link} back={back} /></div>
   const try_ = () => { plan.value = p; who.value = 'workshop'; goLessons() }
   const when = (date: string, time: string) => change({ when: date + (time && `T${time}`) })
   return <main class="org" ref={top}>
@@ -47,10 +56,10 @@ function Planner() {
     <div class="org-head"><div><p class="pro-tag"><b>Banao Pro</b> Early access</p><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account.</p></div></div>
     <div class="org-cols">
       <section class="org-pick" aria-label="Choose the lessons"><h3>1. Choose the lessons</h3>
-        <div class="org-sets">{SETS.map(s => <button type="button" key={s.name} aria-pressed={same(s.ids, p.ids)} onClick={() => change({ ids: s.ids })}><b>{s.name}</b><span>{s.about}</span></button>)}</div>
+        <div class="org-sets">{SETS.map(s => <button type="button" key={s.name} aria-pressed={same(s.ids, p.ids)} onClick={() => take(s.ids)}><b>{s.name}</b><span>{s.about}</span></button>)}</div>
         {ORDER.map(g => { const of = list.filter(l => group(l) === g), ids = of.map(l => l.id), full = ids.every(i => p.ids.includes(i)); return of.length > 0 && <fieldset key={g}>
           <legend>{NAMES[g]}</legend><button type="button" class="link" aria-label={`${full ? 'Remove' : 'Choose'} all: ${NAMES[g]}`} onClick={() => pick(ids, !full)}>{full ? 'Remove all' : 'Choose all'}</button>
-          {of.map(l => <label key={l.id} class="org-row"><input type="checkbox" checked={p.ids.includes(l.id)} onChange={e => pick([l.id], e.currentTarget.checked)} />
+          {of.map(l => <label key={l.id} class="org-row"><input type="checkbox" checked={p.ids.includes(l.id)} onChange={e => { setMine(null); pick([l.id], e.currentTarget.checked) }} />
             <span><b>{l.kind === 'lesson' ? `${l.n}. ` : ''}{l.title}</b><small>{l.about}</small></span><em>{minutes(l)} min</em></label>)}</fieldset> })}
       </section>
       <aside class="org-plan"><h3>2. Your workshop</h3>
@@ -58,18 +67,18 @@ function Planner() {
         <div class="org-two"><label class="org-field"><b>Date</b><input type="date" value={dateOf(p.when)} onInput={e => when(e.currentTarget.value, timeOf(p.when))} /></label>
           <label class="org-field"><b>Start</b><input type="time" value={timeOf(p.when)} onInput={e => when(dateOf(p.when), e.currentTarget.value)} /></label></div>
         <label class="org-field"><b>Place</b><input value={p.where} maxLength={80} placeholder="For example: Computer room 2" onInput={e => change({ where: e.currentTarget.value })} /></label>
-        <p class="org-sum" role="status">{chosen.length ? <><b>{chosen.length} chosen, about {long(total(slots))}</b><span>With a welcome, short breaks and an end. Beginners often need longer.</span></> : <><b>Nothing chosen yet</b><span>Tick lessons on the left, or start with a ready-made set.</span></>}</p>
+        <p class="org-sum" role="status">{chosen.length ? <><b>{chosen.length} chosen, about {long(total(slots))}</b><span>With a welcome, short breaks and an end. Beginners often need longer.</span>{mine && <button type="button" class="link" onClick={() => { change({ ids: mine }); setMine(null) }}>Put my own choice back</button>}</> : <><b>Nothing chosen yet</b><span>Tick lessons on the left, or start with a ready-made set.</span></>}</p>
         <h3>3. Give it to your group</h3>
         {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">{key ? 'With this link students work by themselves, and you do not see them. ' : ''}Students who open it see only these lessons, in this order. Every step has to be done: nothing can be skipped or filled in. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
           : <p class="org-say">The link appears here when you have chosen a lesson.</p>}
         {key && <div class="org-live"><h4>Live class</h4>
           {classes.map(c => { const now = JSON.stringify(c.plan) === JSON.stringify(p); return <div key={c.id}><p><b>{c.plan.title || 'Class without a name'}</b> is open. {now ? 'Your students have these lessons.' : 'Its lessons differ from your choice here.'}</p>
-            <button type="button" class="btn main" onClick={() => setShown(c.id)}>See the students</button>{!now && chosen.length > 0 && <button type="button" class="btn" disabled={busy} onClick={() => update(c.id)}>Send my changes</button>}</div> })}
+            <button type="button" class="btn main" onClick={() => open(`class:${c.id}`)}>See the students</button>{!now && chosen.length > 0 && <button type="button" class="btn" disabled={busy} onClick={() => update(c.id)}>Send my changes</button>}</div> })}
           {!classes.length && <p>See where each student is and who needs help. A live class has its own link, and your changes reach everybody.</p>}
           <button type="button" class={`btn${classes.length ? '' : ' main'}`} disabled={busy || !chosen.length} onClick={start}>{classes.length ? 'Start another class' : 'Start a live class'}</button>
           {no && <p class="live-no" role="alert">{no}</p>}</div>}
         <h3>4. Print</h3>
-        <div class="org-print">{([['plan', 'Plan for the day'], ['answers', 'Answers for helpers'], ['certificates', 'Blank certificate']] as const).map(([k, name]) => <button type="button" class="btn" key={k} disabled={!chosen.length} onClick={() => setSheet(k)}>{name}</button>)}</div>
+        <div class="org-print">{([['plan', 'Plan for the day'], ['answers', 'Answers for helpers'], ['certificates', 'Blank certificate']] as const).map(([k, name]) => <button type="button" class="btn" key={k} disabled={!chosen.length} onClick={() => open(`sheet:${k}`)}>{name}</button>)}</div>
         <h3>5. Slow internet?</h3>
         <p class="org-say">Keep all of Banao on a computer, so that it works in a room without internet. Do this once on each one.</p>
         <button type="button" class="btn" onClick={() => setPrepare(true)}>Prepare this computer</button>

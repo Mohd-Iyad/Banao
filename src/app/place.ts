@@ -4,7 +4,8 @@ import { emptyProject, type Project } from '../model/types'
 import { closeLesson, openLesson, own } from '../lessons/controller'
 import type { LessonState } from '../lessons/engine'
 import { at, doneIds, lessons, plan } from '../lessons/state'
-import { backToClass, stepAside } from '../live/student'
+import { allowed } from '../organise/access'
+import { backToClass, seat, stepAside } from '../live/student'
 import type { Plan } from '../share/link'
 import { stopRun } from './actions'
 import { lessonId, openProject, project, screen, type Screen } from './store'
@@ -21,7 +22,7 @@ let kept: Record<string, Kept> = {}, restoring = true
 /** Where the person clicked to get to a page that is reached from several places. Back goes there, not always home. */
 interface Spot { screen: Screen; ask?: string | null; top: number }
 /** How far down the lessons page was when somebody left it with a button. The page takes it when it opens again. */
-export const landing = { top: 0 }
+export const landing: { top: number; card: string | null } = { top: 0, card: null }
 let from: { organise?: Spot; credits?: Spot } = {}
 
 function read(): Tab | null { try { const t = JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); return t && typeof t === 'object' && Array.isArray(t.done) ? t : null } catch { return null } }
@@ -46,7 +47,7 @@ function show(s: Screen, ask?: string | null) {
   if (!inHistory && (now?.screen !== s || (now.lesson ?? null) !== lesson)) history.pushState({ screen: s, lesson, ...ask && { ask } }, '')
   focusTitle()
 }
-export function goLessons() { put(); closeLesson(); show('lessons') }
+export function goLessons() { put(); if (screen.peek() === 'lesson') landing.card = lessonId.peek(); closeLesson(); show('lessons') }
 export function goLesson(id: string) { put(); if (openLesson(id, kept[id])) show('lesson') }
 export function goBench(copy?: Project) {
   put(); closeLesson()
@@ -74,7 +75,11 @@ export function wayBack(page: 'credits' | 'organise') {
 }
 export function goReal() { put(); stopRun(); show('real') }
 /** The workshop is for learning alone: a class has its own way in */
-export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else { stepAside(); goLessons() } }
+export function choose(w: Way) {
+  who.value = w; if (w === 'advanced') return goBench()
+  if (allowed.peek() && !seat.peek()) plan.value = null // an organiser who tried out a plan
+  stepAside(); goLessons()
+}
 export function goClass() { who.value = 'workshop'; backToClass(); goLessons() }
 
 /** After loading: back to where this tab was, or the home page */
@@ -85,11 +90,13 @@ export function begin() {
   if (t?.screen === 'organise') goOrganise()
   else if (!t?.who || t.screen === 'hello') screen.value = 'hello'
   else if (t.screen === 'lesson' && t.lesson && lessons.peek().some(l => l.id === t.lesson)) goLesson(t.lesson)
-  else if (t.screen === 'bench' || t.screen === 'real') goBench()
+  else if (t.screen === 'bench') goBench()
+  else if (t.screen === 'real') { goBench(); goReal() }
   else if (t.screen === 'credits') goCredits()
   else goLessons()
   inHistory = false
-  history.replaceState({ screen: screen.peek(), lesson: lessonId.peek() }, '')
+  const was = history.state as { screen?: Screen } | null // a step within the page stays open
+  history.replaceState({ ...was?.screen === screen.peek() && was, screen: screen.peek(), lesson: lessonId.peek() }, '')
 
   let timer = 0
   effect(() => { project.value; at.value; own.value; screen.value; doneIds.value; who.value; plan.value; clearTimeout(timer); timer = window.setTimeout(save, 300) })

@@ -162,7 +162,7 @@ export function LessonPanel() {
   useEffect(() => { if (s?.no || bad || lost || wrong) news('.no') }, [s?.no, bad, lost, wrong])
   if (!l || !s) return null
   const kind = group(l), { n, of } = place(l), name = strict.value ? 'Lesson' : GROUP_NAMES[kind]
-  return <><div class="crumb"><Back small to="All lessons" go={goLessons} /><span>{kind === 'challenges' && !strict.value ? name : `${name} ${n} of ${of}`}</span></div>
+  return <><div class="crumb"><Back small to={plan.value ? 'Your lessons' : 'All lessons'} go={goLessons} /><span>{kind === 'challenges' && !strict.value ? name : `${name} ${n} of ${of}`}</span></div>
     <h2>{l.title}</h2>
     <ol class="steps">{l.steps.map((st, i) => {
       const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]

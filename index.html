@@ -39,7 +39,7 @@ html,body{height:100%;margin:0;background:#F3E8D3;color:#141A2C;font:400 16px/1.
 .boot button{height:44px;padding:0 18px;border:1px solid #2A4BA0;border-radius:6px;background:#2A4BA0;color:#FFFAF0;font-family:inherit;font-size:16px;font-weight:600}
 </style>
 <script>
-// Phones get a short notice and download nothing more than this page. Many Android phones say they can hover or have a pen,
+// Phones get a page of their own, phone.html, and nothing of the simulator. Many Android phones say they can hover or have a pen,
 // so those answers are not used. A phone in "Desktop site" mode hides its name, but touch is still its main pointer and its
 // screen is still small or long and narrow. A laptop's main pointer is its touchpad, so a small or zoomed laptop is never blocked.
 (function () {
@@ -48,13 +48,9 @@ html,body{height:100%;margin:0;background:#F3E8D3;color:#141A2C;font:400 16px/1.
   var shaped = matchMedia('(pointer: coarse)').matches && (short <= 700 || long / short >= 1.85)
   if (!named && !shaped) return
   window.isPhone = true
-  var logo = '<svg viewBox="0 0 100 100" role="img" aria-label="Banao"><path fill="#2A4BA0" d="M20 0H80A20 20 0 0 1 100 20V80A20 20 0 0 1 80 100H20A20 20 0 0 1 0 80V20A20 20 0 0 1 20 0Z"/><path fill="#FFFAF0" d="M22 16H56A20 20 0 0 1 72 48A20 20 0 0 1 60 84H22A2 2 0 0 1 20 82V74A2 2 0 0 1 22 72H60A8 8 0 0 0 60 56H22A2 2 0 0 1 20 54V46A2 2 0 0 1 22 44H56A8 8 0 0 0 56 28H22A2 2 0 0 1 20 26V18A2 2 0 0 1 22 16ZM20 31.5H29V40.5H20ZM20 59.5H29V68.5H20Z"/></svg>'
-  document.write('<body><main class="boot">' + logo + '<h1>This site works only on desktop</h1><p>Open it on a laptop or computer to build circuits.</p><button type="button">Copy link</button></main><plaintext hidden>') // the rest of this page stays plain text, so nothing in it is fetched
-  var b = document.querySelector('button')
-  b.onclick = function () {
-    var ok = function () { b.textContent = 'Link copied' }, no = function () { b.textContent = location.href; b.style.height = 'auto'; b.style.padding = '10px' }
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(ok, no); else no()
-  }
+  // A page of its own, light enough for a phone. The rest of this page stays plain text, so nothing in it is fetched.
+  var stay = ''; try { sessionStorage.setItem('banao.phone', '1') } catch (e) { stay = '?stay' }
+  location.replace('phone.html' + stay + location.hash); document.write('<plaintext hidden>')
 })()
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

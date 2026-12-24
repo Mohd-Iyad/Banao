@@ -51,7 +51,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 ## 3. Constraints
 
 - **Class size [Call]:** up to 60 students or 15 teams at once, on slow campus Wi-Fi.
-- **Devices:** desktop and laptop only. Phones see a notice reading "This site works only on desktop", and none of the simulator is downloaded. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
+- **Devices:** desktop and laptop only. Phones see a page of their own that says "This site works only on desktop", and none of the simulator is downloaded. It has the bold look and one thing to try: a yellow button that wakes three parts one by one. Then it helps to send the link to a computer. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
 - **Browsers [Call]:** current Chrome, Edge and Firefox.
 - **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from a classroom. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
 - **Cost [Call]:** free static hosting, with no server of our own. Because of that, an instructor can also serve a copy from a laptop on the room's own network.
@@ -191,6 +191,9 @@ What there is stands in the middle as one group, with its heading above it. The 
 
 - Back is at the top left of a page. What leads onward is on the right.
 - Back leads to the page somebody came from, at the same height, and its button says which one. Planning and the credits are reached from several pages, so they remember it.
+- Coming back from a lesson shows the card of that lesson.
+- Whatever opens on top of a page, such as a printed sheet or a live class, is a step of its own: the browser's Back button closes only that, and a reload keeps it.
+- A ready-made choice never takes away somebody's own choice without a way back.
 - Every page outside the simulator has the same footer as the home page.
 - Workshop means learning alone. A class has its own way in, Join a class, by code or link. A student can always leave it, and comes back to the same place with the code.
 - The name of a project always looks like a box to type in. While typing, a cross empties it.
