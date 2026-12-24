@@ -36,7 +36,10 @@ export const ranged = (c: Slider, v: number) => c.log ? atTurn(c, v) : v
 /** What a part looks like right now, sent from the simulation. Keys are listed in each part's `stateKeys`. */
 export type PartState = Record<string, number | string | boolean>
 
-export type PartGroup = 'Boards' | 'Basic parts' | 'Lights' | 'Inputs' | 'Sensors' | 'Sound and movement' | 'Power' | 'Switching' | 'Chips'
+export type PartGroup = 'Boards' | 'Basic parts' | 'Lights' | 'Inputs' | 'Sensors' | 'Sound and movement' | 'Power' | 'Switching' | 'Chips' | DigitalGroup
+/** Groups that are only in the parts list while the Digital lab is on. Every part in one of them belongs to the lab. */
+export const DIGITAL_GROUPS = ['Digital inputs', 'More gates', 'Flip-flops', 'Counters', 'Display drivers', 'Adders'] as const
+export type DigitalGroup = typeof DIGITAL_GROUPS[number]
 
 export interface PartDef {
   type: string
@@ -69,3 +72,6 @@ export interface PartDef {
   /** Where to grab a control on the drawing, in hole spacings: a round area */
   grab?: { control: string; at: Pt; r: number; turn?: [fromDeg: number, toDeg: number]; /** A stick: it works `control` to the right and `y` downwards, moves this far to each side, and springs back */ stick?: { y: string; reach: number } }[]
 }
+
+/** Goes away when the Digital lab is turned off */
+export const isDigital = (d: Pick<PartDef, 'group'> | undefined) => !!d && (DIGITAL_GROUPS as readonly string[]).includes(d.group)
