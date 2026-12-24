@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { preloadCompiler } from '../compiler/client'
+import { PageFoot } from './FootBar'
 import { Home } from './Home'
 import { Guide } from '../guide/Guide'
 import { watchLessons } from '../lessons/controller'
@@ -35,7 +36,7 @@ export function App() {
   return <>
     {open && (s === 'hello' ? <Home /> : <div class="app">
       <TopBar />
-      {s === 'lessons' ? <LessonsPage /> : s === 'credits' ? <div class="page"><Piece from="./Credits.tsx" name="Credits" what="The credits" /></div> : s === 'real' ? <div class="page"><Piece from="../extras/RealPage.tsx" name="RealPage" what="This page" /></div> : s === 'organise' ? <div class="page"><Piece from="../organise/Organise.tsx" name="Organise" what="This page" /></div> : <Workspace key={s} />}
+      {s !== 'lesson' && s !== 'bench' ? <div class="page"><div class="page-in">{s === 'lessons' ? <LessonsPage /> : s === 'credits' ? <Piece from="./Credits.tsx" name="Credits" what="The credits" /> : s === 'real' ? <Piece from="../extras/RealPage.tsx" name="RealPage" what="This page" /> : <Piece from="../organise/Organise.tsx" name="Organise" what="This page" />}</div><PageFoot /></div> : <Workspace key={s} />}
       <Guide />
     </div>)}
     <Tip />

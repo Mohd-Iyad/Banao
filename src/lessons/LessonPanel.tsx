@@ -2,6 +2,7 @@ import { Spark } from '../app/Spark'
 import { isBoard } from '../parts/boards'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { Back } from '../app/Back'
 import { goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { Rich, Text } from '../app/Rich'
@@ -161,7 +162,7 @@ export function LessonPanel() {
   useEffect(() => { if (s?.no || bad || lost || wrong) news('.no') }, [s?.no, bad, lost, wrong])
   if (!l || !s) return null
   const kind = group(l), { n, of } = place(l), name = strict.value ? 'Lesson' : GROUP_NAMES[kind]
-  return <><div class="crumb">{kind === 'challenges' && !strict.value ? name : `${name} ${n} of ${of}`}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
+  return <><div class="crumb"><Back small to="All lessons" go={goLessons} /><span>{kind === 'challenges' && !strict.value ? name : `${name} ${n} of ${of}`}</span></div>
     <h2>{l.title}</h2>
     <ol class="steps">{l.steps.map((st, i) => {
       const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]

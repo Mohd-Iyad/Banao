@@ -187,6 +187,13 @@ One program runs, so a circuit has one board. Picking a second one asks which bo
 
 What there is stands in the middle as one group, with its heading above it. The footer always keeps to the bottom of the window. Up to three lessons get larger cards. The page that asks for a name also shows what the class will build.
 
+### Finding the way [You]
+
+- Back is at the top left of a page. What leads onward is on the right.
+- Every page outside the simulator has the same footer as the home page.
+- Workshop means learning alone. A class has its own way in, Join a class, by code or link. A student can always leave it, and comes back to the same place with the code.
+- The name of a project always looks like a box to type in. While typing, a cross empties it.
+
 ### Workshops for groups [You]
 
 Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not released yet. An organiser code is early access that the developer gives out, and every page says so.

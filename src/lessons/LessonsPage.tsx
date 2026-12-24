@@ -1,13 +1,13 @@
 import { Fragment } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { MadeBy, VersionName } from '../app/FootBar'
-import { goCredits, goLesson, goOrganise } from '../app/place'
+import { TopRow } from '../app/Back'
+import { goLesson, goOrganise } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { doneIds, earned, type Group, group, GROUP_NAMES, lessons, nextLesson, plan, planned } from './state'
 import { allowed } from '../organise/access'
 import { Finish } from '../live/Finish'
-import { Join, Seated } from '../live/Join'
-import { leave, seat } from '../live/student'
+import { Aside, Join, Leave, Seated } from '../live/Join'
+import { inClass, quit } from '../live/student'
 import type { Lesson } from './types'
 import { type Card, wirePaths } from './wire'
 
@@ -44,8 +44,7 @@ export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
-  const joining = seat.value && !seat.value.me && !seat.value.over, mine = planned.value, own = count(mine)
-  const foot = <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
+  const joining = inClass.value && !inClass.value.me && !inClass.value.over, mine = planned.value, own = count(mine)
   const rest = <>
     {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
       <p>{doneIds.value.length ? `Next: ${upNext.title}. ${upNext.about}.` : 'You learn by doing: build a circuit, run its code, then fix and change it.'}</p>
@@ -59,16 +58,17 @@ export function LessonsPage() {
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
     {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.'], ['engineer', 'Send signals, keep time, remember, and find hidden faults.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
   </>
-  if (joining && mine.length) return <main class="lessons mid" ref={page}><div class="welcome"><h2>{plan.value!.title || 'Your workshop'}</h2><Join /><Soon of={mine} /></div>{foot}</main>
+  if (joining && mine.length) return <main class="lessons mid" ref={page}><TopRow /><div class="welcome"><h2>{plan.value!.title || 'Your workshop'}</h2><Join /><Soon of={mine} /></div></main>
+  const plain = mine.length > 0 && !inClass.value?.me
   return <main class={`lessons${mine.length ? ' mid' : ''}`} ref={page}>
+    {allowed.value && mine.length ? <TopRow to="Back to planning" go={() => { plan.value = null; goOrganise() }} /> : <TopRow>{mine.length ? plain ? own < mine.length && !inClass.value && <Leave what="this workshop" /> : <Seated /> : <Aside />}</TopRow>}
     <div>
     {earned.value && !joining && <Finish title={plan.value!.title} />}
-    {mine.length > 0 ? <><Seated /><div class={`planhead${mine.length < 4 ? ' few' : ''}`}><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
+    {mine.length > 0 ? <>{inClass.value?.over && <Seated />}<div class={`planhead${mine.length < 4 ? ' few' : ''}`}><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
-      {allowed.value ? <button type="button" class="btn" onClick={() => { plan.value = null; goOrganise() }}>Back to planning</button>
-        : own === mine.length && !(seat.value?.me && !seat.value.over && !seat.value.asked) && <button type="button" class="btn" onClick={() => { leave(); plan.value = null }}>Show all lessons</button>}</div>
+      {!allowed.value && own === mine.length && !(inClass.value?.me && !inClass.value.over && !inClass.value.asked) && <button type="button" class="btn" onClick={quit}>Show all lessons</button>}</div>
       <Cards of={mine} count /></> : rest}
     {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop <i class="pro-chip">Pro</i></button></section>}
-    </div>{foot}
+    </div>
   </main>
 }

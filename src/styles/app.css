@@ -34,9 +34,10 @@ h1:focus-visible { outline: none; box-shadow: none }
 header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--edge); background: var(--desk); min-width: 0 }
 .logo { height: 24px; width: auto; display: block; flex: none }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600 }
-.title.name { height: 32px; padding: 0 8px; margin-left: -8px; border: 1px solid transparent; border-radius: 6px; background: transparent; max-width: 420px }
-.title.name:hover { border-color: var(--edge) }
-.title.name:focus { background: #fff; border-color: var(--control) }
+.namebox { position: relative; flex: 0 1 300px; min-width: 60px }
+.title.name { display: block; width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel); cursor: text }
+.title.name:hover { border-color: var(--action); background: #fff } .title.name:focus { background: #fff; border-color: var(--action); padding-right: 36px }
+.name-clear { position: absolute; top: 3px; right: 3px; display: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: var(--ink2) } .namebox:focus-within .name-clear { display: grid } .name-clear:hover { background: var(--sunken); color: var(--ink) }
 .tools { display: flex; gap: 4px }
 .saved { flex: 1 0 auto; font-size: 14px; color: var(--ink2); white-space: nowrap }
 .saved.bad { color: var(--bad); font-weight: 600 }
@@ -170,8 +171,8 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .home .go { height: 56px; padding: 0 34px; margin-top: 24px; font-size: 20px }
 .home h2 { font-size: 26px; line-height: 1.2; margin-top: 26px }
 .home h2:focus-visible { outline: none; box-shadow: none }
-.home .fine { position: relative; margin: 0 24px; padding-bottom: 14px; text-align: left; background: var(--desk) }
-.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 270px)); gap: 20px; margin-top: 20px }
+.fine { flex: none; margin: 0 24px; padding: 14px 0; text-align: left } .home .fine { position: relative; background: var(--desk) }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 262px)); gap: 20px; margin-top: 20px }
 .ways button { display: grid; justify-items: center; grid-template-rows: auto auto 1fr auto; gap: 4px; background: var(--panel); border: 2px solid var(--control); border-radius: 6px; padding: 18px; line-height: 1.35 }
 .ways button:hover { border-color: var(--action); background: #fff }
 .ways svg { height: 84px; width: 140px; margin-bottom: 10px }
@@ -188,7 +189,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .press-me::before { content: ""; position: absolute; left: -6px; top: 50%; width: 9px; height: 9px; translate: 0 -50%; rotate: 45deg; border: solid var(--ink); border-width: 0 0 1.5px 1.5px; background: inherit }
 .press-me.gone { opacity: 0; animation: none } .toy[data-type=button] { cursor: pointer }
 @keyframes fade { from { opacity: 0 } }
-.lessons, .page > * { animation: fade .16s ease-out }
+.page-in > * { animation: fade .16s ease-out }
 .spark { display: flex; align-items: center; height: 74px } .spark-wire { flex: 1; min-width: 0; height: 40px; overflow: visible; fill: none } .spark-wire path { vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-linecap: round; animation: draw .42s ease-in-out both } .spark-wire .back { stroke: var(--ink); stroke-width: 9 } .spark-wire .front { stroke: var(--action); stroke-width: 5.5 }
 @keyframes draw { from { stroke-dashoffset: 1 } }
 .spark-led { position: relative; flex: none; display: block; width: 56px; height: 74px; margin-left: -20px } .spark-led > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible } .spark-led .rays { inset: -32px -28px auto; width: 112px; height: 112px; stroke-width: 5; stroke-linecap: round; opacity: 0; animation: rays .5s ease-out .42s }
@@ -202,7 +203,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .toy > .poked { animation: poked .4s ease-out }
 @keyframes land { from { scale: 0; opacity: 0 } }
 @keyframes poked { 25% { rotate: -9deg } 60% { rotate: 6deg } }
-@media (prefers-reduced-motion: reduce) { .toy > div, .toy > .poked, .toys.on .loop .flow, .press-me, .lessons, .page > *, .spark-wire path, .spark-led .rays { animation: none } }
+@media (prefers-reduced-motion: reduce) { .toy > div, .toy > .poked, .toys.on .loop .flow, .press-me, .page-in > *, .spark-wire path, .spark-led .rays { animation: none } }
 
 @media (max-width: 900px) { .toy.wide-only { display: none } }
 
@@ -228,7 +229,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .oneboard-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px } .oneboard-pick button { flex: 1 1 220px; max-width: 270px; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 14px; border: 1.5px solid var(--control); border-radius: 8px; background: #fff; color: var(--ink); transition: border-color .12s, translate .12s }
 .oneboard-pick button:hover { border-color: var(--action) } .oneboard-pick button:active { translate: 0 1px } .oneboard-pick svg { width: 170px; height: 112px } .oneboard-pick b { font-size: 17px; line-height: 1.3 } .oneboard-pick small { font-size: 14px; color: var(--ink2) }
 .pro-chip { margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--action); color: var(--panel); font-style: normal; font-size: 13px; font-weight: 600 }
-.page { overflow: auto; min-height: 0 }
+.page { display: flex; flex-direction: column; overflow: auto; min-height: 0 } .page-in { flex: 1 0 auto; display: flex; flex-direction: column } .page-in > * { flex: 1 0 auto; width: 100%; box-sizing: border-box }
 
 /* When space runs out: the drawer becomes a button, then the code hides. Run, its status and the lesson step always stay. */
 @media (max-width: 1240px) {
@@ -297,3 +298,12 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 /* Low windows: smaller pictures, so that all the choices and the footer can be seen */
 @media (max-height: 780px) and (min-width: 641px) { .home h2 { margin-top: 16px } .ways { margin-top: 14px } .ways button { padding: 12px 18px } .ways svg { height: 58px; margin-bottom: 6px } .more-ways { margin-top: 14px } }
 @media (max-height: 690px) and (min-width: 641px) { .home h2 { margin-top: 10px; font-size: 24px } .ways { margin-top: 10px } .ways button { padding: 9px 18px } .ways svg { height: 52px; margin-bottom: 4px } .more-ways { margin-top: 10px } .home .middle { padding-bottom: 14px } }
+/* Back is on the left, everything that leads onward on the right */
+.btn.back { display: inline-flex; align-items: center; gap: 9px } .btn.back svg { flex: none }
+.toprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 40px; margin-bottom: 18px } .toprow > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-width: 0 } .toprow small { font-size: 14px; color: var(--ink2) }
+.klass-code { font-family: var(--mono); letter-spacing: .06em }
+.by-code { width: min(420px, 100%); margin-top: 22px; padding: 20px 26px 22px; text-align: left; border: 2px solid var(--action); border-radius: 8px; background: var(--panel) }
+.home .by-code h2 { margin: 0 0 12px; text-align: center } .by-code label { font-size: 17px }
+.by-code input { display: block; width: 100%; box-sizing: border-box; height: 54px; margin-top: 6px; border: 1px solid var(--control); border-radius: 6px; background: #fff; color: var(--ink); font: 600 26px var(--mono); letter-spacing: .12em; text-align: center } .by-code input::placeholder { color: var(--control); font-weight: 400; opacity: .7 } .by-code input[aria-invalid=true] { border-color: var(--bad) }
+.home .by-code p { max-width: none; min-height: 42px; margin: 8px 0 12px; font-size: 15px; color: var(--ink2) } .home .by-code p.bad { color: var(--bad); font-weight: 600 }
+.by-code > div { display: flex; justify-content: space-between; gap: 12px } .by-code .btn { height: 44px }

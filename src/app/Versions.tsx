@@ -12,6 +12,8 @@ export const VERSIONS: Version[] = [
     'Pick a second board, and Banao asks which one you want to use',
     'Planning a workshop is part of Banao Pro. An organiser code opens it early',
     'The page of a workshop stands in the middle, with the footer at the bottom',
+    'Join a class with a code of 6 letters and numbers, and leave it whenever you want',
+    'Back is always on the left, the footer is on every page, and the name of a project can be cleared with one click',
   ] },
   { n: '0.9.0', date: '24 December 2026', news: [
     'The parts on the home page work: press the yellow button',

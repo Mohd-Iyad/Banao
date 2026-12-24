@@ -1,4 +1,5 @@
 // Build it for real: one page with everything needed at a real table, made for paper too
+import { Back } from '../app/Back'
 import { useMemo, useState } from 'preact/hooks'
 import { goBench } from '../app/place'
 import { project } from '../app/store'
@@ -15,7 +16,7 @@ export function RealBuild() {
   if (!p.parts.length) return <div class="rb-none"><p>Build a circuit first. Then this page tells you how to make it on a real table.</p><button type="button" class="btn main" onClick={() => goBench()}>Back to the workbench</button></div>
   const off = b.warnings[0]
   return <article class="rb">
-    <div class="rb-bar"><button type="button" class="btn" onClick={() => goBench()}>Back to the workbench</button><span /><button type="button" class="btn main" onClick={() => print()}>Print this page</button></div>
+    <div class="rb-bar"><Back to="Back to the workbench" go={() => goBench()} /><span /><button type="button" class="btn main" onClick={() => print()}>Print this page</button></div>
     <header class="rb-head"><h2>{b.title}</h2><p>Build it for real, step by step. Tick each box when it is done.</p></header>
 
     <section class="rb-draw"><Drawing project={p} numbers={numbers} label={`Drawing of ${b.title}`} /><p class="rb-note">The number on each wire is its number in the list below.</p></section>

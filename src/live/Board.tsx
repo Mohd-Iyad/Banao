@@ -1,6 +1,7 @@
 // The organiser's view of a live class: who is here, where each one is, who needs help
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Claim, Student } from '../../server/classes'
+import { TopRow } from '../app/Back'
 import { lessons } from '../lessons/state'
 import { LinkBox } from '../share/LinkBox'
 import { ask, type Klass, why } from './ask'
@@ -33,12 +34,13 @@ export function Board({ of, token, back, ended, closed }: { of: Klass; token: st
   const remove = async (id: string) => { setSure(''); const r = await ask('remove', { token, id: of.id, student: id }); if (r.ok) setList(l => l && l.filter(s => s.id !== id)); else setNo(why(r.error)) }
   const end = async () => { const r = await ask('end', { token, id: of.id }); if (r.ok || r.error === 'gone') ended(); else { setSure(''); setNo(why(r.error)) } }
   return <main class="org live" ref={top}>
-    <div class="org-head"><div><h2>{of.plan.title || 'Your class'}</h2><p>Live class. This page renews itself every few seconds.</p></div>
-      <div class="org-out"><button type="button" class="btn" onClick={back}>Back to planning</button></div></div>
+    <TopRow to="Back to planning" go={back} />
+    <div class="org-head"><div><h2>{of.plan.title || 'Your class'}</h2><p>Live class. This page renews itself every few seconds.</p></div></div>
     <section class="live-link"><h3>Link for your students</h3><LinkBox link={classLink(of.id)} name="Link of the class" /></section>
+    <section class="live-code"><h3>Or tell them the code</h3><p><b class="klass-code">{of.id}</b><span>They open Banao, click <b>Let's build</b>, then <b>Join a class</b>, and type it.</span></p></section>
     {no && <p class="live-no" role="alert">{no}</p>}
     {all.length > 0 && <ul class="live-sum" role="status"><li><b>{all.length}</b> joined</li><li class={count('help') ? 'help' : ''}><b>{count('help')}</b> {count('help') === 1 ? 'needs' : 'need'} help</li><li class={count('stuck') ? 'stuck' : ''}><b>{count('stuck')}</b> maybe stuck</li><li><b>{count('done')}</b> finished</li></ul>}
-    {!list ? !no && <p>Looking who is here...</p> : !all.length ? <section class="live-none"><h3>Nobody has joined yet</h3><p>Send the link to your students. They type their first name, and then they show up here.</p></section>
+    {!list ? !no && <p>Looking who is here...</p> : !all.length ? <section class="live-none"><h3>Nobody has joined yet</h3><p>Give your students the link or the code. They type their first name, and then they show up here.</p></section>
       : <div class="live-box"><table><thead><tr><th>Student</th><th>Lesson and step</th><th>Lessons done</th><th>How it goes</th><th><span class="sr">Remove</span></th></tr></thead>
         <tbody>{all.map(r => { const l = lessonOf(r.lesson); return <tr key={r.id} class={r.state}>
           <th scope="row">{r.name}</th>

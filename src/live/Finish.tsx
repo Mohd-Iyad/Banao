@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Spark } from '../app/Spark'
 import { why } from './ask'
 import { certLink } from './message'
-import { claim, seat } from './student'
+import { claim, inClass } from './student'
 import './live.css'
 
 export function Finish({ title }: { title: string }) {
-  const s = seat.value, live = !!s?.me && (!s.over || !!s.cert)
+  const s = inClass.value, live = !!s?.me && (!s.over || !!s.cert)
   return <section class="upnext won finish"><div><h2>{title ? `You finished ${title}` : 'You finished every lesson'}</h2>
     {!live ? <p>Every lesson has a tick. Show this page to your teacher to get your certificate.</p> : s!.cert ? <Ready code={s!.cert} /> : s!.asked ? <p role="status">Your teacher has your name. Your certificate shows up here as soon as it is given.</p> : <Claim first={s!.name} />}</div>
     <Spark wire={false} /></section>

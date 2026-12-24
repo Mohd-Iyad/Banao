@@ -61,11 +61,11 @@
 .partpic { display: grid; width: 92px; height: 72px; place-items: center; margin-top: 8px; background: var(--canvas); border-radius: 6px }
 .partpic svg { width: 76px; height: 58px }
 
-.lessons { display: flex; flex-direction: column; background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 14px }
+.lessons { display: flex; flex-direction: column; padding: 28px max(40px, calc(50% - 600px)) 14px }
 .lessons > * { flex: none; min-width: 0 }
 /* The footer keeps to the bottom, however little stands above it. A workshop stands in the middle of the rest. */
-.lessons > .fine { margin-top: auto } .lessons > div { padding-bottom: 56px } .lessons.mid > div { margin: auto 0; padding: 12px 0 40px }
-.welcome { width: 100%; max-width: 760px; align-self: center; text-align: center } .lessons .welcome h2 { font-size: 34px } .lessons.mid > .welcome { margin: auto }
+.lessons > div:not(.toprow) { padding-bottom: 40px } .lessons.mid { padding-top: 20px } .lessons.mid > div:not(.toprow) { margin: auto 0; padding: 0 0 20px }
+.welcome { width: 100%; max-width: 760px; align-self: center; text-align: center } .lessons .welcome h2 { font-size: 34px } .lessons.mid > .welcome { margin: auto !important }
 .soon h3 { margin: 0 0 14px; font-size: 17px } .soon p { margin: 12px 0 0; font-size: 15px; color: var(--ink2) }
 .soon ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0; padding: 0; list-style: none }
 .soon li { flex: 0 1 236px; display: grid; justify-items: center; align-content: start; padding: 14px 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel) }
@@ -118,7 +118,7 @@
 .chal .okay svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ok); color: #fff }
 /* The end of the page: licence on the left, version in the middle, developer on the right.
    Where that does not fit in one line, version and developer share the first line and the small print stands below. */
-.fine { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 6px 24px; margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--edge); font-size: 14px; color: var(--ink2) }
+.fine { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 6px 24px; border-top: 1px solid var(--edge); font-size: 14px; color: var(--ink2) }
 .fine .made-by { justify-self: end; text-align: right }
 .fine .version { white-space: nowrap }
 @media (max-width: 1180px) {
@@ -161,7 +161,6 @@
 .lessons .planhead p { font-size: 16px; color: var(--ink2); margin: 4px 0 26px }
 .upnext.won { border-color: var(--ok); background: var(--ok-t) }
 .lessons .teach { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 56px; padding: 16px 0 0; border-top: 1px solid var(--edge) }
-.lessons .teach + .fine { margin-top: 24px }
 
 .steps .complete { margin: 4px 0 0 } .steps .complete b { display: block; font-size: 20px; line-height: 1.25 } .steps .complete span { color: var(--ink2) }
 /* The answer to type by hand */

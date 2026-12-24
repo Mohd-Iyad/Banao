@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks'
 import { lesson, place, strict } from '../lessons/state'
 import { stepBack, stepForward } from './actions'
 import { Logo } from './Logo'
@@ -10,6 +11,17 @@ const Arrow = ({ flip }: { flip?: boolean }) => <svg viewBox="0 0 20 20" width="
 
 const UndoButtons = () => <><button type="button" class="btn icon" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo.value} onClick={stepBack}><Arrow /></button><button type="button" class="btn icon" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={!canRedo.value} onClick={stepForward}><Arrow flip /></button></>
 
+/** The name of the project. It always looks like a box to type in, and while typing a cross empties it in one go. */
+function Name() {
+  const box = useRef<HTMLInputElement>(null), title = project.value.meta.title, put = (title: string) => edit(p => ({ ...p, meta: { ...p.meta, title } }), 'title')
+  return <span class="namebox">
+    <input ref={box} class="title name" aria-label="Project name" title="Click to change the name" maxLength={80} value={title} placeholder="Type a name" spellcheck={false} onInput={e => put(e.currentTarget.value)}
+      onBlur={e => { if (!e.currentTarget.value.trim()) put('Untitled project') }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+    {/* The box keeps the focus, so that typing can go on at once */}
+    {title && <button type="button" class="name-clear" aria-label="Clear the name" title="Clear the name" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { put(''); box.current!.focus() }}><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></button>}
+  </span>
+}
+
 export function TopBar() {
   const s = screen.value, l = lesson.value, bench = s === 'bench'
   const title = s === 'lesson' && l ? strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : 'All lessons'
@@ -17,8 +29,7 @@ export function TopBar() {
     <button type="button" class="home-link" aria-label="Banao: go to the home page" title="Home page" onClick={goHome}><Logo /></button>
     {s !== 'credits' && s !== 'organise' && <span class="where">{bench || s === 'real' ? 'Advanced' : 'Workshop'}</span>}
     {bench ? <><h1 class="sr" tabIndex={-1}>Workbench</h1>
-      <input class="title name" aria-label="Project name" maxLength={80} value={project.value.meta.title} onInput={e => { const title = e.currentTarget.value; edit(p => ({ ...p, meta: { ...p.meta, title } }), 'title') }}
-        onBlur={e => { if (!e.currentTarget.value.trim()) edit(p => ({ ...p, meta: { ...p.meta, title: 'Untitled project' } }), 'title') }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+      <Name />
       <span class={`saved${saved.value === 'failed' ? ' bad' : ''}`} role="status">{SAVED[saved.value]}</span>
       <div class="tools"><UndoButtons /></div>
       <Piece from="../extras/ExtrasMenu.tsx" name="ExtrasMenu" what="Extras" quiet /></>

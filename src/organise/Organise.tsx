@@ -1,6 +1,7 @@
 // For teachers and organisers: choose lessons on the left, get the link and the papers on the right
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { goHome, goLessons, who } from '../app/place'
+import { TopRow } from '../app/Back'
+import { goLessons, who } from '../app/place'
 import { type Group, group, GROUP_NAMES, lessons as all, plan } from '../lessons/state'
 import Prepare from '../save/Prepare'
 import { LinkBox } from '../share/LinkBox'
@@ -42,8 +43,8 @@ function Planner() {
   const try_ = () => { plan.value = p; who.value = 'workshop'; goLessons() }
   const when = (date: string, time: string) => change({ when: date + (time && `T${time}`) })
   return <main class="org" ref={top}>
-    <div class="org-head"><div><p class="pro-tag"><b>Banao Pro</b> Early access</p><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account and no code.</p></div>
-      <div class="org-out"><button type="button" class="btn" onClick={lock}>Lock this page</button><button type="button" class="btn" onClick={goHome}>Home page</button><small>Open until {clock(endsAt())}</small></div></div>
+    <TopRow><small>Open until {clock(endsAt())}</small><button type="button" class="btn" onClick={lock}>Lock this page</button></TopRow>
+    <div class="org-head"><div><p class="pro-tag"><b>Banao Pro</b> Early access</p><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account.</p></div></div>
     <div class="org-cols">
       <section class="org-pick" aria-label="Choose the lessons"><h3>1. Choose the lessons</h3>
         <div class="org-sets">{SETS.map(s => <button type="button" key={s.name} aria-pressed={same(s.ids, p.ids)} onClick={() => change({ ids: s.ids })}><b>{s.name}</b><span>{s.about}</span></button>)}</div>

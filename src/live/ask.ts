@@ -18,7 +18,7 @@ export async function ask<K extends keyof Answers>(what: K, more: Record<string,
 /** What went wrong, for the person at the screen */
 export const why = (error: string): string => ({
   off: 'The class server cannot be reached. Check the internet connection and try again.', busy: 'The class server is busy. Try again in a moment.', wait: 'Too many tries. Wait ten minutes and try again.',
-  gone: 'This class has ended, or the link is not complete. Ask your teacher for the link again.', full: 'This class is full. Tell your teacher.', name: 'Type your first name.', many: 'You have too many open classes. End one first.',
+  gone: 'This class has ended, or the code is not right. Ask your teacher for the code again.', code: 'A class code has 6 letters and numbers, for example K7P4QM.', full: 'This class is full. Tell your teacher.', name: 'Type your first name.', many: 'You have too many open classes. End one first.',
   email: 'This email address is not complete. Check it, or leave it empty.', phone: 'Start the number with + and the country code, for example +91 98765 43210. Or leave it empty.', notyet: 'Not every lesson has a tick yet.',
   nocert: 'This certificate cannot be found. Check that the link is complete. A link works for 60 days.', picture: 'This picture cannot be used. Choose another one.',
   closed: 'Your ten hours are over. Enter your code again.', plan: 'Choose at least one lesson.', removed: 'Your teacher took you out of this class. You can go on with the lessons by yourself.',

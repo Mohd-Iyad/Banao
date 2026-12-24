@@ -78,8 +78,8 @@
 @page paper { size: A4; margin: 12mm }
 @page cert { size: A4 landscape; margin: 0 }
 @media print {
-  html:has(.sheet), body:has(.sheet), #root:has(.sheet), .app:has(.sheet), .page:has(.sheet) { display: block; height: auto; overflow: visible; background: #fff }
-  .app:has(.sheet) > :not(.page), .tiphost, .sheet-bar, .cert-ask, .cert-tip { display: none !important }
+  html:has(.sheet), body:has(.sheet), #root:has(.sheet), .app:has(.sheet), .page:has(.sheet), .page-in:has(.sheet) { display: block; height: auto; overflow: visible; background: #fff }
+  .app:has(.sheet) > :not(.page), .tiphost, .sheet-bar, .page > .fine, .cert-ask, .cert-tip { display: none !important }
   .sheet { page: paper; max-width: none; padding: 0; background: #fff; color: #000; font-size: 10.5pt; line-height: 1.35 }
   .sheet h2 { font-size: 20pt } .sheet h3 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid } .sheet-sub { font-size: 11pt; color: #000 }
   .sheet small, .sheet-note, .sheet-table td:last-child { color: #000; font-size: 9pt }

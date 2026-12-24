@@ -4,6 +4,7 @@ import { emptyProject, type Project } from '../model/types'
 import { closeLesson, openLesson, own } from '../lessons/controller'
 import type { LessonState } from '../lessons/engine'
 import { at, doneIds, lessons, plan } from '../lessons/state'
+import { backToClass, stepAside } from '../live/student'
 import type { Plan } from '../share/link'
 import { stopRun } from './actions'
 import { lessonId, openProject, project, screen, type Screen } from './store'
@@ -51,7 +52,9 @@ export function goHome() { put(); closeLesson(); show('hello') }
 export function goCredits() { put(); closeLesson(); show('credits') }
 export function goOrganise() { put(); closeLesson(); show('organise') }
 export function goReal() { put(); stopRun(); show('real') }
-export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else goLessons() }
+/** The workshop is for learning alone: a class has its own way in */
+export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else { stepAside(); goLessons() } }
+export function goClass() { who.value = 'workshop'; backToClass(); goLessons() }
 
 /** After loading: back to where this tab was, or the home page */
 export function begin() {

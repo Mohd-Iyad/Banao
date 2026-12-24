@@ -1,4 +1,5 @@
 // The pages an organiser prints: the plan for the day, the answers for helpers, and certificates to write names on
+import { Back } from '../app/Back'
 import type { ComponentChildren } from 'preact'
 import { Rich, Text } from '../app/Rich'
 import type { Lesson, Step } from '../lessons/types'
@@ -59,7 +60,7 @@ function AnswerSheet({ p, lessons }: { p: Plan; lessons: Lesson[] }) {
 
 export function Sheet({ kind, p, lessons, link, back }: { kind: Kind; p: Plan; lessons: Lesson[]; link: string; back: () => void }) {
   return <div class={`sheet${kind === 'certificates' ? ' certpage' : ''}`}>
-    <div class="sheet-bar"><button type="button" class="btn" onClick={back}>Back to the plan</button><button type="button" class="btn main" onClick={() => print()}>Print or save as PDF</button></div>
+    <div class="sheet-bar"><Back to="Back to the plan" go={back} /><button type="button" class="btn main" onClick={() => print()}>Print or save as PDF</button></div>
     {kind === 'plan' ? <PlanSheet p={p} lessons={lessons} link={link} /> : kind === 'answers' ? <AnswerSheet p={p} lessons={lessons} />
       : <><p class="cert-tip">Print one for each student and write the names by hand. In a live class Banao writes the names and gives each student a link.</p>
         <Certificate name="" title={p.title} lessons={lessons} date={dateOf(p.when) ? whenText(dateOf(p.when)).replace(/^\w+,? /, '') : ''} /></>}
