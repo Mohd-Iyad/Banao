@@ -29,7 +29,9 @@ The owner decides when the version number goes up. Until then updates are commit
 
 ## Planned, waiting for a yes
 
-[plan.md](plan.md) is the plan for version 1.5.2: the Digital lab (a switch in Advanced with digital chips and instruments) and a better experience for new and returning visitors. It has the research, a speed test, drafts, and five stages (A to E) that close the gaps with Tinkercad, Wokwi and CircuitVerse. Stage A is 1.5.2. Nothing in it is built yet (25 December 2026).
+[plan.md](plan.md) is the plan for version 1.5.2: the Digital lab (a switch in Advanced with digital chips and instruments) and a better experience. It was audited on 25 December 2026, and section 0 lists what was wrong. Stage A is now two halves, A1 and A2. Nothing in it is built yet.
+
+**Known fault, also on the live site:** more than about 12 logic gates in a row can give a wrong answer without a warning. The cause is the limit of 12 rounds in `settle()` (`src/sim/electric.ts`). Repairing it is step 1 of the plan.
 
 ## In progress now
 
