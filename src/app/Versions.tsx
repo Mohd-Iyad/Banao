@@ -4,6 +4,9 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.4.0', date: '24 December 2026', news: [
+    'Put your code on a real Arduino Uno or Nano, straight from the browser: plug in the USB cable, open Extras and click Put it on a real board. It works in Chrome and Edge on a computer',
+  ] },
   { n: '1.2.3', date: '24 December 2026', news: [
     'Finished lessons show their tick again',
     'Show all lessons no longer touches the lesson below it',

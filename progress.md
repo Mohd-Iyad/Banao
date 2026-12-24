@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.2.3.
+Last updated: 24 December 2026, version 1.4.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,13 +12,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.2.3 |
+| Version | 1.4.0 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 51 |
-| Type check and build | Pass, on version 0.4.3 |
-| Tests | All of them pass on version 0.8.0, one in a second run after a fix. The two web examples, clicking in the page of a board and a frame that tries to open another site were also tried in Chrome and Edge |
+| Type check and build | Pass, on version 1.4.0 |
+| Tests | All of them pass on version 1.4.0, one of them (a new version replaces the old one) in a second run, because it ran out of time on a busy computer. All 51 examples run in Edge |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
@@ -109,6 +109,8 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Slow motion with moving current dots
 - [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
+- [x] Put it on a real board: the program goes over the USB cable to an Uno or Nano [src/usb, tests/usb]
+- [ ] The same, tried with a real Uno and a real Nano. Until now only with Arduino's own starter programs on a simulated chip
 - [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
 
 ### Blocks, links and groups (section 5)
@@ -370,6 +372,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Sallu-k | Version 1.4.0 | Put it on a real board: upload to a real Uno or Nano from the browser with Web Serial, from Extras and from Build it for real [src/usb, src/extras/UploadDialog.tsx]. It checks the chip, reads every byte back, finds both speeds, and explains in plain words what to do when something fails. Tested with Arduino's own bootloaders on a simulated chip [tests/usb], and in Edge |
 | 24 December | Mohammed Iyad | Version 1.2.3 | Two faults the owner saw in a picture: the ticks on finished lessons were white on white since 1.0.0, and the button Show all lessons touched the card below it |
 | 24 December | Mohammed Iyad | Version 1.2.2 | The owner found the certificate page of 1.2.1 out of place: a header of its own, and a certificate that was too big. It was drawn again as a draft with the measures of the planning page, approved, and built in. The page name in the top bar is level with the logo on every page |
 | 24 December | Mohammed Iyad | Version 1.2.1 | The page behind the link of a certificate (`src/cert.tsx`, `src/cert.css`) has the bold look: a blue top, one yellow button, an ink frame, and a link to Banao. The certificate itself is unchanged, and its print no longer has a white strip on the left. New credit line in the footer, chosen by the owner |
