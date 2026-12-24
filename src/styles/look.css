@@ -122,5 +122,5 @@ html:root {
   .sensors { border-left: 2px solid var(--ink) }
 
   @media (max-height: 780px) and (min-width: 641px) { .ways button > svg { height: 78px; padding: 9px } .ways button { padding: 0 0 11px } .home h2 { font-size: 26px } }
-  @media (max-width: 640px) { .ways button { padding: 0 14px 0 0 } .ways button > svg { width: 96px; height: 100%; min-height: 88px; margin: 0; border-bottom: 0; border-right: 2.5px solid var(--ink) } .ways span { padding: 0 } }
+  @media (max-width: 640px) { .ways button { grid-template-columns: 96px minmax(0, 1fr); gap: 2px 14px; padding: 0 14px 0 0 } .ways b { margin-top: 10px } .ways em { margin-bottom: 12px } .ways button > svg { width: 96px; height: 100%; min-height: 88px; margin: 0; border-bottom: 0; border-right: 2.5px solid var(--ink) } .ways span { padding: 0 } }
 }

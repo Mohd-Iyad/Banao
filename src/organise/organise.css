@@ -135,4 +135,4 @@
 .org .org-head .pro-tag { width: fit-content; margin: 0 0 8px; padding: 3px 10px; border-radius: 4px; background: var(--action); color: var(--panel); font-size: 14px }
 .pro form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: end } .pro form > h3, .pro form > p { grid-column: 1 / -1 } .pro form .org-field { margin: 0 } .gate .pro .gate-code { font-size: 19px } .pro form #gate-say { margin: 8px 0 0 }
 .gate { padding-top: 16px }
-@media (max-width: 480px) { .pro form { grid-template-columns: minmax(0, 1fr); gap: 10px } }
+@media (max-width: 480px) { .pro-page p { gap: 6px; padding: 9px 8px } .pro-page i { width: 10px; height: 10px } .pro form { grid-template-columns: minmax(0, 1fr); gap: 10px } }

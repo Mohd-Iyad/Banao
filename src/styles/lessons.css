@@ -126,6 +126,8 @@
   .fine .version { order: -2 } .fine .made-by { order: -1 }
   .fine > :first-child { grid-column: 1 / -1; font-size: 13px }
 }
+/* Slim: each name on a line of its own */
+@media (max-width: 520px) { .lessons .teach { flex-wrap: wrap } .fine .helped { display: block } .fine .helped i { display: none } }
 @media (max-width: 1000px) { .chal { grid-template-columns: repeat(3, minmax(0, 1fr)) } .lcard .th svg:nth-child(2) { display: none } }
 
 /* Fewer cards in a row in a slim window. The wire is drawn from where the cards are. */

@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.5.1.
+Last updated: 25 December 2026, version 1.5.1 with updates waiting for the next number.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,14 +12,20 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.5.1 |
+| Version | 1.5.1. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 51 |
-| Type check and build | Pass, on version 1.5.0 |
-| Tests | All pass on version 1.5.0. Three that depend on time failed while the whole set was running and passed alone: `esp.test.ts` (speed), `all.test.ts` (twelve missing semicolons) and `browser.test.ts` (first start of the browser) |
+| Type check and build | Pass, on 25 December 2026 |
+| Tests | All pass on 25 December 2026. Two that depend on time failed while the whole set was running: `all.test.ts` (twelve missing semicolons) passed alone, and `browser.test.ts` (slow first start of the browser) failed once alone and then passed |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
+
+## Waiting for the next version
+
+The owner decides when the version number goes up. Until then every update is pushed under the same number and written here, in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, and the list starts empty again. Sallu-k: please do the same.
+
+- The home page fits a very narrow window: nothing is cut off at the side, and the parts stay above the end of the page (25 December 2026)
 
 ## In progress now
 
@@ -341,7 +347,7 @@ There are two real speed changes, both in 3453f01:
 | Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
 | Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Designed & Developed by Mohd Iyad · Assisted by Salsabeel K." |
 | Pull the updates, check them against design.md, and write this file | Done |
-| Fix narrow windows | Done, from 360 pixels wide |
+| Fix narrow windows | Done, from 360 pixels wide. The home page, the lessons page and the Banao Pro page from 280 |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
 | Fix the footer's layout | Done |
 | Running speeds 1.5x and 2x | Done |
@@ -366,10 +372,11 @@ On the local branch `unfinished-before-pull`, not on GitHub: an earlier compiler
 
 ## Log of changes
 
-All on 23 December 2026, except the rows that say 24 December. Newest first.
+All on 23 December 2026, except the rows that say 24 or 25 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 25 December | Mohammed Iyad | No new version | The home page broke in a very narrow window, found by the owner at 315 pixels. The button about teaching a group could not wrap, so it made the column wider than the window and pushed the logo and the text off the side. It wraps now. The parts end where the footer starts, however tall it is [src/styles/app.css]. Also mended there: the words on the three choices touched the line beside the picture, and a button left the box of Join a class. Checked in Edge: six pages at 21 widths from 280 to 1920 and two heights, nothing leaves the window |
 | 24 December | Sallu-k | Version 1.5.1 | Uploading from the browser, added in 1.4.0, is taken out again: src/usb, its tests and both buttons. Students should learn to put code on a board with the Arduino IDE. Build it for real keeps its steps for that |
 | 24 December | Mohammed Iyad | Version 1.5.0 | A teacher's own circuits in a class or a workshop, asked for by the owner. On the planning page a teacher adds up to 5 projects, from My projects or a .banao file, each with a name, a task and a tick for "Students make the wires themselves" (`src/organise/OwnCircuits.tsx`). `src/lessons/own.ts` turns each one into an ordinary lesson: Build with one task for every wire, Run, and Your task, which the student ends with a button because Banao cannot check it. Ticks, the list of students, help, printed answers and certificates work as for every lesson. The server keeps the files beside the class, so that the class itself stays small. The link for a group carries the circuits inside it and warns when it gets long. Also fixed: the last button of a class without certificates said Get your certificate. Walked through as teacher and student, with a circuit without a board and one with 18 wires. Tests: `tests/live/own.test.ts` |
 | 24 December | Sallu-k | Version 1.4.0 | Put it on a real board: upload to a real Uno or Nano from the browser with Web Serial, from Extras and from Build it for real [src/usb, src/extras/UploadDialog.tsx]. It checks the chip, reads every byte back, finds both speeds, and explains in plain words what to do when something fails. Tested with Arduino's own bootloaders on a simulated chip [tests/usb], and in Edge |
