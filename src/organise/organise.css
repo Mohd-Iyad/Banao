@@ -86,7 +86,7 @@
   .sheet-table tr, .sheet-a, .sheet-checks li { break-inside: avoid } .sheet-table td { padding: 4pt 8pt 4pt 0 }
   .sheet-checks input { appearance: none; width: 11pt; height: 11pt; margin-top: 1pt; border: 1pt solid #000; border-radius: 2pt; background: #fff }
   .sheet-code { background: #fff; border-color: #999; font-size: 8.5pt; padding: 4pt 8pt } .sheet-a { padding: 5pt 0 } .sheet-link p { font-size: 8.5pt }
-  .sheet.certpage { page: cert; min-height: 0 }
+  .sheet.certpage { page: cert; min-height: 0; max-width: none; margin: 0 }
   .cert { width: 297mm; height: 209mm; aspect-ratio: auto; border: 0; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact }
   .cert.own { width: min(297mm, calc(209mm * var(--r))); height: auto; aspect-ratio: var(--r); margin: 0 auto } .cert.own.tall { width: min(210mm, calc(296mm * var(--r))) } .sheet.certpage:has(.tall) { page: certtall }
   .cert h2 { font-size: 7cqw }

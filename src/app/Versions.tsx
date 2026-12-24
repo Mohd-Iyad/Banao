@@ -4,6 +4,11 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.2.1', date: '24 December 2026', news: [
+    'The page of a certificate has the bold look too, and leads on to your next circuit',
+    'A printed certificate fills the paper evenly. Before, there was a thin white strip on the left',
+    'New credit line in the footer',
+  ] },
   { n: '1.2.0', date: '24 December 2026', news: [
     'A new page for phones: press the yellow button, wake up three parts, and send the link to your computer',
     'Coming back from a lesson shows the card of that lesson, not the top of the list. The first visit starts at the top',

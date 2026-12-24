@@ -223,7 +223,7 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - The certificate comes by itself on the student's screen, or waits for a button if the organiser prefers that.
 - The site sends no emails, because that needs an outside service. The organiser gets buttons that open their own mail program or WhatsApp with the message already written, and a button that copies it. The text can be changed.
 - The certificate of Banao is always there. An organiser can use a picture of their own instead and click the place where the name goes. The picture is made smaller in the browser before it is sent.
-- Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days.
+- Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days. The page has the bold look, with one yellow button to print or save, and a way on to Banao. The look never touches the certificate itself, on the screen or on paper.
 - The email and the number are seen only by the organiser and are deleted when the class ends. The name on the certificate, the workshop, the lessons and the date stay for the 60 days. **[Call]**
 
 ### Sizes of the panels [You]

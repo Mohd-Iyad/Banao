@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.2.0.
+Last updated: 24 December 2026, version 1.2.1.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.2.0 |
+| Version | 1.2.1 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -339,7 +339,7 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
-| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Designed & Developed by Mohd Iyad · Additional Testing by Salsabeel K." |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Designed & Developed by Mohd Iyad · Assisted by Salsabeel K." |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
@@ -370,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 1.2.1 | The page behind the link of a certificate (`src/cert.tsx`, `src/cert.css`) has the bold look: a blue top, one yellow button, an ink frame, and a link to Banao. The certificate itself is unchanged, and its print no longer has a white strip on the left. New credit line in the footer, chosen by the owner |
 | 24 December | Mohammed Iyad | Version 1.2.0 | Phones get a page of their own, `phone.html` with `src/phone`, in the bold look: a yellow button wakes an LED, a motor and a screen one by one, and a second button sends the link to a computer. It is about 240 KB and loads nothing of the simulator. The links of classes and circuits keep working through it. A walk as a student and as an organiser found more spots like the Back button, now fixed: coming back from a lesson lost the place in the list, the workbench had no Back button, the browser's Back left planning from a sheet or a class, a reload closed the class and Build it for real, a ready-made set wiped out an own choice, and an organiser who tried a plan kept seeing only its lessons. Tests: `tests/app/phone.test.ts` |
 | 24 December | Mohammed Iyad | Version 1.1.0 | Back from planning and the credits goes to the page somebody came from, at the same height. Pop-ups, instruments, sensors and fields follow the bold look. It came out together with 1.0.0 |
 | 24 December | Mohammed Iyad | Version 1.0.0 | The owner chose "Same theme, bolder", clicked through a mockup and asked for it on the real site. It is in `src/styles/look.css`: ink outlines, push buttons, a blue top bar, yellow for what starts something, and wire colours for lessons, parts and sets. The tag `v0.9.2` is the last version with the old look. Versions have one digit in each place, so this follows 0.9.2 |

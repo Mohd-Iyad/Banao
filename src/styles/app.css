@@ -123,7 +123,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .piece-note { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; color: var(--ink2); text-align: center }
 .version { color: var(--ink2); font-size: 14px; white-space: nowrap }
 .made-by { color: var(--ink2); font-size: 14px; opacity: .88 }
-@media (max-width: 1070px) { .foot .helped { display: none } }
+@media (max-width: 1010px) { .foot .helped { display: none } }
 /* In the middle and at the right end of the bar. They go away while the instruments use that space. */
 .foot .version { position: absolute; left: 50%; top: calc(var(--bar) / 2); transform: translate(-50%, -50%) }
 .foot .made-by { position: absolute; right: 16px; top: calc(var(--bar) / 2); transform: translateY(-50%); white-space: nowrap; pointer-events: none }
