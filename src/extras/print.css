@@ -2,7 +2,7 @@
 @page { size: A4; margin: 12mm }
 @media print {
   html:has(.rb), body:has(.rb), #root:has(.rb), .app:has(.rb), .page:has(.rb), .page-in:has(.rb) { display: block; height: auto; overflow: visible; background: #fff }
-  .app:has(.rb) > :not(.page), .tiphost, .rb-bar, .page > .fine, .rb-save, .rb-usb { display: none !important }
+  .app:has(.rb) > :not(.page), .tiphost, .rb-bar, .page > .fine, .rb-save { display: none !important }
   .rb { max-width: none; margin: 0; padding: 0; background: #fff; color: #000; font-size: 10.5pt; line-height: 1.35 }
   .rb h2 { font-size: 20pt } .rb h3 { font-size: 13pt; margin: 12pt 0 5pt; break-after: avoid } .rb h4 { font-size: 10.5pt; break-after: avoid }
   .rb-note, .rb-how, .rb small, .rb-needs em, .rb-help dd, .rb-care h3 { color: #000 } .rb-note, .rb small, .rb-needs em { font-size: 9pt }

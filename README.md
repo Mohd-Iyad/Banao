@@ -57,7 +57,6 @@ An organiser can open a live class and see where each student is, and who asks f
 | `src/parts` | Every part: its pins, picture and settings. `models/` says how it behaves electrically |
 | `src/sim` | The simulation. `board/` runs the program, `circuit/` works out volts and amps, and `world.ts` joins them |
 | `src/compiler` | Turns a sketch into a program, and explains mistakes in plain words |
-| `src/usb` | Sends the program over the USB cable to a real Uno or Nano |
 | `src/code` | The code box: colours, suggestions and help for each word |
 | `src/editor`, `src/view3d` | The 2D wiring table and the 3D view |
 | `src/instruments` | Meter, oscilloscope, serial text, graph and circuit diagram |
@@ -71,16 +70,6 @@ An organiser can open a live class and see where each student is, and who asks f
 The simulation runs in a worker, so the page stays quick. When a program reads a pin, the circuit first catches up to that exact moment. [design.md](design.md) explains the choices.
 
 **To add a part,** describe it in `src/parts`, give it a behaviour in `src/parts/models`, add both to the two `index.ts` files, and make its 3D shape in `tools/blender`. **To add an example,** add it to `src/extras/examples.ts` or one of the files beside it; the tests then compile it, run it and check its wires.
-
-## Putting a program on a real board
-
-**Extras, Put it on a real board** sends the program over the USB cable to an Arduino Uno or Nano. The same button is on the page Build it for real. Nothing goes over the internet.
-
-- **Browser:** it needs Web Serial, which Chrome and Edge on a computer have, and a page on https or on this computer.
-- **What happens:** the browser asks which port to use. Banao restarts the board through the cable, checks that its chip is an ATmega328P, writes the program, reads every byte back and starts it. Both starter programs (bootloaders) are found: 115200 baud on the Uno and newer Nanos, 57600 baud on older Nanos.
-- **Other boards:** the Mega, Uno R4 and ESP boards need the Arduino IDE. The program Banao makes for an ESP board runs only on its stand-in chip.
-- **Libraries:** most of them are written for Banao (see below) and have been tried only in the simulator. If a module acts strangely on the real board, upload the same sketch with the Arduino IDE, which uses the original libraries.
-- **How it is tested:** `tests/usb` runs Arduino's own two starter programs on a simulated chip, and pulls out the cable, stops halfway, breaks a byte and more. **It has not been tried on a real board yet.**
 
 ## What the ESP boards can and cannot do
 

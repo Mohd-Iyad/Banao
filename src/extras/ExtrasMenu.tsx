@@ -7,7 +7,6 @@ import { GoalBar, GoalDialog } from './Goal'
 import { HideDialog, HuntBar } from './HideFault.tsx'
 import { hunt, watchHunt } from './hunt'
 import { panel } from './panel'
-import { UploadDialog } from './UploadDialog'
 import '../save/save.css'
 import './extras.css'
 
@@ -35,12 +34,10 @@ export function ExtrasMenu() {
       {readOnly.value === null && item('Hide a fault', 'A small mistake for a friend to find', () => { panel.value = 'hide' })}
       {readOnly.value === null && !!project.value.parts.length && item(project.value.meta.goal ? 'Change the goal' : 'Write a goal', 'A task for others, saved in the file', () => { panel.value = 'goal' })}
       {!!project.value.parts.length && item('Build it for real', 'A page to print: parts, wires and code', goReal)}
-      {item('Put it on a real board', 'Over the USB cable, for Uno and Nano', () => { panel.value = 'upload' })}
     </div>}
     {panel.value === 'examples' && <Examples close={close} from={button.current} />}
     {panel.value === 'hide' && <HideDialog close={close} />}
     {panel.value === 'goal' && <GoalDialog close={close} />}
-    {panel.value === 'upload' && <UploadDialog close={close} />}
     <GoalBar />
   </div>
 }

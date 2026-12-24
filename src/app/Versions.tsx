@@ -4,6 +4,9 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.5.1', date: '24 December 2026', news: [
+    'Put it on a real board is gone from Extras. To put your code on a real board, use the Arduino IDE: Extras, Build it for real, shows every step',
+  ] },
   { n: '1.5.0', date: '24 December 2026', news: [
     'Teachers can put their own circuits into a class: from My projects or from a file, with a task of their own',
     'The teacher chooses whether students get the circuit complete, or make every wire themselves with Banao showing where it goes',

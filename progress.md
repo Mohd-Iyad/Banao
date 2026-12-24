@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.5.0.
+Last updated: 24 December 2026, version 1.5.1.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.5.0 |
+| Version | 1.5.1 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -109,8 +109,6 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Slow motion with moving current dots
 - [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
-- [x] Put it on a real board: the program goes over the USB cable to an Uno or Nano [src/usb, tests/usb]
-- [ ] The same, tried with a real Uno and a real Nano. Until now only with Arduino's own starter programs on a simulated chip
 - [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
 
 ### Blocks, links and groups (section 5)
@@ -372,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Sallu-k | Version 1.5.1 | Uploading from the browser, added in 1.4.0, is taken out again: src/usb, its tests and both buttons. Students should learn to put code on a board with the Arduino IDE. Build it for real keeps its steps for that |
 | 24 December | Mohammed Iyad | Version 1.5.0 | A teacher's own circuits in a class or a workshop, asked for by the owner. On the planning page a teacher adds up to 5 projects, from My projects or a .banao file, each with a name, a task and a tick for "Students make the wires themselves" (`src/organise/OwnCircuits.tsx`). `src/lessons/own.ts` turns each one into an ordinary lesson: Build with one task for every wire, Run, and Your task, which the student ends with a button because Banao cannot check it. Ticks, the list of students, help, printed answers and certificates work as for every lesson. The server keeps the files beside the class, so that the class itself stays small. The link for a group carries the circuits inside it and warns when it gets long. Also fixed: the last button of a class without certificates said Get your certificate. Walked through as teacher and student, with a circuit without a board and one with 18 wires. Tests: `tests/live/own.test.ts` |
 | 24 December | Sallu-k | Version 1.4.0 | Put it on a real board: upload to a real Uno or Nano from the browser with Web Serial, from Extras and from Build it for real [src/usb, src/extras/UploadDialog.tsx]. It checks the chip, reads every byte back, finds both speeds, and explains in plain words what to do when something fails. Tested with Arduino's own bootloaders on a simulated chip [tests/usb], and in Edge |
 | 24 December | Mohammed Iyad | Version 1.3.0 | The owner asked how to share certificates that already carry each student's name. The certificate sheet of a class now gives the names as a CSV file, takes a ZIP or single pictures back, matches them by name or number and shows every match before anything is given (`src/live/EachOwn.tsx`, `names.ts`, `zip.ts`; PNG, JPG and WebP, no PDF). A class can be without certificates. An ended class keeps its lessons, by link for 60 days. The help box stands above the footer. The top bar has page buttons and a menu (`src/app/SiteNav.tsx`), the loading wire wriggles, and the phone page has its wires in order. Both the site and `api/banao.mjs` changed. Not tried yet: a real phone, real Canva files, a real printer. Tests: `tests/live/classes.test.ts`, `tests/live/names.test.ts` |
