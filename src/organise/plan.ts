@@ -21,14 +21,14 @@ export const SETS: { name: string; about: string; ids: string[] }[] = [
 export interface Slot { at: number; minutes: number; what: string; lesson?: Lesson }
 const WELCOME = 10, BREAK = 10, END = 10, SIT = 90
 /** Minutes from the start. A short break comes before people have been sitting for more than an hour and a half. */
-export function schedule(lessons: Lesson[]): Slot[] {
+export function schedule(lessons: Lesson[], plain?: boolean): Slot[] {
   const out: Slot[] = [{ at: 0, minutes: WELCOME, what: 'Welcome. Everybody opens the link.' }]; let at = WELCOME, sat = WELCOME
   for (const lesson of lessons) {
     const m = minutes(lesson)
     if (sat + m > SIT && sat > WELCOME) { out.push({ at, minutes: BREAK, what: 'Break' }); at += BREAK; sat = 0 }
     out.push({ at, minutes: m, what: lesson.title, lesson }); at += m; sat += m
   }
-  out.push({ at, minutes: END, what: 'Show what you made. Print the certificates.' })
+  out.push({ at, minutes: END, what: plain ? 'Show what you made.' : 'Show what you made. Give the certificates.' })
   return out
 }
 export const total = (s: Slot[]) => { const last = s.at(-1); return last ? last.at + last.minutes : 0 }

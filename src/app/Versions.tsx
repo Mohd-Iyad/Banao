@@ -4,6 +4,15 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.3.0', date: '24 December 2026', news: [
+    'A different certificate for each student: download the names for Excel, make the certificates, and bring them back as one ZIP file or as single pictures',
+    'The teacher chooses whether a class gives certificates',
+    'When a class has ended, its lessons stay open',
+    'The top bar has page buttons and a Menu: About us, Contact us, Common questions, What\'s new, and Credits and licences',
+    'The wire on the loading screen wriggles while it waits',
+    'The page for phones shows every wire going to its part, and one more wire that fills as you scroll',
+    'The box for asking the teacher for help stands clear of the footer',
+  ] },
   { n: '1.2.3', date: '24 December 2026', news: [
     'Finished lessons show their tick again',
     'Show all lessons no longer touches the lesson below it',

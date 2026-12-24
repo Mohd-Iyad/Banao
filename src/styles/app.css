@@ -159,8 +159,6 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .loading .logo, .home .logo { width: min(351px, 76vw); height: auto }
 .loading .logo { margin-bottom: 14px }
 .loading .wire { width: min(620px, 80vw); overflow: visible }
-.loading .cut { overflow: hidden }
-.loading .cable { stroke: none; transition: transform .16s ease-out }
 .loading p { font-size: 18px; min-height: 27px }
 .loading p + p { font-size: 15px; color: var(--ink2); min-height: 23px }
 
@@ -222,7 +220,6 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 
 .home-link { display: block; flex: none; border: 0; background: none; padding: 6px 4px; margin: 0 -4px; border-radius: 6px }
 .home-link:hover { background: var(--sunken) }
-.where { flex: none; padding-left: 14px; border-left: 1px solid var(--control); font-size: 15px; color: var(--ink2) }
 
 .oneboard { width: min(620px, calc(100vw - 40px)); padding: 26px 28px 22px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel); color: var(--ink); text-align: center }
 .oneboard::backdrop { background: rgb(20 26 44 / .45) } .oneboard h2 { margin: 0; font-size: 24px } .oneboard p { max-width: none; text-wrap: balance; margin: 6px 0 18px; color: var(--ink2) } .oneboard .oneboard-fine { margin: 16px 0 0; font-size: 14px }
@@ -258,7 +255,6 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
   header { gap: 8px; padding: 0 12px }
   /* Only the tile of the logo */
   header .home-link { width: 32px; overflow: hidden }
-  header .where { padding-left: 10px }
 }
 @media (max-width: 720px) {
   .app { grid-template-rows: auto minmax(0, 1fr) }

@@ -28,10 +28,12 @@ export function Certificate({ name, title, lessons, date }: { name: string; titl
   </article>
 }
 /** The organiser's own picture with the name on it. A long name gets smaller, so that it stays on the paper. */
-export function OwnCertificate({ name, paper }: { name: string; paper: Paper }) {
+export function OwnCertificate({ name, paper, whole }: { name: string; paper: Paper; whole?: boolean }) {
   const [ratio, setRatio] = useState(1.414), size = Math.min(paper.size, 1.9 * Math.min(paper.x, 100 - paper.x) / (.56 * Math.max(1, name.length)))
   return <article class={`cert own${ratio < 1 ? ' tall' : ''}`} style={{ '--r': ratio }} aria-label={`Certificate for ${name}`}><img src={paper.src} alt="" draggable={false} onLoad={e => { const i = e.currentTarget; setRatio(i.naturalWidth / i.naturalHeight || 1.414) }} />
-    <p style={{ left: `${paper.x}%`, top: `${paper.y}%`, color: paper.color, fontSize: `${size}cqw` }}>{name}</p></article>
+    {!whole && <p style={{ left: `${paper.x}%`, top: `${paper.y}%`, color: paper.color, fontSize: `${size}cqw` }}>{name}</p>}</article>
 }
+/** A whole certificate that the organiser made for one student */
+export const WholeCertificate = ({ name, src }: { name: string; src: string }) => <OwnCertificate name={name} paper={{ src, x: 50, y: 50, size: 5, color: '#141A2C' }} whole />
 export const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 export const today = () => longDate(new Date())
