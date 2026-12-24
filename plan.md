@@ -71,8 +71,8 @@ These facts come from each tool's own pages. I did not test the tools, so their 
 
 | Stage | What | When |
 |---|---|---|
-| **A1** | Engine repair, drawing speed, the switch, 13 parts, word generator, logic probe, experience changes 1 to 4 | First |
-| **A2** | 20 more parts, truth table, 16 lines, experience changes 5 to 8, 6 examples | Then. A1 and A2 together are 1.5.2 |
+| **A1** | Engine repair, drawing speed, the switch, 14 parts (with the word generator), logic probe, experience changes 1 to 4 | First |
+| **A2** | 19 more parts, truth table, 16 lines, experience changes 5 to 8, 6 examples | Then. A1 and A2 together are 1.5.2 |
 | **B** | Table to expression to circuit, Karnaugh map, own chip, memory | Next |
 | **C** | Being found: example pages, gallery, circuits inside other websites | Can run beside B |
 | **D** | More everyday parts | After that |
@@ -151,7 +151,7 @@ These are pictures only, drawn on top of the real pages. The numbers and part na
 | Shift registers (2) | 74HC165, 74HC194 |
 | Inputs (4) | **HIGH/LOW switch**, **row of 8 switches**, **clock**, **word generator** |
 
-A1 is these 10 bold parts and the three that are always visible. The 5 gate chips, the 74HC595 and the 555 **stay in the base**.
+A1 is these 11 bold parts and the three that are always visible. The 5 gate chips, the 74HC595 and the 555 **stay in the base**.
 
 ### Chip facts that change the work
 
@@ -280,11 +280,11 @@ Each step works by itself, is checked, and is committed on this computer before 
 | 1 | Engine repair, and "This circuit never comes to rest" | Chains of 1 to 120 gates and an 8-bit adder are right. A ring of 3 gives the message. All tests we have still pass |
 | 2 | Drawing speed: fewer moving dots when there are many wires, then measure what is left | 10 chips with 80 LEDs: at least 30 pictures a second on the slowed page |
 | 3 | The switch, its rules, and Undo | A test for every row of "Exact rules". Old files open as before |
-| 4 | The 13 parts of A1 | 74HC93, CD4511 and a display count from 0 to 9 and start again |
+| 4 | The 14 parts of A1 | 74HC93, CD4511 and a display count from 0 to 9 and start again |
 | 5 | Logic probe and the word generator's panel | The word generator tests the 74HC283 with all 256 sums |
 | 6 | Experience changes 1 to 4 | Checked at all window sizes and by keyboard |
 | **A2** | | |
-| 7 | The other 20 parts, simple gates first, 74LS chips and 74HC75 last | Each matches the table in its datasheet, row by row |
+| 7 | The other 19 parts, simple gates first, 74LS chips and 74HC75 last | Each matches the table in its datasheet, row by row |
 | 8 | Truth table and 16 lines | Right for every gate and the adder. Refuses a flip-flop |
 | 9 | Experience changes 5 to 8 | Tried with beginners |
 | 10 | 6 examples that check themselves: SR latch from gates, adder, counter with display, running light, moving message, Uno reading 8 switches | Each one runs and has a hidden fault to find |
