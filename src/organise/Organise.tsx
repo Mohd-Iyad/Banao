@@ -59,7 +59,7 @@ function Planner() {
         <label class="org-field"><b>Place</b><input value={p.where} maxLength={80} placeholder="For example: Computer room 2" onInput={e => change({ where: e.currentTarget.value })} /></label>
         <p class="org-sum" role="status">{chosen.length ? <><b>{chosen.length} chosen, about {long(total(slots))}</b><span>With a welcome, short breaks and an end. Beginners often need longer.</span></> : <><b>Nothing chosen yet</b><span>Tick lessons on the left, or start with a ready-made set.</span></>}</p>
         <h3>3. Give it to your group</h3>
-        {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">{key ? 'With this link students work by themselves, and you do not see them. ' : ''}Students who open it see only these lessons, in this order. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
+        {chosen.length ? <><LinkBox link={link} name="Link for your group" /><p class="org-say">{key ? 'With this link students work by themselves, and you do not see them. ' : ''}Students who open it see only these lessons, in this order. Every step has to be done: nothing can be skipped or filled in. <button type="button" class="link" onClick={try_}>See what they see</button></p></>
           : <p class="org-say">The link appears here when you have chosen a lesson.</p>}
         {key && <div class="org-live"><h4>Live class</h4>
           {classes.map(c => { const now = JSON.stringify(c.plan) === JSON.stringify(p); return <div key={c.id}><p><b>{c.plan.title || 'Class without a name'}</b> is open. {now ? 'Your students have these lessons.' : 'Its lessons differ from your choice here.'}</p>

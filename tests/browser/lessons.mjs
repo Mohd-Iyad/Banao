@@ -159,12 +159,15 @@ async function play(l) {
     if (st.kind === 'read') {
       for (let k = 0; k < st.parts.length; k++) { const g = await look(`${name}-${k + 1}`); if (!g.labels.length) oops(`${name}: part ${k + 1} has no label`); await page.click('.steps .now .pair .main') }
       await look(`${name}-quiz`); await page.locator('[data-choices] button').nth((st.quiz.answer + 1) % st.quiz.choices.length).click(); await look(`${name}-wrong`)
+      // No second guess: the lines come first
+      if (!await page.locator('[data-choices] button').nth(st.quiz.answer).isDisabled()) oops(`${name}: can be guessed`)
+      await page.getByRole('button', { name: 'Read the lines again' }).click(); for (let k = 0; k < st.parts.length; k++) await page.getByRole('button', { name: /^(Next part|I am ready)$/ }).click()
       await page.locator('[data-choices] button').nth(st.quiz.answer).click(); await look(`${name}-right`); await go()
     }
     if (st.kind === 'fix') {
       const from = structuredClone(st.broken.project ?? circuit), own = circuit; circuit = from; await look(name, false)
       const no = await verdict(`${name} before the repair`); if (no === null) oops(`${name}: passes without a repair`); else say(`it said: ${no}`); await look(`${name}-no`, false)
-      for (let k = 0; k < (quick ? 0 : 3); k++) { await page.getByRole('button', { name: /hint$/ }).click(); await look(`${name}-hint${k + 1}`) }
+      for (let k = 0; k < (quick ? 0 : 3); k++) { await page.getByRole('button', { name: /hint$/ }).click({ timeout: 30000 }); await look(`${name}-hint${k + 1}`) }
       if (await running()) { await page.click('[data-guide=run]'); await wait(600) }
       if (st.answer.code) await type(st.answer.code)
       if (st.answer.project) {
@@ -189,7 +192,7 @@ async function play(l) {
         }
       }
       await wait(300); await look(`${name}-repaired`, false)
-      const r = await verdict(`${name} after the repair`); if (r !== null) { oops(`${name}: the repair was refused: ${r}`); await look(`${name}-stuck`); await page.getByRole('button', { name: 'Skip this step' }).click() } else { await look(`${name}-done`); await go() }
+      const r = await verdict(`${name} after the repair`); if (r !== null) { oops(`${name}: the repair was refused: ${r}`); await look(`${name}-stuck`); break } else { await look(`${name}-done`); await go() }
       circuit = st.unseen ? st.answer.project ?? own : own
     }
     if (st.kind === 'change') for (const [k, e] of st.edits.entries()) {
@@ -201,7 +204,7 @@ async function play(l) {
     }
     if (st.kind === 'challenge') {
       await look(name, false); const no = await verdict(`${name} without an answer`); if (no === null) oops(`${name}: passes without an answer`); else say(`it said: ${no}`)
-      for (let k = 0; k < (quick ? 0 : 3); k++) { await page.getByRole('button', { name: /hint$/ }).click(); await look(`${name}-hint${k + 1}`) }
+      for (let k = 0; k < (quick ? 0 : 3); k++) { await page.getByRole('button', { name: /hint$/ }).click({ timeout: 30000 }); await look(`${name}-hint${k + 1}`) }
       if (st.answer.project) { oops('this challenge needs new wiring: not played'); break }
       await type(st.answer.code); await look(`${name}-typed`, false); const r = await verdict(name); if (r !== null) { oops(`${name}: the answer was refused: ${r}`); await look(`${name}-stuck`, false); break }
       await look(`${name}-done`); const next = await page.innerText('.steps .now [data-next]'); await go(); await wait(400); say(`"${next}" opened "${await page.innerText('.left h2').catch(() => 'the lessons page')}"`)

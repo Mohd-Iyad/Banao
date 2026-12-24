@@ -57,10 +57,10 @@ export function LessonsPage() {
   </>
   return <main class="lessons" ref={page}>
     {earned.value && !joining && <Finish title={plan.value!.title} />}
-    {mine.length > 0 ? <><Seated /><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'You can go on with the other lessons.'}</p></div>
+    {mine.length > 0 ? <><Seated /><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
       {allowed.value ? <button type="button" class="btn" onClick={() => { plan.value = null; goOrganise() }}>Back to planning</button>
-        : own === mine.length && <button type="button" class="btn" onClick={() => { leave(); plan.value = null }}>Show all lessons</button>}</div>
+        : own === mine.length && !(seat.value?.me && !seat.value.over && !seat.value.asked) && <button type="button" class="btn" onClick={() => { leave(); plan.value = null }}>Show all lessons</button>}</div>
       {joining ? <Join /> : <Cards of={mine} count />}</> : rest}
     {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop</button></section>}
     <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>

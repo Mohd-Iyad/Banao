@@ -44,7 +44,6 @@
 .pieces dd { margin: 3px 0 0; font-size: 15px; line-height: 1.4 }
 .pieces dt code { display: block; padding: 5px 8px; background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; font: 600 13px/1.5 var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere }
 .pieces p { margin-top: 4px; font-size: 15px; line-height: 1.4 }
-.skip { display: block; margin-top: 10px; font-size: 14px; color: var(--ink2); font-weight: 400 }
 .copy { margin-top: 14px }
 
 .tasks { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 10px }
@@ -151,3 +150,10 @@
 .lessons .teach + .fine { margin-top: 24px }
 
 .steps .complete { margin: 4px 0 0 } .steps .complete b { display: block; font-size: 20px; line-height: 1.25 } .steps .complete span { color: var(--ink2) }
+/* The answer to type by hand */
+.eg.whole { max-height: 264px; overflow: auto; position: relative; user-select: none; scrollbar-width: thin }
+.eg.whole span { display: block; color: var(--ink2) }
+.eg.whole .new { color: var(--ink); font-weight: 600; background: var(--tint); box-shadow: inset 3px 0 0 var(--action); margin: 0 -8px; padding: 0 8px }
+.hint.coach b { display: inline; font-size: inherit; color: inherit }
+/* The row with "Ask your teacher" stays at the bottom and must not cover what comes into sight */
+.left:has(.hand) { scroll-padding-bottom: 84px }

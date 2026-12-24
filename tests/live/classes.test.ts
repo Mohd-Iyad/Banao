@@ -96,6 +96,11 @@ describe('certificates', () => {
     await paper({ place: { x: 20, y: 30, size: 4, color: '#FFFFFF' } }); expect((await show(cert)).body.paper).toEqual({ src, x: 20, y: 30, size: 4, color: '#FFFFFF' }); expect((await ask({ do: 'mypaper', token: t, id })).body.paper).toMatchObject({ src })
     await paper({ none: true }); expect((await show(cert)).body.paper).toBeUndefined()
   })
+  it('keeps the picture after the class only when a certificate shows it', async () => {
+    const src = 'data:image/jpeg;base64,/9j/4AAQ', kept = async (id: string) => (await w.db([['GET', `paper:${id}`]]))[0] !== null
+    const a = await finish(); await ask({ do: 'paper', token: a.t, id: a.id, src }); await ask({ do: 'end', token: a.t, id: a.id }); expect(await kept(a.id)).toBe(false)
+    const b = await finish(); await ask({ do: 'paper', token: b.t, id: b.id, src }); await ask({ do: 'claim', id: b.id, me: b.me, name: 'Asha' }); await ask({ do: 'end', token: b.t, id: b.id }); expect(await kept(b.id)).toBe(true)
+  })
 })
 describe('nonsense', () => {
   it('is turned down, or cleaned', async () => {

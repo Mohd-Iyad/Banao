@@ -154,7 +154,11 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
     k.own = true; await w.db([save(id, k), ['SET', `paper:${id}`, JSON.stringify({ src, ...cleanPlace(q.place) }), 'EX', seconds(k) + KEEP_DAYS * 86_400]]); return yes()
   }
   if (q.do === 'mypaper') { const [t] = await w.db([['GET', `paper:${id}`]]); return yes({ paper: typeof t === 'string' ? JSON.parse(t) : null }) }
-  if (q.do === 'end') { await w.db([['DEL', `class:${id}`, `students:${id}`, claims(id)], ['HDEL', `mine:${print}`, id]]); return yes() }
+  if (q.do === 'end') {
+    // The organiser's picture is by far the largest thing kept: it stays only if there is a certificate that shows it
+    const [asked] = await w.db([['HGETALL', claims(id)]]), given = pairs(asked).some(([, t]) => (JSON.parse(t) as Claim).code)
+    await w.db([['DEL', `class:${id}`, `students:${id}`, claims(id), ...(given ? [] : [`paper:${id}`])], ['HDEL', `mine:${print}`, id], ...(given ? [['EXPIRE', `paper:${id}`, KEEP_DAYS * 86_400]] : [])]); return yes()
+  }
   return no(400, 'what')
 }
 

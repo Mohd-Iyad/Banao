@@ -4,7 +4,7 @@
 .join p { margin: 0; font-size: 14px; color: var(--ink2) } .join p.bad, .live-no { color: var(--bad); font-weight: 600 }
 .seated { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 15px } .seated i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok) }
 .seated.over { padding: 12px 14px; border: 1px solid var(--control); border-radius: 6px; background: var(--panel) }
-.hand { position: sticky; bottom: 0; z-index: 2; background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding: 10px 0 0; border-top: 1px solid var(--edge) } .hand p { margin: 0; font-size: 15px }
+.hand { position: sticky; bottom: -16px; z-index: 2; background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 -16px; padding: 10px 0 16px; border-top: 1px solid var(--edge) } .hand p { margin: 0; font-size: 15px }
 .hand .btn { flex: none }
 .hand.up { padding: 10px 12px; border: 1px solid var(--warn); border-radius: 6px; background: var(--warn-t) }
 .live-link { max-width: 640px } .live h3 { margin: 0 0 8px }

@@ -34,5 +34,5 @@ export function Piece({ from, name, what, quiet, with: props }: Props) {
   useEffect(() => { if (!m && files[from]) load() }, [from])
   if (m) { const View = (m[name] ?? m.default) as ComponentType<Record<string, unknown>> | undefined; if (View) return <Guard what={what}><View {...props} /></Guard> }
   if (failed) return <div class="piece-note" role="alert"><p>{what} could not be downloaded. Check the internet connection.</p><button class="btn" onClick={load}>Try again</button></div>
-  return quiet ? null : <div class="piece-note"><p>{files[from] ? `Getting ${what.toLowerCase()} ready...` : `${what} is not ready yet.`}</p></div>
+  return quiet ? null : <div class="piece-note"><p>{files[from] ? `Getting ${what.replace(/^[A-Z](?=[a-z])/, a => a.toLowerCase())} ready...` : `${what} is not ready yet.`}</p></div>
 }

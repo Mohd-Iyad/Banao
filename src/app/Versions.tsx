@@ -7,6 +7,8 @@ export const VERSIONS: Version[] = [
   { n: '0.9.0', date: '24 December 2026', news: [
     'The parts on the home page work: press the yellow button',
     'Certificates come from an organiser: at once when a student finishes, with the organiser\'s own picture if there is one, and a ready message for email or WhatsApp',
+    'Every step of a lesson is done by hand: nothing can be skipped or filled in, and the help explains instead',
+    'In a workshop only the lessons of the organiser count, and after the last one comes the page with the certificate',
     'A finished lesson lights a lamp and shows how far you are',
     'Dragging the line between two panels is smooth, the examples open faster, and running the code again takes half the time',
     'The marked line is always the one that runs, also during a long delay',

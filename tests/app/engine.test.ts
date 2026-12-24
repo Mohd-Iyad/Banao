@@ -21,7 +21,11 @@ describe('moving through a lesson', () => {
   it('skipping the last step ends the lesson, but it is not finished', () => {
     const s = E.skip(at(7)); expect(s.ended).toBe(true); expect(E.finished(FAKE, s)).toBe(false)
   })
-  it('passing the last step finishes the lesson', () => { expect(E.finished(FAKE, E.pass(FAKE, at(7)))).toBe(true) })
+  it('a tick needs every step, not only the last one', () => {
+    expect(E.finished(FAKE, E.pass(FAKE, at(7)))).toBe(false)
+    const most = FAKE.steps.map((_, i) => i !== 7); expect(E.finished(FAKE, E.pass(FAKE, at(7, { passed: most })))).toBe(true)
+    expect(E.finished(FAKE, E.pass(FAKE, at(7, { passed: most.map((p, i) => p && i !== 2) })))).toBe(false)
+  })
 })
 
 describe('questions, parts, edits and hints', () => {

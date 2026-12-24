@@ -42,7 +42,7 @@ export function Board({ of, token, back, ended, closed }: { of: Klass; token: st
       : <div class="live-box"><table><thead><tr><th>Student</th><th>Lesson and step</th><th>Lessons done</th><th>How it goes</th><th><span class="sr">Remove</span></th></tr></thead>
         <tbody>{all.map(r => { const l = lessonOf(r.lesson); return <tr key={r.id} class={r.state}>
           <th scope="row">{r.name}</th>
-          <td>{l && r.state !== 'choosing' && r.state !== 'done' ? <><b>{l.title}</b><small>Step {r.step} of {r.of}</small></> : <small>On the list of lessons</small>}</td>
+          <td>{l && r.state !== 'choosing' && r.state !== 'done' ? <><b>{l.title}</b><small>Step {r.step} of {r.of}</small></> : <small>{r.state === 'done' ? 'All lessons done' : 'On the list of lessons'}</small>}</td>
           <td><span class="live-ticks" role="img" aria-label={`${r.ticks} of ${of.plan.ids.length}`}>{of.plan.ids.length <= 12 && of.plan.ids.map(i => <i key={i} class={r.done.includes(i) ? 'on' : ''} title={lessonOf(i)?.title} />)}</span><small>{r.ticks} of {of.plan.ids.length}</small></td>
           <td><span class="live-state">{NAME[r.state]}</span><small>{SAY[r.state](r)}</small></td>
           <td>{sure === r.id ? <span class="live-sure"><button type="button" class="btn small" onClick={() => remove(r.id)}>Yes, remove</button><button type="button" class="link" onClick={() => setSure('')}>No</button></span>

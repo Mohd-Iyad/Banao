@@ -1,5 +1,6 @@
 import { Spark } from '../app/Spark'
 import { isBoard } from '../parts/boards'
+import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goLesson, goLessons } from '../app/place'
 import { PartPic } from '../app/PartPic'
@@ -8,8 +9,8 @@ import { project, run } from '../app/store'
 import { splitRef, type Ref } from '../model/types'
 import { PARTS } from '../parts'
 import * as C from './controller'
-import { finished, type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
-import { at, checking, earned, group, GROUP_NAMES, doneIds, follows, lesson, lessons, planned } from './state'
+import { type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
+import { at, checking, earned, group, GROUP_NAMES, follows, lesson, place, plan, strict } from './state'
 import { Hand } from '../live/Join'
 import { Tick } from './LessonsPage'
 import type { Hint, Lesson, Step } from './types'
@@ -24,6 +25,17 @@ function useLate(key: string) {
 const Pass = ({ children }: { children: string }) => <div class="pass" role="status"><Text>{children}</Text></div>
 const No = ({ children }: { children: string }) => <div class="no" role="status"><Text>{children}</Text></div>
 
+/** The answer to copy by hand: the lines that are not in the code yet stand out. Nothing is ever typed for the student. */
+function Show({ code }: { code: string }) {
+  const [open, setOpen] = useState(false), box = useRef<HTMLPreElement>(null)
+  useEffect(() => { const e = box.current, n = e?.querySelector<HTMLElement>('.new'); if (e && n) e.scrollTop = n.offsetTop - e.offsetTop - 44; e?.scrollIntoView({ block: 'nearest' }) }, [open])
+  if (!open) return <div class="choices"><button type="button" class="btn" onClick={() => setOpen(true)}>Show me what to type</button></div>
+  const have = project.value.code[0]?.text.split('\n').map(x => x.trim()) ?? []
+  const lines = code.trimEnd().split('\n').map(text => { const i = have.indexOf(text.trim()); if (i >= 0) have.splice(i, 1); return { text, fresh: i < 0 && !!text.trim() } })
+  return <><p>{lines.some(x => x.fresh) ? 'Type the marked lines into the code box. Then click Run.' : 'All lines are there. Take away what is not in this code, then click Run.'}</p>
+    <pre class="eg whole" ref={box} tabIndex={0}>{lines.map((x, i) => <span key={i} class={x.fresh ? 'new' : ''}>{x.text || ' '}</span>)}</pre></>
+}
+
 function Next({ children }: { children: string }) {
   const b = useRef<HTMLButtonElement>(null)
   useEffect(() => { b.current?.focus({ preventScroll: true }); b.current?.scrollIntoView({ block: 'nearest' }) }, [])
@@ -31,9 +43,9 @@ function Next({ children }: { children: string }) {
 }
 const nextName = (l: Lesson, s: LessonState) => { const n = l.steps[s.step + 1]; return n ? `Next: ${NEXT_NAMES[n.kind]}` : 'Finish' }
 
-function Choices({ of, s, row }: { of: { choices: string[]; answer: number }; s: LessonState; row?: boolean }) {
+function Choices({ of, s, row, lock }: { of: { choices: string[]; answer: number }; s: LessonState; row?: boolean; /** No more guessing for now */ lock?: boolean }) {
   return <div class={`choices${row && of.choices.every(c => c.length < 9) ? ' row' : ''}`} data-choices>{of.choices.map((c, i) =>
-    <button type="button" key={i} class={`btn${s.ok && i === of.answer ? ' right' : s.picked === i ? ' wrong' : ''}`} aria-pressed={s.picked === i} disabled={s.ok && s.picked !== i && i !== of.answer} onClick={() => C.pick(i)}><Rich>{c}</Rich></button>)}</div>
+    <button type="button" key={i} class={`btn${s.ok && i === of.answer ? ' right' : s.picked === i ? ' wrong' : ''}`} aria-pressed={s.picked === i} disabled={lock || s.ok && s.picked !== i && i !== of.answer} onClick={() => C.pick(i)}><Rich>{c}</Rich></button>)}</div>
 }
 
 const pinName = (r: Ref) => {
@@ -43,6 +55,12 @@ const pinName = (r: Ref) => {
 const low = (s: string) => s.replace(/^Hole/, 'hole')
 const PartTile = ({ type }: { type: string }) => <span class="partpic"><PartPic type={type} /></span>
 
+/** What a teacher says over the shoulder: the same move in smaller pieces. The student does it. */
+function Coach({ t }: { t: Extract<Step, { kind: 'build' }>['tasks'][number] }) {
+  if (t.wire) return <>Take your time. Click <b>{low(pinName(t.wire[0]))}</b> once and let go. Then click <b>{low(pinName(t.wire[1]))}</b>. The numbers 1 and 2 on the circuit show you where.</>
+  if (t.part) return <>Take your time. Click the <b>{PARTS[t.part.type]?.name}</b> in the picture, where the ring is. Then click the place where it goes.</>
+  return <>Take your time. Look for the ring on the page and click there.</>
+}
 function Build({ st }: { st: Extract<Step, { kind: 'build' }> }) {
   const done = C.tasks.value, now = done.indexOf(false), wrong = C.wrong.value, late = useLate(`${st.intro}${now}`)
   return <><Text>{st.intro}</Text>
@@ -52,15 +70,20 @@ function Build({ st }: { st: Extract<Step, { kind: 'build' }> }) {
         {i === now && t.part && <PartTile type={t.part.type} />}
         {i === now && t.wire && <span class="ends"><span>{pinName(t.wire[0])}</span><i /><span>{pinName(t.wire[1])}</span></span>}
         {i === now && wrong && <div class="no" role="status" data-choices><p>The wire from <b>{low(pinName(wrong.from))}</b> to <b>{low(pinName(wrong.to))}</b> is in the wrong place. Remove it and try again.</p><button type="button" class="btn small" onClick={C.dropWrong}>Remove this wire</button></div>}
-        {i === now && late && <button type="button" class="btn small" onClick={() => C.doTask(i)}>Do it for me</button>}</div>
+        {i === now && late && !wrong && <p class="hint coach" role="status"><Coach t={t} /></p>}</div>
     </li>)}</ol></>
 }
 
 function Hints({ hints, s }: { hints: readonly Hint[]; s: LessonState }) {
+  // There is time to try a hint before the next one comes
+  const ready = useLate(`${s.step} ${s.hints}`) || !s.hints
   return <>{hints.slice(0, s.hints).map((h, i) => <div class="hint" key={i} role={i === s.hints - 1 ? 'status' : undefined}><b>Hint {i + 1}</b> <Rich>{h.say}</Rich></div>)}
-    {s.hints < 3 && <div class="choices"><button type="button" class="btn" onClick={C.hint}>{s.hints ? 'Another hint' : 'Give me a hint'}</button></div>}</>
+    {s.hints < 3 && (!ready ? <p class="quiet">Try this hint first. The next one comes in a moment.</p> : <div class="choices"><button type="button" class="btn" onClick={C.hint}>{s.hints ? 'Another hint' : 'Give me a hint'}</button></div>)}</>
 }
 const Verdict = ({ s }: { s: LessonState }) => checking.value || run.value === 'compiling' ? <p class="quiet">Testing your circuit...</p> : s.no ? <No>{s.no}</No> : null
+
+/** Comes after the last hint had its time */
+const Later = ({ children }: { children: ComponentChildren }) => useLate('last') ? <>{children}</> : null
 
 /** What a beginner may type in a challenge, like a box of blocks */
 const Pieces = ({ of, where }: { of: { code: string; does: string }[]; where?: string }) => <section class="pieces" aria-label="What you can type"><h4>What you can type</h4>
@@ -71,7 +94,7 @@ function Change({ st, s, l }: { st: Extract<Step, { kind: 'change' }>; s: Lesson
   const e = st.edits[s.edit], late = useLate(`${s.edit}`)
   if (s.ok) return <><Pass>{e.pass}</Pass><Next>{s.edit < st.edits.length - 1 ? 'Next: one more change' : nextName(l, s)}</Next></>
   return <><Text>{e.say}</Text>{e.example && <><p class="quiet">It looks like this:</p><pre class="eg" tabIndex={0}>{e.example}</pre></>}<Verdict s={s} />
-    {(late || s.no) && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}
+    {late && <Show key={s.edit} code={e.answer} />}
     {st.edits.length > 1 && <p class="quiet">Change {s.edit + 1} of {st.edits.length}</p>}</>
 }
 
@@ -81,9 +104,10 @@ function Read({ st, s, l }: { st: Extract<Step, { kind: 'read' }>; s: LessonStat
   if (p) return <>{p.say.map((t, i) => <Text key={i}>{t}</Text>)}
     <div class="pair">{s.part > 0 && <button type="button" class="btn" onClick={() => C.morePart(-1)}>Back</button>}<button type="button" class="btn main" ref={first} onClick={() => C.morePart(1)}>{s.part < st.parts.length - 1 ? 'Next part' : 'I am ready'}</button></div>
     <p class="quiet">Part {s.part + 1} of {st.parts.length}</p></>
-  return <><p>Quick question. <Rich>{st.quiz.ask}</Rich></p><Choices of={st.quiz} s={s} row />
-    {s.ok ? <><Pass>{st.quiz.right}</Pass><Next>{nextName(l, s)}</Next></> : <>{s.picked !== null && <No>{`${st.quiz.wrong}\n\nTry another answer.`}</No>}
-      <div class="choices"><button type="button" class="btn" onClick={() => C.morePart(-1)}>Read the lines again</button></div></>}</>
+  const again = s.picked !== null && !s.ok
+  return <><p>Quick question. <Rich>{st.quiz.ask}</Rich></p><Choices of={st.quiz} s={s} row lock={again} />
+    {s.ok ? <><Pass>{st.quiz.right}</Pass><Next>{nextName(l, s)}</Next></> : <>{s.picked !== null && <No>{`${st.quiz.wrong}\n\n${again ? 'Read the lines again, then choose.' : 'Try another answer.'}`}</No>}
+      <div class="choices"><button type="button" class={`btn${again ? ' main' : ''}`} onClick={() => C.morePart(again ? -st.parts.length : -1)}>Read the lines again</button></div></>}</>
 }
 
 function Body({ l, s }: { l: Lesson; s: LessonState }) {
@@ -104,20 +128,21 @@ function Now({ l, s }: { l: Lesson; s: LessonState }) {
   }
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
-  if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} s={s} />}</>
+  if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} />}</>
   return <><Text>{st.say}</Text>{!/click \*\*Run/i.test(st.say) && <p>Click <b>Run</b> to check your answer.</p>}<Verdict s={s} /><Hints hints={st.hints} s={s} />
-    {st.kind === 'challenge' && s.hints >= 3 && <div class="choices"><button type="button" class="btn" onClick={C.typeAnswer}>Type it for me</button></div>}
+    {s.hints >= 3 && C.answer.value !== null && <Later key={s.step}><Show code={C.answer.value} /></Later>}
     {st.kind === 'challenge' && <Pieces of={st.pieces} where={st.where} />}</>
 }
 
 /** After the last step: what to open next, right here */
-function End({ l, s }: { l: Lesson; s: LessonState }) {
-  const did = finished(l, s), after = did ? follows(l) : lessons.value.find(x => x.kind === l.kind && x.n === l.n + 1), b = useRef<HTMLButtonElement>(null)
-  useEffect(() => { b.current?.focus({ preventScroll: true }) }, [])
-  const mates = lessons.value.filter(x => group(x) === group(l)), ticks = mates.filter(x => doneIds.value.includes(x.id)).length
-  return <>{did && <Spark />}<p class={did ? 'complete' : ''} role="status">{did ? <><b>{l.title} is complete</b><span>{ticks === mates.length ? `That was the last one: all ${ticks} are done.` : `${ticks} of ${mates.length} done here. ${mates.length - ticks} to go.`}</span></> : <>You skipped the last step, so <b>{l.title}</b> has no tick yet. You can come back to it any time.</>}</p>
-    <div class="choices">{did && earned.value && planned.value.includes(l) && <button type="button" class="btn main" onClick={goLessons}>Get your certificate</button>}
-      {after && <button type="button" class="btn main" ref={b} data-next onClick={() => goLesson(after.id)}>Next: {after.title}</button>}
+function End({ l }: { l: Lesson }) {
+  const all = strict.value && earned.value, after = follows(l), { of, ticks } = place(l), b = useRef<HTMLButtonElement>(null), title = plan.value?.title
+  useEffect(() => { b.current?.focus({ preventScroll: true }); b.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  // After the organiser's last lesson there is one way on: the page that says so, with the certificate
+  if (all) return <><Spark /><p class="complete" role="status"><b>{title ? `You finished ${title}` : 'You finished the workshop'}</b><span>{of === 1 ? 'Your lesson is done.' : of === 2 ? 'Both lessons are done.' : `All ${of} lessons are done.`}</span></p>
+    <div class="choices"><button type="button" class="btn main" ref={b} data-next onClick={goLessons}>Get your certificate</button></div></>
+  return <><Spark /><p class="complete" role="status"><b>{l.title} is complete</b><span>{ticks === of ? `That was the last one: all ${ticks} are done.` : `${ticks} of ${of} done here. ${of - ticks} to go.`}</span></p>
+    <div class="choices">{after && <button type="button" class="btn main" ref={b} data-next onClick={() => goLesson(after.id)}>Next: {after.title}</button>}
       <button type="button" class={`btn${after ? '' : ' main'}`} ref={after ? undefined : b} data-next={!after} onClick={goLessons}>All lessons</button></div></>
 }
 
@@ -130,15 +155,15 @@ export function LessonPanel() {
   useEffect(() => { if (s?.hints) news('.hint') }, [s?.hints])
   useEffect(() => { if (s?.no || bad || lost || wrong) news('.no') }, [s?.no, bad, lost, wrong])
   if (!l || !s) return null
-  const kind = group(l), mates = lessons.value.filter(x => group(x) === kind).sort((a, b) => a.n - b.n), place = `${mates.indexOf(l) + 1} of ${mates.length}`
-  return <><div class="crumb">{kind === 'challenges' ? GROUP_NAMES[kind] : `${GROUP_NAMES[kind]} ${place}`}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
+  const kind = group(l), { n, of } = place(l), name = strict.value ? 'Lesson' : GROUP_NAMES[kind]
+  return <><div class="crumb">{kind === 'challenges' && !strict.value ? name : `${name} ${n} of ${of}`}<button type="button" class="btn small" onClick={goLessons}>All lessons</button></div>
     <h2>{l.title}</h2>
     <ol class="steps">{l.steps.map((st, i) => {
       const cur = i === s.step, ok = s.passed[i], name = STEP_NAMES[st.kind]
       return <li key={i} ref={cur ? now : undefined} class={`${ok ? 'done' : ''}${cur ? ' now' : ''}${i <= s.reached ? '' : ' later'}`} aria-current={cur ? 'step' : undefined}>
         <span class="plug" aria-hidden="true">{ok ? <Tick /> : i + 1}</span>
         <h3>{!cur && i <= s.reached ? <button type="button" class="stepname" onClick={() => C.goTo(i)}>{name}</button> : name}{ok && <span class="sr"> (done)</span>}</h3>
-        {cur && <div class="body">{s.ended ? <End l={l} s={s} /> : <Body l={l} s={s} />}
-          {!s.ok && !s.ended && <button type="button" class="link skip" onClick={C.skip}>Skip this step</button>}</div>}
-      </li> })}</ol><Hand /></>
+        {cur && <div class="body">{s.ended ? <End l={l} /> : <Body l={l} s={s} />}
+        </div>}
+      </li> })}</ol>{!(s.ended || s.ok && s.step === l.steps.length - 1) && <Hand />}</>
 }

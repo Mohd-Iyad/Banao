@@ -291,3 +291,4 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .more-ways .btn { margin: 0 !important; height: 40px }
 /* Low windows: smaller pictures, so that all the choices and the footer can be seen */
 @media (max-height: 780px) and (min-width: 641px) { .home h2 { margin-top: 16px } .ways { margin-top: 14px } .ways button { padding: 12px 18px } .ways svg { height: 58px; margin-bottom: 6px } .more-ways { margin-top: 14px } }
+@media (max-height: 690px) and (min-width: 641px) { .home h2 { margin-top: 10px; font-size: 24px } .ways { margin-top: 10px } .ways button { padding: 9px 18px } .ways svg { height: 52px; margin-bottom: 4px } .more-ways { margin-top: 10px } .home .middle { padding-bottom: 14px } }

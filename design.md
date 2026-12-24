@@ -170,6 +170,14 @@ The footer has the licence on the left, the version in the middle and the develo
 - It goes one way: blocks make code. Typed code cannot become blocks, and the page says so before anything is lost. **[Call]**
 - The block library is loaded only when somebody opens Blocks, so the first visit stays light. **[Call]**
 
+### Learning by doing [You]
+
+- No step can be skipped, and Banao never does a step for the student. A tick needs every step of the lesson.
+- Help grows the way a good teacher gives it: point at the place, explain the same move in smaller pieces after 20 seconds, then up to three hints with time to try each one. After that the answer is shown with the new lines marked, and the student types it.
+- A wrong first guess gets a kind word and counts, because guessing is the point there. A wrong answer about the code leads back to the lines before the next try.
+- In an organiser's workshop only the chosen lessons are counted and offered. After the last one there is one way on: the page that says so, with the certificate.
+- The ticks are kept in the student's own browser, so a person who can program could still fake them. **[Call]**
+
 ### Workshops for groups [You]
 
 - The organiser page opens with a code that the owner gives out. The site holds a fingerprint of each code and never the code itself. After a right code the page stays open for ten hours in that tab, also after a reload; a new tab asks again. Links for students need no code, and show only the chosen lessons until all are done. A Pro plan has its place on that page and is not released yet. Without a server this is a polite lock: a programmer could walk around it. **[You]**
@@ -227,7 +235,7 @@ Every lesson follows one pattern of eight steps **[Call]**:
 5. **Read the code**: each line is explained in plain words while the page points at it, then one quick question.
 6. **Fix** a seeded fault in the wiring, the code or both.
 7. **Change the code**: a small guided edit, then one new idea, shown with an example that is not the challenge's answer.
-8. **Challenge**: meet a goal without step-by-step help. It is checked by behaviour and has three hints. **What you can type** lists every new piece of code it needs, what each piece does, and where it goes. After the third hint, **Type it for me** fills in the answer. **[You]**
+8. **Challenge**: meet a goal without step-by-step help. It is checked by behaviour and has three hints. **What you can type** lists every new piece of code it needs, what each piece does, and where it goes. After the third hint, **Show me what to type** shows the answer with the new lines marked, and the student types it.
 
 - A lesson is complete when the circuit and program meet its checks, not when Run is pressed.
 - Checks look at behaviour, such as "the LED turns on when A0 is above 2.5 V". Any correct solution passes.
@@ -633,7 +641,7 @@ Checked against the design rules in section 6, ease of use for students from gra
 |---|---|
 | Nothing in the plan was clearly better than other simulators except the pointing | Added "What makes Banao different" in section 5 |
 | The purple focus line looked like a fault to the owner | Focus is now a dark blue ring on all four sides with a cream gap |
-| Eight steps can feel long to a 10-year-old | Every step is one short action; the step list shows progress; "Skip this step" is always available and never blocks the next step, but a skipped Challenge gives no tick |
+| Eight steps can feel long to a 10-year-old | Every step is one short action; the step list shows progress; nobody gets stuck, because the help grows step by step (see "Learning by doing") |
 | Lesson 1's separate warm-up is an extra thing to understand | It becomes lesson 1's Predict step: the circuit is already built and runs first time |
 | Ticks last for one tab, but work is saved in the browser. On a shared PC the next student could meet the last student's work | A new tab always starts clean. Saved work is only under **My projects**, with a **Clear** button |
 | Magnifying the canvas near the pointer adds clutter | Dropped. Holes attract the pointer instead, and the hole that will be used is always highlighted |

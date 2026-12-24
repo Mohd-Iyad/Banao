@@ -1,4 +1,4 @@
-import { lesson } from '../lessons/state'
+import { lesson, place, strict } from '../lessons/state'
 import { stepBack, stepForward } from './actions'
 import { Logo } from './Logo'
 import { Piece } from './pieces'
@@ -12,7 +12,7 @@ const UndoButtons = () => <><button type="button" class="btn icon" aria-label="U
 
 export function TopBar() {
   const s = screen.value, l = lesson.value, bench = s === 'bench'
-  const title = s === 'lesson' && l ? l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : 'All lessons'
+  const title = s === 'lesson' && l ? strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : 'All lessons'
   return <header>
     <button type="button" class="home-link" aria-label="Banao: go to the home page" title="Home page" onClick={goHome}><Logo /></button>
     {s !== 'credits' && s !== 'organise' && <span class="where">{bench || s === 'real' ? 'Advanced' : 'Workshop'}</span>}

@@ -16,7 +16,7 @@ export interface LessonState {
   part: number
   edit: number
   hints: number
-  /** The last step was passed or skipped */
+  /** The last step is over */
   ended: boolean
 }
 const fresh = { ok: false, no: null, picked: null, part: 0, edit: 0, hints: 0 }
@@ -35,8 +35,10 @@ export const next = (l: Lesson, s: LessonState): LessonState => {
   const st = l.steps[s.step]
   return st.kind === 'change' && s.edit < st.edits.length - 1 ? { ...s, ok: false, no: null, edit: s.edit + 1 } : leave(s)
 }
+/** Only for the tests: students cannot skip */
 export const skip = (s: LessonState): LessonState => leave(s)
-export const finished = (l: Lesson, s: LessonState) => s.passed[l.steps.length - 1]
+/** A tick needs every step */
+export const finished = (l: Lesson, s: LessonState) => s.passed.length === l.steps.length && s.passed.every(Boolean)
 
 export function pick(l: Lesson, s: LessonState, choice: number): LessonState {
   const st = l.steps[s.step]
@@ -44,7 +46,7 @@ export function pick(l: Lesson, s: LessonState, choice: number): LessonState {
   if (st.kind !== 'read' || s.ok) return s
   const t = { ...s, picked: choice }; return choice === st.quiz.answer ? pass(l, t) : t
 }
-export function morePart(l: Lesson, s: LessonState, by: 1 | -1): LessonState {
+export function morePart(l: Lesson, s: LessonState, by: number): LessonState {
   const st = l.steps[s.step]; return st.kind === 'read' ? { ...s, picked: null, part: Math.max(0, Math.min(st.parts.length, s.part + by)) } : s
 }
 export const hint = (s: LessonState): LessonState => ({ ...s, hints: Math.min(3, s.hints + 1) })

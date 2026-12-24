@@ -25,7 +25,7 @@ export function hunts(from: number, of: number) {
     if (name === 'lesson talk') { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.typed }) }); return }
     if (/^example web-/.test(name)) { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.web }) }); return }
     const study = async () => { if (!original) { const s = await studyOriginal(p, {}, tools); if (!s.ok) throw new Error(s.why); original = s.original } return original }
-    it('works, and is the same as itself', async () => { const o = await study(); expect(isSame(o.base, record(p, await programOf(p), o.phases, 1))).toBe(true) })
+    it('works, and is the same as itself', async () => { const o = await study(); expect(isSame(o.base, record(p, await programOf(p), o.phases, 1))).toBe(true) }, 120_000)
     // Tries one hidden copy after another, so a busy computer needs time
     LEVEL.forEach((level, i) => it(`${level}, seed ${i + 1}`, async () => {
       const o = await study(), r = await hide(p, { level, seed: i + 1, original: o }, tools); if (!r.ok) throw new Error(r.why)

@@ -10,7 +10,20 @@ export const lessons = signal<Lesson[]>([])
 export const doneIds = signal<string[]>([])
 /** The lessons an organiser chose, when the page was opened with their link. Lasts for this tab, like the ticks. */
 export const plan = signal<Plan | null>(null)
-export const lesson = computed(() => lessons.value.find(l => l.id === lessonId.value) ?? null)
+/** The student works for an organiser: every step has to be done by hand */
+export const strict = computed(() => planned.value.length > 0)
+/** An organiser's lessons have their own numbers, so "as in lesson 4" becomes the name of that lesson */
+const NUMBERED = /\blesson (\d+)\b/g
+function renamed(l: Lesson): Lesson {
+  const text = JSON.stringify(l.steps); if (text.search(NUMBERED) < 0) return l
+  return { ...l, steps: JSON.parse(text.replace(NUMBERED, (all, n) => { const x = lessons.value.find(o => o.kind === 'lesson' && o.n === Number(n)); return x ? `the lesson \\"${x.title}\\"` : all })) }
+}
+export const lesson = computed(() => { const l = lessons.value.find(l => l.id === lessonId.value) ?? null; return l && strict.value ? renamed(l) : l })
+/** "Lesson 2 of 3". In a workshop only the organiser's lessons count. */
+export function place(l: Lesson): { n: number; of: number; ticks: number } {
+  const mine = planned.value.some(p => p.id === l.id) ? planned.value : lessons.value.filter(x => group(x) === group(l)).sort((a, b) => a.n - b.n)
+  return { n: mine.findIndex(x => x.id === l.id) + 1, of: mine.length, ticks: mine.filter(x => doneIds.value.includes(x.id)).length }
+}
 export const at = signal<LessonState | null>(null)
 /** A fault is being looked for, and the page keeps quiet about it */
 export const unseen = computed(() => !!lesson.value && !!at.value && secret(lesson.value, at.value))
@@ -31,13 +44,13 @@ const isDone = (of: Lesson[]) => of.length > 0 && of.every(l => doneIds.value.in
 export const earned = computed(() => isDone(planned.value))
 /** What comes after this lesson: the next open one behind it, before going back to any that was left out */
 export function follows(l: Lesson): Lesson | null {
-  if (planned.value.some(p => p.id === l.id)) return nextLesson.value
+  if (planned.value.length) { const i = planned.value.findIndex(p => p.id === l.id); return planned.value.slice(i + 1).find(x => !doneIds.value.includes(x.id)) ?? nextLesson.value }
   const mates = lessons.value.filter(x => group(x) === group(l)).sort((a, b) => a.n - b.n)
-  return mates.slice(mates.indexOf(l) + 1).find(x => !doneIds.value.includes(x.id)) ?? nextLesson.value
+  return mates.slice(mates.findIndex(x => x.id === l.id) + 1).find(x => !doneIds.value.includes(x.id)) ?? nextLesson.value
 }
-/** The first lesson that is not finished yet. The organiser's lessons come first. */
+/** The first lesson that is not finished yet. In a workshop only the organiser's lessons count, and after the last one there is none. */
 export const nextLesson = computed(() => {
-  const mine = planned.value.find(l => !doneIds.value.includes(l.id)); if (mine) return mine
+  if (planned.value.length) return planned.value.find(l => !doneIds.value.includes(l.id)) ?? null
   const open = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n).find(l => !doneIds.value.includes(l.id))
   return open('lessons') ?? open('challenges') ?? open('motors') ?? open('screens') ?? open('engineer') ?? null
 })

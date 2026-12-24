@@ -96,8 +96,9 @@ export function closeLesson() { stopRun(); cancelCheck(); lessonId.value = null;
 export const next = () => move(E.next(lesson.peek()!, at.peek()!))
 export const goTo = (n: number) => move(E.goTo(at.peek()!, n))
 export const pick = (n: number) => set(E.pick(lesson.peek()!, at.peek()!, n))
-export const morePart = (by: 1 | -1) => set(E.morePart(lesson.peek()!, at.peek()!, by))
+export const morePart = (by: number) => set(E.morePart(lesson.peek()!, at.peek()!, by))
 export const hint = () => set(E.hint(at.peek()!))
+/** Only for the tests: students cannot skip */
 export function skip() {
   const st = step.peek()
   if (st?.kind === 'build') st.tasks.forEach((_, i) => doTask(i)) // the next steps need the circuit
@@ -105,11 +106,12 @@ export function skip() {
   move(E.skip(at.peek()!))
 }
 
-export function doTask(i: number) {
+function doTask(i: number) {
   const st = step.peek(); if (st?.kind !== 'build' || tasks.peek()[i]) return
   stopRun(); edit(p => withTask(lesson.peek()!, p, st.tasks[i]))
 }
-export function typeAnswer() { const st = step.peek(), s = at.peek()!; if (st?.kind === 'change') setCode(st.edits[s.edit].answer); else if (st?.kind === 'challenge') setCode(st.answer.code) }
+/** The code this step wants, if it wants code */
+export const answer = computed<string | null>(() => { const st = step.value, s = at.value; return !st || !s ? null : st.kind === 'change' ? st.edits[s.edit].answer : st.kind === 'challenge' || st.kind === 'fix' ? st.answer.code ?? null : null })
 
 const checksOf = (st: Step, s: E.LessonState): Check | null => st.kind === 'change' ? st.edits[s.edit].checks : st.kind === 'fix' || st.kind === 'challenge' ? st.checks : null
 async function check() {
