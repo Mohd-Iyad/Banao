@@ -1,7 +1,7 @@
 import { Fragment } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { TopRow } from '../app/Back'
-import { goLesson, goOrganise } from '../app/place'
+import { backToPlanning, goLesson, goOrganise, landing } from '../app/place'
 import { PartPic } from '../app/PartPic'
 import { doneIds, earned, type Group, group, GROUP_NAMES, lessons, nextLesson, plan, planned } from './state'
 import { allowed } from '../organise/access'
@@ -43,7 +43,7 @@ const Soon = ({ of }: { of: Lesson[] }) => <div class="soon"><h3>{of.length > 1 
 export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
-  useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
+  useEffect(() => { const { top } = landing; landing.top = 0; if (top) page.current?.closest('.page')?.scrollTo(0, top); else page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   const joining = inClass.value && !inClass.value.me && !inClass.value.over, mine = planned.value, own = count(mine)
   const rest = <>
     {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
@@ -61,7 +61,7 @@ export function LessonsPage() {
   if (joining && mine.length) return <main class="lessons mid" ref={page}><TopRow /><div class="welcome"><h2>{plan.value!.title || 'Your workshop'}</h2><Join /><Soon of={mine} /></div></main>
   const plain = mine.length > 0 && !inClass.value?.me
   return <main class={`lessons${mine.length ? ' mid' : ''}`} ref={page}>
-    {allowed.value && mine.length ? <TopRow to="Back to planning" go={() => { plan.value = null; goOrganise() }} /> : <TopRow>{mine.length ? plain ? own < mine.length && !inClass.value && <Leave what="this workshop" /> : <Seated /> : <Aside />}</TopRow>}
+    {allowed.value && mine.length ? <TopRow to="Back to planning" go={() => { plan.value = null; backToPlanning() }} /> : <TopRow>{mine.length ? plain ? own < mine.length && !inClass.value && <Leave what="this workshop" /> : <Seated /> : <Aside />}</TopRow>}
     <div>
     {earned.value && !joining && <Finish title={plan.value!.title} />}
     {mine.length > 0 ? <>{inClass.value?.over && <Seated />}<div class={`planhead${mine.length < 4 ? ' few' : ''}`}><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>

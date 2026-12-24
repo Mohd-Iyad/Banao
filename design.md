@@ -190,6 +190,7 @@ What there is stands in the middle as one group, with its heading above it. The 
 ### Finding the way [You]
 
 - Back is at the top left of a page. What leads onward is on the right.
+- Back leads to the page somebody came from, at the same height, and its button says which one. Planning and the credits are reached from several pages, so they remember it.
 - Every page outside the simulator has the same footer as the home page.
 - Workshop means learning alone. A class has its own way in, Join a class, by code or link. A student can always leave it, and comes back to the same place with the code.
 - The name of a project always looks like a box to type in. While typing, a cross empties it.
@@ -376,6 +377,17 @@ The owner wants it to stand out from other online simulators. **[You]** Four thi
 
 The base is the reference site's warm cream, navy ink and blue board. **[You]** The layout, details, models and identity are our own. The owner has seen this look in a clickable mockup and loves it overall. **[You]**
 
+### The bold look [You]
+
+The owner asked for the same theme, only bolder, and chose this from a clickable mockup. `src/styles/look.css` holds it.
+
+- **Ink outlines.** Buttons, cards, fields and windows have an outline of 2 to 2.5 px in the main text colour.
+- **Buttons are push buttons.** A darker foot inside the lower edge, and they go down 2 px when pressed. The foot is part of the button and is no shadow on the page.
+- **Yellow starts things.** Let's build, Open lesson and Run are yellow with ink text, one in each place. Other main actions stay blue, Stop is ink.
+- **The top bar is board blue** with a cream logo, and so is the panel for the next lesson.
+- **Wire colours fill pictures.** Each lesson, group of parts and ready-made set has a pale wire colour behind its picture. A colour never says anything on its own: the name and number are always there.
+- **What is chosen** in a switch is ink with white text.
+
 ### What we improve
 
 | Reference site | Banao |
@@ -433,7 +445,7 @@ When space runs out, the serial monitor becomes a tab, then the drawer becomes i
 
 | State | What people see |
 |---|---|
-| Ready / running | Blue **Run** / dark **Stop** with the running time and the active code line tinted |
+| Ready / running | Yellow **Run** / dark **Stop** with the running time and the active code line tinted |
 | Slower than real life | Amber running status, "Running at 0.4x speed" |
 | Wrong place for a part | Dashed outline and a reason, "This hole is already used" |
 | Damaged part | Scorch mark and "LED burned out", with **Replace part** |

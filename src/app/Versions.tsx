@@ -4,6 +4,11 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.10.0', date: '24 December 2026', news: [
+    'A bolder look on every page: buttons that look and feel like push buttons, a board-blue top bar, and a colour for every lesson',
+    'Yellow starts things: Let\'s build, Open lesson and Run',
+    'Back goes to the page you came from, at the same height, and says which page that is',
+  ] },
   { n: '0.9.2', date: '24 December 2026', news: [
     'A new version of Banao now arrives by itself. Before, a browser with two Banao tabs could stay on an old version for good',
   ] },

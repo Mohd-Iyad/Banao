@@ -1,4 +1,5 @@
 // Banao Pro is one thing: planning a workshop and leading it live. Until it is released, a code from the developer opens it early.
+import { wayBack } from '../app/place'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { TopRow } from '../app/Back'
 import { Pro } from './Pro'
@@ -17,7 +18,7 @@ export function Gate() {
     if (answer !== 'yes') { setState(answer); input.current?.select() }
   }
   return <main class="org gate">
-    <TopRow />
+    <TopRow {...wayBack('organise')} />
     <Pro>
       <form onSubmit={go}>
         <h3>Early access</h3><p>An organiser code opens Banao Pro now, before it is released.</p>

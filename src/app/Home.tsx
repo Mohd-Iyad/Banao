@@ -50,8 +50,9 @@ export function Home() {
   const wake = (e: { currentTarget: Element }, type: string, on: boolean) => run(e.currentTarget.querySelector('svg'), type, 0, on ? 1 : 0)
   // The question is a step of its own, so the browser's Back button returns from it too
   useEffect(() => { const back = (e: PopStateEvent) => setAsk(stepOf(e.state)); addEventListener('popstate', back); return () => removeEventListener('popstate', back) }, [])
-  const open = (step: Step) => { history.pushState({ screen: 'hello', lesson: null, ask: step }, ''); setAsk(step) }
-  const back = () => { if (history.state?.ask) history.back(); else setAsk(null) }
+  const open = (step: Step) => { history.pushState({ screen: 'hello', lesson: null, ask: step, step: true }, ''); setAsk(step) }
+  // Somebody who came back from another page has that page before this one in the history
+  const back = () => { if (history.state?.step) history.back(); else { history.replaceState({ screen: 'hello', lesson: null }, ''); setAsk(null) } }
   const s = seat.value, mine = s?.me && !s.over ? s : null, klass = mine && (mine.aside?.title ?? plan.value?.title)
   const ways = WAYS.map(w => w[0] === 'class' && mine ? ['class', klass || 'Your class', `You are in this class as ${mine.name}.`, 'servo', 'Go to my class'] as typeof w : w)
   const take = (to: To) => { if (to !== 'class') choose(to); else if (mine) goClass(); else open('join') }

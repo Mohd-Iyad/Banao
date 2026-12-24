@@ -12,12 +12,17 @@ import { lessonId, openProject, project, screen, type Screen } from './store'
 /** The page chosen on the home page. Only the home page leads from one to the other. */
 export type Way = 'workshop' | 'advanced'
 interface Kept { project: Project; state: LessonState; own: Project | null }
-interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept>; plan?: Plan | null }
+interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept>; plan?: Plan | null; from?: typeof from }
 
 const KEY = 'banao.tab'
 export const who = signal<Way | null>(null)
 const bench = signal<Project | null>(null)
 let kept: Record<string, Kept> = {}, restoring = true
+/** Where the person clicked to get to a page that is reached from several places. Back goes there, not always home. */
+interface Spot { screen: Screen; ask?: string | null; top: number }
+/** How far down the lessons page was when somebody left it with a button. The page takes it when it opens again. */
+export const landing = { top: 0 }
+let from: { organise?: Spot; credits?: Spot } = {}
 
 function read(): Tab | null { try { const t = JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); return t && typeof t === 'object' && Array.isArray(t.done) ? t : null } catch { return null } }
 /** Copies what is on the page into its place */
@@ -28,17 +33,17 @@ function put() {
 function save() {
   if (restoring) return
   put()
-  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept, plan: plan.peek() }
+  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept, plan: plan.peek(), from }
   try { sessionStorage.setItem(KEY, JSON.stringify(t)) } catch { try { sessionStorage.setItem(KEY, JSON.stringify({ ...t, lessons: {} })) } catch { /* storage is full or off: only a reload would miss it */ } }
 }
 
 const focusTitle = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }))
 let inHistory = false
-function show(s: Screen) {
+function show(s: Screen, ask?: string | null) {
   screen.value = s
   // The same place again is no step back in the history
   const now = history.state as { screen?: Screen; lesson?: string | null } | null, lesson = lessonId.peek()
-  if (!inHistory && (now?.screen !== s || (now.lesson ?? null) !== lesson)) history.pushState({ screen: s, lesson }, '')
+  if (!inHistory && (now?.screen !== s || (now.lesson ?? null) !== lesson)) history.pushState({ screen: s, lesson, ...ask && { ask } }, '')
   focusTitle()
 }
 export function goLessons() { put(); closeLesson(); show('lessons') }
@@ -49,8 +54,24 @@ export function goBench(copy?: Project) {
   show('bench')
 }
 export function goHome() { put(); closeLesson(); show('hello') }
-export function goCredits() { put(); closeLesson(); show('credits') }
-export function goOrganise() { put(); closeLesson(); show('organise') }
+function visit(to: 'credits' | 'organise') {
+  const s = screen.peek(); if (!inHistory && s !== to) from = { ...from, [to]: { screen: s, ask: s === 'hello' ? (history.state as { ask?: string } | null)?.ask : null, top: document.querySelector('.page')?.scrollTop ?? 0 } }
+  put(); closeLesson(); show(to)
+}
+export function goCredits() { visit('credits') }
+export function goOrganise() { visit('organise') }
+/** From the lessons that an organiser tries out. That is no new way in, so the way back stays as it was. */
+export function backToPlanning() { put(); closeLesson(); show('organise') }
+/** The way back from a page that is reached from several places, for its first row */
+export function wayBack(page: 'credits' | 'organise') {
+  const f = from[page], s = f?.screen
+  const to = s === 'lessons' ? plan.peek() ? 'Your lessons' : 'All lessons' : s === 'organise' ? 'Back to planning' : s === 'real' ? 'Back' : f?.ask ? 'Back' : 'Home page'
+  const go = () => {
+    if (s === 'lessons') goLessons(); else if (s === 'organise') backToPlanning(); else if (s === 'real') goReal(); else { put(); closeLesson(); show('hello', f?.ask) }
+    if (s === 'lessons') landing.top = f!.top
+  }
+  return { to, go }
+}
 export function goReal() { put(); stopRun(); show('real') }
 /** The workshop is for learning alone: a class has its own way in */
 export function choose(w: Way) { who.value = w; if (w === 'advanced') goBench(); else { stepAside(); goLessons() } }
@@ -59,7 +80,7 @@ export function goClass() { who.value = 'workshop'; backToClass(); goLessons() }
 /** After loading: back to where this tab was, or the home page */
 export function begin() {
   const t = read()
-  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {}; plan.value = t.plan ?? null }
+  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {}; plan.value = t.plan ?? null; from = t.from ?? {} }
   restoring = false; inHistory = true
   if (t?.screen === 'organise') goOrganise()
   else if (!t?.who || t.screen === 'hello') screen.value = 'hello'
