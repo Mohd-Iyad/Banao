@@ -26,9 +26,9 @@ void loop() {
 `
 const start = project('Eight LEDs, three pins', CODE, LIGHTS, LIGHT_WIRES)
 const tasks = [
-  add('Connect the wire for the pattern: **pin 11** to hole **j3**, the leg **SER**.', u('11'), h('j3'), 'Click pin 11 here'),
-  add('Connect the wire that counts the steps: **pin 13** to hole **j6**, the leg **SRCLK**.', u('13'), h('j6'), 'Click pin 13 here'),
-  add('Connect the wire that says "show it now": **pin 10** to hole **j5**, the leg **RCLK**.', u('10'), h('j5'), 'Click pin 10 here'),
+  add('This wire carries the pattern. Connect **pin 11** to the leg **SER** of the chip.', u('11'), h('j3'), 'Click pin 11 here'),
+  add('This wire counts the steps. Connect **pin 13** to the leg **SRCLK** of the chip.', u('13'), h('j6'), 'Click pin 13 here'),
+  add('This wire says "show it now". Connect **pin 10** to the leg **RCLK** of the chip.', u('10'), h('j5'), 'Click pin 10 here'),
 ]
 const done = withTasks(start, tasks)
 

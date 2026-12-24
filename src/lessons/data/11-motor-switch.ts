@@ -20,8 +20,8 @@ void loop() {
 `
 const start = project('A switch for a motor', CODE, motorParts, [w.ground, w.source, w.hold, w.stripe, w.batPlus, w.motorPlus, w.motorMinus])
 const tasks = [
-  add('Join the two grounds. Connect the **-** wire of the battery to hole **tn23**, in the row marked **-**. GND of the board is in the same row.', 'bat1:-', h('tn23')),
-  add('Connect **pin 9** to hole **j26**. This wire tells the MOSFET when to let electricity through.', u('9'), h('j26'), 'Click pin 9 here'),
+  add('Join the two grounds. Connect the **-** wire of the battery to the long row marked **-**. GND of the board is in the same row.', 'bat1:-', h('tn23')),
+  add('Connect **pin 9** to the resistor in front of the **MOSFET**. This wire tells the MOSFET when to let electricity through.', u('9'), h('j26'), 'Click pin 9 here'),
 ]
 const done = withTasks(start, tasks, { 0: [...BENDS.minus].reverse() })
 

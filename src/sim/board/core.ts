@@ -385,7 +385,9 @@ export function createCore(cpu: CPU, firstRam = 0x100, memory?: { end: number; f
       while (cpu.cycles < until && !stopped) {
         let most = until
         if (interrupted()) {
-          if (hold) most = 0
+          // Exactly one more instruction. A target in the past would be a large negative number, which turns into a large
+          // positive one below, after 2^31 cycles
+          if (hold) most = cpu.cycles
           else enterInterrupt()
         }
         hold = false

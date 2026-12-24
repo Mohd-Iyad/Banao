@@ -29,7 +29,7 @@ const start = project('A relay', CODE, [
 const tasks = [
   add('Connect **pin 7** to **IN** on the relay. This wire tells the relay when to click.', u('7'), 'relay1:IN', 'Click pin 7 here'),
   add('Connect the **+** of the battery to **COM** on the relay.', 'bat1:+', 'relay1:COM'),
-  add('Connect **NO** on the relay to hole **j27**. From there the electricity goes to the motor.', 'relay1:NO', h('j27')),
+  add('Connect **NO** on the relay to the **+ wire of the motor**, next to the stripe of the diode.', 'relay1:NO', h('j27')),
 ]
 const done = withTasks(start, tasks, { 0: IN, 1: PLUS, 2: NO })
 const always = vary(done, { wire: ['w8', 'relay1:NC', h('j27')] })

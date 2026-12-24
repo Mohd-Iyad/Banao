@@ -24,9 +24,9 @@ const start = project('Meet the ESP32', CODE, [
   resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17'), plug('potentiometer', 'pot1', ['g27', 'g25', 'g23']),
 ], [[e('GND.2'), h('tn9')], [h('tn15'), h('j17')], [h('tn23'), h('j27')], [h('tp20'), h('j23')]], ESP32)
 const tasks = [
-  add('Bring electricity to the knob. Connect **3V3** on the board to the **+** row.', e('3V3'), h('tp8'), 'Click 3V3 here', 'Now click this hole'),
-  add('Connect **pin 34** to hole **j25**, above the middle leg of the knob.', e('34'), h('j25'), 'Click pin 34 here'),
-  add('Connect the LED: **pin 4** to hole **j13**.', e('4'), h('j13'), 'Click pin 4 here'),
+  add('Bring electricity to the knob. Connect **3V3** on the board to the long **+** row. The knob is already joined to that row.', e('3V3'), h('tp8'), 'Click 3V3 here', 'Now click this hole'),
+  add('Let the board read the knob. Connect **pin 34** to the **middle leg** of the knob.', e('34'), h('j25'), 'Click pin 34 here'),
+  add('Let the board switch the light. Connect **pin 4** to the **resistor of the LED**.', e('4'), h('j13'), 'Click pin 4 here'),
 ]
 const done = withTasks(start, tasks)
 

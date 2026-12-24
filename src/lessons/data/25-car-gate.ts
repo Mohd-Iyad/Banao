@@ -45,8 +45,8 @@ const start = project('Car gate', CODE, [
   [h('tn24'), 'servo1:GND', 'black', [[33.6, 31], [33.6, 37]]], [h('tp25'), 'servo1:V+', 'red', [[32.7, 30], [32.7, 38]]], [u('9'), 'servo1:SIG', 'yellow', signal],
 ])
 const tasks = [
-  add('Plug the red wire in again: **5V** to hole **tp14**, in the long **+** row.', u('5V'), h('tp14'), 'Click 5V here'),
-  add('Plug the black wire in again: **GND** to hole **tn15**, in the long **-** row.', u('GND.1'), h('tn15'), 'Click GND here'),
+  add('Plug the red wire in again: **5V** on the board to the long **+** row. It feeds every part.', u('5V'), h('tp14'), 'Click 5V here'),
+  add('Plug the black wire in again: **GND** on the board to the long **-** row. It is the way back for every part.', u('GND.1'), h('tn15'), 'Click GND here'),
 ]
 const repaired = vary(withTasks(start, tasks), { wire: ['w1', h('tp12'), h('e11')] })
 

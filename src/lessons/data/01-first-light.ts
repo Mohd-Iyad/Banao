@@ -18,8 +18,8 @@ const start = project('First light', CODE, [
 ], [[u('GND.1'), h('j9')], [u('13'), h('j15')]])
 
 const tasks = [
-  add('Bring electricity to the green light. Connect hole **i15** to hole **i17**. The yellow wire already brings electricity to column 15.', h('i15'), h('i17')),
-  add('Now give the electricity a way back. Connect **GND** on the board to hole **j21**, next to the short leg.', u('GND.2'), h('j21'), 'Click GND here'),
+  add('Bring electricity to the green LED. Connect the **resistor of the red LED** to the **resistor of the green LED**. The yellow wire from pin 13 already reaches the red one.', h('i15'), h('i17')),
+  add('Now give the electricity a way back. Connect **GND** on the board to the **short leg** of the green LED. GND is short for ground.', u('GND.2'), h('j21'), 'Click GND here'),
 ]
 const done = withTasks(start, tasks)
 

@@ -19,9 +19,9 @@ const start = project('Smart Doorbell', CODE, [
   button('btn1', 2), resistor('r1', 'h4', 'h8', 10000), resistor('r2', 'h15', 'h20'), led('led1', 'g20', 'g19', 'yellow'), plug('buzzer', 'buz1', ['g28', 'g25']),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp2'), h('j2')], [h('tn7'), h('j8')], [h('tn16'), h('j19')], [h('tn21'), h('j25')]])
 const tasks = [
-  add('Connect the button: **pin 2** to hole **j4**.', u('2'), h('j4'), 'Click pin 2 here'),
-  add('Connect the LED: **pin 7** to hole **j15**.', u('7'), h('j15'), 'Click pin 7 here'),
-  add('Connect the buzzer: **pin 8** to hole **j28**.', u('8'), h('j28'), 'Click pin 8 here'),
+  add('Let the board feel the button. Connect **pin 2** to its **right side**.', u('2'), h('j4'), 'Click pin 2 here'),
+  add('Let the board switch the LED. Connect **pin 7** to its **resistor**.', u('7'), h('j15'), 'Click pin 7 here'),
+  add('Let the board ring. Connect **pin 8** to the **+ leg** of the buzzer.', u('8'), h('j28'), 'Click pin 8 here'),
 ]
 const light = swap(CODE, '  digitalWrite(LED, digitalRead(BUTTON));', `  if (digitalRead(BUTTON) == HIGH) {
     digitalWrite(LED, HIGH);

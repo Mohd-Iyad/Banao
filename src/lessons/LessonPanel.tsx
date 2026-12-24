@@ -13,6 +13,7 @@ import { type LessonState, NEXT_NAMES, STEP_NAMES } from './engine'
 import { at, checking, earned, group, GROUP_NAMES, follows, lesson, place, plan, strict } from './state'
 import { Hand } from '../live/Join'
 import { Tick } from './LessonsPage'
+import { whatIsAt } from './where'
 import type { Hint, Lesson, Step } from './types'
 
 const LATE = 20_000
@@ -53,11 +54,15 @@ const pinName = (r: Ref) => {
   return !def || !p ? pin : p.hole ? `Hole ${pin}` : isBoard(def.type) ? p.name : `${def.name}: ${p.name}`
 }
 const low = (s: string) => s.replace(/^Hole/, 'hole')
+const up = (s: string) => s[0].toUpperCase() + s.slice(1)
+/** One end of a wire: the part first, because that says why. The hole stands below it as an address. */
+const WireEnd = ({ r }: { r: Ref }) => { const at = whatIsAt(project.value, r), n = pinName(r); return at ? <span>{up(at)}<small>{low(n)}</small></span> : <span>{n}</span> }
+const said = (r: Ref) => { const at = whatIsAt(project.value, r), n = low(pinName(r)); return at ? <><b>{at}</b> ({n})</> : <b>{n}</b> }
 const PartTile = ({ type }: { type: string }) => <span class="partpic"><PartPic type={type} /></span>
 
 /** What a teacher says over the shoulder: the same move in smaller pieces. The student does it. */
 function Coach({ t }: { t: Extract<Step, { kind: 'build' }>['tasks'][number] }) {
-  if (t.wire) return <>Take your time. Click <b>{low(pinName(t.wire[0]))}</b> once and let go. Then click <b>{low(pinName(t.wire[1]))}</b>. The numbers 1 and 2 on the circuit show you where.</>
+  if (t.wire) return <>Take your time. Click the place of the {said(t.wire[0])} once and let go. Then click the place of the {said(t.wire[1])}. The numbers 1 and 2 on the circuit show you where.</>
   if (t.part) return <>Take your time. Click the <b>{PARTS[t.part.type]?.name}</b> in the picture, where the ring is. Then click the place where it goes.</>
   return <>Take your time. Look for the ring on the page and click there.</>
 }
@@ -68,7 +73,7 @@ function Build({ st }: { st: Extract<Step, { kind: 'build' }> }) {
       <span class="box">{done[i] && <Tick />}</span>
       <div><Rich>{t.say}</Rich>{done[i] && <span class="sr"> Done</span>}
         {i === now && t.part && <PartTile type={t.part.type} />}
-        {i === now && t.wire && <span class="ends"><span>{pinName(t.wire[0])}</span><i /><span>{pinName(t.wire[1])}</span></span>}
+        {i === now && t.wire && <span class="ends"><WireEnd r={t.wire[0]} /><i /><WireEnd r={t.wire[1]} /></span>}
         {i === now && wrong && <div class="no" role="status" data-choices><p>The wire from <b>{low(pinName(wrong.from))}</b> to <b>{low(pinName(wrong.to))}</b> is in the wrong place. Remove it and try again.</p><button type="button" class="btn small" onClick={C.dropWrong}>Remove this wire</button></div>}
         {i === now && late && !wrong && <p class="hint coach" role="status"><Coach t={t} /></p>}</div>
     </li>)}</ol></>

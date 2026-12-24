@@ -1,4 +1,4 @@
-// The way in to the organiser page: a code, or later a subscription
+// Banao Pro is one thing: planning a workshop and leading it live. Until it is released, a code from the developer opens it early.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goHome } from '../app/place'
 import { Pro } from './Pro'
@@ -17,17 +17,15 @@ export function Gate() {
     if (answer !== 'yes') { setState(answer); input.current?.select() }
   }
   return <main class="org gate">
-    <div class="org-head"><div><h2>Plan a workshop or a class</h2><p>Choose lessons and send one link to your group. Print a plan for the day, all the answers and certificates.</p></div>
-      <button type="button" class="btn" onClick={goHome}>Home page</button></div>
-    <div class="gate-ways">
+    <div class="gate-top"><button type="button" class="btn" onClick={goHome}>Home page</button></div>
+    <Pro>
       <form onSubmit={go}>
-        <label class="org-field"><b>I have an organiser code</b><input ref={input} class="gate-code" value={code} maxLength={LENGTH + 6} placeholder="ABCDE-23456" autocomplete="off" autocapitalize="characters" spellcheck={false}
+        <h3>Early access</h3><p>An organiser code opens Banao Pro now, before it is released.</p>
+        <label class="org-field"><b>Your organiser code</b><input ref={input} class="gate-code" value={code} maxLength={LENGTH + 6} placeholder="ABCDE-23456" autocomplete="off" autocapitalize="characters" spellcheck={false}
           aria-invalid={wrong} aria-describedby="gate-say" onInput={e => { setCode(e.currentTarget.value.toUpperCase()); if (wrong) setState('ask') }} /></label>
-        <p id="gate-say" class={wrong ? 'gate-bad' : ''} role="status">{state === 'busy' ? 'Checking...' : wrong ? SAY[state] : `The page stays open in this tab for ${HOURS} hours. After that it asks for the code again.`}</p>
-        <button class="btn main" aria-disabled={state === 'busy'}>Open the organiser page</button>
-        <p class="gate-ask">No code yet? Write to Mohd Iyad: <a href="mailto:mohdiyad26@gmail.com?subject=Banao%20organiser%20code">mohdiyad26@gmail.com</a></p></form>
-      <Pro />
-    </div>
-    <p class="gate-free">Learning stays free for everyone: all lessons, the workbench, and links from an organiser need no code.</p>
+        <button class="btn main" aria-disabled={state === 'busy'}>Open Banao Pro</button>
+        <p id="gate-say" class={wrong ? 'gate-bad' : ''} role="status">{state === 'busy' ? 'Checking...' : wrong ? SAY[state] : `Banao Pro then stays open in this tab for ${HOURS} hours.`}</p></form>
+    </Pro>
+    <p class="gate-free">Learning stays free for everyone: all lessons and the workbench. Your students need no code and no account either.</p>
   </main>
 }

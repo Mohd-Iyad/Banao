@@ -23,8 +23,8 @@ const start = project('Motion alarm', CODE, [
   plug('pir', 'pir1', ['g9', 'g8', 'g7']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19'), plug('buzzer', 'buz1', ['g26', 'g23'], { kind: 'active' }),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp8'), h('j9')], [h('tn6'), h('j7')], [h('tn16'), h('j19')], [h('tn20'), h('j23')], [u('13'), h('j15'), 'green']])
 const tasks = [
-  add('Let the board hear the sensor. Connect **pin 2** to hole **j8**, above **OUT**.', u('2'), h('j8'), 'Click pin 2 here'),
-  add('Connect the buzzer: **pin 8** to hole **j26**.', u('8'), h('j26'), 'Click pin 8 here'),
+  add('Let the board hear the sensor. Connect **pin 2** to the leg **OUT** of the motion sensor.', u('2'), h('j8'), 'Click pin 2 here'),
+  add('Let the board make a sound. Connect **pin 8** to the **+ leg** of the buzzer.', u('8'), h('j26'), 'Click pin 8 here'),
 ]
 const done = withTasks(start, tasks)
 

@@ -32,9 +32,9 @@ const start = project('Mix colours', CODE, [
   resistor('r1', 'h23', 'h28'), resistor('r2', 'i21', 'i16'), resistor('r3', 'h20', 'h15'),
 ], [[u('5V'), h('tp14')], [u('11'), h('j28'), 'orange'], [u('10'), h('j16'), 'green']])
 const tasks = [
-  add('Connect **GND** on the board to hole **tn15**, in the long row marked **-**. Now the whole row is GND.', u('GND.1'), h('tn15'), 'Click GND here'),
-  add('Connect the shared leg to that row. Go from hole **j22** to hole **tn19**.', h('j22'), h('tn19')),
-  add('Blue has no signal yet. Connect **pin 9** to hole **j15**.', u('9'), h('j15'), 'Click pin 9 here'),
+  add('Connect **GND** on the board to the long row marked **-**. Now the whole row is GND.', u('GND.1'), h('tn15'), 'Click GND here'),
+  add('Give all three colours a way back. Connect the **longest leg** of the LED to that **-** row.', h('j22'), h('tn19')),
+  add('Blue has no signal yet. Connect **pin 9** to the **resistor of the blue leg**.', u('9'), h('j15'), 'Click pin 9 here'),
 ]
 const done = withTasks(start, tasks)
 done.wires[5].color = 'blue'

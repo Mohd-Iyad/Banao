@@ -54,13 +54,22 @@
 .tasks .did .box { background: var(--ok); border-color: var(--ok); color: #fff }
 .tasks .box svg { width: 13px; height: 13px }
 .ends { display: flex; align-items: center; margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.25 }
-.ends span { padding: 5px 9px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff }
+.ends small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: var(--ink2) }
+.ends span { min-width: 0; padding: 5px 9px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff }
 .ends i { flex: 1; min-width: 14px; max-width: 56px; height: 7px; background: var(--action); border: solid var(--ink); border-width: 1.5px 0 }
 .tasks .btn { margin-top: 10px }
 .partpic { display: grid; width: 92px; height: 72px; place-items: center; margin-top: 8px; background: var(--canvas); border-radius: 6px }
 .partpic svg { width: 76px; height: 58px }
 
-.lessons { background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 14px }
+.lessons { display: flex; flex-direction: column; background: var(--desk); overflow: auto; padding: 28px max(40px, calc(50% - 600px)) 14px }
+.lessons > * { flex: none; min-width: 0 }
+/* The footer keeps to the bottom, however little stands above it. A workshop stands in the middle of the rest. */
+.lessons > .fine { margin-top: auto } .lessons > div { padding-bottom: 56px } .lessons.mid > div { margin: auto 0; padding: 12px 0 40px }
+.welcome { width: 100%; max-width: 760px; align-self: center; text-align: center } .lessons .welcome h2 { font-size: 34px } .lessons.mid > .welcome { margin: auto }
+.soon h3 { margin: 0 0 14px; font-size: 17px } .soon p { margin: 12px 0 0; font-size: 15px; color: var(--ink2) }
+.soon ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0; padding: 0; list-style: none }
+.soon li { flex: 0 1 236px; display: grid; justify-items: center; align-content: start; padding: 14px 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel) }
+.soon li span { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px } .soon li svg { width: 74px; height: 64px } .soon li b { font-size: 17px } .soon li small { font-size: 15px; line-height: 1.35; color: var(--ink2) }
 .upnext { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 40px; padding: 22px 28px; background: var(--panel); border: 1px solid var(--control); border-radius: 8px }
 .upnext .btn { height: 44px; margin-top: 16px; padding: 0 20px; font-size: 16px }
 .lessons .upnext h2 + p { font-size: 16px; color: var(--ink2); margin: 4px 0 0 }
@@ -73,6 +82,11 @@
 .lgrid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 44px }
 .lgrid.room { margin-top: 64px } /* the label above the first row */
 .lgrid:empty { display: none }
+/* Up to three lessons: larger cards in the middle, with the heading above their middle */
+.lgrid.few { justify-content: center; gap: 72px } .lgrid.n1 { grid-template-columns: minmax(0, 460px) } .lgrid.n2 { grid-template-columns: repeat(2, minmax(0, 440px)) } .lgrid.n3 { gap: 44px }
+.few .lcard { grid-template-columns: 34px minmax(0, 1fr); padding: 22px; align-content: start } .few .lcard .th { grid-row: 1; grid-column: 1 / -1; justify-content: center; gap: 22px; margin-bottom: 8px } .few .lcard .th svg { width: 112px; height: 104px }
+.few .lcard b { font-size: 20px }
+.lessons .planhead.few { flex-direction: column; align-items: center; gap: 0; text-align: center } .planhead.few h2 { font-size: 34px } .lessons .planhead.few p { margin-bottom: 14px } .lessons:has(.planhead.few) .seated:not(.over) { justify-content: center }
 .lwire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
 .lcard { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; background: var(--panel); border: 1.5px solid var(--control); border-radius: 8px; padding: 14px; min-height: 112px }
 .lcard:hover { border-color: var(--action) }

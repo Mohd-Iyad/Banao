@@ -21,8 +21,8 @@ void loop() {
 const start = project('Choose the speed', CODE, [plug('potentiometer', 'pot1', ['g8', 'g6', 'g4']), ...motorParts],
   [w.ground, w.source, w.hold, w.stripe, w.batPlus, w.batMinus, w.motorPlus, w.motorMinus, [h('tn7'), h('j8')], [u('5V'), h('j4')]])
 const tasks = [
-  add("Connect the knob's middle leg: **A0** to hole **j6**.", u('A0'), h('j6'), 'Click A0 here'),
-  add('Connect the gate of the MOSFET: **pin 9** to hole **j26**.', u('9'), h('j26'), 'Click pin 9 here'),
+  add("Let the board read the knob. Connect **A0** to the **middle leg** of the knob.", u('A0'), h('j6'), 'Click A0 here'),
+  add('Let the board work the motor. Connect **pin 9** to the resistor in front of the **MOSFET**.', u('9'), h('j26'), 'Click pin 9 here'),
 ]
 const done = withTasks(start, tasks)
 

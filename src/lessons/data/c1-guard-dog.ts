@@ -30,9 +30,9 @@ const start = project('The Guard Dog', CODE, [
   plug('ir', 'ir1', ['g5', 'g4', 'g3']), plug('buzzer', 'buz1', ['h13', 'h10']), plug('hcsr04', 'sonar1', ['c23', 'c22', 'c21', 'c20']),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp5'), h('j5')], [h('tn4'), h('j4')], [h('tn9'), h('j10')], [h('tp20'), h('e23')], [h('tn17'), h('e20')], [u('8'), h('j13')]])
 const tasks = [
-  add('Connect the distance sensor. **Pin 9** goes to hole **e22**, above TRIG.', u('9'), h('e22'), 'Click pin 9 here'),
-  add('**Pin 10** goes to hole **e21**, above ECHO.', u('10'), h('e21'), 'Click pin 10 here'),
-  add('Connect the infrared sensor. **Pin 2** goes to hole **j3**, above OUT.', u('2'), h('j3'), 'Click pin 2 here'),
+  add('Connect the distance sensor. **Pin 9** goes to its leg **TRIG**.', u('9'), h('e22'), 'Click pin 9 here'),
+  add('**Pin 10** goes to the leg **ECHO** of the same sensor.', u('10'), h('e21'), 'Click pin 10 here'),
+  add('Connect the infrared sensor. **Pin 2** goes to its leg **OUT**.', u('2'), h('j3'), 'Click pin 2 here'),
 ]
 const front = swap(CODE, '  delay(100);', `  if (distance > 0 && distance < 50) {
     tone(BUZZER, 800);

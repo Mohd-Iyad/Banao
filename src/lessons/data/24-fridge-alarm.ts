@@ -30,8 +30,8 @@ const start = project('Fridge alarm', CODE, [
   plug('ldr', 'ldr1', ['g5', 'g4', 'g3', 'g2']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19'), plug('buzzer', 'buz1', ['g26', 'g23']),
 ], [[h('tp5'), h('j5')], [h('tn4'), h('j4')], [h('tn16'), h('j18')], [h('tn20'), h('j23')], [u('A0'), h('j2')], [u('13'), h('j15')], [u('8'), h('j26')]])
 const tasks = [
-  add('Plug the red wire in again: **5V** to hole **tp14**, in the long **+** row.', u('5V'), h('tp14'), 'Click 5V here'),
-  add('Plug the black wire in again: **GND** to hole **tn15**, in the long **-** row.', u('GND.1'), h('tn15'), 'Click GND here'),
+  add('Plug the red wire in again: **5V** on the board to the long **+** row. It feeds every part.', u('5V'), h('tp14'), 'Click 5V here'),
+  add('Plug the black wire in again: **GND** on the board to the long **-** row. It is the way back for every part.', u('GND.1'), h('tn15'), 'Click GND here'),
 ]
 const repaired = vary(withTasks(start, tasks), { wire: ['w3', h('tn16'), h('j19')] })
 

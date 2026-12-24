@@ -25,10 +25,10 @@ const start = project('Light Hunt', CODE, [
   resistor('r3', 'h17', 'h21'), led('led1', 'g21', 'g20', 'red'), resistor('r4', 'h23', 'h27'), led('led2', 'g27', 'g26', 'green'),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp2'), h('j2')], [h('tp12'), h('j14')], [h('tn7'), h('j8')], [h('tn17'), h('j20')], [h('tn22'), h('j26')]])
 const tasks = [
-  add("Connect player A's button: **pin 2** to hole **j4**.", u('2'), h('j4'), 'Click pin 2 here'),
-  add("Connect player B's button: **pin 3** to hole **j12**.", u('3'), h('j12'), 'Click pin 3 here'),
-  add("Connect player A's red LED: **pin 11** to hole **j17**.", u('11'), h('j17'), 'Click pin 11 here'),
-  add("Connect player B's green LED: **pin 12** to hole **j23**.", u('12'), h('j23'), 'Click pin 12 here'),
+  add("Connect player A's button. **Pin 2** goes to its **right side**.", u('2'), h('j4'), 'Click pin 2 here'),
+  add("Connect player B's button. **Pin 3** goes to its **left side**.", u('3'), h('j12'), 'Click pin 3 here'),
+  add("Connect player A's red LED. **Pin 11** goes to its **resistor**.", u('11'), h('j17'), 'Click pin 11 here'),
+  add("Connect player B's green LED. **Pin 12** goes to its **resistor**.", u('12'), h('j23'), 'Click pin 12 here'),
 ]
 const blink = swap(CODE, `  digitalWrite(LED_A, digitalRead(BUTTON_A));
   digitalWrite(LED_B, digitalRead(BUTTON_B));`, `  digitalWrite(LED_A, LOW);

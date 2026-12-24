@@ -39,9 +39,9 @@ const start = project('Smart room monitor', CODE, [
   resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19'), plug('buzzer', 'buz1', ['g26', 'g23']),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp5'), h('j5')], [h('tn4'), h('j4')], [h('tp10'), h('j11')], [h('tn8'), h('j9')], [h('tn16'), h('j19')], [h('tn20'), h('j23')], [u('13'), h('j15')]])
 const tasks = [
-  add('Connect the light sensor: **A0** to hole **j2**.', u('A0'), h('j2'), 'Click A0 here'),
-  add('Connect the air sensor: **pin 2** to hole **j10**.', u('2'), h('j10'), 'Click pin 2 here'),
-  add('Connect the buzzer: **pin 8** to hole **j26**.', u('8'), h('j26'), 'Click pin 8 here'),
+  add('Let the board read the light. Connect **A0** to the leg **AO** of the light sensor.', u('A0'), h('j2'), 'Click A0 here'),
+  add('Let the board read the air. Connect **pin 2** to the leg **DATA** of the air sensor.', u('2'), h('j10'), 'Click pin 2 here'),
+  add('Let the board make a sound. Connect **pin 8** to the **+ leg** of the buzzer.', u('8'), h('j26'), 'Click pin 8 here'),
 ]
 const done = withTasks(start, tasks)
 

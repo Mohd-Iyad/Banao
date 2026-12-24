@@ -22,8 +22,8 @@ const start = project('Push button', CODE, [
   resistor('r1', 'h18', 'h23'), led('led1', 'g23', 'g22'),
 ], [[u('GND.1'), h('j12')], [u('GND.2'), h('j22')], [u('13'), h('j18')]])
 const tasks = [
-  add('Bring electricity to the button. Connect **5V** on the board to hole **j5**.', u('5V'), h('j5'), 'Click 5V here'),
-  add('Let the board feel the button. Connect **pin 2** to hole **j7**.', u('2'), h('j7'), 'Click pin 2 here'),
+  add('Bring electricity to the button. Connect **5V** on the board to the **left side** of the button.', u('5V'), h('j5'), 'Click 5V here'),
+  add('Let the board feel the button. Connect **pin 2** to the **right side** of the button.', u('2'), h('j7'), 'Click pin 2 here'),
 ]
 const done = withTasks(start, tasks)
 

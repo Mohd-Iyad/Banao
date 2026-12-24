@@ -5,6 +5,7 @@ import { controls, edit, frame, faults, mode, project, run, selected } from '../
 import { stopRun } from '../app/actions'
 import type { Project, PropValue, Pt, Ref } from '../model/types'
 import type { ControlDef } from '../parts/def'
+import { isBoard } from '../parts/boards'
 import { PARTS } from '../parts'
 import { sim } from '../sim/client'
 import type { Hit } from './hit'
@@ -133,7 +134,10 @@ export function commit(next: Project, key?: string) { hand.value = null; edit(()
 
 export interface PickUp { id?: string; props?: Record<string, PropValue>; /** arrow keys move it */ keys?: boolean; /** the mouse button is down */ held?: boolean }
 /** Puts a new part in the hand. It follows the pointer until it is dropped. */
+/** A board that was picked while another one is on the table: the page asks which one stays */
+export const wanted = signal<string | null>(null)
 export function pickUp(type: string, at: Pt, more: PickUp = {}): boolean {
+  if (isBoard(type) && project.peek().parts.some(x => isBoard(x.type))) { wanted.value = type; return false }
   const made = addLoose(project.peek(), PARTS, type, at, more); if (!made.ok) { tell(made.why); return false }
   selected.value = []; popover.value = null; menu.value = null
   hand.value = { kind: 'carry', base: made.project, ids: [made.id], from: at, by: [0, 0], fresh: true, held: !!more.held, keys: !!more.keys, outside: !more.keys }

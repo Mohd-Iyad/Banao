@@ -28,8 +28,8 @@ const start = project('Do two things at once', CODE, [
   resistor('r2', 'h13', 'h17'), led('led1', 'g17', 'g16', 'red'), resistor('r3', 'h21', 'h25'), led('led2', 'g25', 'g24', 'green'),
 ], [[u('5V'), h('j2')], [u('GND.1'), h('j8')], [u('GND.2'), h('j16')], [u('GND.3'), h('j24')], [u('2'), h('j4')]])
 const tasks = [
-  add('Connect the red LED: **pin 11** to hole **j13**.', u('11'), h('j13'), 'Click pin 11 here'),
-  add('Connect the green LED: **pin 12** to hole **j21**.', u('12'), h('j21'), 'Click pin 12 here'),
+  add('Let the board switch the red LED. Connect **pin 11** to its **resistor**.', u('11'), h('j13'), 'Click pin 11 here'),
+  add('Let the board switch the green LED. Connect **pin 12** to its **resistor**.', u('12'), h('j21'), 'Click pin 12 here'),
 ]
 const done = withTasks(start, tasks)
 

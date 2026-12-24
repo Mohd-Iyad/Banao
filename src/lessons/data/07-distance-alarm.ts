@@ -31,9 +31,9 @@ const start = project('Distance alarm', CODE, [
   plug('hcsr04', 'sonar1', ['c11', 'c10', 'c9', 'c8']), plug('buzzer', 'buz1', ['g25', 'g22']),
 ], [[u('5V'), h('e11')], [u('GND.1'), h('e8')], [u('GND.2'), h('j22')]])
 const tasks = [
-  add('Connect **pin 9** to hole **e10**, above TRIG. The board uses it to say: shout now.', u('9'), h('e10'), 'Click pin 9 here'),
-  add('Connect **pin 10** to hole **e9**, above ECHO. The sensor uses it to say: I hear it.', u('10'), h('e9'), 'Click pin 10 here'),
-  add('Connect **pin 8** to hole **j25**, above the + leg of the buzzer.', u('8'), h('j25'), 'Click pin 8 here'),
+  add('Connect **pin 9** to the leg **TRIG** of the distance sensor. The board uses it to say: shout now.', u('9'), h('e10'), 'Click pin 9 here'),
+  add('Connect **pin 10** to the leg **ECHO** of the distance sensor. The sensor uses it to say: I hear it.', u('10'), h('e9'), 'Click pin 10 here'),
+  add('Connect **pin 8** to the **+ leg** of the buzzer.', u('8'), h('j25'), 'Click pin 8 here'),
 ]
 const done = withTasks(start, tasks)
 const swapped = vary(vary(done, { wire: ['w4', u('9'), h('e9')] }), { wire: ['w5', u('10'), h('e10')] })

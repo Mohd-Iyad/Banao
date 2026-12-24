@@ -24,10 +24,10 @@ const start = project('Lucky Button', CODE, [
   resistor('r2', 'h11', 'h15'), led('led1', 'g15', 'g14', 'green'), resistor('r3', 'h17', 'h21'), led('led2', 'g21', 'g20', 'red'), plug('buzzer', 'buz1', ['g28', 'g25']),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp2'), h('j2')], [h('tn7'), h('j8')], [h('tn12'), h('j14')], [h('tn17'), h('j20')], [h('tn21'), h('j25')]])
 const tasks = [
-  add('Connect the button: **pin 2** to hole **j4**.', u('2'), h('j4'), 'Click pin 2 here'),
-  add('Connect the green LED: **pin 10** to hole **j11**.', u('10'), h('j11'), 'Click pin 10 here'),
-  add('Connect the red LED: **pin 11** to hole **j17**.', u('11'), h('j17'), 'Click pin 11 here'),
-  add('Connect the buzzer: **pin 12** to hole **j28**.', u('12'), h('j28'), 'Click pin 12 here'),
+  add('Let the board feel the button. Connect **pin 2** to its **right side**.', u('2'), h('j4'), 'Click pin 2 here'),
+  add('Green means you win. Connect **pin 10** to the **resistor of the green LED**.', u('10'), h('j11'), 'Click pin 10 here'),
+  add('Red means you lose. Connect **pin 11** to the **resistor of the red LED**.', u('11'), h('j17'), 'Click pin 11 here'),
+  add('Let the board make a sound. Connect **pin 12** to the **+ leg** of the buzzer.', u('12'), h('j28'), 'Click pin 12 here'),
 ]
 const round = swap(CODE, `  digitalWrite(WIN, digitalRead(BUTTON));
   digitalWrite(LOSE, digitalRead(BUTTON));`, `  if (digitalRead(BUTTON) == HIGH) {

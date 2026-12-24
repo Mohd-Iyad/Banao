@@ -35,13 +35,17 @@ function LessonCard({ l, n = l.n }: { l: Lesson; n?: number }) {
     <span class="th" aria-hidden="true">{l.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span>
   </button>
 }
-const Cards = ({ of, count }: { of: Lesson[]; /** Numbers from 1, not the lessons' own */ count?: boolean }) => <div class={`lgrid${of.findIndex(l => l.id === nextLesson.value?.id) < 3 && of.some(l => l.id === nextLesson.value?.id) ? ' room' : ''}`}><LessonWire count={of.length} />{of.map((l, i) => <LessonCard key={l.id} l={l} n={count ? i + 1 : undefined} />)}</div>
+const Cards = ({ of, count }: { of: Lesson[]; /** Numbers from 1, not the lessons' own */ count?: boolean }) => <div class={`lgrid${count && of.length < 4 ? ` few n${of.length}` : ''}${of.findIndex(l => l.id === nextLesson.value?.id) < 3 && of.some(l => l.id === nextLesson.value?.id) ? ' room' : ''}`}><LessonWire count={of.length} />{of.map((l, i) => <LessonCard key={l.id} l={l} n={count ? i + 1 : undefined} />)}</div>
+
+/** Before the name is given: what the class is going to build. Nothing here can be clicked yet. */
+const Soon = ({ of }: { of: Lesson[] }) => <div class="soon"><h3>{of.length > 1 ? `You will do ${of.length} lessons` : 'You will do one lesson'}</h3><ol>{of.slice(0, 6).map(l => <li key={l.id}><span aria-hidden="true">{l.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span><b>{l.title}</b><small>{l.about}</small></li>)}</ol>{of.length > 6 && <p>and {of.length - 6} more</p>}</div>
 
 export function LessonsPage() {
   const by = (g: Group) => lessons.value.filter(l => group(l) === g).sort((a, b) => a.n - b.n), main = by('lessons'), challenges = by('challenges')
   const count = (of: Lesson[]) => of.filter(l => doneIds.value.includes(l.id)).length, done = count(main), page = useRef<HTMLElement>(null), upNext = nextLesson.value
   useEffect(() => { page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   const joining = seat.value && !seat.value.me && !seat.value.over, mine = planned.value, own = count(mine)
+  const foot = <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   const rest = <>
     {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
       <p>{doneIds.value.length ? `Next: ${upNext.title}. ${upNext.about}.` : 'You learn by doing: build a circuit, run its code, then fix and change it.'}</p>
@@ -55,14 +59,16 @@ export function LessonsPage() {
         <b>{l.title}</b><small>{l.about}</small>{did && <small class="okay"><Tick />Complete</small>}</button> })}</div></>}
     {([['motors', 'For when the first lessons feel easy.'], ['screens', 'Show words, notice people and go online.'], ['engineer', 'Send signals, keep time, remember, and find hidden faults.']] as const).map(([g, say]) => { const of = by(g); return of.length > 0 && <Fragment key={g}><h2>{GROUP_NAMES[g]}</h2><p>{say} {count(of) > 0 && `${count(of)} of ${of.length} complete.`}</p><Cards of={of} /></Fragment> })}
   </>
-  return <main class="lessons" ref={page}>
+  if (joining && mine.length) return <main class="lessons mid" ref={page}><div class="welcome"><h2>{plan.value!.title || 'Your workshop'}</h2><Join /><Soon of={mine} /></div>{foot}</main>
+  return <main class={`lessons${mine.length ? ' mid' : ''}`} ref={page}>
+    <div>
     {earned.value && !joining && <Finish title={plan.value!.title} />}
-    {mine.length > 0 ? <><Seated /><div class="planhead"><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
+    {mine.length > 0 ? <><Seated /><div class={`planhead${mine.length < 4 ? ' few' : ''}`}><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
       {allowed.value ? <button type="button" class="btn" onClick={() => { plan.value = null; goOrganise() }}>Back to planning</button>
         : own === mine.length && !(seat.value?.me && !seat.value.over && !seat.value.asked) && <button type="button" class="btn" onClick={() => { leave(); plan.value = null }}>Show all lessons</button>}</div>
-      {joining ? <Join /> : <Cards of={mine} count />}</> : rest}
-    {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop</button></section>}
-    <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
+      <Cards of={mine} count /></> : rest}
+    {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop <i class="pro-chip">Pro</i></button></section>}
+    </div>{foot}
   </main>
 }

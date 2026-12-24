@@ -1,4 +1,4 @@
-.join { max-width: 560px; margin: 4px 0 28px; padding: 20px 22px; border: 2px solid var(--action); border-radius: 8px; background: var(--panel) }
+.join { max-width: 560px; margin: 22px auto 34px; padding: 26px 28px; text-align: left; border: 2px solid var(--action); border-radius: 8px; background: var(--panel) }
 .join label { display: block; font-size: 18px } .join div { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 8px }
 .join input { flex: 1 1 200px; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--control); border-radius: 6px; background: #fff; font: 18px var(--ui); color: var(--ink) } .join .btn { height: 44px }
 .join p { margin: 0; font-size: 14px; color: var(--ink2) } .join p.bad, .live-no { color: var(--bad); font-weight: 600 }

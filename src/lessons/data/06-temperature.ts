@@ -30,9 +30,9 @@ const start = project('Temperature and humidity', CODE, [
   plug('dht11', 'dht1', ['g10', 'g9', 'g8']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19'),
 ], [[u('GND.2'), h('j19')], [u('13'), h('j15')]])
 const tasks = [
-  add('Connect **5V** to hole **j10**, above VCC.', u('5V'), h('j10'), 'Click 5V here'),
-  add('Connect **GND** to hole **j8**, above GND.', u('GND.1'), h('j8'), 'Click GND here'),
-  add('Connect **pin 2** to hole **j9**, above DATA. Both numbers come down this one wire.', u('2'), h('j9'), 'Click pin 2 here'),
+  add('Give the sensor electricity. Connect **5V** on the board to its leg **VCC**.', u('5V'), h('j10'), 'Click 5V here'),
+  add('Give the electricity a way back. Connect **GND** on the board to the leg **GND** of the sensor.', u('GND.1'), h('j8'), 'Click GND here'),
+  add('Let the board hear the sensor. Connect **pin 2** to the leg **DATA**. Both numbers come down this one wire.', u('2'), h('j9'), 'Click pin 2 here'),
 ]
 const done = withTasks(start, tasks)
 

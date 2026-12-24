@@ -25,8 +25,8 @@ const start = project('Automatic night light', CODE, [
   plug('ldr', 'ldr1', ['g10', 'g9', 'g8', 'g7']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19', 'yellow'),
 ], [[u('GND.1'), h('j9')], [u('GND.2'), h('j19')], [u('9'), h('j15')]])
 const tasks = [
-  add('Give the sensor electricity. Connect **5V** to hole **j10**, above the leg called VCC.', u('5V'), h('j10'), 'Click 5V here'),
-  add('Connect **A0** to hole **j7**, above the leg called AO. This wire carries the answer of the sensor.', u('A0'), h('j7'), 'Click A0 here'),
+  add('Give the sensor electricity. Connect **5V** on the board to the leg called **VCC**. VCC means: electricity comes in here.', u('5V'), h('j10'), 'Click 5V here'),
+  add('Connect **A0** on the board to the leg called **AO**. This wire carries the answer of the sensor.', u('A0'), h('j7'), 'Click A0 here'),
 ]
 const done = withTasks(start, tasks)
 

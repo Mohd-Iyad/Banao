@@ -25,9 +25,9 @@ const start = project('Move a servo', CODE, [
   plug('potentiometer', 'pot1', ['g8', 'g6', 'g4']), stand('servo', 'servo1', [35, 33]),
 ], [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')], [h('tp4'), h('j4')], [h('tn7'), h('j8')], [u('A0'), h('j6')]])
 const tasks = [
-  add("Connect the servo's **brown** wire to GND. Go from hole **tn24** to the servo's top pin.", h('tn24'), 'servo1:GND'),
-  add("Connect the servo's **red** wire to 5V. Go from hole **tp25** to the servo's middle pin.", h('tp25'), 'servo1:V+'),
-  add("Connect the servo's **orange** wire to **pin 9**. This wire tells it where to turn.", u('9'), 'servo1:SIG', 'Click pin 9 here'),
+  add("Give the servo a way back to GND. Connect the long **-** row to the servo's **brown** wire. The row is already joined to GND.", h('tn24'), 'servo1:GND'),
+  add("Give the servo electricity. Connect the long **+** row to the servo's **red** wire. The row is already joined to 5V.", h('tp25'), 'servo1:V+'),
+  add("Connect **pin 9** to the servo's **orange** wire. This wire tells it where to turn.", u('9'), 'servo1:SIG', 'Click pin 9 here'),
 ]
 const done = withTasks(start, tasks, { 0: [[33.6, 31], [33.6, 37]], 1: [[32.7, 30], [32.7, 38]], 2: signal(15.4) })
 const wrongPin = vary(done, { wire: ['w8', u('8'), 'servo1:SIG'] })

@@ -30,8 +30,8 @@ const start = project('Join the Wi-Fi', CODE, [
   resistor('r1', 'h13', 'h18'), led('led1', 'g18', 'g17', 'green'), button('btn1', 21), resistor('r2', 'h23', 'h28', 10000),
 ], [[e('3V3'), h('tp8')], [e('GND.2'), h('tn9')], [h('tn15'), h('j17')], [h('tp18'), h('j21')], [h('tn24'), h('j28')]], ESP32)
 const tasks = [
-  add('Connect the status light: **pin 4** to hole **j13**.', e('4'), h('j13'), 'Click pin 4 here'),
-  add('Connect the button: **pin 18** to hole **j23**.', e('18'), h('j23'), 'Click pin 18 here'),
+  add('Let the board switch the status light. Connect **pin 4** to the **resistor of the green LED**.', e('4'), h('j13'), 'Click pin 4 here'),
+  add('Let the board feel the button. Connect **pin 18** to the **right side** of the button.', e('18'), h('j23'), 'Click pin 18 here'),
 ]
 const done = withTasks(start, tasks)
 

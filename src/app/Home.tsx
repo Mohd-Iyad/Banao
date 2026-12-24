@@ -55,9 +55,9 @@ export function Home() {
       <h1 class="sr" tabIndex={-1}>Banao home page</h1><Logo />
       {ask ? <><h2 ref={title} tabIndex={-1}>Where do you want to go?</h2>
         <div class="ways">{WAYS.map(([id, name, about, part, go]) => <button type="button" key={id} onClick={() => choose(id)} onPointerEnter={e => wake(e, part, true)} onPointerLeave={e => wake(e, part, false)} onFocus={e => wake(e, part, true)} onBlur={e => wake(e, part, false)}><PartPic type={part} /><b>{name}</b><span>{about}</span><em>{go}</em></button>)}</div>
-          <div class="more-ways"><button type="button" class="btn" onClick={back}>Back</button><button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop</button></div></>
+          <div class="more-ways"><button type="button" class="btn" onClick={back}>Back</button><button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop <i class="pro-chip">Pro</i></button></div></>
         : <><p>Wire a circuit, write real code and see what happens.</p><button type="button" class="btn main go" onClick={open}>Let's build</button>
-          <button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop</button></>}
+          <button type="button" class="btn teach" onClick={goOrganise}>Teaching a group? Plan a workshop <i class="pro-chip">Pro</i></button></>}
     </div>
     <footer class="fine"><span>Banao is independent and not endorsed by Arduino. <button type="button" class="link" onClick={goCredits}>Credits and licences</button></span><VersionName /><MadeBy /></footer>
   </main>

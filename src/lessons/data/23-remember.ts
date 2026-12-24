@@ -30,8 +30,8 @@ const start = project('Remember after Restart', CODE, [
   plug('potentiometer', 'pot1', ['g8', 'g6', 'g4']), button('btn1', 14), resistor('r1', 'h16', 'h21', 10000),
 ], [[u('5V'), h('tp19')], [u('GND.1'), h('tn23')], [h('tp4'), h('j4')], [h('tn7'), h('j8')], [h('tp13'), h('j14')], [h('tn20'), h('j21')]])
 const tasks = [
-  add('Connect the knob: **A0** to hole **j6**.', u('A0'), h('j6'), 'Click A0 here'),
-  add('Connect the button: **pin 2** to hole **j16**.', u('2'), h('j16'), 'Click pin 2 here'),
+  add('Let the board read the knob. Connect **A0** to the **middle leg** of the knob.', u('A0'), h('j6'), 'Click A0 here'),
+  add('Let the board feel the button. Connect **pin 2** to the **right side** of the button.', u('2'), h('j16'), 'Click pin 2 here'),
 ]
 const done = withTasks(start, tasks)
 

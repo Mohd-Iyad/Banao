@@ -8,6 +8,7 @@ import { measured } from '../lessons/expect'
 import { lesson, lessonCode } from '../lessons/state'
 import { nudge } from './bridge'
 import { FootBar } from './FootBar'
+import { OneBoard } from './OneBoard'
 import { Piece } from './pieces'
 import { RunRow } from './RunRow'
 import { Sizer } from './Sizer'
@@ -61,6 +62,6 @@ export function Workspace() {
       <button type="button" class="btn small code-toggle" aria-expanded={codeOpen} onClick={() => setCode(!codeOpen)}>{codeOpen ? 'Hide the code' : 'Show the code'}</button>
       <div class="codebox"><Piece from="../code/CodePanel.tsx" name="CodePanel" what="The code box" with={{ resetTo: lessonCode.value, volts: useVolts() }} /><MakingCard /></div>
     </section>
-    <FootBar />
+    <FootBar />{bench && <OneBoard />}
   </div>
 }

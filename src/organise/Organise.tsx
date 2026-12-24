@@ -42,7 +42,7 @@ function Planner() {
   const try_ = () => { plan.value = p; who.value = 'workshop'; goLessons() }
   const when = (date: string, time: string) => change({ when: date + (time && `T${time}`) })
   return <main class="org" ref={top}>
-    <div class="org-head"><div><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account and no code.</p></div>
+    <div class="org-head"><div><p class="pro-tag"><b>Banao Pro</b> Early access</p><h2>Plan a workshop or a class</h2><p>Choose the lessons, then send one link to your group. Your students need no account and no code.</p></div>
       <div class="org-out"><button type="button" class="btn" onClick={lock}>Lock this page</button><button type="button" class="btn" onClick={goHome}>Home page</button><small>Open until {clock(endsAt())}</small></div></div>
     <div class="org-cols">
       <section class="org-pick" aria-label="Choose the lessons"><h3>1. Choose the lessons</h3>

@@ -223,6 +223,11 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .home-link:hover { background: var(--sunken) }
 .where { flex: none; padding-left: 14px; border-left: 1px solid var(--control); font-size: 15px; color: var(--ink2) }
 
+.oneboard { width: min(620px, calc(100vw - 40px)); padding: 26px 28px 22px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel); color: var(--ink); text-align: center }
+.oneboard::backdrop { background: rgb(20 26 44 / .45) } .oneboard h2 { margin: 0; font-size: 24px } .oneboard p { max-width: none; text-wrap: balance; margin: 6px 0 18px; color: var(--ink2) } .oneboard .oneboard-fine { margin: 16px 0 0; font-size: 14px }
+.oneboard-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px } .oneboard-pick button { flex: 1 1 220px; max-width: 270px; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 14px; border: 1.5px solid var(--control); border-radius: 8px; background: #fff; color: var(--ink); transition: border-color .12s, translate .12s }
+.oneboard-pick button:hover { border-color: var(--action) } .oneboard-pick button:active { translate: 0 1px } .oneboard-pick svg { width: 170px; height: 112px } .oneboard-pick b { font-size: 17px; line-height: 1.3 } .oneboard-pick small { font-size: 14px; color: var(--ink2) }
+.pro-chip { margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--action); color: var(--panel); font-style: normal; font-size: 13px; font-weight: 600 }
 .page { overflow: auto; min-height: 0 }
 
 /* When space runs out: the drawer becomes a button, then the code hides. Run, its status and the lesson step always stay. */

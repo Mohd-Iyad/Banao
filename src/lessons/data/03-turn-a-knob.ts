@@ -19,7 +19,7 @@ void loop() {
 const start = project('Turn a knob', CODE, [
   plug('potentiometer', 'pot1', ['g8', 'g6', 'g4']), resistor('r1', 'h15', 'h20'), led('led1', 'g20', 'g19'),
 ], [[u('5V'), h('j4')], [u('GND.1'), h('j8')], [u('GND.2'), h('j19')], [u('9'), h('j15'), 'green']])
-const tasks = [add("One wire is missing. Connect **A0** on the board to hole **j6**, above the knob's **middle leg**.", u('A0'), h('j6'), 'Click A0 here', 'Now click this hole')]
+const tasks = [add("One wire is missing. Connect **A0** on the board to the **middle leg** of the knob.", u('A0'), h('j6'), 'Click A0 here', 'Now click this hole')]
 const done = withTasks(start, tasks)
 
 const half = swap(CODE, 'value / 4', 'value / 8')

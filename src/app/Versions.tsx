@@ -4,11 +4,18 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.9.1', date: '24 December 2026', news: [
+    'A circuit keeps its speed however long it runs. Before, a blink became too fast after about two minutes',
+    'Every step of a lesson is done by hand: nothing can be skipped or filled in, and the help explains instead',
+    'In a workshop only the lessons of the organiser count, and after the last one comes the page with the certificate',
+    'Lessons say what each wire is for and which part it goes to, not only the number of a hole',
+    'Pick a second board, and Banao asks which one you want to use',
+    'Planning a workshop is part of Banao Pro. An organiser code opens it early',
+    'The page of a workshop stands in the middle, with the footer at the bottom',
+  ] },
   { n: '0.9.0', date: '24 December 2026', news: [
     'The parts on the home page work: press the yellow button',
     'Certificates come from an organiser: at once when a student finishes, with the organiser\'s own picture if there is one, and a ready message for email or WhatsApp',
-    'Every step of a lesson is done by hand: nothing can be skipped or filled in, and the help explains instead',
-    'In a workshop only the lessons of the organiser count, and after the last one comes the page with the certificate',
     'A finished lesson lights a lamp and shows how far you are',
     'Dragging the line between two panels is smooth, the examples open faster, and running the code again takes half the time',
     'The marked line is always the one that runs, also during a long delay',

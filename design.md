@@ -175,10 +175,21 @@ The footer has the licence on the left, the version in the middle and the develo
 - No step can be skipped, and Banao never does a step for the student. A tick needs every step of the lesson.
 - Help grows the way a good teacher gives it: point at the place, explain the same move in smaller pieces after 20 seconds, then up to three hints with time to try each one. After that the answer is shown with the new lines marked, and the student types it.
 - A wrong first guess gets a kind word and counts, because guessing is the point there. A wrong answer about the code leads back to the lines before the next try.
+- A wire is named by what it does and by the part at each end, as in "Connect GND to the short leg of the green LED". The hole is only an address, in small letters. **[You]**
 - In an organiser's workshop only the chosen lessons are counted and offered. After the last one there is one way on: the page that says so, with the certificate.
 - The ticks are kept in the student's own browser, so a person who can program could still fake them. **[Call]**
 
+### One board at a time [You]
+
+One program runs, so a circuit has one board. Picking a second one asks which board to use, before any code is written. The new board takes the place of the old one, and wires move to the same pins where both boards are of the same family. The same question comes for a pasted board or a file with two.
+
+### Pages with little on them [You]
+
+What there is stands in the middle as one group, with its heading above it. The footer always keeps to the bottom of the window. Up to three lessons get larger cards. The page that asks for a name also shows what the class will build.
+
 ### Workshops for groups [You]
+
+Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not released yet. An organiser code is early access that the developer gives out, and every page says so.
 
 - The organiser page opens with a code that the owner gives out. The site holds a fingerprint of each code and never the code itself. After a right code the page stays open for ten hours in that tab, also after a reload; a new tab asks again. Links for students need no code, and show only the chosen lessons until all are done. A Pro plan has its place on that page and is not released yet. Without a server this is a polite lock: a programmer could walk around it. **[You]**
 - The page opens from the home page. Choose lessons or a ready-made set, then copy one link. Students who open it see only those lessons, in order.

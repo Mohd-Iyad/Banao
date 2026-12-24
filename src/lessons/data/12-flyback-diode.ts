@@ -17,8 +17,8 @@ void loop() {
 `
 const start = project('Tame the spark', CODE, motorParts, [w.ground, w.source, w.hold, w.batPlus, w.batMinus, w.motorPlus, w.motorMinus])
 const tasks = [
-  add('The end of the diode with the stripe goes to the **+** side of the motor. Connect hole **j15** to hole **tp13**.', h('j15'), h('tp13')),
-  add('Connect **pin 9** to hole **j26**, so the board can switch the motor.', u('9'), h('j26'), 'Click pin 9 here'),
+  add('The end of the diode with the stripe goes to the **+** side of the motor. Connect the **stripe end** of the diode to the long **+** row.', h('j15'), h('tp13')),
+  add('Connect **pin 9** to the resistor in front of the **MOSFET**, so the board can switch the motor.', u('9'), h('j26'), 'Click pin 9 here'),
 ]
 const done = withTasks(start, tasks)
 

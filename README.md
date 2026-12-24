@@ -44,7 +44,7 @@ The 3D parts need [Blender](https://www.blender.org). The script looks for Blend
 An organiser can open a live class and see where each student is, and who asks for help. This is the only part of Banao that needs a server. It is one small file beside the site, `/api/banao`, with a free Upstash Redis database.
 
 - **What it keeps:** the first name a student types, their lesson, step and ticks. Never code, circuits, mail addresses or passwords. All of it is deleted when the organiser ends the class, and by itself a few days after the workshop.
-- **Who can open one:** only somebody with an organiser code. The server checks it, so changing the page in the browser does not help. A right code lasts ten hours.
+- **Who can open one:** only somebody with an organiser code, which is early access to Banao Pro. The server checks it, so changing the page in the browser does not help. A right code lasts ten hours.
 - **To set it up on Vercel:** put the packed file at `api/banao.mjs`, connect an Upstash Redis database in the Storage tab of the project, and publish again. The key of the database is a setting there and never stands in a repository.
 - Without the server everything else works, and the live class does not show.
 - `npm run dev` has a practice server with a database that forgets.
