@@ -23,7 +23,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 ## Waiting for the next version
 
-The owner decides when the version number goes up. Until then every update is pushed under the same number and written here, in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, and the list starts empty again. Sallu-k: please do the same.
+The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
 - The home page fits a very narrow window: nothing is cut off at the side, and the parts stay above the end of the page (25 December 2026)
 
