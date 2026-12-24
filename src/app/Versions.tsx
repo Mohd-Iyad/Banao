@@ -4,6 +4,10 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.2.3', date: '24 December 2026', news: [
+    'Finished lessons show their tick again',
+    'Show all lessons no longer touches the lesson below it',
+  ] },
   { n: '1.2.2', date: '24 December 2026', news: [
     'The page of a certificate is laid out like every other page: the same bar, Back button, title, panel and footer',
     'The page name in the top bar stands level with the logo',

@@ -86,7 +86,7 @@
 .lgrid.few { justify-content: center; gap: 72px } .lgrid.n1 { grid-template-columns: minmax(0, 460px) } .lgrid.n2 { grid-template-columns: repeat(2, minmax(0, 440px)) } .lgrid.n3 { gap: 44px }
 .few .lcard { grid-template-columns: 34px minmax(0, 1fr); padding: 22px; align-content: start } .few .lcard .th { grid-row: 1; grid-column: 1 / -1; justify-content: center; gap: 22px; margin-bottom: 8px } .few .lcard .th svg { width: 112px; height: 104px }
 .few .lcard b { font-size: 20px }
-.lessons .planhead.few { flex-direction: column; align-items: center; gap: 0; text-align: center } .planhead.few h2 { font-size: 34px } .lessons .planhead.few p { margin-bottom: 14px } .lessons:has(.planhead.few) .seated:not(.over) { justify-content: center }
+.lessons .planhead.few { flex-direction: column; align-items: center; gap: 0; text-align: center } .planhead.few h2 { font-size: 34px } .lessons .planhead.few p { margin-bottom: 14px } .planhead.few .btn { margin: 4px 0 32px } .lessons:has(.planhead.few) .seated:not(.over) { justify-content: center }
 .lwire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
 .lcard { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; background: var(--panel); border: 1.5px solid var(--control); border-radius: 8px; padding: 14px; min-height: 112px }
 .lcard:hover { border-color: var(--action) }
