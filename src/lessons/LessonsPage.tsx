@@ -61,12 +61,12 @@ export function LessonsPage() {
   if (joining && mine.length) return <main class="lessons mid" ref={page}><TopRow /><div class="welcome"><h2>{plan.value!.title || 'Your workshop'}</h2><Join /><Soon of={mine} /></div></main>
   const plain = mine.length > 0 && !inClass.value?.me
   return <main class={`lessons${mine.length ? ' mid' : ''}`} ref={page}>
-    {allowed.value && mine.length ? <TopRow to="Back to planning" go={() => { plan.value = null; backToPlanning() }} /> : <TopRow>{mine.length ? plain ? own < mine.length && !inClass.value && <Leave what="this workshop" /> : <Seated /> : <Aside />}</TopRow>}
+    {allowed.value && mine.length ? <TopRow to="Back to planning" go={() => { plan.value = null; backToPlanning() }} /> : <TopRow>{mine.length ? plain ? own < mine.length && !inClass.value && <Leave what="this workshop" /> : !inClass.value?.over && <Seated /> : <Aside />}</TopRow>}
     <div>
-    {earned.value && !joining && <Finish title={plan.value!.title} />}
+    {earned.value && !joining && <Finish title={plan.value!.title} plain={plan.value!.plain} />}
     {mine.length > 0 ? <>{inClass.value?.over && <Seated />}<div class={`planhead${mine.length < 4 ? ' few' : ''}`}><div><h2>{plan.value!.title || 'Your workshop'}</h2><p>{own ? `${own} of ${mine.length} complete. ` : ''}{own < mine.length ? own ? 'Follow the wire to the next one.' : 'Start at 1 and follow the wire.' : 'Open one again whenever you like.'}</p></div>
       {/* Students keep to the organiser's lessons until all of them are done */}
-      {!allowed.value && own === mine.length && !(inClass.value?.me && !inClass.value.over && !inClass.value.asked) && <button type="button" class="btn" onClick={quit}>Show all lessons</button>}</div>
+      {!allowed.value && own === mine.length && !(inClass.value?.me && !inClass.value.over && !inClass.value.asked && !plan.value!.plain) && <button type="button" class="btn" onClick={quit}>Show all lessons</button>}</div>
       <Cards of={mine} count /></> : rest}
     {!mine.length && <section class="teach"><p><b>Teaching a group?</b> Choose lessons, send one link, and print a plan with all the answers.</p><button type="button" class="btn" onClick={goOrganise}>Plan a workshop <i class="pro-chip">Pro</i></button></section>}
     </div>

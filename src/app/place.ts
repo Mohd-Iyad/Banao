@@ -6,6 +6,7 @@ import type { LessonState } from '../lessons/engine'
 import { at, doneIds, lessons, plan } from '../lessons/state'
 import { allowed } from '../organise/access'
 import { backToClass, seat, stepAside } from '../live/student'
+import type { Place } from './SiteNav'
 import type { Plan } from '../share/link'
 import { stopRun } from './actions'
 import { lessonId, openProject, project, screen, type Screen } from './store'
@@ -81,6 +82,18 @@ export function choose(w: Way) {
   stepAside(); goLessons()
 }
 export function goClass() { who.value = 'workshop'; backToClass(); goLessons() }
+
+/** To a page from the top bar, or from the address after the page of a certificate */
+export function goPlace(to: Place) {
+  if (to === 'credits') return goCredits()
+  if (to === 'plan') return goOrganise()
+  if (to === 'bench') return choose('advanced')
+  const s = seat.peek(), mine = s?.me && !s.over
+  if (to === 'join') { if (mine) return goClass(); put(); closeLesson(); return show('hello', 'join') }
+  // The lessons of a class or of a link stay. An organiser who tried out a plan gets all of them.
+  who.value = 'workshop'; if (allowed.peek() && !s) plan.value = null
+  goLessons()
+}
 
 /** After loading: back to where this tab was, or the home page */
 export function begin() {

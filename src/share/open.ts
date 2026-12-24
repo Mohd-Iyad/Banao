@@ -1,6 +1,7 @@
 // Opens what a link carries. It goes through the same checks as a file, never runs by itself, and the work on the screen is kept first.
 import { lessons, plan } from '../lessons/state'
-import { goCredits, goLessons, who } from '../app/place'
+import { goLessons, goPlace, who } from '../app/place'
+import { PAGES } from '../app/SiteNav'
 import { openText, tell } from '../save/actions'
 import { why } from '../live/ask'
 import { leave, openClass } from '../live/student'
@@ -8,7 +9,8 @@ import { readHash, unpack } from './link'
 
 const CUT = 'This link does not work. Part of it may be missing. Ask for the link again, and copy all of it.'
 export async function openLink(): Promise<void> {
-  if (location.hash === '#credits') { history.replaceState(history.state, '', location.pathname + location.search); return goCredits() } // from the page of a certificate
+  const to = [...PAGES.map(p => p[0]), 'credits' as const].find(p => location.hash === `#${p}`) // from the page of a certificate
+  if (to) { history.replaceState(history.state, '', location.pathname + location.search); return goPlace(to) }
   const shared = readHash(location.hash, lessons.peek().map(l => l.id)); if (!shared) return
   // Out of the address, so that a reload brings back this person's own changes and not the first version
   history.replaceState(history.state, '', location.pathname + location.search)

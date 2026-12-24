@@ -51,7 +51,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 ## 3. Constraints
 
 - **Class size [Call]:** up to 60 students or 15 teams at once, on slow campus Wi-Fi.
-- **Devices:** desktop and laptop only. Phones see a page of their own that says "This site works only on desktop", and none of the simulator is downloaded. It has the bold look and one thing to try: a yellow button that wakes three parts one by one. Then it helps to send the link to a computer. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
+- **Devices:** desktop and laptop only. Phones see a page of their own that says "This site works only on desktop", and none of the simulator is downloaded. It has the bold look and one thing to try: a yellow button that wakes three parts one by one. Every wire starts behind the button and ends behind its part. Further down one wire runs beside the cards and fills as the thumb scrolls. **[You]** Then it helps to send the link to a computer. **[You]** A phone is recognised by a small screen **and** touch-only input, so a laptop user who zooms in is never blocked. Panels collapse when space is short. Tablets are not blocked but are not a supported target. **[Call]**
 - **Browsers [Call]:** current Chrome, Edge and Firefox.
 - **Reference laptop [Call]:** 4 CPU cores, 8 GB memory, integrated graphics. The first task of stage 0 is to pick a real one from a classroom. Until then, tests use the owner's laptop with the browser's 4x CPU slowdown and a 20 Mbps network limit, and results are marked provisional.
 - **Cost [Call]:** free static hosting, with no server of our own. Because of that, an instructor can also serve a copy from a laptop on the room's own network.
@@ -192,7 +192,8 @@ What there is stands in the middle as one group, with its heading above it. The 
 - Back is at the top left of a page. What leads onward is on the right.
 - Back leads to the page somebody came from, at the same height, and its button says which one. Planning and the credits are reached from several pages, so they remember it.
 - Coming back from a lesson shows the card of that lesson.
-- Every page has the same thin bar with only the logo and the name of the page. The big title, the texts and the buttons stand below it. No page gets a header of its own.
+- Every page outside the simulator has the same bar: the logo on the left; Lessons, Workbench, Join a class, Plan a workshop and Menu on the right. The page somebody is on is yellow. Menu holds About us, Contact us, Common questions, What's new and the credits. Below 860 px the pages move into the menu. The name of the page is the big title below the bar. In a lesson the bar has the name of the lesson in the middle and the tools on the right. No page gets a header of its own.
+- The loading wire wriggles towards its socket while files are coming, so that a slow internet never looks like a stuck page.
 - Whatever opens on top of a page, such as a printed sheet or a live class, is a step of its own: the browser's Back button closes only that, and a reload keeps it.
 - A ready-made choice never takes away somebody's own choice without a way back.
 - Every page outside the simulator has the same footer as the home page.
@@ -214,6 +215,7 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - The organiser sees each student's lesson, step and ticks, who asked for help, and who has been on one step for five minutes or more. Those who need help stand first. The page renews itself every five seconds.
 - A changed plan reaches every student by itself, within a minute.
 - In a lesson a student can click "Ask your teacher".
+- When a class has ended its lessons stay open to its students, and for 60 days to anybody with the link, for learning alone. Only the list of lessons is kept for that, no names. **[You]**
 - The server checks the organiser code, so nobody can open or watch a live class without one. The planner page itself is open source, so a programmer could still show it to themselves; it only prints plans. **[Call]**
 - Children use this, so it keeps as little as possible: a first name, the lesson, the step and the ticks, deleted when the class ends or a few days after the workshop. **[Call]**
 - Upstash Redis was chosen because the site already runs on Vercel and a free database can be connected there. **[Call]**
@@ -224,6 +226,9 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - The certificate comes by itself on the student's screen, or waits for a button if the organiser prefers that.
 - The site sends no emails, because that needs an outside service. The organiser gets buttons that open their own mail program or WhatsApp with the message already written, and a button that copies it. The text can be changed.
 - The certificate of Banao is always there. An organiser can use a picture of their own instead and click the place where the name goes. The picture is made smaller in the browser before it is sent.
+- **A different certificate for each student.** An organiser who makes the certificates in another program downloads the names as a table (number, name, file name, email, WhatsApp, finished) and brings the finished pictures back, as one ZIP file or one by one. Banao finds the student by the name or the number in the file name, and asks when it is not clear. The organiser sees every picture with its name before anything is given. Whoever has not finished gets theirs when they do. PNG and JPG only: reading PDF would make the site heavy. **[You]**
+- **Not every class gives certificates.** A tick on the planning page, and later in the class itself, turns them off. Students then see only that they are done. **[You]**
+- While a student waits, the page says that the certificate may also come by email or WhatsApp. **[You]**
 - Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days. The page is laid out like planning: the same bar, Back, title, 400 px panel and footer. The look never touches the certificate itself, on the screen or on paper. **[You]**
 - The email and the number are seen only by the organiser and are deleted when the class ends. The name on the certificate, the workshop, the lessons and the date stay for the 60 days. **[Call]**
 
@@ -389,7 +394,7 @@ The owner asked for the same theme, only bolder, and chose this from a clickable
 - **Buttons are push buttons.** A darker foot inside the lower edge, and they go down 2 px when pressed. The foot is part of the button and is no shadow on the page.
 - **Yellow starts things.** Let's build, Open lesson and Run are yellow with ink text, one in each place. Other main actions stay blue, Stop is ink.
 - **The top bar is board blue** with a cream logo, and so is the panel for the next lesson.
-- **Wire colours fill pictures.** Each lesson, group of parts and ready-made set has a pale wire colour behind its picture. A colour never says anything on its own: the name and number are always there.
+- **Pictures stand on one calm cream.** Lessons, parts, ready-made sets and the choices on the home page have no colours of their own: many colours looked childish. **[You]**
 - **What is chosen** in a switch is ink with white text.
 
 ### What we improve

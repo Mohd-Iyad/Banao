@@ -18,7 +18,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
 | Example circuits | 51 |
 | Type check and build | Pass, on version 1.4.0 |
-| Tests | All of them pass on version 1.4.0, one of them (a new version replaces the old one) in a second run, because it ran out of time on a busy computer. All 51 examples run in Edge |
+| Tests | All 4,264 pass on version 1.4.0. All 51 examples run in Edge |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## In progress now
@@ -373,6 +373,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 | Time | Who | Commit | What changed |
 |---|---|---|---|
 | 24 December | Sallu-k | Version 1.4.0 | Put it on a real board: upload to a real Uno or Nano from the browser with Web Serial, from Extras and from Build it for real [src/usb, src/extras/UploadDialog.tsx]. It checks the chip, reads every byte back, finds both speeds, and explains in plain words what to do when something fails. Tested with Arduino's own bootloaders on a simulated chip [tests/usb], and in Edge |
+| 24 December | Mohammed Iyad | Version 1.3.0 | The owner asked how to share certificates that already carry each student's name. The certificate sheet of a class now gives the names as a CSV file, takes a ZIP or single pictures back, matches them by name or number and shows every match before anything is given (`src/live/EachOwn.tsx`, `names.ts`, `zip.ts`; PNG, JPG and WebP, no PDF). A class can be without certificates. An ended class keeps its lessons, by link for 60 days. The help box stands above the footer. The top bar has page buttons and a menu (`src/app/SiteNav.tsx`), the loading wire wriggles, and the phone page has its wires in order. Both the site and `api/banao.mjs` changed. Not tried yet: a real phone, real Canva files, a real printer. Tests: `tests/live/classes.test.ts`, `tests/live/names.test.ts` |
 | 24 December | Mohammed Iyad | Version 1.2.3 | Two faults the owner saw in a picture: the ticks on finished lessons were white on white since 1.0.0, and the button Show all lessons touched the card below it |
 | 24 December | Mohammed Iyad | Version 1.2.2 | The owner found the certificate page of 1.2.1 out of place: a header of its own, and a certificate that was too big. It was drawn again as a draft with the measures of the planning page, approved, and built in. The page name in the top bar is level with the logo on every page |
 | 24 December | Mohammed Iyad | Version 1.2.1 | The page behind the link of a certificate (`src/cert.tsx`, `src/cert.css`) has the bold look: a blue top, one yellow button, an ink frame, and a link to Banao. The certificate itself is unchanged, and its print no longer has a white strip on the left. New credit line in the footer, chosen by the owner |

@@ -1,10 +1,12 @@
 import { useRef } from 'preact/hooks'
 import { lesson, place, plan, strict } from '../lessons/state'
 import { stepBack, stepForward } from './actions'
+import { seat } from '../live/student'
 import { Back } from './Back'
 import { Logo } from './Logo'
 import { Piece } from './pieces'
-import { goHome } from './place'
+import { goHome, goPlace } from './place'
+import { SiteNav } from './SiteNav'
 import { canRedo, canUndo, edit, project, saved, screen } from './store'
 
 const SAVED = { saved: 'Saved in this browser', saving: 'Saving...', failed: 'Not saved', new: '' }
@@ -25,18 +27,22 @@ function Name() {
 
 export function TopBar() {
   const s = screen.value, l = lesson.value, bench = s === 'bench'
-  const title = s === 'lesson' && l ? strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}` : s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : plan.value ? 'Your lessons' : 'All lessons'
-  return <header>
-    <button type="button" class="home-link" aria-label="Banao: go to the home page" title="Home page" onClick={goHome}><Logo /></button>
-    {bench ? <Back small /> : s !== 'credits' && s !== 'organise' && <span class="where">{s === 'real' ? 'Advanced' : 'Workshop'}</span>}
-    {bench ? <><h1 class="sr" tabIndex={-1}>Workbench</h1>
+  const home = <button type="button" class="home-link" aria-label="Banao: go to the home page" title="Home page" onClick={goHome}><Logo /></button>
+  if (!bench && s !== 'lesson') {
+    const title = s === 'credits' ? 'Credits' : s === 'real' ? 'Build it for real' : s === 'organise' ? 'Plan a workshop' : plan.value ? 'Your lessons' : 'All lessons'
+    // Somebody who is in a class has nothing to join: its lessons are the lessons. From the lessons for everybody there is a way back to it.
+    const c = seat.value, mine = c?.me && !c.over ? c.aside ? 'My class' : null : undefined
+    return <header class="site">{home}<h1 class="sr" tabIndex={-1}>{title}</h1><SiteNav here={s === 'lessons' ? 'lessons' : s === 'organise' ? 'plan' : s === 'credits' ? 'credits' : undefined} names={{ join: mine }} go={goPlace} /></header>
+  }
+  const title = !l ? '' : strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}`
+  return <header class={bench ? '' : 'in-lesson'}>
+    {home}
+    {bench ? <><Back small /><h1 class="sr" tabIndex={-1}>Workbench</h1>
       <Name />
-      <span class={`saved${saved.value === 'failed' ? ' bad' : ''}`} role="status">{SAVED[saved.value]}</span>
-      <div class="tools"><UndoButtons /></div>
-      <Piece from="../extras/ExtrasMenu.tsx" name="ExtrasMenu" what="Extras" quiet /></>
+      <span class={`saved${saved.value === 'failed' ? ' bad' : ''}`} role="status">{SAVED[saved.value]}</span></>
       : <h1 class="title" tabIndex={-1}>{title}</h1>}
-    {s === 'lesson' && <div class="tools"><UndoButtons /></div>}
-    {/* There is no circuit to save on the other pages */}
-    {(bench || s === 'lesson') && <Piece from="../save/FileMenu.tsx" name="FileMenu" what="Files" quiet />}
+    <div class="tools"><UndoButtons /></div>
+    {bench && <Piece from="../extras/ExtrasMenu.tsx" name="ExtrasMenu" what="Extras" quiet />}
+    <Piece from="../save/FileMenu.tsx" name="FileMenu" what="Files" quiet />
   </header>
 }

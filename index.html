@@ -59,13 +59,34 @@ html,body{height:100%;margin:0;background:#F3E8D3;color:#141A2C;font:400 16px/1.
 <div id="root">
   <div class="boot" id="boot">
     <svg class="logo" viewBox="0 0 488 100" role="img" aria-label="Banao"><path fill="#2A4BA0" d="M20 0H80A20 20 0 0 1 100 20V80A20 20 0 0 1 80 100H20A20 20 0 0 1 0 80V20A20 20 0 0 1 20 0Z"/><path fill="#FFFAF0" d="M22 16H56A20 20 0 0 1 72 48A20 20 0 0 1 60 84H22A2 2 0 0 1 20 82V74A2 2 0 0 1 22 72H60A8 8 0 0 0 60 56H22A2 2 0 0 1 20 54V46A2 2 0 0 1 22 44H56A8 8 0 0 0 56 28H22A2 2 0 0 1 20 26V18A2 2 0 0 1 22 16Z"/><g transform="translate(126)" fill="#141A2C" fill-rule="evenodd"><path d="M6 0H36C52 0 63 10 63 26C63 35 59 42 53 46C62 50 69 59 69 71C69 88 57 100 40 100H6A6 6 0 0 1 0 94V6A6 6 0 0 1 6 0ZM19 17V40H34C40.5 40 44 35.500 44 28.500S40.500 17 34 17ZM19 57V83H39C46 83 50 77.500 50 70S46 57 39 57Z"/></g><g transform="translate(203)" fill="#141A2C" fill-rule="evenodd"><path d="M28 30C11 30 0 44 0 65S11 100 28 100S53 86 53 65S44 30 28 30ZM31 47C39 47 43 54 43 65S39 83 31 83S19 76 19 65S23 47 31 47Z"/><path d="M48 30H57A5 5 0 0 1 62 35V95A5 5 0 0 1 57 100H48A5 5 0 0 1 43 95V35A5 5 0 0 1 48 30Z"/></g><g transform="translate(279)" fill="#141A2C" fill-rule="evenodd"><path d="M5 30H14A5 5 0 0 1 19 35V95A5 5 0 0 1 14 100H5A5 5 0 0 1 0 95V35A5 5 0 0 1 5 30Z"/><path d="M12 52C17 37 26 30 37 30C51 30 59 39 59 54V95A5 5 0 0 1 54 100H45A5 5 0 0 1 40 95V58C40 51 37 47 30.500 47C23 47 19 52 19 60H12Z"/></g><g transform="translate(349)" fill="#141A2C" fill-rule="evenodd"><path d="M28 30C11 30 0 44 0 65S11 100 28 100S53 86 53 65S44 30 28 30ZM31 47C39 47 43 54 43 65S39 83 31 83S19 76 19 65S23 47 31 47Z"/><path d="M48 30H57A5 5 0 0 1 62 35V95A5 5 0 0 1 57 100H48A5 5 0 0 1 43 95V35A5 5 0 0 1 48 30Z"/></g><g transform="translate(422)" fill="#141A2C" fill-rule="evenodd"><path d="M33 30C12.500 30 0 44 0 65S12.500 100 33 100S66 86 66 65S53.500 30 33 30ZM33 47C42 47 47 54 47 65S42 83 33 83S19 76 19 65S24 47 33 47Z"/></g><path fill="#FFFAF0" d="M20 31.5H29V40.5H20ZM20 59.5H29V68.5H20Z"/></svg>
-    <svg class="wire" viewBox="0 0 620 60" aria-hidden="true"><path d="M8 30H556" fill="none" stroke="#D3C19F" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M0 30H26" stroke="#141A2C" stroke-width="11"/><path d="M0 30H26" stroke="#2A4BA0" stroke-width="7"/><path d="M50 27.500h20v5h-20z" fill="#D8D2C4" stroke="#141A2C" stroke-width="1.500"/><rect x="24" y="19" width="28" height="22" rx="4" fill="#2B3040" stroke="#141A2C" stroke-width="2"/><rect x="566" y="8" width="46" height="44" rx="6" fill="#2B3040" stroke="#141A2C" stroke-width="2"/><rect x="566" y="24" width="16" height="12" fill="#0b0f1b"/><circle cx="597" cy="30" r="6" fill="#4A5063" stroke="#141A2C" stroke-width="1.500"/></svg>
+    <svg class="wire" viewBox="0 0 620 60" aria-hidden="true"><path d="M8 30H556" fill="none" stroke="#D3C19F" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><g fill="none"><path d="M0 30H26" stroke="#141A2C" stroke-width="11"/><path d="M0 30H26" stroke="#2A4BA0" stroke-width="7"/></g><g transform="translate(40 30)"><path d="M10-2.500h20v5h-20z" fill="#D8D2C4" stroke="#141A2C" stroke-width="1.500"/><rect x="-16" y="-11" width="28" height="22" rx="4" fill="#2B3040" stroke="#141A2C" stroke-width="2"/></g><rect x="566" y="8" width="46" height="44" rx="6" fill="#2B3040" stroke="#141A2C" stroke-width="2"/><rect x="566" y="24" width="16" height="12" fill="#0b0f1b"/><circle cx="597" cy="30" r="6" fill="#4A5063" stroke="#141A2C" stroke-width="1.500"/></svg>
     <p id="boot-say" role="status">Wiring up the simulator...</p>
   </div>
 </div>
 <noscript><p style="padding:28px">Banao needs JavaScript. Please turn it on in your browser and open this page again.</p></noscript>
+<script>
+// The loading wire wriggles towards its socket for as long as something is still coming, so that a slow internet never looks like a stuck page.
+// It takes its place in time from the clock, so src/app/Loading.tsx carries on in the middle of a move. `x`: the plug. `a`: 1 wriggles, 0 is straight.
+window.drawWire = function (svg, x, a) {
+  var t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : performance.now() / 1000, d = 'M-8 30', g = svg.querySelectorAll('g'), i
+  if (!t) a = 0
+  x += a * 7 * Math.sin(t * 4.2)
+  var end = x - 12, y = function (u) { return 30 + a * 7 * Math.min(1, Math.max(0, u) / 70) * Math.sin(u / 17 - t * 7) }
+  for (i = 0; i < end; i += 6) d += 'L' + i + ' ' + y(i).toFixed(1)
+  var py = y(end) + (end < 70 ? a * 4 * Math.sin(t * 7) : 0), turn = a * 9 * Math.cos(end / 17 - t * 7)
+  d += 'L' + end.toFixed(1) + ' ' + py.toFixed(1)
+  g[0].children[0].setAttribute('d', d); g[0].children[1].setAttribute('d', d)
+  g[1].setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + py.toFixed(1) + ') rotate(' + turn.toFixed(1) + ')')
+};
+(function () {
+  if (window.isPhone) return
+  var svg = document.querySelector('#boot .wire'), go = function () { if (!svg.isConnected) return; drawWire(svg, 40, window.bootFailed ? 0 : 1); if (!window.bootFailed) requestAnimationFrame(go) }
+  go()
+})()
+</script>
 <script type="module">
 if (!window.isPhone) import('./src/main.tsx').catch(() => {
+  window.bootFailed = true
   document.getElementById('boot-say').textContent = 'Banao could not be downloaded. Check the internet connection.'
   const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Try again', onclick: () => location.reload() })
   document.getElementById('boot').append(b); b.focus()

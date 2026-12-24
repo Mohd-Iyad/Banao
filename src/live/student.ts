@@ -19,7 +19,7 @@ const use = (p: LivePlan) => { const known = lessons.peek().map(l => l.id); plan
 export async function openClass(id: string): Promise<string | null> {
   const now = seat.peek(); if (now?.id === id && now.me && !now.over) { backToClass(); return null }
   const r = await ask('look', { id }); if (!r.ok) return r.error
-  use(r.plan); help.value = false; set({ id, name: '', me: null, v: r.v }); return null
+  use(r.plan); help.value = false; set({ id, name: '', me: null, v: r.v, ...(r.ended && { over: 'ended' }) }); return null
 }
 export async function join(name: string): Promise<string | null> {
   const s = seat.peek(); if (!s) return 'gone'
@@ -44,7 +44,7 @@ export function quit() { const s = seat.peek(); if (s?.me && !s.over) try { sess
 export function stepAside() {
   const s = seat.peek(); if (!s || s.aside) return
   if (!s.me || s.over || !plan.peek()) return quit()
-  const p = plan.peek()!; help.value = false; plan.value = null; set({ ...s, aside: { title: p.title, ids: p.ids, when: p.when, where: p.where } })
+  const p = plan.peek()!; help.value = false; plan.value = null; set({ ...s, aside: p })
 }
 export function backToClass() { const s = seat.peek(); if (!s?.aside) return; use(s.aside); set({ ...s, aside: undefined }); void beat() }
 export { codeIn } from './code'
@@ -59,7 +59,7 @@ async function beat() {
   busy = false
   if (seat.peek()?.me !== s.me || seat.peek()?.aside) return
   if (r.ok) { if (r.plan) use(r.plan); const x = seat.peek()!; if (r.v !== x.v || (r.cert && r.cert !== x.cert)) set({ ...x, v: r.v, cert: r.cert ?? x.cert }) }
-  else if (r.error === 'gone' || r.error === 'removed') { help.value = false; set({ ...seat.peek()!, over: r.error }) }
+  else if (r.error === 'gone' || r.error === 'removed') { help.value = false; set({ ...seat.peek()!, over: r.error === 'gone' ? 'ended' : r.error }) }
   if (again) { again = false; void beat() }
 }
 /** Tells the class at once when something changes, and now and then so that the organiser sees who is still there */

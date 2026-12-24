@@ -15,7 +15,7 @@ const Lines = ({ before, after }: { before: string; after: string }) => {
 }
 
 function PlanSheet({ p, lessons, link }: { p: Plan; lessons: Lesson[]; link: string }) {
-  const slots = schedule(lessons)
+  const slots = schedule(lessons, p.plain)
   return <>
     <h2>{p.title || 'Workshop plan'}</h2>
     <p class="sheet-sub">{[whenText(p.when), p.where, `about ${long(total(slots))}`].filter(Boolean).join(' | ')}</p>

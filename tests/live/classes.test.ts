@@ -14,7 +14,7 @@ const students = async (token: string, id: string) => (await ask({ do: 'watch', 
 describe('the organiser', () => {
   it('needs a right code, for every single thing', async () => {
     expect((await ask({ do: 'enter', code: 'wrong' })).status).toBe(403)
-    for (const what of ['classes', 'create', 'watch', 'change', 'remove', 'end', 'give', 'hold', 'paper', 'mypaper']) for (const token of [undefined, 'A'.repeat(32), 7, { a: 1 }]) expect((await ask({ do: what, token, plan, id: 'AAAAAA' })).status, what).toBe(401)
+    for (const what of ['classes', 'create', 'watch', 'change', 'remove', 'end', 'give', 'hold', 'paper', 'mypaper', 'sheet']) for (const token of [undefined, 'A'.repeat(32), 7, { a: 1 }]) expect((await ask({ do: what, token, plan, id: 'AAAAAA' })).status, what).toBe(401)
   })
   it('is let out after ten hours, and at once when the code is stopped', async () => {
     const t = await enter(), id = await create(t); now += 10 * HOUR - 1000; expect((await ask({ do: 'watch', token: t, id })).status).toBe(200); now += 2000; expect((await ask({ do: 'watch', token: t, id })).status).toBe(401)
@@ -26,7 +26,7 @@ describe('the organiser', () => {
   })
   it('sees only their own classes', async () => {
     const a = await enter('p1'), b = await enter('p2'), id = await create(a); await join(id)
-    for (const what of ['watch', 'change', 'remove', 'end', 'give', 'hold', 'paper', 'mypaper']) expect((await ask({ do: what, token: b, id, plan, student: 'A'.repeat(8) })).status, what).toBe(404)
+    for (const what of ['watch', 'change', 'remove', 'end', 'give', 'hold', 'paper', 'mypaper', 'sheet']) expect((await ask({ do: what, token: b, id, plan, student: 'A'.repeat(8) })).status, what).toBe(404)
     expect((await ask({ do: 'classes', token: b })).body.classes).toEqual([]); expect(((await ask({ do: 'classes', token: await enter('p1') })).body.classes as { id: string }[]).map(c => c.id)).toEqual([id])
   })
 })
@@ -51,8 +51,8 @@ describe('a class', () => {
   })
   it('forgets everybody when it ends', async () => {
     const t = await enter(), id = await create(t), me = await join(id); await ask({ do: 'end', token: t, id })
-    expect((await ask({ do: 'look', id })).status).toBe(404); expect((await ask({ do: 'beat', id, me, name: 'Asha' })).status).toBe(404); expect((await ask({ do: 'classes', token: t })).body.classes).toEqual([])
-    const again = await create(t); await join(again); now += 4 * DAY; expect((await ask({ do: 'look', id: again })).status).toBe(404); expect((await ask({ do: 'classes', token: await enter() })).body.classes).toEqual([])
+    expect((await ask({ do: 'look', id })).body, 'only the lessons stay').toEqual({ plan, v: 0, ended: true }); expect((await ask({ do: 'join', id, name: 'late' })).status).toBe(404); expect((await ask({ do: 'beat', id, me, name: 'Asha' })).status).toBe(404); expect((await ask({ do: 'classes', token: t })).body.classes).toEqual([])
+    const again = await create(t); await join(again); now += 4 * DAY; expect((await ask({ do: 'look', id: again })).body.ended).toBe(true); expect((await ask({ do: 'classes', token: await enter() })).body.classes).toEqual([])
   })
   it('lives until after the workshop, and not for ever', () => {
     expect(endOf(plan, now)).toBe(now + 3 * DAY); expect(endOf({ ...plan, when: '2027-01-20T10:00' }, now)).toBe(Date.parse('2027-01-23')); expect(endOf({ ...plan, when: '2031-01-01' }, now)).toBe(now + 60 * DAY); expect(endOf({ ...plan, when: '1999-01-01' }, now)).toBe(now + 3 * DAY)
@@ -100,6 +100,39 @@ describe('certificates', () => {
     const src = 'data:image/jpeg;base64,/9j/4AAQ', kept = async (id: string) => (await w.db([['GET', `paper:${id}`]]))[0] !== null
     const a = await finish(); await ask({ do: 'paper', token: a.t, id: a.id, src }); await ask({ do: 'end', token: a.t, id: a.id }); expect(await kept(a.id)).toBe(false)
     const b = await finish(); await ask({ do: 'paper', token: b.t, id: b.id, src }); await ask({ do: 'claim', id: b.id, me: b.me, name: 'Asha' }); await ask({ do: 'end', token: b.t, id: b.id }); expect(await kept(b.id)).toBe(true)
+  })
+})
+describe('a certificate made for one student', () => {
+  const src = 'data:image/jpeg;base64,/9j/4AAQ', show = async (code: unknown) => (await ask({ do: 'show', code })).body, kept = async (id: string, s: string) => (await w.db([['GET', `sheet:${id}:${s}`]]))[0] !== null
+  it('goes to that student only, also when it takes the place of the usual one', async () => {
+    const t = await enter(), id = await create(t), a = await join(id, 'Asha'), b = await join(id, 'Ravi'); for (const me of [a, b]) await ask({ do: 'beat', id, me, name: 'x', done: plan.ids })
+    const { cert } = (await ask({ do: 'claim', id, me: a, name: 'Asha', email: 'a@b.in' })).body, other = (await ask({ do: 'claim', id, me: b, name: 'Ravi' })).body.cert
+    const c = (await ask({ do: 'sheet', token: t, id, student: a.split('.')[0], src })).body.claim; expect(c).toEqual({ name: 'Asha', email: 'a@b.in', phone: '', code: cert, sheet: true })
+    expect((await show(cert)).sheet).toBe(src); expect((await show(other)).sheet).toBeUndefined(); expect(JSON.stringify(await show(cert))).not.toContain(a.split('.')[0])
+    await ask({ do: 'sheet', token: t, id, student: a.split('.')[0], none: true }); expect((await show(cert)).sheet).toBeUndefined(); expect(await kept(id, a.split('.')[0])).toBe(false)
+  })
+  it('waits until the student has finished, even when the organiser gives all others by hand', async () => {
+    const t = await enter(), id = await create(t), me = await join(id), s = me.split('.')[0]; await ask({ do: 'hold', token: t, id, hold: true })
+    expect(((await ask({ do: 'sheet', token: t, id, student: s, src })).body.claim as { code?: string }).code).toBeUndefined(); expect((await ask({ do: 'claim', id, me, name: 'Asha' })).body.error).toBe('notyet')
+    await ask({ do: 'beat', id, me, name: 'Asha', done: plan.ids }); const { cert } = (await ask({ do: 'claim', id, me, name: 'Asha K' })).body; expect(await show(cert)).toMatchObject({ name: 'Asha K', sheet: src })
+  })
+  it('stays for 60 days after the class if it was given, and goes with the class if not', async () => {
+    const t = await enter(), id = await create(t), a = await join(id, 'Asha'), b = await join(id, 'Ravi'), [x, y] = [a, b].map(m => m.split('.')[0]); await ask({ do: 'beat', id, me: a, name: 'Asha', done: plan.ids })
+    const c = (await ask({ do: 'sheet', token: t, id, student: x, src })).body.claim as { code: string }; await ask({ do: 'sheet', token: t, id, student: y, src }); await ask({ do: 'end', token: t, id })
+    expect(await kept(id, y)).toBe(false); now += 59 * DAY; expect((await show(c.code)).sheet).toBe(src); now += 2 * DAY; expect((await show(c.code)).error).toBe('nocert'); expect(await kept(id, x)).toBe(false)
+  })
+  it('is only a small picture, for a student of the class', async () => {
+    const t = await enter(), id = await create(t), s = (await join(id)).split('.')[0]
+    for (const bad of ['', 'data:text/html;base64,AAAA', 'data:image/svg+xml;base64,AAAA', `data:image/png;base64,${'A'.repeat(230_000)}`]) expect((await ask({ do: 'sheet', token: t, id, student: s, src: bad })).status).toBe(400)
+    expect((await ask({ do: 'sheet', token: t, id, student: 'A'.repeat(8), src })).status).toBe(404)
+    await ask({ do: 'sheet', token: t, id, student: s, src }); await ask({ do: 'remove', token: t, id, student: s }); expect(await kept(id, s)).toBe(false)
+  })
+})
+describe('a class without certificates', () => {
+  it('gives none, until the organiser turns them on', async () => {
+    const t = await enter(), id = (await ask({ do: 'create', token: t, plan: { ...plan, plain: true } })).body.id as string, me = await join(id); await ask({ do: 'beat', id, me, name: 'Asha', done: plan.ids })
+    expect((await ask({ do: 'look', id })).body.plan).toEqual({ ...plan, plain: true }); expect((await ask({ do: 'claim', id, me, name: 'Asha' })).body.error).toBe('plain')
+    await ask({ do: 'change', token: t, id, plan }); expect((await ask({ do: 'beat', id, me, name: 'Asha', v: 1, done: plan.ids })).body.plan).toEqual(plan); expect((await ask({ do: 'claim', id, me, name: 'Asha' })).body.cert).toBeTruthy()
   })
 })
 describe('nonsense', () => {

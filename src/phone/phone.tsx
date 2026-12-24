@@ -12,9 +12,9 @@ import '../styles/fonts.css'
 import '../styles/tokens.css'
 import './phone.css'
 
-/** Part, its place and width in percent of the table, and its wire from the button */
+/** Part, its place and width in percent of the table, and its wire. Every wire starts behind the button and ends behind its part, so no end is ever in the open. */
 const TOYS: [type: string, x: number, y: number, w: number, wire: string][] = [
-  ['led', 15, 27, 15, 'M118 176H59a13 13 0 0 1-13-13V84'], ['motor', 46.4, 25, 27, 'M150 150V82'], ['oled', 82, 26, 28, 'M182 176H233a13 13 0 0 0 13-13V84'],
+  ['led', 15, 27, 15, 'M150 176H58a13 13 0 0 1-13-13V62'], ['motor', 50, 25, 27, 'M150 176V60'], ['oled', 82, 26, 28, 'M150 176H233a13 13 0 0 0 13-13V60'],
 ]
 const SAY: [string, string][] = [
   ['Press the yellow button', 'Go on. Nothing can break.'],
@@ -40,8 +40,25 @@ function Send({ about }: { about: string }) {
   </div>
 }
 
+const MORE: [type: string, title: string, text: string][] = [
+  ['led', 'Never coded before?', `${LESSON_COUNT} lessons take you from your first LED to motors, screens and Wi-Fi.`],
+  ['uno', 'Real code, real mistakes', 'Write Arduino code and run it. Burn an LED, and only the drawing is hurt.'],
+  ['servo', 'Your own ideas', `${PART_COUNT} parts on an empty table, and a 3D view to look around.`],
+]
+/** One wire runs down beside the cards. It fills as the thumb scrolls, and each card it reaches wakes up. */
+function Along() {
+  const list = useRef<HTMLUListElement>(null), [lit, setLit] = useState(0)
+  useEffect(() => {
+    const ul = list.current!; let frame = 0
+    const look = () => { frame = 0; const r = ul.getBoundingClientRect(), to = Math.max(0, Math.min(r.height, innerHeight * .72 - r.top)); ul.style.setProperty('--to', `${to}px`); setLit([...ul.children].filter(li => (li as HTMLElement).offsetTop + 34 <= to).length) }
+    const soon = () => { frame ||= requestAnimationFrame(look) }
+    look(); addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); return () => { removeEventListener('scroll', soon); removeEventListener('resize', soon); cancelAnimationFrame(frame) }
+  }, [])
+  return <ul class="ph-along" ref={list}>{MORE.map(([type, title, text], i) => <li key={type} class={i < lit ? 'live' : ''}><span aria-hidden="true"><PartPic type={type} /></span><div><b>{title}</b><p>{text}</p></div></li>)}</ul>
+}
+
 function Phone() {
-  const scene = useRef<HTMLDivElement>(null), play = useRef<ReturnType<typeof table> | null>(null), [n, setN] = useState(0), [on, setOn] = useState(false), rest = useRef(0)
+  const scene = useRef<HTMLDivElement>(null), play = useRef<ReturnType<typeof table> | null>(null), [n, setN] = useState(0), [on, setOn] = useState(false), rest = useRef(0), more = useRef<HTMLElement>(null)
   useEffect(() => { const t = play.current = table(scene.current!); return () => { t.stop(); clearTimeout(rest.current) } }, [])
   const push = (down: boolean) => { const b = scene.current!.querySelector('.ph-push')!; b.querySelector('.p-cap')?.setAttribute('opacity', down ? '0' : '1'); b.querySelector('.p-pressed')?.setAttribute('opacity', down ? '1' : '0') }
   const press = () => {
@@ -64,15 +81,12 @@ function Phone() {
         </div>
         <div class="ph-only"><h2>This site works only on desktop</h2><p>{code ? <>Your class is ready. Open the link on a laptop or computer, or use the class code <b>{code}</b>.</> : project ? 'Somebody shared a circuit with you. Open the link on a laptop or computer to see it work.' : 'Wiring and code need room. Open it on a laptop or computer.'}</p></div>
         <Send about={about} />
+        <a class="ph-down" href="#more" onClick={e => { e.preventDefault(); more.current!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}>See what it is<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
       </section>
-      <section class="ph-more">
+      <section class="ph-more" ref={more}>
         <h2>This is what opens on your computer</h2>
         <figure class="ph-screen"><img src="phone.webp" width="1101" height="760" loading="lazy" alt="Banao on a computer: a circuit in 3D on the left, and the code that runs it on the right." /></figure>
-        <ul>
-          <li class="a"><b>Never coded before?</b><span>{LESSON_COUNT} lessons take you from your first LED to motors, screens and Wi-Fi.</span></li>
-          <li class="b"><b>Real code, real mistakes</b><span>Write Arduino code and run it. Burn an LED, and only the drawing is hurt.</span></li>
-          <li class="c"><b>Your own ideas</b><span>{PART_COUNT} parts on an empty table, and a 3D view to look around.</span></li>
-        </ul>
+        <Along />
         <p class="ph-free">Free. No account. Nothing to install.</p>
         <p class="ph-type">Or type this on your computer:<b>{plainAddress()}</b></p>
         <Send about={about} />

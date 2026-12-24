@@ -1,7 +1,7 @@
 /* The look of Banao: ink outlines, buttons like real push buttons, and the colours of wires. See design.md, section 6.
    The other files say where things go, this one what they look like. `html:root` lets it win over files that load later. */
 html:root {
-  --lift-y: #D9A92E; --lift-b: #1B3377; --lift-p: #E4D7BC; --c1: #F6BDB3; --c2: #FFCE94; --c3: #FBDC79; --c4: #A9DBCA; --c5: #B9D0FF; --c6: #D8C4E4;
+  --lift-y: #D9A92E; --lift-b: #1B3377; --lift-p: #E4D7BC; --c3: #FBDC79; --top: 56px;
 
   /* Buttons are caps you can push: an ink edge, a darker foot, and they go down */
   :is(.btn, .save-btn, .code-btn, .ed-btn) { border: 2px solid var(--ink); border-radius: 8px; box-shadow: inset 0 -3px 0 var(--lift-p); font-weight: 700 }
@@ -22,12 +22,24 @@ html:root {
 
   /* The top is the edge of the board */
   .app > header { background: var(--action); border-bottom: 2px solid var(--ink) }
-  .app > header :is(.where, .title:not(.name), .saved) { color: #fff } .app > header .where { border-color: rgb(255 255 255 / .5) } .app > header .title:not(.name) { font-size: 17px; font-weight: 700 }
-  /* The words stand level with the small letters of the logo, not with its middle */
-  .app > header :is(.where, .title:not(.name)) { padding-top: 4px }
+  .app > header { padding: 0 16px } .app > header .logo { height: 26px; width: auto; display: block } .app > header :is(.title:not(.name), .saved) { color: #fff } .app > header .title:not(.name) { font-size: 17px; font-weight: 700 }
   .app > header .home-link:hover { background: var(--action-d) }
   .app > header .logo > path:nth-of-type(1), .app > header .logo > g { fill: #FFFAF0 } .app > header .logo > path:nth-of-type(2) { fill: var(--action) } .app > header .logo > path:nth-of-type(3) { fill: #FFFAF0 }
   .app > header :is(button, input, a):focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--ink) }
+  .app > header.in-lesson .tools { margin-left: auto }
+  .app > header.in-lesson .title { text-align: center }
+  @media (min-width: 1240px) { .app > header.in-lesson .title { position: absolute; left: 50%; top: calc(var(--top) / 2); translate: -50% -50%; max-width: calc(100vw - 760px) } }
+
+  /* The pages, and the menu beside them. Below 860 px the pages move into the menu. */
+  .nav { display: flex; align-items: center; gap: 4px; margin-left: auto } .nav > button, .nav-menu > button { height: 38px; padding: 0 14px; border: 2px solid transparent; border-radius: 8px; background: none; color: #fff; font: 700 16px/1 var(--ui); white-space: nowrap }
+  :is(.nav > button, .nav-menu > button):hover { background: var(--lift-b) } .nav > button[aria-current], .nav > button[aria-current]:hover { background: var(--w-yellow); border-color: var(--ink); color: var(--ink) }
+  .nav-menu { position: relative; margin-left: 6px; padding-left: 10px } .nav-menu::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; border-left: 2px solid rgb(255 255 255 / .35) } .nav-menu > button { display: flex; align-items: center; gap: 9px }
+  .nav-menu > button[aria-expanded=true] { background: var(--panel); border-color: var(--ink); color: var(--ink) }
+  .nav-pop { position: absolute; z-index: 30; top: 46px; right: 0; width: 296px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 6px; background: var(--panel); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 8px 24px rgb(20 26 44 / .2); color: var(--ink) }
+  .nav-pop button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 400 16px/1.35 var(--ui); text-align: left } .nav-pop button:is(:hover, :focus) { background: var(--c3) } .app > header .nav-pop button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; box-shadow: none }
+  .nav-pop :is(b, small) { display: block } .nav-pop b { font-weight: 700 } .nav-pop small { font-size: 14px; color: var(--ink2) } .nav-pop button:is(:hover, :focus) small { color: var(--ink) } .nav-pop hr { margin: 6px 4px; border: 0; border-top: 2px solid var(--sunken) } .nav-slim { display: none }
+  @media (max-width: 860px) { .nav-page { display: none } .nav-slim { display: block } .nav-menu::before { display: none } .app > header.site { flex-wrap: nowrap; padding: 0 16px; height: var(--top); box-sizing: border-box } .app > header.site .home-link { width: auto; overflow: visible } }
+  .info p { font-size: 16px } .info .top + p { margin: 10px 0 4px } .info p a { color: var(--action); font-weight: 600 } .info-mail { margin: 16px 0 4px; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 10px; background: #fff } .info-mail b { font-size: 20px; overflow-wrap: anywhere } .info-mail > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px } .info-mail a.btn { display: inline-flex; align-items: center; text-decoration: none }
   .title.name { border: 2px solid var(--ink); border-radius: 8px; font-weight: 700 }
   .app > header :is(.btn, .save-btn):disabled { background: transparent; border-color: rgb(255 255 255 / .4); color: rgb(255 255 255 / .72) }
 
@@ -38,22 +50,20 @@ html:root {
   /* Home */
   .home h2 { font-size: 30px; font-weight: 700 } .home .middle > p { max-width: 520px; font-size: 20px; font-weight: 500 }
   .ways button { padding: 0 0 16px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; gap: 4px }
-  .ways button > svg { width: 100%; height: 104px; padding: 14px; box-sizing: border-box; margin: 0 0 10px; background: var(--c3); border-bottom: 2.5px solid var(--ink) }
-  .ways button:nth-child(2) > svg { background: var(--c4) } .ways button:nth-child(3) > svg { background: var(--c2) }
+  .ways button > svg { width: 100%; height: 104px; padding: 14px; box-sizing: border-box; margin: 0 0 10px; background: var(--canvas); border-bottom: 2.5px solid var(--ink) }
   .ways b { font-size: 24px; font-weight: 700 } .ways span { padding: 0 16px } .ways em { font-weight: 700 }
   .ways button:hover { border-color: var(--ink) } .ways button:hover em { text-decoration: underline; text-underline-offset: 3px }
   .by-code, .join { border: 2.5px solid var(--ink); border-radius: 12px }
 
-  /* Lessons: each has the colour of a wire, and its parts are big enough to look at */
+  /* Lessons: the parts are big enough to look at, on one calm colour */
   .lessons h2, .org h2 { font-weight: 700; font-size: 34px } .lessons h2:not(:first-child) { font-size: 28px }
   .upnext:not(.won) { padding: 30px 36px; background: var(--action); border: 2.5px solid var(--ink); border-radius: 14px; color: #fff }
   .lessons .upnext:not(.won) h2 + p { color: #fff; font-size: 18px } .upnext:not(.won) .pics { gap: 14px }
-  .upnext:not(.won) .pics svg { box-sizing: border-box; width: 136px; height: 136px; padding: 16px; background: var(--c3); border: 2.5px solid var(--ink); border-radius: 12px } .upnext:not(.won) .pics svg:nth-child(2) { background: var(--c4) }
+  .upnext:not(.won) .pics svg { box-sizing: border-box; width: 136px; height: 136px; padding: 16px; background: var(--canvas); border: 2.5px solid var(--ink); border-radius: 12px }
   .upnext .btn { height: 52px; padding: 0 28px; font-size: 19px; font-weight: 700 }
   .lcard, .few .lcard { grid-template-columns: 38px minmax(0, 1fr); align-items: start; align-content: start; gap: 0 12px; padding: 0 14px 16px; border: 2.5px solid var(--ink); border-radius: 12px }
-  .lcard .th, .few .lcard .th { grid-row: 1; grid-column: 1 / -1; justify-content: center; align-items: center; gap: 22px; height: 118px; margin: 0 -14px 14px; border-bottom: 2.5px solid var(--ink); border-radius: 9px 9px 0 0; background: var(--c, var(--c3)) }
+  .lcard .th, .few .lcard .th { grid-row: 1; grid-column: 1 / -1; justify-content: center; align-items: center; gap: 22px; height: 118px; margin: 0 -14px 14px; border-bottom: 2.5px solid var(--ink); border-radius: 9px 9px 0 0; background: var(--canvas) }
   .lcard .th svg, .few .lcard .th svg { width: 84px; height: 84px; display: block } .few .lcard .th { height: 170px } .few .lcard .th svg { width: 124px; height: 124px }
-  .lcard:nth-of-type(6n + 2) { --c: var(--c5) } .lcard:nth-of-type(6n + 3) { --c: var(--c4) } .lcard:nth-of-type(6n + 4) { --c: var(--c2) } .lcard:nth-of-type(6n + 5) { --c: var(--c6) } .lcard:nth-of-type(6n) { --c: var(--c1) }
   .lcard .num { width: 38px; height: 38px; border: 2px solid var(--ink); border-radius: 8px; font-size: 20px; font-weight: 700; background: #fff } .lcard b { font-size: 19px; font-weight: 700 }
   .lcard.next { border-color: var(--ink) } .lcard.next .num { background: var(--w-yellow); color: var(--ink) } .lcard.did { border-color: var(--ink) } .lcard.did .num { border: 2px solid var(--ink); background: var(--ok); color: #fff }
   .lcard, .chal button { scroll-margin: 90px 0 40px } .lcard:hover { background: #fff }
@@ -76,20 +86,18 @@ html:root {
   /* Parts */
   .ed-search { height: 42px; border: 2px solid var(--ink); border-radius: 8px } .ed-drawer h3 { margin: 22px 0 10px; font-size: 18px; font-weight: 700 }
   .ed-tiles button { grid-template-rows: 66px auto; padding: 0 0 9px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel); font-weight: 600; overflow: hidden }
-  .ed-tiles svg { height: 66px; padding: 8px; box-sizing: border-box; background: var(--c, var(--c4)); border-bottom: 2px solid var(--ink) } .ed-tiles button > :last-child { padding: 0 6px } .ed-tiles button:hover { background: #fff; border-color: var(--action) }
-  .ed-drawer section:nth-of-type(6n + 1) { --c: #E3D3B4 } .ed-drawer section:nth-of-type(6n + 2) { --c: var(--c3) } .ed-drawer section:nth-of-type(6n + 3) { --c: var(--c4) } .ed-drawer section:nth-of-type(6n + 4) { --c: var(--c1) } .ed-drawer section:nth-of-type(6n + 5) { --c: var(--c6) } .ed-drawer section:nth-of-type(6n) { --c: var(--c2) }
+  .ed-tiles svg { height: 66px; padding: 8px; box-sizing: border-box; background: var(--canvas); border-bottom: 2px solid var(--ink) } .ed-tiles button > :last-child { padding: 0 6px } .ed-tiles button:hover { background: #fff; border-color: var(--action) }
   .ed-empty > div { padding: 48px 60px; border: 2.5px dashed var(--ink); border-radius: 16px; background: var(--panel) } .ed-empty p { font-size: 32px; font-weight: 700 }
 
   /* Planning */
-  .org h3 { font-size: 23px; font-weight: 700 } .org-sets { gap: 12px } .org-sets button { padding: 13px 18px 14px; border: 2px solid var(--ink); border-radius: 10px; background: var(--c1) } .org-sets b { font-size: 18px; font-weight: 700 } .org-sets span { color: var(--ink) }
-  .org-sets button:nth-child(2) { background: var(--c3) } .org-sets button:nth-child(3) { background: var(--c5) } .org-sets button:nth-child(4) { background: var(--c4) } .org-sets button:nth-child(5) { background: var(--c6) }
-  .org-sets button:hover { border-color: var(--ink); filter: brightness(1.05) } .org-sets button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); box-shadow: none; color: #fff } .org-sets button[aria-pressed=true] span { color: #fff }
+  .org h3 { font-size: 23px; font-weight: 700 } .org-sets { gap: 12px } .org-sets button { padding: 13px 18px 14px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel) } .org-sets b { font-size: 18px; font-weight: 700 } .org-sets span { color: var(--ink) }
+  .org-sets button:hover { border-color: var(--ink); background: #fff } .org-sets button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); box-shadow: none; color: #fff } .org-sets button[aria-pressed=true] span { color: #fff }
   .org-plan { border: 2.5px solid var(--ink); border-radius: 14px } .org-field input { height: 44px; border: 2px solid var(--ink); border-radius: 8px } .org-plan h3:not(:first-child) { border-top: 2px solid var(--ink) }
   .org-row { padding: 12px 16px; border: 2px solid var(--ink); border-top-width: 0; border-bottom-width: 2px } .org .link + .org-row { border-top-width: 2px; border-radius: 12px 12px 0 0 } .org-row:last-child { border-radius: 0 0 12px 12px } .org-row:has(:checked) { background: var(--c3) } .org-row b { font-size: 17px; font-weight: 700 }
   .org-sum { border: 2px solid var(--info); border-radius: 10px } .org-sum b { font-size: 19px; font-weight: 700 }
   .live-none, .certs { border: 2px solid var(--ink); border-radius: 12px }
 
-  .live-box, .org-live, .seated.over, .leaving { border: 2px solid var(--ink); border-radius: 10px } .live-none { border-style: dashed }
+  .live-box, .org-live, .seated.ended, .leaving { border: 2px solid var(--ink); border-radius: 10px } .live-none { border-style: dashed }
 
   /* Windows and menus on top of the page */
   .save-dialog, .blocklyDialog { border: 2.5px solid var(--ink); border-radius: 14px } .save-head h2 { font-size: 26px; font-weight: 700 }

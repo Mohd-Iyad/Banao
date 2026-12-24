@@ -16,7 +16,7 @@ export function Join() {
 /** Above the lessons: which class this is, or why it stopped */
 export function Seated() {
   const s = inClass.value; if (!s) return null
-  if (s.over) return <p class="seated over" role="status">{why(s.over)} <button type="button" class="link" onClick={leave}>Close</button></p>
+  if (s.over) return <p class="seated ended" role="status">{why(s.over)} <button type="button" class="link" onClick={leave}>Close</button></p>
   return s.me ? <div class="seated"><p><i aria-hidden="true" />You are in the class as <b>{s.name}</b></p><Leave what="the class" code={s.id} /></div> : null
 }
 /** Out of a class or a workshop. It asks once, because the lessons on the page change. */
