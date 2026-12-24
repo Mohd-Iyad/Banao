@@ -29,7 +29,7 @@ The owner decides when the version number goes up. Until then updates are commit
 
 ## Planned, waiting for a yes
 
-[plan.md](plan.md) is the plan for version 1.5.2: the Digital lab (a switch in Advanced with digital chips and instruments) and a better experience for new and returning visitors. It has the research, a speed test and drafts. Nothing in it is built yet (25 December 2026).
+[plan.md](plan.md) is the plan for version 1.5.2: the Digital lab (a switch in Advanced with digital chips and instruments) and a better experience for new and returning visitors. It has the research, a speed test, drafts, and five stages (A to E) that close the gaps with Tinkercad, Wokwi and CircuitVerse. Stage A is 1.5.2. Nothing in it is built yet (25 December 2026).
 
 ## In progress now
 
