@@ -106,7 +106,7 @@ def uno(m, data):
 
 
 def breadboard(m, data):
-    n, W, H = m.body, 330, 230
+    n, W, H = m.body, m.layout["size"][0]*10, 230
     it = n.item()
     for y0, y1, corners in ((.75, 110, (1, 1, 0, 0)), (120, H - .75, (0, 0, 1, 1))):      # two decks with the middle gap between them
         poly, x0, x1, r = [], .75, W - .75, 7
@@ -118,7 +118,7 @@ def breadboard(m, data):
         x, y = p["at"][0]*10, p["at"][1]*10
         it.mark(rrect(x-2.3, y-2.3, 4.6, 4.6), DECK, "hole")
     for y, c in ((11.2, "plus"), (37.4, "minus"), (191.2, "minus"), (217.2, "plus")):
-        it.mark(rrect(16, y, 298, 1.6), DECK, c)
+        it.mark(rrect(16, y, W - 32, 1.6), DECK, c)
     for y in (43.2, 186.6):
         it.mark(rrect(1.5, y, W-3, 1), DECK, "bread.dark")
     for x in (9, W-9):
@@ -127,7 +127,10 @@ def breadboard(m, data):
             if c == "plus":
                 it.mark(rrect(x-.8, y-2.6, 1.6, 5.2), DECK + .04, c)
     m.words(it, DECK)
-    m.pins_at(DECK)
+    if len(m.layout["pins"]) > 500:      # so many names would double the file: the viewer takes the places from the part
+        m.extras["deck"] = DECK
+    else:
+        m.pins_at(DECK)
 
 
-PARTS = dict(uno=uno, breadboard=breadboard)
+PARTS = dict(uno=uno, breadboard=breadboard, breadboard63=breadboard)

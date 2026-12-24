@@ -35,7 +35,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
         talk: talk => post({ talk, run: id }),
         net(what, text) { if (what === 2) post({ page: text, run: id }); else { const n = ++asked, still = () => world === mine && n === asked; void fetchPage(text, self.location.protocol === 'https:', still, pages).then(r => { if (!still()) return; mine.page(r.code, r.body); if (r.shut) post({ shut: r.shut, run: id }) }) } },
       })
-      if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic)
+      if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic); if (m.probe) world.probeAt(m.probe)
       pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
     } catch (e) { pace = world = null; post({ failed: String(e), run }) }
     return go()
@@ -54,6 +54,7 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     case 'replace': world.replacePart(m.part); break
     case 'scope': world.watchWith(m.scope); break
     case 'logic': world.recordWith(m.logic); break
+    case 'probe': world.probeAt(m.at); break
     case 'meter': world.ammeter(m.between); break
     case 'hidden': pace.hidden(m.hidden); break
   }

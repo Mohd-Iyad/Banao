@@ -113,7 +113,7 @@ async function play(l) {
   const controlsIn = e => 'control' in e ? [e] : [...(e.all ?? []), ...(e.any ?? [])].flatMap(controlsIn)
 
   console.log(`\n${l.n}. ${l.title} (${l.id}) at ${W}x${H}`)
-  await page.goto(url); await page.getByRole('button', { name: "Let's build" }).click({ timeout: 60000 }); await page.getByRole('button', { name: /^Workshop/ }).click()
+  await page.goto(url); await page.getByRole('button', { name: "Let's build" }).click({ timeout: 60000 }); await page.getByRole('button', { name: /^Lessons/ }).click()
   await page.locator('.lcard, .chal button').filter({ has: page.getByText(l.title, { exact: true }) }).first().click(); await page.waitForSelector('.ed-svg [data-part]')
 
   for (const [i, st] of l.steps.entries()) {

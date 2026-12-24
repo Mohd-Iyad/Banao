@@ -18,7 +18,7 @@ import cluster from '../../node_modules/@marijn/find-cluster-break/LICENSE?raw'
 import blockly from '../../node_modules/blockly/LICENSE?raw'
 import { PARTS } from '../parts'
 import { BOARD, type Credit, MODELS, OURS, PAGE } from './credits'
-import { Back } from './Back'
+import { TopRow } from './Back'
 
 /** The licence of each package. The build checks that the notice of every shipped package is on this page. */
 const TEXT: Record<string, string> = { Blockly: `Copyright 2012 Google LLC\n\n${blockly}`,
@@ -35,7 +35,7 @@ const Part = ({ title, children }: { title: string; children: ComponentChildren 
 
 export default function Credits() {
   return <main class="credits">
-    <Back {...wayBack('credits')} />
+    <TopRow {...wayBack('credits')} />
     <Part title="About Banao"><p>Banao is a free simulator for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. Its drawings, 3D models, lessons and sounds are its own work.</p>
       <p>Designed &amp; Developed by Mohd Iyad · Assisted by Salsabeel K.</p>
       <p>Banao is free software under the GNU General Public License 3.0. Everyone can read, use and change its <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p>

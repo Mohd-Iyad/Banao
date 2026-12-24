@@ -49,7 +49,7 @@ const show = (p: Project, c: Controls) => { last = tried = p; goBench(p); contro
 export async function startHunt(level: Level, original?: Original): Promise<string | null> {
   const mine = ++ticket, own = hunt.peek()?.own ?? project.peek(), now = hunt.peek()?.controls ?? controls.peek(); stopRun(); hiding.value = true
   try {
-    if (!await saveNow()) return 'Your circuit could not be saved in this browser. Click Export first, so that it cannot get lost.'
+    if (!await saveNow()) return 'Your circuit could not be saved in this browser. Open File and click Export project first, so that it cannot get lost.'
     const r = await hide(own, { level, seed: Math.floor(Math.random() * 2 ** 31), controls: now, original }, {
       record, stopped: () => mine !== ticket, compile: async (text, board) => { const c = await compile(text, board); return c.ok ? c.program : null },
     })

@@ -29,6 +29,7 @@ test('controls and moving pieces follow the state', () => {
   const relay = drawn('relay'); relay.live({ on: true }); expect(relay.get('p-arm', 'transform')).toBe('rotate(-19 74 56)')
   const uno = drawn('uno'); uno.live({ on: true, L: 1, TX: 0, RX: false }); expect(['p-ON', 'p-L', 'p-TX', 'p-RX'].map(c => uno.get(c))).toEqual(['1', '1', '0', '0'])
   const supply = drawn('supply'); supply.live({ volts: 12.34, amps: .5, limiting: true }); expect(supply.get('p-volts', 'd')).toBe(digits('12.34', 24, 24, 21)); expect(supply.get('p-limit')).toBe('1')
+  supply.live({ volts: 5, on: false }); expect(supply.get('p-volts', 'd')).toBe(digits('00.00', 24, 24, 21)); supply.live({ volts: 5, on: true }); expect(supply.get('p-volts', 'd')).toBe(digits('05.00', 24, 24, 21))
 })
 
 test('the new displays and switches follow the state', () => {

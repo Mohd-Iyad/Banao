@@ -62,8 +62,8 @@ export function SiteNav({ here, names = {}, go }: { here?: Place; names?: Partia
 const QUESTIONS = [
   ['Does it cost anything?', 'No. All lessons and the workbench are free, and you need no account. Banao Pro, for people who lead a group, is not released yet.'],
   ['Do I need a real Arduino board?', 'No. The board, the parts and the code all work on the screen.'],
-  ['Can I use my code on a real board?', 'Yes. In the workbench, click Export and choose Arduino code. Extras, Build it for real, shows how to wire it.'],
-  ['Where is my work saved?', 'In this browser, on this computer. To take it with you, click Export and save the Banao file.'],
+  ['Can I use my code on a real board?', 'Yes. In the workbench, open File, click Export project and choose Arduino code. Extras, Build it for real, shows how to wire it.'],
+  ['Where is my work saved?', 'In this browser, on this computer. To take it with you, open File, click Export project and save the Banao file.'],
   ['Why are my ticks gone?', 'The ticks on lessons stay until you close the tab. A new tab starts without them.'],
   ['Does it work on a phone?', 'Only certificates open on a phone. To build circuits you need a computer.'],
 ]

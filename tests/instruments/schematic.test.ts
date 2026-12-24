@@ -5,6 +5,7 @@ import { withTasks } from '../../src/lessons/data/helpers'
 import { emptyProject, type Project } from '../../src/model/types'
 import { PARTS } from '../../src/parts'
 import { overlaps, randomCircuit, wrong } from './drawing'
+import { isBread } from '../../src/parts/boards'
 
 const good = (p: Project) => { const d = drawSchematic(p, PARTS); expect(wrong(p, d)).toEqual([]); expect(overlaps(d)).toEqual([]); return d }
 
@@ -22,7 +23,7 @@ describe('lesson circuits', () => {
 describe('random circuits', () => { for (let k = 0; k < 10; k++) test(`${k * 10} to ${k * 10 + 9}`, () => { for (let i = 0; i < 10; i++) good(randomCircuit(k * 10 + i)) }) })
 
 test('every kind of part by itself, and an empty table', () => {
-  for (const type of Object.keys(PARTS)) if (type !== 'breadboard') good({ ...emptyProject(), parts: [{ id: 'x', type, at: [0, 0] }] })
+  for (const type of Object.keys(PARTS)) if (!isBread(type)) good({ ...emptyProject(), parts: [{ id: 'x', type, at: [0, 0] }] })
   expect(drawSchematic(emptyProject(), PARTS).symbols).toEqual([])
 })
 test('5V joined to GND is shown as one connection, and two batteries keep their own names', () => {

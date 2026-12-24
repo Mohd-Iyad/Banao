@@ -3,8 +3,8 @@ import type { Kit, Model, Terminal, Trouble } from '../parts/models/types'
 import { MODELS } from '../parts/models'
 import type { Nets } from '../model/nets'
 import { type Part, type Project, type Ref, ref, splitRef } from '../model/types'
-import type { PartDef } from '../parts/def'
-import { boardOf, codePin, isBoard, powerPin } from '../parts/boards'
+import { isDigital, type PartDef } from '../parts/def'
+import { boardOf, codePin, isBoard, powerPin, isBread } from '../parts/boards'
 import type { Bjt, Capacitor, CircuitEngine, Diode, Inductor, Mosfet, Node, OpAmp, Resistor, Source } from './circuit/types'
 import { createEngine } from './circuit/engine'
 
@@ -33,6 +33,10 @@ export interface Host {
 export interface Placed { part: Part; model: Model; kit: Kit }
 
 
+/** Rounds in which parts may react to each other, before the gates of chips are counted */
+const ROUNDS = 12
+const isChip = (d: PartDef) => d.group === 'Chips' || isDigital(d)
+
 export class Circuit {
   readonly engine: CircuitEngine = createEngine()
   readonly paths: Path[] = []
@@ -48,7 +52,10 @@ export class Circuit {
   dirty = true
   /** Nothing moves any more, so time can pass without steps */
   steady = false
-  private reactors: Model[]; private movers: Model[]; private pacers: Model[]
+  private reactors: { model: Model; part: Part; gates: number }[]; private gates: number; private last = ''
+  /** A chip in a loop that never comes to rest, or null: then the volts are only one of several answers */
+  restless: string | null = null
+  private movers: Model[]; private pacers: Model[]
   private seen = new Int32Array(1); private mark = 0; private stack: Node[] = []
 
   /** `probe`: power off, with only an ohmmeter's own small voltage between these two pins */
@@ -70,7 +77,7 @@ export class Circuit {
     this.mean = new Float64Array(n); this.frameMean = new Float64Array(n); this.peak = new Float64Array(n); this.seen = new Int32Array(n)
     this.links = Array.from({ length: n }, () => [])
     for (const x of this.paths) { this.links[x.a].push(x); this.links[x.b].push(x) }
-    this.reactors = this.placed.map(x => x.model).filter(m => m.react); this.movers = this.placed.map(x => x.model).filter(m => m.step); this.pacers = this.placed.map(x => x.model).filter(m => m.pace)
+    this.reactors = this.placed.filter(x => x.model.react).map(({ model, part }) => ({ model, part, gates: isChip(defs[part.type]) ? Math.ceil(defs[part.type].pins.length / 2) : 0 })); this.gates = this.reactors.reduce((n, x) => n + x.gates, 0); this.movers = this.placed.map(x => x.model).filter(m => m.step); this.pacers = this.placed.map(x => x.model).filter(m => m.pace)
   }
 
   private count = 1
@@ -91,9 +98,9 @@ export class Circuit {
     const node = (t: Terminal) => typeof t === 'number' ? t : self.at(ref(id, t)), name = (t: Terminal) => typeof t === 'number' ? null : t
     const group = (pin: string) => nets.groups[nets.of(ref(id, pin))] ?? []
     const inside = (pin: string) => def.joined?.find(g => g.includes(pin)) ?? [pin]
-    const outside = (pin: string) => group(pin).map(splitRef).filter(([o, q]) => types.get(o) !== 'breadboard' && !(o === id && inside(pin).includes(q)))
+    const outside = (pin: string) => group(pin).map(splitRef).filter(([o, q]) => !isBread(types.get(o)) && !(o === id && inside(pin).includes(q)))
     const rail = (g: Ref[]) => g.some(r => { const [o, q] = splitRef(r), t = types.get(o); return isBoard(t) ? !codePin(t, q) : t === 'battery9v' || t === 'supply' || t === 'siggen' && q === '-' })
-    const around = (g: Ref[], from: string): string[] => rail(g) ? [] : g.map(splitRef).filter(([o]) => o !== from && o !== id && types.get(o) !== 'breadboard')
+    const around = (g: Ref[], from: string): string[] => rail(g) ? [] : g.map(splitRef).filter(([o]) => o !== from && o !== id && !isBread(types.get(o)))
       .flatMap(([o, q]) => [types.get(o)!, ...(types.get(o) === 'resistor' && from === id ? around(nets.groups[nets.of(ref(o, q === '1' ? '2' : '1'))], o) : [])])
     return {
       id,
@@ -144,15 +151,17 @@ export class Circuit {
 
   /** Solve at this instant, letting the parts react to the answer. False if it cannot be solved. */
   settle(): boolean {
-    let again = true; this.engine.time = this.host.us * 1e-6
+    let again = true, chips = false; this.engine.time = this.host.us * 1e-6; this.restless = null
     for (let round = 0; again; round++) {
       this.engine.touch()
       if (!this.engine.solve()) return false
       this.pull()
       // Some supplies never come to rest. The last answer must still fit what the parts were set to.
-      if (round === 12) break
-      again = false
-      for (const m of this.reactors) if (m.react!()) again = true
+      if (round >= ROUNDS && !chips) break
+      // A change may have to pass every gate of every chip. After that, the chips only chase each other.
+      if (round >= ROUNDS + this.gates) { this.restless = this.last; break }
+      again = chips = false
+      for (const x of this.reactors) if (x.model.react!()) { again = true; if (x.gates) { chips = true; this.last = x.part.id } }
     }
     this.dirty = this.steady = false
     if (this.dynamic) for (let i = 1; i < this.v.length; i++) if (Math.abs(this.v[i]) > this.peak[i]) this.peak[i] = Math.abs(this.v[i])
@@ -191,7 +200,7 @@ export class Circuit {
     this.steady = dt > 2e-4 && most < 1e-7 && !(this.pacers.length && this.pace() < Infinity)
     this.move(dt)
     let changed = false
-    for (const m of this.reactors) if (m.react!()) changed = true
+    for (const x of this.reactors) if (x.model.react!()) changed = true
     if (changed) this.dirty = true
     return true
   }

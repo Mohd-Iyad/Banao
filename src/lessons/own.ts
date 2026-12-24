@@ -1,7 +1,7 @@
 // Turns a teacher's own circuit into an ordinary lesson, so that steps, ticks, help and certificates work like everywhere else
 import { type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
-import { isBoard } from '../parts/boards'
+import { isBoard, isBread } from '../parts/boards'
 import { fromFile, toFile } from '../save/file'
 import { MOST_FILE, type OwnCircuit } from '../share/own'
 import type { Lesson, Step } from './types'
@@ -23,7 +23,7 @@ function named(p: Project, r: Ref): string {
 }
 /** What stands on the card: up to two kinds of parts, without the board and the breadboard */
 export function showsOf(p: Project): string[] {
-  const all = [...new Set(p.parts.map(x => x.type))], known = all.filter(t => Object.hasOwn(PARTS, t)), parts = known.filter(t => !isBoard(t) && t !== 'breadboard')
+  const all = [...new Set(p.parts.map(x => x.type))], known = all.filter(t => Object.hasOwn(PARTS, t)), parts = known.filter(t => !isBoard(t) && !isBread(t))
   return (parts.length ? parts.sort((a, b) => +(a === 'resistor') - +(b === 'resistor')) : known).slice(0, 2)
 }
 

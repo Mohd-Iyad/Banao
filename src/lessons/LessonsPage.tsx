@@ -46,7 +46,7 @@ export function LessonsPage() {
   useEffect(() => { const { top, card } = landing; landing.top = 0; landing.card = null; if (card) page.current?.querySelector(`[data-id="${card}"]`)?.scrollIntoView({ block: 'nearest' }); else if (top) page.current?.closest('.page')?.scrollTo(0, top); else if (doneIds.peek().length) page.current?.querySelector('.lcard.next')?.scrollIntoView({ block: 'nearest' }) }, [])
   const joining = inClass.value && !inClass.value.me && !inClass.value.over, mine = planned.value, own = count(mine)
   const rest = <>
-    {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the workshop' : 'Welcome to the workshop'}</h2>
+    {upNext && !mine.length && <section class="upnext"><div><h2>{doneIds.value.length ? 'Carry on with the lessons' : 'Welcome to the lessons'}</h2>
       <p>{doneIds.value.length ? `Next: ${upNext.title}. ${upNext.about}.` : 'You learn by doing: build a circuit, run its code, then fix and change it.'}</p>
       <button type="button" class="btn main" onClick={() => goLesson(upNext.id)}>{upNext.kind === 'lesson' ? `Open lesson ${upNext.n}` : 'Open the challenge'}</button></div>
       <span class="pics" aria-hidden="true">{upNext.shows.slice(0, 2).map(t => <PartPic key={t} type={t} />)}</span></section>}

@@ -51,7 +51,8 @@ export const supply: PartDef = {
     rect(16, 94, 30, 20, 5, METAL[0], INK) + rect(18, 109, 26, 3.5, 1.7, METAL[2]) + path('M27.2 100.5a5.2 5.2 0 1 0 7.6 0M31 98v5', null, INK, 1.7) + text(52, 108, 'Output', { size: 11, fill: INK, anchor: 'start' }) + lamp('p-output', 92, 100, 14, 8, '#7FA08F', '#A8F5C4', '#5BE38F') +
     terminal(140, PLASTIC[1]) + terminal(180, RED[0]) + path('M119 108h7M195 108h7M198.5 104.5v7', null, INK, 2) + scorch(205, 92, 1.4),
   live(g, s) {
-    const volts = num(s.volts), amps = num(s.amps)
+    // Before Run `volts` is what the knob says. With the output off, nothing comes out.
+    const off = s.on === false, volts = off ? 0 : num(s.volts), amps = off ? 0 : num(s.amps)
     set(g, 'p-volts', 'd', digits(reading(volts, 2), 24, 24, 21)); set(g, 'p-amps', 'd', digits(reading(amps, 3), 24, 53, 21))
     show(g, 'p-output', volts > 0 || amps > 0 ? 1 : 0); show(g, 'p-limit', s.limiting ? 1 : 0); showBroken(g, s)
   },

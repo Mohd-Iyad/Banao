@@ -1,6 +1,13 @@
 # Plan for version 1.5.2
 
-Written on 25 December 2026, then audited the same day. **Nothing here is built yet.** The site stays as it is, and the version number stays 1.5.1, until the owner says so.
+Written on 25 December 2026, then audited the same day. **The owner said yes to A1 only, and A1 is built (25 December 2026, on the owner's computer, not pushed).** A2 and the later stages wait. The version number stays 1.5.1 until the owner says so.
+
+**The owner's rules for this plan (25 December 2026):**
+- Learning comes first, so everything is tested. A wrong answer is worse than a missing part.
+- Only chips that people use today and can buy for prototypes and student work. No old ones.
+- Nothing copied. Every drawing, model, text and line of our own code is made by us.
+- One name for each place, and one layout on all pages.
+- On shared computers, everybody's session is private.
 
 Two jobs:
 
@@ -22,7 +29,7 @@ The idea is sound and can be built. The first plan had real mistakes. They are c
 | 7 | Show Banao circuits inside other websites | Our host forbids it today (`X-Frame-Options: SAMEORIGIN`) | The hosting must change first (stage C) |
 | 8 | "This cannot be undone" | Undo keeps 200 steps, so it would bring the parts back | Turning off must also clear Undo and Redo (section 3) |
 | 9 | The word generator is only an instrument | It needs legs to be wired, and must be saved in the file | It is a part on the table with a panel of its own |
-| 10 | SR latch chip 74HC279 | I found only old datasheets for it, and no maker still selling it in the breadboard size | Dropped. An example builds an SR latch from NAND gates, which I tested |
+| 10 | Some chips on the list were old or hard to buy | The owner wants only chips that are used today | 33 new parts became 21. An example builds an SR latch from NAND gates |
 | 11 | Some research was "strong" for our case | Two findings are weaker for children or for lessons than I wrote | Corrected in section 5 |
 
 ## 1. The short answer
@@ -60,7 +67,7 @@ These facts come from each tool's own pages. I did not test the tools, so their 
 | **LogicBench** | Karnaugh maps, expressions, state machines | Table to expression to circuit. The Karnaugh map is drawn from the same table | B |
 | **LogicBench** | Marking students' circuits | Our truth table can check a circuit against a wanted table. Marks stay out: `design.md` says so | B |
 | **PinSketch** | Digital lessons that check every combination | 6 digital examples with goals that check themselves | A |
-| **Tinkercad** | 22 digital chips against our 6 | The 16 we lack, and more | A |
+| **Tinkercad** | 22 digital chips against our 6 | The ones that are still in use | A |
 | **Tinkercad, Mokxi** | Better known, or easy to find in search | Example pages, chosen gallery, circuits inside other websites | C |
 | **Tinkercad, Wokwi, Mokxi** | More everyday parts and boards | The lists below | D, E |
 | **Wokwi** | Flip-flops, multiplexer, 74HC165, clock, switch row, LED bar | All of them | A |
@@ -71,12 +78,12 @@ These facts come from each tool's own pages. I did not test the tools, so their 
 
 | Stage | What | When |
 |---|---|---|
-| **A1** | Engine repair, drawing speed, the switch, 14 parts (with the word generator), logic probe, experience changes 1 to 4 | First |
-| **A2** | 19 more parts, truth table, 16 lines, experience changes 5 to 8, 6 examples | Then. A1 and A2 together are 1.5.2 |
+| **A1** | Engine repair, drawing speed, the switch, 14 parts (with the word generator), logic probe, experience changes 1 to 4 | Now |
+| **A2** | 7 more chips, truth table, 16 lines, experience changes 5 to 8, 6 examples | Waits for the owner, and for a test on a school computer |
 | **B** | Table to expression to circuit, Karnaugh map, own chip, memory | Next |
 | **C** | Being found: example pages, gallery, circuits inside other websites | Can run beside B |
 | **D** | More everyday parts | After that |
-| **E** | More boards | Last, the hardest |
+| **E** | ATtiny85 | Last |
 
 **Stage C, what must happen first.** The live site tells browsers not to show it inside other websites. The hosting must allow it for one small page only, never for the organiser pages. That setting is in the iyadlabs hosting, not in this repo.
 
@@ -84,12 +91,7 @@ These facts come from each tool's own pages. I did not test the tools, so their 
 - From Tinkercad's list: tilt switch, photodiode, bend sensor, pressure sensor, light bulb, vibration motor, motor with a counter, coin cell, 1.5 V batteries, solar cell, comparators LM339 and LM393, light coupler 4N35, strong transistor TIP120, motor chip L293D, double relay, double timer 556, 3.3 V regulator, small breadboards.
 - From Wokwi's list: temperature sensors DS18B20 and NTC, air pressure sensor BMP180, weight sensor HX711, sliding knob, light ring, strip and grid, 4-line screen, Nokia 5110 screen, colour screen ILI9341 with and without touch, e-paper screen, bigger OLED, stepper motor with the A4988 driver, text notes on the table.
 
-**Stage E boards.** In this order:
-1. **ATtiny85**: the same family as the Uno's chip, so it is the most likely to fit our simulator and compiler. To be tested.
-2. **Raspberry Pi Pico**: an open simulator exists (rp2040js, MIT licence [30]). It needs a second compiler, for a different family of chips.
-3. **Newer ESP32 chips, micro:bit, STM32**: different families again. Our ESP boards are a stand-in, so more of them would add names, not truth.
-
-The compiler limit is 6.5 MB and 6.1 MB is used. A second compiler needs a limit of its own and must load only for people who choose that board. No promise before a test.
+**Stage E boards.** Only the **ATtiny85**, after a test. It belongs to the same family as the Uno's chip. The Raspberry Pi Pico, newer ESP32 chips, micro:bit and STM32 are out: the owner decided that they are not needed now.
 
 **Gaps we leave open on purpose:** wires that carry many bits at once, sub-circuits without real chips, Verilog, a gallery where anybody can publish (children use Banao and nobody would check it), marks, and rare parts such as potato batteries.
 
@@ -135,36 +137,32 @@ These are pictures only, drawn on top of the real pages. The numbers and part na
 | [3-digital-warning.png](docs/drafts-1.5.2/3-digital-warning.png) | The warning |
 | [4-home-carry-on.png](docs/drafts-1.5.2/4-home-carry-on.png) | The home page for somebody who comes back. **Only allowed in the same tab for now**, see section 6 |
 
-### New parts: 33
+### New parts: 21
 
-**Always visible, also without the switch (3).** They are useful with a board, and nobody expects a switch called "Digital" to delete them: PCF8574 (8 more pins over two wires), a bar of 10 LEDs, a breadboard with 63 columns.
+**A1, 14 parts.** Always visible, because they are useful with a board: PCF8574 (8 more pins over two wires), a bar of 10 LEDs, a breadboard with 63 columns. The rest are in the Digital lab.
 
-**In the Digital lab (30).** Parts in **bold** come first, in A1.
+| Group | A1 | A2, later |
+|---|---|---|
+| Digital inputs | HIGH/LOW switch, 8 switches, clock, word generator | |
+| Gates | NOR 74HC02 | AND with 3 inputs 74HC11, NAND with 3 inputs 74HC10, NOT for slow signals 74HC14 |
+| Flip-flops | D 74HC74, JK 74HC73 | |
+| Counters | 74HC161 (0 to 15), CD4017 (ten steps) | |
+| Display drivers | CD4511 | |
+| Adders, choosing | Adder 74HC283 | Decoder 74HC138, multiplexer 74HC151 |
+| Shift registers | | 74HC165 |
+| Comparing | | 74HC85 |
 
-| Group | Parts |
-|---|---|
-| Gates (8) | **NOR 74HC02**, 3 inputs: AND 74HC11, NAND 74HC10, NOR 74HC27; 4 inputs: AND 74HC21, NAND 74HC20; for slow signals: 74HC14, 74HC132 |
-| Flip-flops (3) | **D 74HC74**, **JK 74HC73**, latch 74HC75 |
-| Counters (5) | **74HC93** (0 to 15), 74LS90 (0 to 9), 74HC161, 74HC193 (up and down), **CD4017** (ten steps) |
-| Display drivers (2) | **CD4511** (shared minus), 74LS47 (shared plus) |
-| Combine and choose (6) | **Adder 74HC283**, comparer 74HC85, multiplexers 74HC151 and 74HC153, decoder 74HC138, encoder 74HC148 |
-| Shift registers (2) | 74HC165, 74HC194 |
-| Inputs (4) | **HIGH/LOW switch**, **row of 8 switches**, **clock**, **word generator** |
+The 5 gate chips, the 74HC595 and the 555 stay in the base.
 
-A1 is these 11 bold parts and the three that are always visible. The 5 gate chips, the 74HC595 and the 555 **stay in the base**.
+**Taken out as old, rare or not needed:** 74LS47, 74LS90, 74HC75, 74HC279, 74HC93, 74HC148, 74HC193, 74HC194, 74HC153, 74HC132, 74HC20, 74HC21, 74HC27. The 74HC161 does the counting work of the 74HC93, and with one NAND gate it counts from 0 to 9. Without the 74LS chips we need no second kind of input and no "pull down only" output. Each A2 chip is checked for sale before it is drawn.
 
 ### Chip facts that change the work
 
 | Fact | What we must do |
 |---|---|
-| 74LS47 and 74LS90 are an older kind. They need about 5 V, and an unconnected input reads HIGH | They cannot copy the 74HC behaviour. They get their own supply range and input rules |
-| The 74LS47 only pulls its outputs down | Our chip outputs can push and pull only. A new "pull down only" output is needed |
 | CD4511 shows nothing for numbers above 9 | Copy that, and explain it, or students think it is broken |
-| A 74HC chip at 5 V promises to see HIGH only from about 3.5 V. An ESP pin gives 3.3 V | Banao accepts it today without a word. Often it works in real life, but it is not promised. Add a warning, for the 74HC595 too |
-| 74HC93 and 74HC73 have their power legs in unusual places | Take every leg from the datasheet, never from memory |
-| 74HC75: one maker has stopped it, Texas Instruments still lists it [31] | Keep it, but last in the order |
-
-Checked on the maker's pages: 74HC73, 74HC75, 74HC85, 74HC93, 74HC148, 74HC194, 74HC283, 74LS47 and 74LS90 are still listed in the breadboard size. One table marks 74HC148 as "not for new designs", and one shop calls 74LS47 discontinued. **Not checked yet:** the other chips. Each is checked before it is drawn.
+| A 74HC chip at 5 V promises to see HIGH only from about 3.5 V. An ESP pin gives 3.3 V | Often it works in real life, but it is not promised. A warning, if it can be done without false alarms |
+| The 74HC73 has its power legs in unusual places, and the outputs of the 74HC02 come first | Take every leg from the datasheet, never from memory |
 
 ### Instruments
 
@@ -202,7 +200,7 @@ I built circuits whose right answer is known.
 
 **Why:** when one chip changes, the engine lets the others answer, at most 12 rounds (`settle()` in `src/sim/electric.ts`). A longer chain is cut off in the middle, and nothing tells the student. `design.md` calls "a confident but wrong reading" a failure.
 
-**The repair:** allow as many rounds as the circuit has chips and gates, and if it still does not settle, show a new message in Problems: "This circuit never comes to rest." I tried it in a test only. A chain of 120 gates then takes 24 ms for each change, so long chains also need a speed check.
+**The repair:** allow extra rounds for every gate in the circuit, and if it still does not settle, show a new message in Problems: "This circuit never comes to rest." I tried it in a test only. A chain of 120 gates then takes 24 ms for each change, so long chains also need a speed check.
 
 ### The speed: the chips are fine, the lights are not
 
@@ -225,6 +223,34 @@ In a real browser, with an Uno running code and feeding a chain of 74HC595 chips
 The first test, without a browser: 40 chips with all outputs changing at 1,000 Hz use 65 % of the time, and with 160 LEDs 261 %, too slow.
 
 **Decision:** no second engine. Repair the rounds, and draw less when much is moving.
+
+### Engine efficiency and load
+
+The owner's rule: Banao runs with a **light** load. When a circuit really needs more, the load may rise, but it stays **below medium**.
+
+| Load | Share of one processor core, on an ordinary school computer | When it is allowed |
+|---|---|---|
+| **Light** | Up to 25 % | Every lesson, every example, and normal circuits |
+| **Below medium** | 25 to 50 % | Large circuits, or a very fast clock |
+| **Too much** | Over 50 % | Never by itself. Banao then draws less, or runs slower than real life and says so |
+
+These numbers are a proposal. They need the school computer to be checked. A chip that toggles without any pause can still ask for more than this, so slowing down honestly is part of the design.
+
+What to improve, in this order. Measure before and after each one, and keep the change only if it helps:
+
+1. **Draw less.** Above a number of wires, the moving dots are off by themselves (built in A1, see below).
+2. **Solve less.** When one gate changes, the engine works out the whole circuit again. Only the wires that the change reaches need it.
+3. **Several gates in one round.** Gates that do not depend on each other can change together.
+4. **Rest when nothing happens.** A circuit at rest, or a hidden tab, should use almost nothing.
+5. **A speed test in the test suite,** with a fixed set of circuits, so that a slower engine is noticed on the same day.
+
+Measured after A1, on a page slowed 4 times: 10 chips with 80 LEDs went from 12 to 43 pictures a second, because the dots are now off there. 20 chips with 160 LEDs reach 20, under the aim of 30, so points 2 and 3 are the next work.
+
+Never faster by being less exact: the comparison with ngspice and all tests must give the same answers.
+
+### Show current in a very big circuit
+
+The limit is 150 wires, and the dots come back at 140. Above it the dots are off. Pressing **Show current** shakes the whole box and opens a warning, like the one of the Digital lab: "Show current anyway" and "Cancel (recommended)". The choice holds until another circuit is opened. People who asked their computer for less motion see no shaking.
 
 ## 5. What makes people stay: the research
 
@@ -257,7 +283,7 @@ A lot is already right: lessons start with a guess, hints come one at a time, mi
 |---|---|---|---|
 | 1 | After starting a lesson, the home page shows nothing about it | **In the same tab:** a card with the lesson or project they left, and one yellow button, **Carry on**. **In a new tab:** only a quiet link to "My projects", without names. See decision 3 | Unfinished things |
 | 2 | The home page says "Workshop" and "Advanced". The menu says "Lessons" and "Workbench" | One name for each place, everywhere | Research with children asks for a consistent design [23]. It does not test this exact case |
-| 3 | The parts list has 69 parts and is almost 8 screens long | Buttons to jump to a group, and a "Used lately" row for this tab | Needed before 33 more parts |
+| 3 | The parts list has 69 parts and is almost 8 screens long | Buttons to jump to a group, and a "Used lately" row for this tab | Needed before more parts come |
 | 4 | On the workbench, examples are inside "Extras" once the table is not empty | Keep "Examples" in sight | Beginners need examples most |
 | 5 | No moment marks your own first working circuit | The first time in a tab that a circuit of your own runs with no problems: "It works. You built this." With "Save a picture" and "Change one thing" | Feeling able, own work |
 | 6 | Each example has one idea to try, and then it stops | Three small ideas, from easy to hard | A challenge that fits |
@@ -280,11 +306,11 @@ Each step works by itself, is checked, and is committed on this computer before 
 | 1 | Engine repair, and "This circuit never comes to rest" | Chains of 1 to 120 gates and an 8-bit adder are right. A ring of 3 gives the message. All tests we have still pass |
 | 2 | Drawing speed: fewer moving dots when there are many wires, then measure what is left | 10 chips with 80 LEDs: at least 30 pictures a second on the slowed page |
 | 3 | The switch, its rules, and Undo | A test for every row of "Exact rules". Old files open as before |
-| 4 | The 14 parts of A1 | 74HC93, CD4511 and a display count from 0 to 9 and start again |
+| 4 | The 14 parts of A1 | 74HC161, a NAND gate, CD4511 and a display count from 0 to 9 and start again |
 | 5 | Logic probe and the word generator's panel | The word generator tests the 74HC283 with all 256 sums |
 | 6 | Experience changes 1 to 4 | Checked at all window sizes and by keyboard |
 | **A2** | | |
-| 7 | The other 19 parts, simple gates first, 74LS chips and 74HC75 last | Each matches the table in its datasheet, row by row |
+| 7 | The 7 chips of A2 | Each matches the table in its datasheet, row by row |
 | 8 | Truth table and 16 lines | Right for every gate and the adder. Refuses a flip-flop |
 | 9 | Experience changes 5 to 8 | Tried with beginners |
 | 10 | 6 examples that check themselves: SR latch from gates, adder, counter with display, running light, moving message, Uno reading 8 switches | Each one runs and has a hidden fault to find |
@@ -294,15 +320,15 @@ Each step works by itself, is checked, and is committed on this computer before 
 
 **Every new part needs:** legs checked against the datasheet, a drawing, behaviour with a test from the datasheet's table, a symbol for the schematic, plain words, fault messages, a line in "Build it for real" and in Credits. The 3D body is shared: one with 14 legs and one with 16, with the name written on it. An existing chip shows how: the same type appears in about ten files, and `tests/parts/pins.test.ts` fails if one is forgotten.
 
-**Weight.** Measured: the 5 gate chips and the 555 take about 3 KB compressed together. The 74HC595 and the SD card module take about 3 KB together without the SD card's behaviour. So 33 parts should add about 30 to 50 KB. That is an estimate.
+**Weight.** Measured: the 5 gate chips and the 555 take about 3 KB compressed together. So 14 parts should add about 15 to 25 KB. That is an estimate, and the build measures it.
 
 | | Limit, compressed |
 |---|---|
-| First visit grows by | 60 KB (it is about 1.19 MB of the 5 MB allowed) |
+| First visit grows by | 60 KB (measured after A1: 40 KB, from 1.30 to 1.34 MB of the 5 MB allowed) |
 | Digital instruments, loaded when first opened | 40 KB |
 | 3D bodies, loaded after the first visit | 15 KB each |
 
-**Main files:** `src/sim/electric.ts` (rounds), `src/sim/faults.ts` (messages), `src/editor/live.ts` (drawing), `src/app/store.ts` (Undo), `src/parts/` and `src/parts/models/` (parts), `src/parts/models/outputs.ts` (pull-down output), `src/editor/PartsDrawer.tsx` (switch), `src/instruments/` (instruments), `src/extras/behaviour.ts` (already runs hidden copies of a circuit, useful for the truth table), `src/app/Home.tsx` (Carry on).
+**Main files:** `src/sim/electric.ts` (rounds), `src/sim/faults.ts` (messages), `src/editor/live.ts` (drawing), `src/app/store.ts` (Undo), `src/parts/` and `src/parts/models/` (parts), `src/editor/PartsDrawer.tsx` (switch), `src/instruments/` (instruments), `src/extras/behaviour.ts` (already runs hidden copies of a circuit, useful for the truth table), `src/app/Home.tsx` (Carry on).
 
 ### What could go wrong
 
@@ -310,24 +336,26 @@ Each step works by itself, is checked, and is committed on this computer before 
 |---|---|
 | The engine repair slows or changes circuits that work today | All tests, all lessons and all examples run before and after |
 | A wrong leg or a wrong table | The datasheet is the source, and the test is written before the chip |
-| 33 parts take too long | A1 is useful alone |
+| It takes too long | A1 is useful alone |
 | The parts list becomes too long for beginners | The switch is off at first, and the jump buttons come in A1 |
 | A real school computer is slower than our test | Try A1 on one before A2 |
 
 ## 8. Changes to design.md
 
-These need the owner's yes, because `design.md` is the rule book: the Digital lab in "Advanced mode", 74LS and CD4000 chips, the switch and its warning, "the engine shows settled results without delay times", and the new limits above. Accounts, marks and an open gallery stay out.
+These need the owner's yes, because `design.md` is the rule book: the Digital lab in "Advanced mode", CD4000 chips, the switch and its warning, "the engine shows settled results without delay times", and the new limits above. Accounts, marks and an open gallery stay out.
 
-## 9. Decisions for the owner
+## 9. Decisions
 
-| # | Question | My advice |
+| # | Question | Answer |
 |---|---|---|
-| 1 | Should 1.5.2 be stage A only? | Yes. All stages together would keep the new version away from users for very long |
-| 2 | "This cannot be undone": Banao also keeps up to 10 older versions of a project. Should those stay? | Yes. Undo will not bring the parts back, but an older version in My projects might. To remove them for good we must delete those versions too |
-| 3 | May the home page show the last person's work in a new tab? | No, because of shared school computers. The first draft of "Carry on" broke that rule |
-| 4 | Which names: "Lessons" or "Workshop", "Workbench" or "Advanced"? | "Lessons" and "Workbench", because they say what you find there |
-| 5 | Is the Digital lab free or Pro? | Free. LogicBench is free, and so are Mokxi's gates and chips |
-| 6 | Can you get one ordinary school computer for a test? | Yes, please, before A2. Nothing else can answer the speed question |
+| 1 | What to build now? | **Owner: only A1** |
+| 2 | May the home page show the last person's work in a new tab? | **Owner: no.** Everybody's session is private |
+| 3 | Which boards come later? | **Owner:** no Raspberry Pi Pico and no newer ESP32 chips |
+| 4 | Which chips? | **Owner:** only those that are used today and easy to buy |
+| 5 | One name for each place | **Owner: yes.** "Lessons" and "Workbench" everywhere |
+| 6 | A test on a school computer | **Owner** tries to get one on 26 December 2026 |
+| 7 | "This cannot be undone": Banao keeps up to 10 older versions of a project. Should those stay? | Open. They stay for now, because an accident is worse than an old copy |
+| 8 | Is the Digital lab free, or only for people who pay (Pro)? | Open. It is free for now |
 
 ## 10. Sources
 
@@ -360,5 +388,3 @@ These need the owner's yes, because `design.md` is the rule book: the Digital la
 27. [Mokxi: logic gate simulator](https://mokxi.com/logic-gate-simulator)
 28. [de:volt: breadboard simulator](https://www.devoltapp.com/breadboard-simulator)
 29. [CircuitVerse: source code of its combinational analysis](https://codeclimate.com/github/CircuitVerse/CircuitVerse/simulator/src/combinationalAnalysis.js/source), read as a search summary
-30. [rp2040js](https://www.github.com/wokwi/rp2040js)
-31. 74HC75: [Nexperia, discontinued](https://www.nexperia.com/group/74hc75) and [Texas Instruments, listed](https://www.ti.com/product/CD74HC75/part-details/CD74HC75E)

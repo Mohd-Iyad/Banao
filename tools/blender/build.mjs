@@ -22,9 +22,12 @@ const logoShapes = [...logo.banaoLogo(0, 0, 100, '#FFF').matchAll(/<path[^>]*>/g
 
 mkdirSync(work, { recursive: true }); mkdirSync(join(root, 'public/models'), { recursive: true })
 const parts = Object.fromEntries(Object.values(PARTS).map(d => [d.type, { size: d.size, anchor: d.anchor, mount: d.mount, pins: d.pins.map(p => ({ id: p.id, at: p.at })), grab: d.grab ?? [], texts: textsOf(d) }]))
+// A model that several parts share is made from the first of them, without the name that is printed on it
+const fileOf = type => PARTS[type]?.body?.model ?? type
+for (const d of Object.values(PARTS)) if (d.body) parts[d.body.model] ??= { ...parts[d.type], texts: d.body.print ? [] : parts[d.type].texts }
 writeFileSync(join(work, 'layout.json'), JSON.stringify({ parts, uno: layout.UNO, nano: avr.NANO, mega: avr.MEGA, esp: ESP, bars: BARS, palette, logo: logoShapes }))
 
-const wanted = process.argv.slice(2), types = wanted.length ? wanted : Object.keys(PARTS)
+const wanted = process.argv.slice(2), types = [...new Set((wanted.length ? wanted : Object.keys(PARTS)).map(fileOf))]
 const font = join(root, 'node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff')
 if (!existsSync(blender)) throw new Error(`Blender not found at ${blender}. Set BLENDER to its path.`)
 const run = spawnSync(blender, ['--background', '--factory-startup', '--threads', '6', '--python-exit-code', '1', '--python', join(here, 'build.py'), '--', work, font, ...types], { encoding: 'utf8' })

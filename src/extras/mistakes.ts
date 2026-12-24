@@ -8,7 +8,7 @@ import { type Part, type Project, type Pt, type Ref, ref, splitRef, type Wire } 
 import { PARTS } from '../parts'
 import { ohmsText } from '../parts/resistor-code'
 import type { BoardType } from '../compiler/boards'
-import { boardOf, codePin, isBoard } from '../parts/boards'
+import { boardOf, codePin, isBoard, isBread } from '../parts/boards'
 import { ESP } from '../parts/esp-layout'
 import { MEGA } from '../parts/avr-layout'
 import { UNO } from '../parts/uno-layout'
@@ -49,8 +49,8 @@ function strips(type: string | undefined): string[][] {
 const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], nano: ['0', '1'], mega: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'] }
 /** "hole **a5**", "**pin 13**", "the **red wire (+)** of the motor" */
 const name = (p: Project, r: Ref) => {
-  const alone = (t: string) => p.parts.filter(x => x.type === t).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
-  if (def?.pins.find(q => q.id === pin)?.hole) return /^[tb][pn]/.test(pin) ? endOf(p, r) : `hole **${pin}**${alone('breadboard') ? '' : ` on ${the(p, id)}`}`
+  const alone = p.parts.filter(x => isBread(x.type)).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
+  if (def?.pins.find(q => q.id === pin)?.hole) return /^[tb][pn]/.test(pin) ? endOf(p, r) : `hole **${pin}**${alone ? '' : ` on ${the(p, id)}`}`
   return isBoard(def?.type) ? `**${endOf(p, r).replace(' on the board', '')}**` : endOf(p, r)
 }
 const wire = (p: Project, w: Wire) => `the ${w.color} wire from ${name(p, w.from)} to ${name(p, w.to)}`
@@ -89,7 +89,7 @@ function wires(p: Project): Mistake[] {
   return out
 }
 
-const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'hc595', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'])
+const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'hc595', 'pcf8574', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'])
 function parts(p: Project): Mistake[] {
   const out: Mistake[] = []
   p.parts.forEach((x, at) => {

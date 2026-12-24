@@ -3,7 +3,7 @@ import { effect, signal } from '@preact/signals'
 import { emptyProject, type Project } from '../model/types'
 import { closeLesson, openLesson, own } from '../lessons/controller'
 import type { LessonState } from '../lessons/engine'
-import { at, doneIds, lessonOf, plan } from '../lessons/state'
+import { at, doneIds, follows, lessonOf, plan } from '../lessons/state'
 import { allowed } from '../organise/access'
 import { backToClass, seat, stepAside } from '../live/student'
 import type { Place } from './SiteNav'
@@ -14,12 +14,15 @@ import { lessonId, openProject, project, screen, type Screen } from './store'
 /** The page chosen on the home page. Only the home page leads from one to the other. */
 export type Way = 'workshop' | 'advanced'
 interface Kept { project: Project; state: LessonState; own: Project | null }
-interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept>; plan?: Plan | null; from?: typeof from }
+interface Tab { who: Way | null; screen: Screen; lesson: string | null; done: string[]; bench: Project | null; lessons: Record<string, Kept>; plan?: Plan | null; from?: typeof from; left?: Left }
+interface Left { bench: boolean; lesson: string | null }
 
 const KEY = 'banao.tab'
 export const who = signal<Way | null>(null)
 const bench = signal<Project | null>(null)
 let kept: Record<string, Kept> = {}, restoring = true
+/** The last lesson that was open in this tab, and whether the workbench came after it */
+const left = signal<Left>({ bench: false, lesson: null })
 /** Where the person clicked to get to a page that is reached from several places. Back goes there, not always home. */
 interface Spot { screen: Screen; ask?: string | null; top: number }
 /** How far down the lessons page was when somebody left it with a button. The page takes it when it opens again. */
@@ -35,7 +38,7 @@ function put() {
 function save() {
   if (restoring) return
   put()
-  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept, plan: plan.peek(), from }
+  const t: Tab = { who: who.peek(), screen: screen.peek(), lesson: lessonId.peek(), done: doneIds.peek(), bench: bench.peek(), lessons: kept, plan: plan.peek(), from, left: left.peek() }
   try { sessionStorage.setItem(KEY, JSON.stringify(t)) } catch { try { sessionStorage.setItem(KEY, JSON.stringify({ ...t, lessons: {} })) } catch { /* storage is full or off: only a reload would miss it */ } }
 }
 
@@ -49,11 +52,11 @@ function show(s: Screen, ask?: string | null) {
   focusTitle()
 }
 export function goLessons() { put(); if (screen.peek() === 'lesson') landing.card = lessonId.peek(); closeLesson(); show('lessons') }
-export function goLesson(id: string) { put(); if (openLesson(id, kept[id])) show('lesson') }
+export function goLesson(id: string) { put(); if (openLesson(id, kept[id])) { left.value = { bench: false, lesson: id }; show('lesson') } }
 export function goBench(copy?: Project) {
   put(); closeLesson()
   if (copy) { openProject(copy); bench.value = copy } else if (!bench.peek() || project.peek() !== bench.peek()) openProject(bench.peek() ?? emptyProject()) // the circuit that is open keeps its Undo
-  show('bench')
+  left.value = { ...left.peek(), bench: true }; show('bench')
 }
 export function goHome() { put(); closeLesson(); show('hello') }
 function visit(to: 'credits' | 'organise') {
@@ -83,6 +86,15 @@ export function choose(w: Way) {
 }
 export function goClass() { who.value = 'workshop'; backToClass(); goLessons() }
 
+/** What the home page offers to go back to: the place that was left last in this tab. A new tab has none, because computers are shared. A finished lesson is not offered, the one after it is. */
+export function carryOn() {
+  const was = left.value, b = bench.value, mine = b && (b.parts.length > 0 || b.code[0]?.text !== emptyProject().code[0].text) ? b : null
+  let l = was.lesson ? lessonOf(was.lesson) : null; if (l && doneIds.value.includes(l.id)) l = follows(l)
+  if (mine && (was.bench || !l)) return { bench: mine, go: () => choose('advanced') }
+  if (!l) return null
+  const id = l.id, step = kept[id]?.state.step
+  return { lesson: l, step: step === undefined ? null : Math.min(step + 1, l.steps.length), go: () => { who.value = 'workshop'; goLesson(id) } }
+}
 /** To a page from the top bar, or from the address after the page of a certificate */
 export function goPlace(to: Place) {
   if (to === 'credits') return goCredits()
@@ -98,7 +110,7 @@ export function goPlace(to: Place) {
 /** After loading: back to where this tab was, or the home page */
 export function begin() {
   const t = read()
-  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {}; plan.value = t.plan ?? null; from = t.from ?? {} }
+  if (t) { who.value = t.who; doneIds.value = t.done; bench.value = t.bench; kept = t.lessons ?? {}; plan.value = t.plan ?? null; from = t.from ?? {}; left.value = t.left ?? { bench: !!t.bench, lesson: t.lesson } }
   restoring = false; inHistory = true
   if (t?.screen === 'organise') goOrganise()
   else if (!t?.who || t.screen === 'hello') screen.value = 'hello'

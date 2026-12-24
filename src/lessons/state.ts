@@ -32,6 +32,8 @@ export function place(l: Lesson): { n: number; of: number; ticks: number } {
   const mine = planned.value.some(p => p.id === l.id) ? planned.value : lessons.value.filter(x => group(x) === group(l)).sort((a, b) => a.n - b.n)
   return { n: mine.findIndex(x => x.id === l.id) + 1, of: mine.length, ticks: mine.filter(x => doneIds.value.includes(x.id)).length }
 }
+/** "Lesson 3: Turn a knob". An organiser's lessons have their own numbers. */
+export const nameOf = (l: Lesson) => strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}`
 export const at = signal<LessonState | null>(null)
 /** A fault is being looked for, and the page keeps quiet about it */
 export const unseen = computed(() => !!lesson.value && !!at.value && secret(lesson.value, at.value))

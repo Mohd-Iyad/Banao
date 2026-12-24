@@ -2,7 +2,7 @@
 import { isEsp } from '../compiler/boards'
 import { type Nets, buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, type Wire, ref, splitRef } from '../model/types'
-import { boardOf, canMeasure, codePin, isBoard, measurePin, plusPins, powerPin } from '../parts/boards'
+import { boardOf, canMeasure, codePin, isBoard, isBread, measurePin, plusPins, powerPin } from '../parts/boards'
 import type { PartDef } from '../parts/def'
 import type { Trouble } from '../parts/models/types'
 import { ohms } from '../parts/models/say'
@@ -43,6 +43,9 @@ export class Troubles {
 
 export const cannotSolve = (): Fault => ({ id: 'cannot-solve', kind: 'cannot-solve', level: 'part', symptom: 'Banao cannot work out this circuit, so it has paused.', explain: 'Something in the wiring does not make sense to the simulator. Undo your last change, or check for supplies joined to each other. No readings are shown, because they would be wrong.', at: {} })
 
+/** Chips in a ring that each turn the next one over */
+export const neverRests = (part: string): Fault => ({ id: 'never-rests', kind: 'never-rests', level: 'part', symptom: 'This circuit never comes to rest.', explain: 'A signal goes round in a ring of gates and turns itself over every time, faster than Banao can show. The readings around it are not to be trusted. Take one wire out of the ring, or put an even number of NOT gates in it.', at: { part } })
+
 // ---- Wiring only ----
 
 const NAMES: Record<string, string> = {
@@ -50,7 +53,8 @@ const NAMES: Record<string, string> = {
   hcsr04: 'distance sensor', dht11: 'temperature sensor', buzzer: 'buzzer', servo: 'servo', motor: 'motor', battery9v: 'battery', supply: 'power supply', npn: 'transistor', pnp: 'transistor', nmos: 'MOSFET', pmos: 'MOSFET', opamp: 'op-amp', relay: 'relay', uno: 'board', nano: 'board', mega: 'board', esp32: 'board', esp8266: 'board',
   lcd1602: 'screen', oled: 'screen', sevenseg: 'number display', switch: 'switch', pir: 'motion sensor', soil: 'soil sensor', gas: 'gas sensor', lm35: 'temperature sensor', l298n: 'motor driver',
   keypad: 'keypad', remote: 'infrared receiver', lcd16: 'screen', neopixel: 'light stick', matrix: 'dot display', stepper: 'stepper motor', bluetooth: 'Bluetooth module',
-  siggen: 'signal generator', joystick: 'joystick', fourdigit: 'number display', rtc: 'clock', rfid: 'card reader', tilt: 'tilt sensor', hc595: 'shift register', sdcard: 'SD card', encoder: 'turning knob', dht22: 'temperature sensor', touch: 'touch sensor', sound: 'sound sensor', flame: 'flame sensor', rain: 'rain sensor',
+  siggen: 'signal generator', wordgen: 'word generator', joystick: 'joystick', fourdigit: 'number display', rtc: 'clock', rfid: 'card reader', tilt: 'tilt sensor', hc595: 'shift register', sdcard: 'SD card', encoder: 'turning knob', dht22: 'temperature sensor', touch: 'touch sensor', sound: 'sound sensor', flame: 'flame sensor', rain: 'rain sensor',
+  hc02: 'NOR gate chip', hc74: 'D flip-flop chip', hc73: 'JK flip-flop chip', hc161: 'counter chip', cd4017: 'ten-step counter chip', cd4511: 'display driver chip', hc283: 'adder chip', pcf8574: 'pin expander', hilo: 'HIGH or LOW switch', switches8: 'board with eight switches', clock: 'clock', ledbar: 'LED bar',
   zener: 'Zener diode', timer555: '555 timer', hc08: 'AND gate chip', hc32: 'OR gate chip', hc04: 'NOT gate chip', hc00: 'NAND gate chip', hc86: 'XOR gate chip', reg7805: '5 V regulator', lm317: 'adjustable regulator',
 }
 const nameOf = (x: Part) => x.type === 'resistor' ? `${ohms(+(x.props?.ohms ?? 220))} resistor` : NAMES[x.type] ?? 'part'
@@ -63,9 +67,10 @@ const NEEDS: Record<string, string[]> = {
   lcd1602: ['SDA', 'SCL'], oled: ['SDA', 'SCL'], sevenseg: ['COM.1'], switch: ['2'], pir: ['OUT'], soil: ['AO'], lm35: ['OUT'],
   siggen: ['+', '-'], remote: ['OUT'], lcd16: ['V0', 'RS', 'RW', 'E', 'D4', 'D5', 'D6', 'D7'], neopixel: ['DIN'], matrix: ['DIN', 'CS', 'CLK'], stepper: ['IN1', 'IN2', 'IN3', 'IN4'],
   fourdigit: ['CLK', 'DIO'], rtc: ['SDA', 'SCL'], rfid: ['SDA', 'SCK', 'MOSI', 'MISO', 'RST'], tilt: ['SDA', 'SCL'], hc595: ['SER', 'SRCLK', 'RCLK', 'OE', 'SRCLR'], sdcard: ['MISO', 'MOSI', 'SCK', 'CS'], encoder: ['CLK', 'DT'], dht22: ['DATA'], touch: ['SIG'],
+  pcf8574: ['SDA', 'SCL'], hilo: ['OUT'], clock: ['OUT'],
   zener: ['A', 'K'], timer555: ['TRIG', 'THR'], lm317: ['ADJ', 'OUT', 'IN'],
 }
-const POWER: Record<string, [plus: string, minus: string]> = { ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'], remote: ['VCC', 'GND'], lcd16: ['VDD', 'VSS'], neopixel: ['5V', 'GND'], matrix: ['VCC', 'GND'], stepper: ['VCC', 'GND'], bluetooth: ['VCC', 'GND'], joystick: ['5V', 'GND'], fourdigit: ['VCC', 'GND'], rtc: ['VCC', 'GND'], rfid: ['3V3', 'GND'], tilt: ['VCC', 'GND'], hc595: ['VCC', 'GND'], sdcard: ['VCC', 'GND'], encoder: ['VCC', 'GND'], dht22: ['VCC', 'GND'], touch: ['VCC', 'GND'], sound: ['VCC', 'GND'], flame: ['VCC', 'GND'], rain: ['VCC', 'GND'], timer555: ['VCC', 'GND'], hc08: ['VCC', 'GND'], hc32: ['VCC', 'GND'], hc04: ['VCC', 'GND'], hc00: ['VCC', 'GND'], hc86: ['VCC', 'GND'], reg7805: ['IN', 'GND'] }
+const POWER: Record<string, [plus: string, minus: string]> = { hc02: ['VCC', 'GND'], hc74: ['VCC', 'GND'], hc73: ['VCC', 'GND'], hc161: ['VCC', 'GND'], cd4017: ['VCC', 'GND'], cd4511: ['VCC', 'GND'], hc283: ['VCC', 'GND'], pcf8574: ['VCC', 'GND'], hilo: ['VCC', 'GND'], switches8: ['VCC', 'GND'], clock: ['VCC', 'GND'], wordgen: ['VCC', 'GND'], ldr: ['VCC', 'GND'], ir: ['VCC', 'GND'], hcsr04: ['VCC', 'GND'], dht11: ['VCC', 'GND'], relay: ['VCC', 'GND'], servo: ['V+', 'GND'], opamp: ['V+', 'V-'], lcd1602: ['VCC', 'GND'], oled: ['VCC', 'GND'], pir: ['VCC', 'GND'], soil: ['VCC', 'GND'], gas: ['VCC', 'GND'], lm35: ['VCC', 'GND'], l298n: ['12V', 'GND'], remote: ['VCC', 'GND'], lcd16: ['VDD', 'VSS'], neopixel: ['5V', 'GND'], matrix: ['VCC', 'GND'], stepper: ['VCC', 'GND'], bluetooth: ['VCC', 'GND'], joystick: ['5V', 'GND'], fourdigit: ['VCC', 'GND'], rtc: ['VCC', 'GND'], rfid: ['3V3', 'GND'], tilt: ['VCC', 'GND'], hc595: ['VCC', 'GND'], sdcard: ['VCC', 'GND'], encoder: ['VCC', 'GND'], dht22: ['VCC', 'GND'], touch: ['VCC', 'GND'], sound: ['VCC', 'GND'], flame: ['VCC', 'GND'], rain: ['VCC', 'GND'], timer555: ['VCC', 'GND'], hc08: ['VCC', 'GND'], hc32: ['VCC', 'GND'], hc04: ['VCC', 'GND'], hc00: ['VCC', 'GND'], hc86: ['VCC', 'GND'], reg7805: ['IN', 'GND'] }
 /** Where the power comes from, for parts that need more than a pin of a board, or only one of them */
 const FEED: Record<string, string> = { l298n: 'the + of a battery', rfid: '3V3', reg7805: 'the + of a 9 V battery', timer555: '5V, or to the + of a 9 V battery,' }
 /** What boards with AO and DO tell */
@@ -84,7 +89,7 @@ const THROUGH: Record<string, [string, string][]> = {
 
 /** Parts linked, wire by wire and part by part, to a board, battery or supply. The others are only lying on the table, so nothing is wrong with them yet. */
 export function inCircuit(p: Project, defs: Defs, nets: Nets = buildNets(p, defs)): Set<string> {
-  const byId = new Map(p.parts.filter(x => defs[x.type] && x.type !== 'breadboard').map(x => [x.id, x])), legs = nets.groups.map(g => g.map(r => splitRef(r)[0]).filter(id => byId.has(id)))
+  const byId = new Map(p.parts.filter(x => defs[x.type] && !isBread(x.type)).map(x => [x.id, x])), legs = nets.groups.map(g => g.map(r => splitRef(r)[0]).filter(id => byId.has(id)))
   const todo = [...byId.values()].filter(x => isBoard(x.type) || ['battery9v', 'supply', 'siggen'].includes(x.type)), found = new Set(todo.map(x => x.id))
   while (todo.length) { const x = todo.pop()!; for (const q of defs[x.type].pins) for (const id of legs[nets.of(ref(x.id, q.id))]) if (!found.has(id)) { found.add(id); todo.push(byId.get(id)!) } }
   return found
@@ -93,7 +98,7 @@ export function inCircuit(p: Project, defs: Defs, nets: Nets = buildNets(p, defs
 export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs)): Fault[] {
   const out: Fault[] = [], parts = p.parts.filter(x => defs[x.type]), byId = new Map(parts.map(x => [x.id, x]))
   const at = (x: Part, pin: string) => nets.of(ref(x.id, pin))
-  const legs = nets.groups.map(g => g.map(splitRef).map(([id, pin]) => ({ part: byId.get(id)!, pin })).filter(l => l.part.type !== 'breadboard'))
+  const legs = nets.groups.map(g => g.map(splitRef).map(([id, pin]) => ({ part: byId.get(id)!, pin })).filter(l => !isBread(l.part.type)))
   const used = (x: Part, pin: string) => legs[at(x, pin)].some(l => l.part !== x)
   const linked = inCircuit(p, defs, nets), live = (x: Part) => linked.has(x.id) && defs[x.type].pins.some(q => used(x, q.id))
   const add = (kind: Fault['kind'], level: Fault['level'], x: Part, pin: string | undefined, symptom: string, explain: string, wire?: string) => {
@@ -173,6 +178,12 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
     if (t === 'led' && at(x, 'A') !== at(x, 'K')) {
       const a = reach(at(x, 'A'), x), k = reach(at(x, 'K'), x)
       if (a.minus && !a.plus && !a.pin && (k.plus || k.pin) && !k.minus) add('reversed', 'warn', x, undefined, 'The LED does not light up.', 'It is the wrong way round. Its long leg (+) goes towards the pin or ' + weak + ', and its short leg (-) goes towards GND. Turn it round.')
+    }
+    if (t === 'ledbar') for (let n = 1; n <= 10; n++) {
+      const [p, q] = [`A${n}`, `K${n}`], on = used(x, p); if (!on && !used(x, q)) continue
+      if (!on || !used(x, q)) { add('loose-leg', 'warn', x, on ? q : p, `Light ${n} of the LED bar cannot light up.`, `Only one of its two legs is connected. Its ${on ? '- leg goes towards GND' : '+ leg goes towards the pin or ' + weak}.`); break }
+      const a = reach(at(x, p), x), k = reach(at(x, q), x)
+      if (a.minus && !a.plus && !a.pin && (k.plus || k.pin) && !k.minus) { add('reversed', 'warn', x, p, `Light ${n} of the LED bar does not light up.`, 'It is the wrong way round. The + legs go towards the pins, and the - legs go towards GND.'); break }
     }
     if (t === 'rgbled') {
       const k = reach(at(x, 'K'), x), anode = x.props?.common === 'anode'

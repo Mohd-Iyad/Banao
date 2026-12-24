@@ -1,5 +1,6 @@
 // The shift register 74HC595: bits go in one by one, and appear on 8 outputs together.
 import type { Kit, MakeModel } from './types'
+import { between } from './levels'
 import { input } from './more-lights'
 import { outputs } from './outputs'
 import { powered } from './power-check'
@@ -11,7 +12,7 @@ export const hc595: MakeModel = () => {
   // Limits of a real one: 35 mA for one output, 70 mA for the whole chip
   const outs = outputs('shift register', OUTS, 0.035, 0.07)
   const ser = input('SER', 'VCC'), clock = input('SRCLK', 'VCC'), latch = input('RCLK', 'VCC'), off = input('OE', 'VCC'), keep = input('SRCLR', 'VCC')
-  const live = () => !outs.burned && power.ok(kit), level = (i: number) => i === 8 ? shift >> 7 & 1 : shown >> i & 1
+  const steady = between('shift register'), live = () => !outs.burned && power.ok(kit), level = (i: number) => i === 8 ? shift >> 7 & 1 : shown >> i & 1
   /** Joins each output to plus or ground. True if one of them changed. */
   const drive = () => { const on = live(); return OUTS.reduce((changed, id, i) => outs.set(id, !on || i < 8 && off.high ? null : !!level(i)) || changed, false) }
   return {
@@ -33,6 +34,7 @@ export const hc595: MakeModel = () => {
     tick(dt) {
       if (!outs.burned) power.tick(kit, dt)
       if (outs.burned || live()) outs.tick(dt)
+      if (live()) steady(kit, ['SER', 'SRCLK', 'RCLK', 'OE', 'SRCLR'], dt)
     },
     read: () => ({ broken: outs.burned || power.broken }),
     repair() { outs.repair(); power.repair(); shift = shown = 0; kit.touch() },

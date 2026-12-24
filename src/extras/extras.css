@@ -1,4 +1,4 @@
-.ex-menu { position: relative }
+.ex-menu { position: relative; display: flex; gap: 8px }
 .ex-menu > .btn svg { margin-left: 2px; vertical-align: 2px }
 .ex-why { padding: 12px 14px; border-radius: 6px; margin: 0 0 14px !important; background: var(--warn-t); color: var(--warn); font-weight: 600 }
 .ex-levels { display: grid; gap: 10px }

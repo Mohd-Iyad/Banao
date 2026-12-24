@@ -1,0 +1,17 @@
+/* The word generator: its table at the left, its buttons beside it */
+.wg { height: 100%; display: grid; grid-template-columns: auto minmax(300px, 1fr) minmax(160px, 260px); gap: 0 22px; padding: 10px 16px 0; min-height: 0 }
+.wg-table { position: relative; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; padding: 0 2px 10px }
+.wg table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; text-align: center }
+.wg thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); height: 28px; padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--ink2); border-bottom: 1px solid var(--edge) }
+.wg tbody :is(th, td) { height: 28px; padding: 0; min-width: 34px; border: solid var(--edge); border-width: 0 1px 1px 0; font-weight: 600 }
+.wg tbody th { border-left-width: 1px; color: var(--ink2) } .wg tbody td:last-child { min-width: 62px }
+.wg td button { width: 100%; height: 100%; min-height: 27px; border: 0; background: none; font: 500 15px/1 var(--mono); color: var(--ink2); cursor: pointer }
+.wg td button.one { font-weight: 700; color: var(--ink) } .wg td button:hover { background: var(--sunken) } .wg td button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px }
+.wg tr.now > * { background: var(--w-yellow); color: var(--ink) } .wg tr.now button { color: var(--ink) }
+.wg-do { display: grid; gap: 9px; align-content: start; overflow: auto; padding: 2px 2px 10px }
+.wg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px } .wg-row > :is(label, span:first-child) { min-width: 66px }
+.wg-row select, .wg-hz { height: 32px; padding: 0 9px; border: 1px solid var(--control); border-radius: 6px; background: #fff; color: inherit; font: inherit } .wg-hz { width: 72px; text-align: right; font-weight: 700 }
+.in-tray .wg-row input[type=range] { width: 170px }
+.wg-says { color: var(--ink2); padding-top: 4px }
+@media (max-width: 1100px) { .wg { grid-template: minmax(0, 1fr) auto / auto minmax(240px, 1fr) } .wg-says { grid-column: 2; padding-bottom: 8px } .wg-table { grid-row: 1 / 3 } }
+@media (max-width: 720px) { .wg { height: auto; grid-template: none / minmax(0, 1fr) } .wg-table { grid-row: auto; max-height: 230px } .wg-says { grid-column: 1; grid-row: 1 } .wg td button, .wg tbody :is(th, td) { min-width: 28px } }

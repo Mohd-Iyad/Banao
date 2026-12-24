@@ -29,7 +29,7 @@ export const stopPicking = () => { probing.value = null }
 export const probes = computed<Probe[]>(() => {
   const open = instrumentsOpen.value, on = (want: Tip, ref: Ref | null): Probe[] => ref && nets.value.of(ref) >= 0 ? [{ want, ref, color: TIPS[want].color, label: TIPS[want].label }] : []
   const meter = open && tab.value === 'meter' && !(range.value === 'amps' && !ammeterIn.value) || ammeterIn.value
-  return [...(meter ? [...on('red', red.value), ...on('black', black.value)] : []), ...(open && tab.value === 'scope' ? [...on('a', scope.value.a), ...on('b', scope.value.b), ...on('ground', scope.value.ground)] : []), ...(open && tab.value === 'logic' ? logicPoints.value.flatMap((r, i) => on(lineTip(i), r)) : [])]
+  return [...(meter ? [...on('red', red.value), ...(range.value === 'logic' ? [] : on('black', black.value))] : []), ...(open && tab.value === 'scope' ? [...on('a', scope.value.a), ...on('b', scope.value.b), ...on('ground', scope.value.ground)] : []), ...(open && tab.value === 'logic' ? logicPoints.value.flatMap((r, i) => on(lineTip(i), r)) : [])]
 })
 /** A different circuit or a closed tray ends the picking */
 export const watchPicking = () => effect(() => { project.value; if (!instrumentsOpen.value) stopPicking() })

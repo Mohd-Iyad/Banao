@@ -4,7 +4,8 @@ import { controls, frame, project, run } from '../app/store'
 import { partOf } from '../model/types'
 import type { PartState } from '../parts/def'
 import { PARTS } from '../parts'
-import { routes, showCurrent } from './state'
+import { dotsOn } from './current'
+import { routes } from './state'
 import { arrow } from './route'
 
 const drawings = new Map<string, SVGGElement>(), last = new WeakMap<SVGGElement, PartState>()
@@ -31,32 +32,43 @@ export const LEAST = 1e-4
 export const dotSpeed = (amps: number) => { const a = Math.abs(amps); return a < LEAST ? 0 : Math.sign(amps) * (10 + 20 * Math.min(4, Math.log10(a / LEAST))) }
 
 const NS = 'http://www.w3.org/2000/svg', GAP = 16
-interface Flow { g: SVGGElement; paths: SVGPathElement[]; d: string; at: number; speed: number }
-/** Keeps the dots in `layer` going. Returns how to stop. */
+const made = (cls: string, d: string) => { const q = document.createElementNS(NS, 'path'); q.setAttribute('class', cls); q.setAttribute('d', d); return q }
+/** Wires with nearly the same speed move as one: so many units apart */
+const APART = 5
+/** The speed of the group for this wire. A wire stays in its group until it clearly belongs to the next one, or its dots would jump. */
+export const groupSpeed = (speed: number, now = 0) => !speed ? 0 : now && Math.sign(now) === Math.sign(speed) && Math.abs(speed - now) < APART * .7 ? now : Math.sign(speed) * Math.max(APART, Math.round(Math.abs(speed) / APART) * APART)
+interface Group { out: SVGPathElement; dot: SVGPathElement; at: number; d: string }
+/** Keeps the dots in `layer` going. Returns how to stop. The dots of all wires with one speed are a single path, so a big circuit changes a few things in each picture, and not one for each wire. */
 export function startLive(layer: SVGGElement) {
-  const flows = new Map<string, Flow>(), still = matchMedia('(prefers-reduced-motion: reduce)'); let raf = 0, then = 0
-  const clear = (id: string) => { flows.get(id)?.g.remove(); flows.delete(id) }
+  const groups = new Map<number, Group>(), arrows = new Map<string, SVGPathElement[]>(), still = matchMedia('(prefers-reduced-motion: reduce)'); let speeds = new Map<string, number>(), raf = 0, then = 0
+  const under = layer.appendChild(document.createElementNS(NS, 'g')), over = layer.appendChild(document.createElementNS(NS, 'g'))
+  const drop = (speed: number) => { const f = groups.get(speed); f?.out.remove(); f?.dot.remove(); groups.delete(speed) }
   const tick = (now: number) => {
     const dt = Math.min(0.1, (now - then) / 1000); then = now
-    for (const f of flows.values()) { f.at = (f.at - f.speed * dt) % GAP; for (const q of f.paths) q.style.strokeDashoffset = f.at.toFixed(1) }
-    raf = flows.size && !still.matches ? requestAnimationFrame(tick) : 0
+    for (const [speed, f] of groups) { f.at = (f.at - speed * dt) % GAP; const at = f.at.toFixed(1); f.out.setAttribute('stroke-dashoffset', at); f.dot.setAttribute('stroke-dashoffset', at) }
+    raf = groups.size && !still.matches ? requestAnimationFrame(tick) : 0
+  }
+  /** People who asked for less motion get arrows that stand still */
+  const point = (r: typeof routes.value) => {
+    for (const [id, all] of arrows) if (!speeds.has(id)) { all.forEach(a => a.remove()); arrows.delete(id) }
+    for (const [id, speed] of speeds) {
+      const all = arrows.get(id) ?? [0, 1, 2, 3].map(() => over.appendChild(made('ed-arrow', 'M-5 -5.4L6 0L-5 5.4z'))); arrows.set(id, all)
+      all.forEach((a, i) => { const to = arrow(r.get(id)!.pts, .15 + i * .25, speed < 0); if (a.getAttribute('transform') !== to) a.setAttribute('transform', to) })
+    }
   }
   const stopParts = effect(() => { frame.value; controls.value; run.value; for (const id of drawings.keys()) paint(id) })
   const stopWires = effect(() => {
-    const now = run.value === 'running' && showCurrent.value ? frame.value?.wires ?? {} : {}, r = routes.value
-    for (const id of [...flows.keys()]) if (!dotSpeed(now[id] ?? 0) || !r.has(id)) clear(id)
-    for (const id in now) {
-      const speed = dotSpeed(now[id]), route = r.get(id); if (!speed || !route) continue
-      let f = flows.get(id)
-      if (!f || f.d !== route.d || still.matches && Math.sign(f.speed) !== Math.sign(speed)) {
-        clear(id); const g = document.createElementNS(NS, 'g'), paths: SVGPathElement[] = []
-        if (still.matches) for (const share of [0.15, 0.4, 0.65, 0.9]) { const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M-5 -5.4L6 0L-5 5.4z'); a.setAttribute('class', 'ed-arrow'); a.setAttribute('transform', arrow(route.pts, share, speed < 0)); g.append(a) }
-        else for (const cls of ['ed-dot-out', 'ed-dot']) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', route.d); q.setAttribute('class', cls); g.append(q); paths.push(q) }
-        layer.append(g); flows.set(id, f = { g, paths, d: route.d, at: f?.at ?? 0, speed })
-      }
-      f.speed = speed
+    const now = run.value === 'running' && dotsOn.value ? frame.value?.wires ?? {} : {}, r = routes.value, next = new Map<string, number>(), lines = new Map<number, string>()
+    for (const id in now) { const route = r.get(id), speed = route ? groupSpeed(dotSpeed(now[id]), speeds.get(id)) : 0; if (!speed) continue; next.set(id, speed); lines.set(speed, (lines.get(speed) ?? '') + route!.d) }
+    speeds = next
+    if (still.matches) { for (const k of [...groups.keys()]) drop(k); return point(r) }
+    for (const k of [...groups.keys()]) if (!lines.has(k)) drop(k)
+    for (const [k, d] of lines) {
+      const f = groups.get(k)
+      if (!f) groups.set(k, { out: under.appendChild(made('ed-dot-out', d)), dot: over.appendChild(made('ed-dot', d)), at: 0, d })
+      else if (f.d !== d) { f.d = d; f.out.setAttribute('d', d); f.dot.setAttribute('d', d) }
     }
-    if (flows.size && !raf && !still.matches) { then = performance.now(); raf = requestAnimationFrame(tick) }
+    if (groups.size && !raf) { then = performance.now(); raf = requestAnimationFrame(tick) }
   })
-  return () => { stopParts(); stopWires(); cancelAnimationFrame(raf); for (const id of [...flows.keys()]) clear(id) }
+  return () => { stopParts(); stopWires(); cancelAnimationFrame(raf); under.remove(); over.remove() }
 }

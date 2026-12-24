@@ -11,7 +11,7 @@ const PIN_OHMS = 25, PULLUP_OHMS = 35_000
 /** Limits of the chip: 40 mA for one pin, 200 mA for all of them */
 const PIN_AMPS = 0.04, ALL_AMPS = 0.2
 const USB_AMPS = 0.5, V3_AMPS = 0.05
-const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35', 'keypad', 'remote', 'joystick', 'rtc', 'tilt', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'fourdigit', 'rfid', 'hc595', 'sdcard']
+const SENSORS = ['ldr', 'ir', 'hcsr04', 'dht11', 'pir', 'soil', 'gas', 'lm35', 'keypad', 'remote', 'joystick', 'rtc', 'tilt', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain', 'pcf8574'], LOADS = ['led', 'rgbled', 'buzzer', 'servo', 'relay', 'sevenseg', 'l298n', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'fourdigit', 'rfid', 'hc595', 'sdcard']
 const INPUT: PinDrive = { mode: 'input', high: false }
 
 export interface BoardPin { id: string; drive: PinDrive; out: Branch<Source> | null; level: boolean; worst: number; worstVolts: number; toRail?: Branch<Diode>; toGround?: Branch<Diode> }

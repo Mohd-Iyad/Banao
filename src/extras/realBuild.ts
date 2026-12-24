@@ -3,7 +3,7 @@ import { isAvr } from '../compiler/boards'
 import { buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
-import { boardOf, codePin, isBoard, plusPins } from '../parts/boards'
+import { boardOf, codePin, isBoard, isBread, plusPins } from '../parts/boards'
 import { GATES } from '../parts/chips'
 import { bandsOf, ohmsText } from '../parts/resistor-code'
 import { cap, end, short, start, the } from './say'
@@ -33,6 +33,18 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'esp32': return [{ name: 'ESP32 dev board, 30 pins', detail: 'Often sold as DevKit V1' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'esp8266': return [{ name: 'ESP8266 dev board', detail: 'Often sold as NodeMCU' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'breadboard': return [{ name: 'Breadboard', detail: 'Half size, 400 holes' }]
+    case 'breadboard63': return [{ name: 'Breadboard, full size', detail: '830 holes, 63 columns' }]
+    case 'ledbar': return [{ name: `LED bar with 10 lights, ${prop(x, 'color')}`, detail: 'The kind with 20 legs. Put a resistor on each light', rare: true }]
+    case 'hilo': return [{ name: 'Slide switch, 3 legs', detail: 'Middle leg: OUT. Outside legs: VCC and GND' }]
+    case 'switches8': return Array.from({ length: 8 }, () => ({ name: 'Slide switch, 3 legs', detail: 'Middle leg: OUT. Outside legs: VCC and GND' }))
+    case 'clock': return [{ name: '555 timer chip, or a board such as an Uno', detail: `To make ${prop(x, 'hz')} pulses in a second`, rare: true }]
+    case 'hc74': return [{ name: 'D flip-flop chip, 74HC74', detail: 'The kind with 14 legs that fits a breadboard', rare: true }]
+    case 'hc73': return [{ name: 'JK flip-flop chip, 74HC73', detail: 'The kind with 14 legs that fits a breadboard', rare: true }]
+    case 'hc161': return [{ name: 'Counter chip, 74HC161', detail: 'The kind with 16 legs that fits a breadboard', rare: true }]
+    case 'cd4017': return [{ name: 'Ten-step counter chip, CD4017', detail: 'The kind with 16 legs that fits a breadboard', rare: true }]
+    case 'cd4511': return [{ name: 'Display driver chip, CD4511', detail: 'The kind with 16 legs that fits a breadboard', rare: true }]
+    case 'hc283': return [{ name: 'Adder chip, 74HC283', detail: 'The kind with 16 legs that fits a breadboard', rare: true }]
+    case 'pcf8574': return [{ name: 'Pin expander chip, PCF8574', detail: 'The kind with 16 legs that fits a breadboard', rare: true }]
     case 'led': return [{ name: `LED, ${prop(x, 'color')}` }]
     case 'rgbled': return [{ name: 'RGB LED, 4 legs', detail: prop(x, 'common') === 'anode' ? 'The kind with a shared + (common anode)' : 'The kind with a shared - (common cathode)' }]
     case 'resistor': { const o = +prop(x, 'ohms')!; return [{ name: `Resistor, ${ohmsText(o)}`, detail: `Stripes: ${bandsOf(o).join(', ')}` }] }
@@ -83,9 +95,10 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'joystick': return [{ name: 'Joystick module, 5 pins', detail: 'Often sold as KY-023' }]
     case 'fourdigit': return [{ name: 'Number display, 4 digits, with 4 pins', detail: 'With the chip TM1637, and two dots in the middle' }]
     case 'rtc': return [{ name: 'Clock module, DS3231' }, { name: 'Coin battery for the clock', detail: 'CR2032 or LIR2032: read what fits your module' }]
+    case 'wordgen': return [{ name: 'Pattern generator with 8 outputs and a clock', detail: 'A board such as an Uno can do the same work with a small sketch', rare: true }]
     case 'hc595': return [{ name: 'Shift register chip, 74HC595', detail: 'The kind with 16 legs that fits a breadboard' }]
     case 'timer555': return [{ name: '555 timer chip, such as NE555', detail: 'The kind with 8 legs that fits a breadboard', rare: true }]
-    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': { const g = GATES[x.type]; return [{ name: `${g.sign} gate chip, ${g.chip}`, detail: 'The kind with 14 legs that fits a breadboard', rare: true }] }
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': case 'hc02': { const g = GATES[x.type]; return [{ name: `${g.sign} gate chip, ${g.chip}`, detail: 'The kind with 14 legs that fits a breadboard', rare: true }] }
     case 'zener': return [{ name: `Zener diode, ${prop(x, 'volts')} V, 0.5 W`, rare: true }]
     case 'reg7805': return [{ name: 'Voltage regulator, 7805', detail: 'Often sold as L7805. It has 3 legs', rare: true }]
     case 'lm317': return [{ name: 'Adjustable regulator, LM317', detail: 'It has 3 legs', rare: true }]
@@ -103,7 +116,7 @@ function ownWires(p: Project): Set<string> {
 }
 function needs(p: Project): Need[] {
   const out: Need[] = [], add = (n: Omit<Need, 'count'>, count = 1) => { const old = out.find(o => o.name === n.name && o.detail === n.detail); if (old) old.count += count; else if (count) out.push({ count, ...n }) }
-  const rank = (x: Part) => isBoard(x.type) ? 0 : x.type === 'breadboard' ? 1 : 2
+  const rank = (x: Part) => isBoard(x.type) ? 0 : isBread(x.type) ? 1 : 2
   for (const x of [...p.parts].sort((a, b) => rank(a) - rank(b) || a.type.localeCompare(b.type))) need(x).forEach(n => add(n))
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
@@ -114,6 +127,8 @@ function needs(p: Project): Need[] {
   return out
 }
 
+/** The leg beside the dot */
+const DOT: Record<string, string> = { hc74: '1CLR', hc73: '1CLK', hc161: 'CLR', cd4017: 'Q5', cd4511: 'B', hc283: 'S1', pcf8574: 'A0' }
 function how(x: Part, p: Project): string {
   const at = (pin: string) => x.leads?.[pin] ? splitRef(x.leads[pin])[1] : ''
   switch (x.type) {
@@ -152,9 +167,16 @@ function how(x: Part, p: Project): string {
     case 'joystick': return 'It stays on the table. Hold it with the pins on the left, as in the drawing. Turned another way, up, down, left and right change places.'
     case 'fourdigit': return 'It stays on the table. Read the names printed beside the pins: they can be in another order.'
     case 'rtc': return 'It stays on the table. Put its battery in with the + side up, so that it keeps the time.'
+    case 'wordgen': return 'It stays on the table. Join its GND to the GND of the circuit, and give it the same volts as the chips.'
     case 'hc595': return `It goes across the middle gap. The dot marks the leg in ${at('QB') || 'the first hole'}. OE goes to GND, and SRCLR to 5V.`
     case 'timer555': return `It goes across the middle gap. The dot marks the leg in ${at('GND') || 'the first hole'}.`
-    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': return `It goes across the middle gap. The dot marks the leg in ${at('1A') || 'the first hole'}. Join the inputs of the gates that you do not use to GND.`
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': case 'hc02': return `It goes across the middle gap. The dot marks the leg in ${at('1A') || 'the first hole'}. Join the inputs of the gates that you do not use to GND.`
+    case 'hc73': return `It goes across the middle gap. The dot marks the leg in ${at('1CLK') || 'the first hole'}. Be careful: its power goes to leg 4, and GND to leg 11.`
+    case 'hc74': case 'hc161': case 'cd4017': case 'cd4511': case 'hc283': return `It goes across the middle gap. The dot marks the leg in ${at(DOT[x.type]) || 'the first hole'}. No input may stay empty: join each to a signal, to the + or to GND.`
+    case 'pcf8574': return `It goes across the middle gap. The dot marks the leg in ${at('A0') || 'the first hole'}. Put a 4.7 kΩ resistor from SDA to the +, and another from SCL to the +.`
+    case 'ledbar': return 'It goes across the middle gap. The corner that is cut off marks light 1. If nothing lights up, turn it round.'
+    case 'hilo': case 'switches8': return 'Join the middle leg of each switch to the input, and its outside legs to the + and to GND.'
+    case 'clock': return 'You can make this signal with a 555 timer, or with a board that switches a pin HIGH and LOW.'
     case 'zener': return `The end with the stripe goes in ${at('K') || 'the + side'}. A normal diode looks almost the same, so read the tiny letters on it.`
     case 'reg7805': return 'Hold it with the writing towards you. From left to right the legs are IN, GND, OUT.'
     case 'lm317': return 'Hold it with the writing towards you. From left to right the legs are ADJ, OUT, IN. That is not the same as a 7805.'
@@ -163,12 +185,12 @@ function how(x: Part, p: Project): string {
     case 'tilt': return 'Push it in with the names towards you. When it lies flat, it feels no tilt.'
     case 'nano': return `It goes across the middle gap, with the USB socket on the left. ${at('12') ? `Pin 12 goes in ${at('12')}. ` : ''}Push both sides down slowly and evenly.`
     case 'uno': case 'mega': return 'Put it down with the USB socket on the left, as in the drawing.'
-    case 'breadboard': return `Hole a1 ${p.parts.some(y => isBoard(y.type) && !y.leads) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
+    case 'breadboard': case 'breadboard63': return `${x.type === 'breadboard63' ? 'On some large ones the + and - lines have a gap in the middle. Then join the two halves with wires. ' : ''}Hole a1 ${p.parts.some(y => isBoard(y.type) && !y.leads) ? 'is on the left, on the side away from the board' : 'is on the left, at the bottom'}. The + line is red, the - line is blue or black.`
     default: return ''
   }
 }
 function places(p: Project): Placed[] {
-  const rank = (x: Part) => isBoard(x.type) && !x.leads ? 0 : x.type === 'breadboard' ? 1 : isBoard(x.type) ? 1.5 : x.leads ? 2 : 3
+  const rank = (x: Part) => isBoard(x.type) && !x.leads ? 0 : isBread(x.type) ? 1 : isBoard(x.type) ? 1.5 : x.leads ? 2 : 3
   return [...p.parts].sort((a, b) => rank(a) - rank(b)).map(x => ({
     id: x.id, name: cap(short(p, x.id)), how: how(x, p),
     legs: (PARTS[x.type]?.pins ?? []).flatMap((q): [string, string][] => x.leads?.[q.id] ? [[q.name, end(p, x.leads[q.id]).replace(/ on the breadboard$/, '')]] : []),
@@ -278,6 +300,7 @@ const TROUBLE: Record<string, [string, string]> = {
   joystick: ['The joystick moves the wrong way', 'Turn it so that its pins are on the left, or swap the wires of VRx and VRy.'],
   fourdigit: ['The number display stays dark', 'Are CLK and DIO swapped? The code must call setBrightness.'],
   rtc: ['The clock shows the wrong time', 'Set it once with rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); in setup. Then take that line out again.'],
+  wordgen: ['The rows come out mixed up', 'Check the order of D0 to D7. D0 is worth 1, and D7 is worth 128.'],
   hc595: ['The wrong LEDs light up', 'Check SER, SRCLK and RCLK. Two of them are often swapped. OE must go to GND, and SRCLR to 5V.'],
   sdcard: ['The card is not found', 'Check MISO, MOSI, SCK and CS. Then take the card out and push it in again. It must be formatted as FAT32.'],
   rfid: ['The reader does not see the card', 'Check all seven wires. SDA goes to pin 10 on an Uno, and RST to the pin in the code.'],
@@ -287,6 +310,14 @@ const TROUBLE: Record<string, [string, string]> = {
   opamp: ['The chip gets hot', 'Unplug it. It is probably the wrong way round: look for the dot.'],
   timer555: ['The 555 timer does nothing', 'Look for the dot: is it the right way round? RESET and VCC go to the +. TRIG and THR go to the capacitor.'],
   ...Object.fromEntries(Object.keys(GATES).map((t): [string, [string, string]] => [t, ['The gate gives the wrong answer', 'Every input needs a wire. An input with a button also needs a 10 kΩ resistor to GND.']])),
+  hc74: ['The flip-flop does nothing', 'PRE and CLR must go to the +. The bit is copied only when CLK goes from LOW to HIGH.'],
+  hc73: ['The flip-flop does nothing', 'Its power goes to leg 4 and GND to leg 11. CLR must go to the +.'],
+  hc161: ['The counter stays at 0, or does not count', 'CLR, LOAD, ENP and ENT must all go to the +. A button as a clock can count many times: use a clock without bounces.'],
+  cd4017: ['The lights skip steps', 'A button bounces and counts more than once. INH and RST must go to GND.'],
+  cd4511: ['The display stays dark, or shows 8', 'LT and BL must go to the +, and LE to GND. The display must be the kind with a shared -.'],
+  hc283: ['The answer is wrong', 'Check the order of A0 to A3 and B0 to B3. CIN must go to GND.'],
+  pcf8574: ['The code does not find the pin expander', 'Its address is 0x20 when A0, A1 and A2 go to GND. A PCF8574A starts at 0x38. Check SDA and SCL.'],
+  ledbar: ['Some lights of the LED bar stay dark', 'Turn the bar round. Then check the resistor of each light.'],
   zener: ['The Zener diode does not hold the voltage', 'Turn it round: its stripe goes towards the +. It needs a resistor before it.'],
   reg7805: ['The 7805 does not give 5 V', 'Check the order of its legs. It needs 7 V or more on IN, so an old battery is not enough.'],
   lm317: ['The LM317 gives the wrong voltage', 'Check the order of its legs. Then check the two resistors on ADJ.'],

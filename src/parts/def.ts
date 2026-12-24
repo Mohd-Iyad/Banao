@@ -65,6 +65,8 @@ export interface PartDef {
   props: PropDef[]
   controls: ControlDef[]
   stateKeys: string[]
+  /** A 3D model that several kinds of part share, and what is written on it. Without it the model has the name of the part. */
+  body?: { model: string; print?: string }
   /** SVG markup for the inside of a <g>, 10 units per hole, origin at the drawing's top-left. `span` (holes) is set for stretch parts, whose first pin is then at 0,0 and second at span*10,0. */
   draw(props: Record<string, PropValue>, span?: number): string
   /** Cheap changes to an already drawn part (glow, knob angle, scorch mark). Must not rebuild the drawing. */

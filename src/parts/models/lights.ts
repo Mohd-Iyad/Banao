@@ -54,3 +54,15 @@ export const rgbled: MakeModel = () => {
     repair() { j.forEach((x, i) => { x.repair(); d[i].dev.open = false }); kit.touch() },
   }
 }
+
+/** Ten LEDs that share nothing but their body */
+export const ledbar: MakeModel = () => {
+  const all = Array.from({ length: 10 }, (_, i) => ({ n: i + 1, a: `A${i + 1}`, k: `K${i + 1}`, j: junction() })); let kit: Kit, d: Branch<Diode>[] = []
+  return {
+    build(k) { kit = k; d = all.map(x => { const b = k.diode(x.a, x.k, LED[k.prop('color') as keyof typeof LED] ?? LED.red); b.dev.open = x.j.broken; return b }) },
+    tick(dt) { all.forEach((x, i) => x.j.tick(kit, d[i], dt, `Light ${x.n} of the LED bar`, [x.a, x.k])) },
+    read: () => ({ ...Object.fromEntries(all.map((x, i) => [`b${x.n}`, x.j.broken ? 0 : light(d[i])])), broken: all.some(x => x.j.broken) }),
+    main: () => d.reduce((a, b) => Math.abs(b.frameAmps) > Math.abs(a.frameAmps) ? b : a),
+    repair() { all.forEach((x, i) => { x.j.repair(); d[i].dev.open = false }); kit.touch() },
+  }
+}

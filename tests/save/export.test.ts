@@ -39,7 +39,7 @@ it('closing it while the file is being made saves nothing', async () => {
   expect(files).toBe(0)
 })
 it('everything can be reached in a window 360 wide', async () => {
-  const { page } = t; await page.setViewportSize({ width: 360, height: 560 }); await open()
+  const { page } = t; await page.setViewportSize({ width: 360, height: 560 }); await page.getByRole('button', { name: 'File', exact: true }).click(); await page.getByText('Export project').click()
   const box = await page.locator('dialog').evaluate(d => ({ over: d.scrollWidth - d.clientWidth, left: d.getBoundingClientRect().left, right: d.getBoundingClientRect().right })); expect(box.over).toBe(0); expect(box.left).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(360)
   await page.locator('.save-go button').scrollIntoViewIfNeeded(); await saves(page, go)
 })

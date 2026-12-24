@@ -29,6 +29,12 @@ function download(name: string, data: string | Uint8Array<ArrayBuffer>, type: st
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/** Puts a file of the project in the downloads, without changing anything. Returns its name. Throws if the file could not be opened again. */
+export function saveCopy(): string {
+  const text = readOnly.value ?? toFile(snapshot()), check = fromFile(text); if (!check.ok) throw new Error(check.why)
+  const name = `${fileName(project.value.meta.title)}.banao`; download(name, text, 'application/json'); return name
+}
+
 export type Kind = 'banao' | 'pdf' | 'docx' | 'ino'
 export const exportName = (title: string, kind: Kind) => `${kind === 'ino' ? sketchName(title) : fileName(title)}.${kind}`
 /** Saves the project as a file with this name, and says so. The name becomes the title too, unless the file cannot be changed or no name was typed.

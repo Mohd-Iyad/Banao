@@ -29,7 +29,7 @@ export interface Moved {
   blocked: string | null
 }
 
-const PREFIX: Record<string, string> = { breadboard: 'bb', resistor: 'r', capacitor: 'c', ecap: 'c', inductor: 'l', diode: 'd', zener: 'd', potentiometer: 'pot', battery9v: 'bat', hcsr04: 'sonar', dht11: 'dht', dht22: 'dht', encoder: 'knob', button: 'btn' }
+const PREFIX: Record<string, string> = { breadboard: 'bb', breadboard63: 'bb', resistor: 'r', capacitor: 'c', ecap: 'c', inductor: 'l', diode: 'd', zener: 'd', potentiometer: 'pot', battery9v: 'bat', hcsr04: 'sonar', dht11: 'dht', dht22: 'dht', encoder: 'knob', button: 'btn' }
 export function newId(taken: Iterable<{ id: string }>, stem: string, plainFirst = false) {
   const ids = new Set([...taken].map(x => x.id))
   if (plainFirst && !ids.has(stem)) return stem

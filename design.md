@@ -11,7 +11,7 @@ Decisions are marked **[You]** when the owner made them and **[Call]** when they
 
 Banao is an online electronics simulator for everyone who wants to learn or teach the basics of IoT, electronics and robotics at low cost: enthusiasts, learners, students, and people who run events and workshops. **[You]** It takes them from a first LED to advanced circuits. It starts with Arduino, and the ESP32 and ESP8266 boards are there for those who go on. **[You]** It must be very easy to use and understand. **[You]**
 
-**Who it is for.** Workshop users are students from 5th to 10th grade who do not know computers well. **[You]** Every screen, message and lesson is written and laid out for them first. Advanced mode can offer more, but uses the same plain words.
+**Who it is for.** Lessons users are students from 5th to 10th grade who do not know computers well. **[You]** Every screen, message and lesson is written and laid out for them first. The Workbench can offer more, but uses the same plain words.
 
 It started from https://learn-arduino-red.vercel.app/ and the request "this but more advanced and detailed". That site is a set of guided demos: the code is read-only, the wiring is fixed, and pressing Run completes a lesson. Banao keeps its clarity and light weight, but students write real code, wire real circuits and make real mistakes.
 
@@ -22,10 +22,10 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 **Goals**
 
 1. Very light in the browser, with most of what a heavy simulator offers. **This is the main priority. [You]**
-2. One simulator with two modes: Workshop (guided lessons and seeded faults) and Advanced (a free workbench). **[You]**
+2. One simulator with two places: Lessons (guided lessons and seeded faults) and Workbench (free building). **[You]**
 3. Students edit and run real Arduino C++. **[Call]**
 4. Arduino first. The lessons use the Uno, except 17 and 18, which use the ESP32. The Nano, Mega and ESP8266 boards are on the workbench and in the examples. **[You]**
-5. Advanced mode includes MOSFETs, resistors, an oscilloscope, a power supply and similar. **[You]**
+5. The Workbench includes MOSFETs, resistors, an oscilloscope, a power supply and similar. **[You]**
 6. Precise 2D wiring, with 3D for exploring. **[You]**
 7. Component models made in Blender, in the light style of the reference site. **[You]**
 8. People can export their work as a file, and anyone can open it in Banao. **[You]**
@@ -78,7 +78,7 @@ The earlier 1 MB limit is dropped because it is too small for a flexible simulat
 | First visit | Loading screen while the simulator, stage 1 parts and models download | 5 MB; 5 to 10 seconds on good Wi-Fi (10 Mbps or more) **[You: time]** |
 | Straight after opening | The 6.1 MB Arduino compiler **always** downloads in the background **[You]** | 6.5 MB |
 | Later visits | Loaded from the device | Under 3 seconds on the reference laptop |
-| Opening Advanced mode (stage 2) | Instruments and extra parts | 1 MB |
+| Opening the Workbench (stage 2) | Instruments and extra parts | 1 MB |
 | Each model | | 15 KB small part, 40 KB module, 80 KB board |
 
 - 5 MB is a ceiling, not a target. The build fails above it.
@@ -105,20 +105,20 @@ A loading screen with a friendly message such as "Wiring up the simulator..." an
 
 Then the **home page**: the logo in the middle, parts lying around it that can be pushed about, and one button, **Let's build**. It asks where to go: **[You]**
 
-- **Workshop** opens the workshop page, with the lessons.
-- **Advanced** opens the workbench.
+- **Lessons** opens the lessons page.
+- **Workbench** opens the free place to build.
 
-They are two separate pages. Only the home page leads to them, and nothing inside one switches to the other. Clicking the logo goes back to the home page. **[You]** After a reload, the same tab opens what the person last had open. **[Call]** No sign-up. This replaces the earlier question "Who is using Banao?".
+They are two separate pages. One name for each place, everywhere: Lessons and Workbench. "Workshop" means only a real event with an organiser. **[You]** In the same tab the home page offers **Carry on** to the place left last; a new tab shows nothing about earlier work, because computers are shared. **[You]** Only the home page leads to them, and nothing inside one switches to the other. Clicking the logo goes back to the home page. **[You]** After a reload, the same tab opens what the person last had open. **[Call]** No sign-up. This replaces the earlier question "Who is using Banao?".
 
 **The first minute for a student or beginner [Call]**
 
-1. The workshop page opens with a large button for lesson 1.
+1. The lessons page opens with a large button for lesson 1.
 2. Lesson 1 starts with a short warm-up before its own steps: a finished blinking-LED circuit, its code, and the page pointing at **Run**. It works immediately, before the compiler arrives.
 3. A small note beside `delay(1000)`: "Try 200". It can be dismissed. No forced tour.
 
-Examples and an empty workspace are in Advanced mode.
+Examples and an empty workspace are in the Workbench, with an **Examples** button in its top bar at every window size.
 
-### Workshop page [Call]
+### Lessons page [Call]
 
 The page starts with one card for the next lesson. Below it are all lessons in three groups, and the five challenges: The Guard Dog, Room Watch, Light Hunt, Smart Doorbell and Lucky Button. Each has a name and one line saying what it does. An **All lessons** button inside every lesson and challenge leads back here.
 
@@ -128,7 +128,7 @@ One blue wire joins the lessons of a group in order, plugging out of each card a
 
 ```
 +----------------------------------------------------------------+
-| Banao | Workshop   Lesson 3: Turn a knob           File   Export |
+| Banao | Lessons    Lesson 3: Turn a knob           File   Export |
 +-------------+--------------------------------+-----------------+
 | All lessons |  [2D wiring | 3D view]         | Run Restart  1x |
 | Steps       |                                |-----------------|
@@ -197,7 +197,7 @@ What there is stands in the middle as one group, with its heading above it. The 
 - Whatever opens on top of a page, such as a printed sheet or a live class, is a step of its own: the browser's Back button closes only that, and a reload keeps it.
 - A ready-made choice never takes away somebody's own choice without a way back.
 - Every page outside the simulator has the same footer as the home page.
-- Workshop means learning alone. A class has its own way in, Join a class, by code or link. A student can always leave it, and comes back to the same place with the code.
+- Lessons means learning alone. A class has its own way in, Join a class, by code or link. A student can always leave it, and comes back to the same place with the code.
 - The name of a project always looks like a box to type in. While typing, a cross empties it.
 
 ### Workshops for groups [You]
@@ -259,7 +259,7 @@ When an instruction names something, the page visibly points at that exact butto
 
 How **[Call]**: the Guide Wire (section 6) runs from the current step to the target, with a highlight on it and a short label beside it. A part is highlighted along its own outline, not with a circle round it **[You]**, such as "Click Run". This covers page buttons as well as pins and holes. If the target is hidden, it is brought into view first. In Fix and Challenge steps the page points only at what the instruction or hint names, so it never gives the fault away early.
 
-### Workshop mode
+### Lessons
 
 **Teach before challenging. [You]** A lesson teaches the basic code, and what each part of it does, before it challenges the student. A challenge may only need things that lesson, or an earlier one, has taught.
 
@@ -280,13 +280,30 @@ Every lesson follows one pattern of eight steps **[Call]**:
 - The first five steps, and wiring faults in Fix, work without the compiler because the lesson's code is unedited. Code faults in Fix, Change the code and Challenge need it. It always downloads in the background once the simulator opens, while the student does the first steps. If it is not ready in time, the student sees progress and can carry on wiring.
 - Current flow is shown after the student has predicted, not constantly.
 
-### Advanced mode
+### Workbench
 
 - A searchable parts drawer and an empty workspace.
 - **Power supply:** set voltage and current limit, output switch, live readings, constant-voltage/constant-current light.
 - **Multimeter:** volts, amps, ohms and continuity, with realistic input resistance and a fuse on the current range. Stage 1 has a basic version: voltage between two points and current through a part.
 - **Oscilloscope:** two channels and a ground clip; volts and time per division; position; AC/DC coupling; edge trigger with level; auto, normal and single; run/stop; cursors.
 - **Schematic:** drawn automatically from the wiring and read-only at first.
+
+### The Digital lab [You]
+
+A switch under the search box of the Workbench's part list. Electronics and boards are the base and are always there. The lab adds digital chips and inputs on the same page.
+
+- It is on while somebody wants it, or while the circuit has a digital part. So a file, a link, an example or a paste with a digital chip turns it on by itself. A new tab starts with it off, and lessons never show it.
+- Turning it off with no digital part on the table happens at once, without a question.
+- With digital parts, the run stops and a window names them, counts their wires and says "This cannot be undone." The buttons are "Keep my digital parts" (first, and what Esc does), "Save a copy first" and "Delete 3 parts and turn off". Everything else stays, and Undo and Redo are emptied.
+- Searching while it is off says how many parts are in the lab, with a button that turns it on.
+- The 5 gate chips, the 74HC595 and the 555 were there before the lab, so they stay in the base.
+- **Which chips:** only those that people use today and can buy for prototypes and student work. No old ones [You].
+
+The part list also has a small button for each group, and the last four parts that were picked up in this tab.
+
+### Very big circuits [You]
+
+Banao runs with a light load, and stays below medium when a circuit really needs more. Above a number of wires the moving dots of **Show current** are off. Turning them on shakes the switch and opens a warning with "Show current anyway" and "Cancel (recommended)". The numbers are in [plan.md](plan.md).
 
 ### Faults
 
@@ -469,7 +486,7 @@ When space runs out, the serial monitor becomes a tab, then the drawer becomes i
 | Damaged part | Scorch mark and "LED burned out", with **Replace part** |
 | Code error, after **Run** is clicked | Highlighted line with a plain sentence beside it; compiler text on request |
 | Lesson passed | The plug clicks in, with the next lesson offered; no pop-up |
-| Empty workbench | "Drag a board here", **Start with Blink**, **Browse examples**, **Open a file** |
+| Empty workbench | "Drag a board here", **Start with Blink**, **Examples**, **Open a file** |
 
 ### Loading screen
 
@@ -615,7 +632,7 @@ There is no deadline. **[You]** Stages finish when they pass their checks.
 
 **Stage 1: Arduino simulator.** Loading screen, lessons page, pointing, 2D wiring, 3D view, code, serial monitor and graph, basic meter, faults, export and open, offline use, phone notice, the nine lessons and five challenges above, and a free workbench. Parts: Uno, breadboard, wire, LED, RGB LED, resistor, button, potentiometer, light sensor module, buzzer, HC-SR04, DHT11, IR module, servo.
 
-**Stage 2: Advanced mode.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
+**Stage 2: the Workbench.** Power supply, full multimeter, oscilloscope, schematic. Parts: DC motor, relay module, 9 V battery, MOSFETs, transistors, diodes, capacitors, inductor, op-amp. Lessons for levels 4 and 7. Motors start here. **[You]**
 
 **Stage 3: Growth.** Built in revision 5: the ESP32 and ESP8266 boards (section 15), a screen with two lines on the I2C bus, a 0.96 inch OLED screen, buzzers that can be heard (with a button to switch the sound off), a number display, a motor driver, motion, soil, gas and LM35 temperature sensors, a slide switch, a buzzer that beeps by itself, and nine more examples. Added after that: a keypad, a remote control with its receiver, the screen with 16 pins, a stick of eight colour lights, a dot display, a stepper motor and a Bluetooth module with a phone, the libraries they use, and an example for each. Then a joystick, a display with four digits, a clock module, a card reader with two cards and a tilt sensor, with their libraries, and FastLED and AccelStepper. The remote control may have a model of 50 KB, because each of its 17 buttons moves. Version 0.5.0 added lessons 19 to 25, the Nano-compatible and Mega-compatible boards, a rotary encoder, DHT22, touch, sound, flame and rain sensors, a shift register, an SD card, a signal generator and a logic analyser. The Mega model may have 7000 triangles, because of its many pins. Version 0.6.0 let ESP sketches open web pages and serve their own, made the 32K pin of the clock tick, kept the files on the SD card after Stop, let 36 servos work on the Mega, and added two examples.
 

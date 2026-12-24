@@ -18,7 +18,8 @@ const NAMES: Record<string, string> = {
   battery9v: 'Battery', supply: 'Power supply', motor: 'Motor', relay: 'Relay', npn: 'NPN transistor', pnp: 'PNP transistor', nmos: 'MOSFET (N)', pmos: 'MOSFET (P)', diode: 'Diode', capacitor: 'Capacitor', ecap: 'Capacitor', inductor: 'Coil', opamp: 'Op-amp',
   nano: 'Nano board', mega: 'Mega board', esp32: 'ESP32 board', esp8266: 'ESP8266 board', lcd1602: 'Screen', oled: 'OLED screen', sevenseg: 'Number display', switch: 'Switch', pir: 'Motion sensor', soil: 'Soil sensor', gas: 'Gas sensor', lm35: 'LM35 sensor', l298n: 'Motor driver',
   keypad: 'Keypad', remote: 'IR receiver', lcd16: 'Screen', neopixel: 'Light stick', matrix: 'Dot display', stepper: 'Stepper motor', bluetooth: 'Bluetooth',
-  siggen: 'Signal generator', joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor', hc595: 'Shift register', sdcard: 'SD card', encoder: 'Clicking knob', dht22: 'DHT22 sensor', touch: 'Touch sensor', sound: 'Sound sensor', flame: 'Flame sensor', rain: 'Rain sensor',
+  siggen: 'Signal generator', wordgen: 'Word generator', joystick: 'Joystick', fourdigit: 'Number display', rtc: 'Clock', rfid: 'Card reader', tilt: 'Tilt sensor', hc595: 'Shift register', sdcard: 'SD card', encoder: 'Clicking knob', dht22: 'DHT22 sensor', touch: 'Touch sensor', sound: 'Sound sensor', flame: 'Flame sensor', rain: 'Rain sensor',
+  hc02: 'NOR gates', hc74: 'D flip-flops', hc73: 'JK flip-flops', hc161: 'Counter', cd4017: 'Ten-step counter', cd4511: 'Display driver', hc283: 'Adder', pcf8574: 'Pin expander', hilo: 'Switch', switches8: 'Eight switches', clock: 'Clock', ledbar: 'LED bar',
   zener: 'Zener diode', timer555: '555 timer', hc08: 'AND gates', hc32: 'OR gates', hc04: 'NOT gates', hc00: 'NAND gates', hc86: 'XOR gates', reg7805: '5 V regulator', lm317: 'Regulator',
 }
 /** "LED", or "LED 2" when there are more */
@@ -119,11 +120,17 @@ export function shapeOf(part: Part, def: PartDef, name: string, value: string): 
       return titled(block(id, name, { l: [one('+', '1IN+'), one('-', '1IN-'), one('+', '2IN+'), one('-', '2IN-')], r: [one('1', '1OUT'), one('2', '2OUT')], t: [one('V+')], b: [one('V-')] }, { l: [0, 20, 60, 80], r: [10, 70] }, 100, amp(10) + amp(70)), name)
     }
     case 'hc595': { const r = ['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].map(q => one(q)); return titled(block(id, name, { l: [one('SER'), one('SRCLK'), one('RCLK'), one('OE'), one('SRCLR')], r: [...r, one('QH*', 'QHS')], t: [one('VCC')], b: [one('GND')] }, { l: [0, 40, 80, 120, 160], r: [...r.map((_, i) => i * 20), 160] }, 120), name) }
+    case 'wordgen': { const r = [...def.pins.filter(q => q.id[0] === 'D').map(q => one(q.id)).reverse(), one('CLK')]; return titled(block(id, name, { l: [], r, t: [one('VCC')], b: [one('GND')] }, { l: [], r: r.map((_, i) => i * 20) }, 110), name) }
     case 'timer555': return titled(block(id, name, { l: ['DIS', 'THR', 'TRIG', 'RESET'].map(q => one(q)), r: [one('OUT'), one('CTRL')], t: [one('VCC')], b: [one('GND')] }, { l: [0, 30, 60, 90], r: [0, 90] }, 120), name)
-    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': {
+    case 'hc08': case 'hc32': case 'hc04': case 'hc00': case 'hc86': case 'hc02': {
       const { count } = GATES[part.type], each = count === 6 ? 20 : 50, l = def.pins.filter(q => /^\d[AB]$/.test(q.id)).map(q => q.id).sort(), r = l.filter(q => q[1] === 'A').map(q => one(`${q[0]}Y`))
       return titled(block(id, name, { l: l.map(q => one(q)), r, t: [one('VCC')], b: [one('GND')] }, { l: l.map(q => (+q[0] - 1) * each + (q[1] === 'B' ? 20 : 0)), r: r.map((_, i) => i * each + (count === 6 ? 0 : 10)) }, 100), name)
     }
+    case 'hc74': case 'hc73': case 'hc161': case 'cd4017': case 'cd4511': case 'hc283': case 'pcf8574': case 'hilo': case 'switches8': case 'clock': {
+      const by = (role: string) => def.pins.filter(q => q.role === role).map(q => q.id).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(q => one(q)), l = by('signal'), r = by('digital'), rows = (n: number) => Array.from({ length: n }, (_, i) => i * 20)
+      return titled(block(id, name, { l, r, t: [one('VCC')], b: [one('GND')] }, { l: rows(l.length), r: rows(r.length) }, 120), name)
+    }
+    case 'ledbar': { const side = (s: string) => Array.from({ length: 10 }, (_, i) => one(`${s}${i + 1}`)), ys = Array.from({ length: 10 }, (_, i) => i * 20); return titled(block(id, name, { l: side('A'), r: side('K'), t: [], b: [] }, { l: ys, r: ys }, 100), name) }
     case 'reg7805': case 'lm317': { const low = part.type === 'lm317' ? 'ADJ' : 'GND'; return titled(block(id, name, { l: [one('IN')], r: [one('OUT')], t: [], b: [one(low)] }, { l: [0], r: [0] }, 120), name) }
     case 'relay': return titled(block(id, name, { l: [one('IN')], r: [one('NO'), one('COM'), one('NC')], t: [one('VCC')], b: [one('GND')] }, { l: [20], r: [0, 20, 40] }, 130, p('M84 20L70 4M70 0h16M70 40h16') + '<circle cx="86" cy="20" r="2.5"/><rect x="40" y="8" width="14" height="24"/>' + p('M40 26L54 14M54 20H68', 'thin')), name)
     case 'sevenseg': { const l = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP'].map(q => one(q)), com = [{ pins: ['COM.1', 'COM.2'], label: 'COM' }], plus = setting(part, def, 'common') === 'anode'; return titled(block(id, name, { l, r: [], t: plus ? com : [], b: plus ? [] : com }, { l: l.map((_, i) => i * 20), r: [] }, 100), name) }

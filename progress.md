@@ -15,10 +15,10 @@ This file says what is built, what is left and what changed. [design.md](design.
 | Version | 1.5.1. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
-| Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
+| Parts | 85, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
 | Example circuits | 51 |
 | Type check and build | Pass, on 25 December 2026 |
-| Tests | All pass on 25 December 2026. Two that depend on time failed while the whole set was running: `all.test.ts` (twelve missing semicolons) passed alone, and `browser.test.ts` (slow first start of the browser) failed once alone and then passed |
+| Tests | All pass on 25 December 2026: about 4,460, with 49 skipped as before. Two whole lessons were also played in a real browser |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Waiting for the next version
@@ -26,12 +26,25 @@ This file says what is built, what is left and what changed. [design.md](design.
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
 - The home page fits a very narrow window: nothing is cut off at the side, and the parts stay above the end of the page (25 December 2026)
+- **Digital lab:** a new switch in the part list of the Workbench. It adds a word generator, HIGH and LOW switches, a clock, a NOR gate chip, flip-flops, counters, a number display driver and an adder
+- Turning the Digital lab off asks first when your circuit has digital parts, and lets you save a copy
+- New parts for everybody: 8 more pins over two wires (PCF8574), a bar of 10 LEDs and a breadboard with 63 columns
+- The meter has a new "Logic" button. It says HIGH, LOW, Changing, In between or Not connected
+- Very big circuits run more smoothly. With more than 150 wires the moving current is off, and Banao asks before it turns it on
+- Banao warns when a 3.3 V board pin drives a 74HC chip that runs on 5 V
+- A power supply that is switched off now looks switched off before you press Run
+- Long rows of logic gates now always give the right answer, and Banao tells you when a circuit can never come to rest
+- The two places have one name everywhere: **Lessons** and **Workbench**
+- When you go back to the home page, "Carry on" returns you to your lesson or circuit. It works only in the same tab, so nobody else sees your work
+- An "Examples" button is always in sight on the Workbench. In narrow windows Share and Export are inside File
+- All pages have the same header, title size, spacing and footer
+- The part list has buttons that jump to each group, and shows the parts you used lately
 
-## Planned, waiting for a yes
+## Planned
 
-[plan.md](plan.md) is the plan for version 1.5.2: the Digital lab (a switch in Advanced with digital chips and instruments) and a better experience. It was audited on 25 December 2026, and section 0 lists what was wrong. Stage A is now two halves, A1 and A2. Nothing in it is built yet.
+[plan.md](plan.md) is the plan for the Digital lab and a better experience. The owner said yes to **A1 only**, on 25 December 2026. A2 waits for the owner and for a test on a school computer. The owner also asked for a light engine: see "Engine efficiency and load" in section 4 of the plan.
 
-**Known fault, also on the live site:** more than about 12 logic gates in a row can give a wrong answer without a warning. The cause is the limit of 12 rounds in `settle()` (`src/sim/electric.ts`). Repairing it is step 1 of the plan.
+**A1 is built and tested on this computer, not pushed.** Until it is, the live site still has the old fault: more than about 12 logic gates in a row can give a wrong answer without a warning.
 
 ## In progress now
 
@@ -147,7 +160,7 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] GPL-3.0 licence, public source, Credits page, README
 - [x] No Arduino or other company logo. All models and drawings were looked at
 - [x] A list of who made every image, model, sound and font, on the Credits page. The build fails if one is missing
-- [x] A build that fails when the site gets too heavy. The first visit is 1.19 MB of the 5 MB allowed
+- [x] A build that fails when the site gets too heavy. The first visit is 1.34 MB of the 5 MB allowed (25 December 2026)
 - [x] Circuit results compared with ngspice 47: 46 circuits, 89 voltages, largest difference 1.5 mV [tests/circuit/ngspice.test.ts]
 - [x] Three lessons played from start to end in Chrome 159: 1, 7 and 15
 - [x] Ready-made programs for the example circuits on the Uno, so the first Run is quicker

@@ -8,14 +8,17 @@ import type { Fault } from '../sim/protocol'
 import { type Part, type Pt, type Ref, partOf } from '../model/types'
 import { probing, stopPicking, TIPS } from '../instruments/probe'
 import { PARTS } from '../parts'
+import { calm } from '../parts/live'
+import { Dialog } from '../save/Dialog'
 import { type ControlDef, type PropDef, range, ranged, turnOf } from '../parts/def'
 import { actions, type Action, chosenParts, chosenProps, chosenWires, propText } from './actions'
 import { COLORS } from './colors'
+import { dotsOn, pressCurrent, showAnyway } from './current'
 import { addWire, onlyOne, setColor, setProp, taken } from './ops'
 import { along } from './route'
 import { Stick } from './Stick'
 import { around, type Box, boxOf, defOf, joinBoxes, pointOf } from './shape'
-import { cam, cancel, commit, controlValue, fit, glide, hand, hasClip, hover, lost, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, showCurrent, shown, size, tell, toWorld, typing, zoomAt } from './state'
+import { cam, cancel, commit, controlValue, fit, glide, hand, hasClip, hover, lost, marked, mayEdit, menu, outcome, pasteAt, popover, readOnly, replacePart, routes, setControl, shown, size, tell, toWorld, typing, zoomAt } from './state'
 import { findPin, lower, openPin, partName, pinName, readValue, samplePin, showValue, suggest } from './words'
 
 const dot = (at: Pt | null): Box | null => at && { x0: at[0], y0: at[1], x1: at[0], y1: at[1] }
@@ -146,8 +149,20 @@ export function Faults({ why }: { why: boolean }) {
   })}</>
 }
 
+const SHAKE = [0, -4, 4, -3, 3, -1, 0].map(x => ({ transform: `translateX(${x}px)` }))
+/** The moving dots on the wires. In a very big circuit the box shakes its head first, and asks. */
+function CurrentSwitch() {
+  const box = useRef<HTMLButtonElement>(null), [asks, setAsks] = useState(false), close = () => setAsks(false), own = (e: Event) => e.stopPropagation()
+  const press = () => { if (pressCurrent()) return; if (!calm()) box.current!.animate(SHAKE, { duration: 300, easing: 'ease-out' }); setAsks(true) }
+  return <><button ref={box} type="button" class="ed-btn ed-flow" role="switch" aria-checked={dotsOn.value} onClick={press}><i /><span>Show current</span></button>
+    {asks && <div class="ed-asks" onPointerDown={own} onKeyDown={own} onContextMenu={own} onDblClick={own}><Dialog title="This circuit is very big" close={close}>
+      <p class="save-lead">It has {project.value.wires.length} wires. Showing the current on all of them needs a lot of your computer's power, and can make Banao slow.</p>
+      <p>The circuit works the same with the current hidden.</p>
+      <div class="save-row ed-anyway"><button type="button" class="save-btn main" autofocus onClick={close}>Cancel (recommended)</button><button type="button" class="save-btn" onClick={() => { showAnyway(); close() }}>Show current anyway</button></div>
+    </Dialog></div>}</>
+}
 export function Zoom() {
-  return <div class="ed-zoom">{project.value.wires.length > 0 && <button type="button" class="ed-btn ed-flow" role="switch" aria-checked={showCurrent.value} onClick={() => { showCurrent.value = !showCurrent.value }}><i /><span>Show current</span></button>}
+  return <div class="ed-zoom">{project.value.wires.length > 0 && <CurrentSwitch />}
     <button type="button" class="ed-btn sq" aria-label="Zoom out" title="Zoom out" onClick={() => glide(() => zoomAt(1 / 1.25))}>&minus;</button><button type="button" class="ed-btn sq" aria-label="Zoom in" title="Zoom in" onClick={() => glide(() => zoomAt(1.25))}>+</button><button type="button" class="ed-btn" title="Fit the circuit on the screen (F)" onClick={() => glide(fit)}>Fit</button>
     {lost.value && !hand.value && <button type="button" class="ed-btn main ed-lost" onClick={() => glide(fit)}>Show my circuit</button>}</div>
 }

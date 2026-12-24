@@ -1,4 +1,4 @@
-// The Extras button on the workbench: examples, hide a fault, build it for real
+// The Examples and Extras buttons on the workbench: examples, hide a fault, build it for real
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { goReal } from '../app/place'
 import { project, readOnly } from '../app/store'
@@ -11,10 +11,10 @@ import '../save/save.css'
 import './extras.css'
 
 export function ExtrasMenu() {
-  const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null), close = () => { panel.value = null }
+  const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), examples = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null), close = () => { panel.value = null }
   useEffect(watchHunt, [])
   useEffect(() => {
-    if (!open) return; menu.current!.querySelector<HTMLElement>('[role=menuitem]')!.focus()
+    if (!open) return; menu.current!.querySelector<HTMLElement>('[role=menuitem]')?.focus()
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('pointerdown', away, true); return () => document.removeEventListener('pointerdown', away, true)
   }, [open])
@@ -28,14 +28,14 @@ export function ExtrasMenu() {
   }
   const item = (name: string, about: string, act: () => void) => <button type="button" role="menuitem" tabIndex={-1} onClick={() => { button.current!.focus(); setOpen(false); act() }}><b>{name}</b><small>{about}</small></button>
   return <div class="ex-menu" ref={box}>
+    <button type="button" class="btn" ref={examples} aria-haspopup="dialog" onClick={() => { setOpen(false); panel.value = 'examples' }}>Examples</button>
     <button type="button" class="btn" ref={button} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) } }}>Extras <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg></button>
     {open && <div class="save-pop" role="menu" aria-label="Extras" ref={menu} onKeyDown={keys}>
-      {item('Browse examples', 'Finished circuits to open and change', () => { panel.value = 'examples' })}
       {readOnly.value === null && item('Hide a fault', 'A small mistake for a friend to find', () => { panel.value = 'hide' })}
       {readOnly.value === null && !!project.value.parts.length && item(project.value.meta.goal ? 'Change the goal' : 'Write a goal', 'A task for others, saved in the file', () => { panel.value = 'goal' })}
       {!!project.value.parts.length && item('Build it for real', 'A page to print: parts, wires and code', goReal)}
     </div>}
-    {panel.value === 'examples' && <Examples close={close} from={button.current} />}
+    {panel.value === 'examples' && <Examples close={close} from={examples.current} />}
     {panel.value === 'hide' && <HideDialog close={close} />}
     {panel.value === 'goal' && <GoalDialog close={close} />}
     <GoalBar />

@@ -3,9 +3,12 @@ import { Vector3 } from 'three'
 import type { PropValue } from '../model/types'
 import type { PartState } from '../parts/def'
 import { BARS, BAR_SIZE, lcdText, oledDots } from '../parts/displays'
-import { DOT } from '../parts/letters'
+import { DOT, LETTER, letters } from '../parts/letters'
+import { BAR } from '../parts/lights'
+import { bitX, BITS, FLIP, PULSES, SLIDE } from '../parts/logic-inputs'
 import { digits } from '../parts/digits'
 import { hertz, picture } from '../parts/siggen'
+import { DATA, stepText } from '../parts/wordgen'
 import { PHONE, PHONE_SIZE, phoneText } from '../parts/gadgets'
 import { BUTTONS, PAD } from '../parts/keys'
 import { DIGIT_SIZE, downhill, fourDigits, held, leaning } from '../parts/gear'
@@ -49,7 +52,23 @@ const lamp = (p: Puppet, name: string, on: number, green: boolean) => { p.light(
 const redLamp = (p: Puppet, name: string, on: number) => { p.light('state_' + name, '#FF8A75', on); p.glow('state_' + name, '#FF4B36', on * .8) }
 const reading = (v: number, places: number) => Math.min(99, Math.max(0, v)).toFixed(places).padStart(5, '0')
 
+/** The name on a chip, for the bodies that many chips share */
+export function printed(name: string, legs: number): Stroke {
+  const size = .62, wide = (name.length * LETTER.x - DOT.x) * size
+  return { d: letters(name, '', 5 * legs / 2 + 9 - wide / 2, 25 - 3 * DOT.y * size, name.length, size), color: CREAM, size: DOT.size * size }
+}
 export const LOOKS: Record<string, Look> = {
+  hilo(p, s) { p.show('state_display', false); p.slide('state_knob', s.high ? SLIDE : 0); lamp(p, 'on', s.on ? 1 : 0, true) },
+  clock(p, s) { p.show('state_slot', false); p.show('state_knob', false); p.strokes([{ d: PULSES, color: YELLOW[0], size: 1.8 }]); lamp(p, 'on', clamp(num(s.on)), true) },
+  switches8(p, s) {
+    p.strokes(BITS.flatMap(i => [{ d: `M${bitX(i)} ${26 - (s[`d${i}`] ? FLIP : 0)}v4`, color: YELLOW[0], size: 6 }, { d: `M${bitX(i) - .8} 6.2h1.6`, color: s[`on${i}`] ? '#A8F5C4' : '#4F7A64', size: 4.4 }]))
+  },
+  ledbar(p, s, props) {
+    const c = String(props.color) in LENS ? String(props.color) as keyof typeof GLOW : 'red', on = (n: number) => s.broken && !seen(s[`b${n}`]) ? 0 : clamp(seen(s[`b${n}`])), body = LENS[c][2]
+    // Each bar is one thick stroke: the ends reach half a width further
+    p.strokes(Array.from({ length: BAR.n }, (_, i) => ({ d: `M${BAR.x(i + 1)} ${BAR.y + BAR.w / 2}v${BAR.h - BAR.w}`, color: blend(body, GLOW[c], on(i + 1)), size: BAR.w })))
+    for (let n = 1; n <= BAR.n; n++) p.glow([BAR.x(n), 25, 26], GLOW[c], on(n) * .12)
+  },
   uno(p, s) { for (const n of ['ON', 'L', 'TX', 'RX']) lamp(p, n, seen(s[n === 'ON' ? 'on' : n]), n === 'ON') },
   esp32(p, s) { lamp(p, 'ON', seen(s.on), true); const on = seen(s.L); p.light('state_L', '#C9DBFF', on); p.glow('state_L', '#4F8DFF', on * .8) },
   lcd1602(p, s) {
@@ -95,6 +114,10 @@ export const LOOKS: Record<string, Look> = {
   siggen(p, s) {
     const on = !!s.on, green = '#A8F5C4'
     p.strokes([{ d: hertz(num(s.hz, 1000)), color: green }, { d: picture(num(s.shape), !!s.cut), color: on ? YELLOW[0] : YELLOW[2] }]); lamp(p, 'output', on ? 1 : 0, true); lamp(p, 'cut', s.cut ? 1 : 0, false)
+  },
+  wordgen(p, s) {
+    const on = !!s.on && !s.broken; p.strokes([{ d: on ? stepText(num(s.step)) : '', color: YELLOW[0], size: 2 }])
+    for (const i of DATA) lamp(p, `d${i}`, on && num(s.data) >> i & 1 ? 1 : 0, true); lamp(p, 'clk', on && s.clk ? 1 : 0, false)
   },
   keypad(p, s) { for (const k of PAD) p.sink('state_' + k.id, s[k.id] ? .25 : 0) },
   remote(p, s) {

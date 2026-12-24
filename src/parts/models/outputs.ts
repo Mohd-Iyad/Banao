@@ -5,13 +5,13 @@ import { amps, slow } from './say'
 
 /** An output that is on is like a small resistor to its rail. Off is as good as cut. */
 const ON = 45, OFF = 1e9
-/** `one` and `all`: the most amps for one output and for the whole chip. At twice as much it burns out. */
-export function outputs(name: string, ids: string[], one: number, all: number) {
+/** `resist`: another resistance for HIGH and for LOW. `one` and `all`: the most amps for one output and for the whole chip. At twice as much it burns out. */
+export function outputs(name: string, ids: string[], one: number, all: number, [toPlus, toGround]: [number, number] = [ON, ON]) {
   let kit: Kit, burned = false, killer = 0; const heat = slow(1.5), used = new Map<string, { up: Branch<Resistor>; down: Branch<Resistor> }>()
   /** HIGH, LOW, or null for off. True if something changed. */
   function set(id: string, high: boolean | null): boolean {
     const o = used.get(id); if (!o) return false
-    const up = high === true ? ON : OFF, down = high === false ? ON : OFF; if (o.up.dev.ohms === up && o.down.dev.ohms === down) return false
+    const up = high === true ? toPlus : OFF, down = high === false ? toGround : OFF; if (o.up.dev.ohms === up && o.down.dev.ohms === down) return false
     o.up.dev.ohms = up; o.down.dev.ohms = down; return true
   }
   return {

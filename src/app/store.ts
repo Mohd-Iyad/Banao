@@ -57,6 +57,8 @@ export function edit(change: (p: Project) => Project, key = '') {
 export const setCode = (text: string) => edit(p => text === (p.code[0]?.text ?? '') ? p : { ...p, code: [{ name: p.code[0]?.name ?? 'sketch.ino', text }, ...p.code.slice(1)] }, 'code')
 export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); project.value = p; lastKey = '' }) }
 export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); project.value = p; lastKey = '' }) }
+/** After this, Undo and Redo cannot bring anything back */
+export function forgetPast() { batch(() => { past.value = []; future.value = []; lastKey = '' }) }
 /** Show another project. Undo history starts again. */
 /** What went through the message server since Run, newest last */
 export const talks = signal<(Talk & { n: number; by?: 'you' | 'other' })[]>([])

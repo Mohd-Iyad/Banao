@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks'
-import { lesson, place, plan, strict } from '../lessons/state'
+import { lesson, nameOf, plan } from '../lessons/state'
 import { stepBack, stepForward } from './actions'
 import { seat } from '../live/student'
 import { Back } from './Back'
@@ -34,7 +34,7 @@ export function TopBar() {
     const c = seat.value, mine = c?.me && !c.over ? c.aside ? 'My class' : null : undefined
     return <header class="site">{home}<h1 class="sr" tabIndex={-1}>{title}</h1><SiteNav here={s === 'lessons' ? 'lessons' : s === 'organise' ? 'plan' : s === 'credits' ? 'credits' : undefined} names={{ join: mine }} go={goPlace} /></header>
   }
-  const title = !l ? '' : strict.value ? `Lesson ${place(l).n}: ${l.title}` : l.kind === 'lesson' ? `Lesson ${l.n}: ${l.title}` : `Challenge: ${l.title}`
+  const title = l ? nameOf(l) : ''
   return <header class={bench ? '' : 'in-lesson'}>
     {home}
     {bench ? <><Back small /><h1 class="sr" tabIndex={-1}>Workbench</h1>

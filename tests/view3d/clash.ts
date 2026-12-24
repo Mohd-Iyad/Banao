@@ -4,13 +4,13 @@ import { type Mesh, Scene, Triangle, Vector3 } from 'three'
 import type { Project } from '../../src/model/types'
 import { Circuit } from '../../src/view3d/circuit'
 import type { Spot } from '../../src/view3d/camera'
-import { load } from '../../src/view3d/models'
+import { fileOf, load } from '../../src/view3d/models'
 import type { Stage } from '../../src/view3d/stage'
 import { WIRE } from '../../src/view3d/tubes'
 
 const paint = () => ({ uniforms: Object.fromEntries(['uTint', 'uLit', 'uBurn', 'uId'].map(k => [k, { value: { set() {} } }])), dispose() {} })
 export async function build(p: Project) {
-  for (const t of new Set(p.parts.map(x => x.type))) if (existsSync(`public/models/${t}.glb`)) { const b = readFileSync(`public/models/${t}.glb`); await load(t, b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer) }
+  for (const t of new Set(p.parts.map(x => x.type))) if (existsSync(`public/models/${fileOf(t)}.glb`)) { const b = readFileSync(`public/models/${fileOf(t)}.glb`); await load(t, b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer) }
   const scene = new Scene(), c = new Circuit({ scene, paint, shadowsOld: false } as unknown as Stage); c.sync(p)
   scene.updateMatrixWorld(true); const tris: { part: string; t: [Vector3, Vector3, Vector3] }[] = [], paths: Spot[][] = []
   scene.traverse(o => {

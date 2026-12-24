@@ -9,7 +9,7 @@ export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page' | 'memory'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'never-rests' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page' | 'memory'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -44,6 +44,7 @@ export interface Frame {
   faults: Fault[]
   scope?: ScopeTrace
   logic?: LogicChunk
+  probe?: ProbeResult
 }
 
 export interface ScopeSettings {
@@ -62,6 +63,9 @@ export interface ScopeTrace { n: number; lo: Float32Array[]; hi: Float32Array[];
 export interface LogicSettings { on: boolean; points: (Ref | null)[] }
 /** What happened on each point between two moments, in simulated seconds: how it was at the start, and every time it changed. `fresh`: this does not follow on from the chunk before. `loose`: nothing holds the point. */
 export interface LogicChunk { from: number; to: number; fresh: boolean; start: boolean[]; loose: boolean[]; edges: Float64Array[] }
+
+/** What the logic probe says about its point. `loose`: nothing holds it. `dead`: there is no power to compare it with. `hz`: how often it goes HIGH in a second, if that is known. */
+export interface ProbeResult { is: 'high' | 'low' | 'changing' | 'between' | 'loose' | 'dead'; hz: number | null; volts: number; supply: number }
 
 export type Measure = { kind: 'ohms' | 'continuity'; a: Ref; b: Ref }
 export type MeasureResult = { ok: true; ohms: number } | { ok: false; why: string }
@@ -88,6 +92,8 @@ export interface SimApi {
   replacePart(part: string): void
   scope(s: ScopeSettings): void
   logic(s: LogicSettings): void
+  /** Put the logic probe on a point, or take it away */
+  probe(at: Ref | null): void
   /** Meter used as an ammeter: put it between two pins (null takes it out). Reading comes back in frame.amps['meter']. */
   ammeter(between: [Ref, Ref] | null): void
   /** Resistance with the power off. Only while stopped. */

@@ -1,6 +1,7 @@
 // Chips with logic gates. All five kinds work the same way and differ only in the rule from chips.ts.
 import type { Kit, MakeModel } from './types'
 import { GATES } from '../chips'
+import { between, loose } from './levels'
 import { input } from './more-lights'
 import { outputs } from './outputs'
 import { powered } from './power-check'
@@ -10,7 +11,7 @@ const ONE_AMPS = 0.025, ALL_AMPS = 0.05
 const chip = (type: string): MakeModel => () => {
   const { sign, count, rule } = GATES[type], name = `${sign} gate chip`
   const all = Array.from({ length: count }, (_, i) => { const ins = count === 6 ? [`${i + 1}A`] : [`${i + 1}A`, `${i + 1}B`]; return { out: `${i + 1}Y`, ins, seen: ins.map(p => input(p, 'VCC')) } })
-  let kit: Kit, used: typeof all = []
+  let kit: Kit, used: typeof all = []; const level = between(name)
   const power = powered({ name, min: 2, max: 6, signals: all.flatMap(g => [g.out, ...g.ins]) }), outs = outputs(name, all.map(g => g.out), ONE_AMPS, ALL_AMPS)
   const live = () => !outs.burned && power.ok(kit)
   return {
@@ -32,8 +33,7 @@ const chip = (type: string): MakeModel => () => {
     tick(dt) {
       if (!outs.burned) power.tick(kit, dt)
       if (outs.burned || live()) outs.tick(dt)
-      if (live()) for (const g of used) for (const p of g.ins) if (kit.floating(p)) kit.trouble({ kind: 'floating', level: 'warn', pin: p, symptom: `Output ${g.out} of the ${name} cannot be trusted.`,
-        explain: kit.used(p) ? `Nothing holds its input ${p} at a steady voltage. If a button is on it, add a 10 kΩ resistor from ${p} to GND.` : `Nothing is connected to its input ${p}, so the gate has to guess. Connect it to a signal, to VCC or to GND.` })
+      if (live()) for (const g of used) { for (const p of g.ins) loose(kit, p, name, `Output ${g.out} of the ${name} cannot be trusted.`); level(kit, g.ins, dt) }
     },
     read: () => ({ broken: outs.burned || power.broken }),
     repair() { outs.repair(); power.repair(); kit.touch() },

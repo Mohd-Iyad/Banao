@@ -16,7 +16,7 @@ export function GoalDialog({ close }: { close: () => void }) {
   const was = project.peek().meta.goal ?? '', [text, setText] = useState(was)
   return <Dialog title="Write a goal" close={close}>
     <form onSubmit={e => { e.preventDefault(); setGoal(text); close() }}>
-      <p class="save-lead">Say what others should do with this circuit. It shows above the circuit, and it goes into the file when you click Export.</p>
+      <p class="save-lead">Say what others should do with this circuit. It shows above the circuit, and it goes into the file when you export it.</p>
       <label class="ex-goal-box">Goal<textarea rows={3} maxLength={LONGEST} value={text} placeholder="Make the LED blink faster when you turn the knob" onInput={e => setText(e.currentTarget.value)} /></label>
       <div class="ex-goal-acts"><button class="btn main" disabled={!text.trim() && !was}>{text.trim() || !was ? 'Show this goal' : 'Remove the goal'}</button><button type="button" class="btn" onClick={close}>Cancel</button></div>
     </form>

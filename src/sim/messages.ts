@@ -11,7 +11,7 @@ export type Job =
   | { do: 'measure'; project: Project; measure: Measure; controls: Controls }
   | { do: 'inspect'; project: Project }
 export type ToWorker =
-  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number; /** Another number is another circuit: what was kept is forgotten */ table: number }
+  | { do: 'run'; id: number; project: Project; program: Program | null; controls: Controls; speed: Speed; scope: ScopeSettings | null; logic: LogicSettings | null; probe: Ref | null; meter: [Ref, Ref] | null; hidden: boolean; seed: number; /** Another number is another circuit: what was kept is forgotten */ table: number }
   /** Somebody opens a page of the board */
   | { do: 'visit'; text: string }
   /** Somebody else sends a message to the board */
@@ -27,6 +27,7 @@ export type ToWorker =
   | { do: 'replace'; part: string }
   | { do: 'scope'; scope: ScopeSettings }
   | { do: 'logic'; logic: LogicSettings }
+  | { do: 'probe'; at: Ref | null }
   | { do: 'meter'; between: [Ref, Ref] | null }
   | { do: 'hidden'; hidden: boolean }
   | { do: 'job'; id: number; job: Job }

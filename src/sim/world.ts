@@ -15,12 +15,13 @@ import { createUno } from './board/uno'
 import type { Board, BoardHost, Cannot, PinDrive } from './board/types'
 import { Circuit, makeModels } from './electric'
 import { MessageServer, type Talk } from './mqtt'
-import { Troubles, cannotSolve, inCircuit, inspect } from './faults'
+import { Troubles, cannotSolve, neverRests, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
 import { Lines } from './lines'
 import { type Line, Logic } from './logic'
 import type { Fault, Frame, LogicSettings, PinState, ScopeSettings } from './protocol'
 import { Scope } from './scope'
+import { Tip } from './tip'
 
 export const HZ = 16_000_000
 const TICK = HZ / 200, US = HZ / 1e6
@@ -63,6 +64,7 @@ export class World {
   private pins: Record<string, { drive: PinDrive; high: boolean; since: number; up: number }> = {}
   private frameAt = 0
   private scope: Scope | null = null; private logic: Logic | null = null; private points: (Ref | null)[] = []
+  private tip: Tip | null = null; private tipAt: Ref | null = null
   private spikes = new Map<string, number>()
 
   constructor(readonly project: Project, program: Program | null, private options: WorldOptions = {}) {
@@ -104,7 +106,7 @@ export class World {
     }, this.models, { meter: meter?.between })
     if (charges) this.circuit.setCharges(charges)
     this.others = this.circuit.placed.some(x => x.model.react && x.model !== this.uno)
-    this.look(); this.show(); this.logic?.relink(this.lineOf())
+    this.look(); this.show(); this.logic?.relink(this.lineOf()); if (this.tipAt) this.tip?.relink(this.lineAt(this.tipAt))
   }
   /** Pins that listen to the circuit, or parts that react to it, need the circuit to be solved at once */
   private look() { this.quick = this.others || !!this.uno?.wired.some(p => p.drive.mode !== 'output') }
@@ -164,7 +166,7 @@ export class World {
 
   private onPin(pin: string, d: PinDrive, cycle: number) {
     const uno = this.uno!, x = this.pins[pin], c = cycle + this.lag, wired = !!uno.pin(pin).out
-    const seen = this.scope || this.logic; if (wired || seen) this.reach(c)
+    const seen = this.scope || this.logic || this.tip; if (wired || seen) this.reach(c)
     const was = x.drive; x.drive = d
     if (x.high) x.up += Math.max(0, c - x.since); x.since = Math.max(x.since, c); x.high = d.mode === 'input' ? uno.pin(pin).level : d.high
     uno.drive(pin, d); this.lookSoon()
@@ -333,20 +335,35 @@ export class World {
     if (any && this.circuit.dirty) this.settle()
     this.logic = any ? new Logic(this.lineOf(), this.spec.low, this.spec.high, this.at / HZ) : null
   }
+  /** Put the logic probe on a point, or take it away */
+  probeAt(r: Ref | null) {
+    this.reach(this.now); this.tipAt = r && this.nets.of(r) >= 0 ? r : null; this.show()
+    if (this.tipAt && this.circuit.dirty) this.settle()
+    this.tip = this.tipAt ? new Tip(this.lineAt(this.tipAt), () => this.supplyAt(this.tipAt!), this.at / HZ) : null
+  }
+  /** The volts that HIGH means at a point: the power of a chip or module on it, or else of the board, or else of the strongest supply */
+  private supplyAt(r: Ref): number {
+    const board = this.unoPart, own = (this.nets.groups[this.nets.of(r)] ?? []).map(x => partOf(this.project, splitRef(x)[0])).filter(x => x && x !== board && PARTS[x.type]?.pins.some(q => q.id === 'VCC') && PARTS[x.type].pins.some(q => q.id === 'GND') && PARTS[x.type].props.every(q => q.id !== 'ohms')).map(x => this.voltsAt(ref(x!.id, 'VCC')) - this.voltsAt(ref(x!.id, 'GND')))
+    const top = Math.max(0, ...own); if (top > 1) return top
+    const rail = board ? this.voltsAt(ref(board.id, this.spec.rail)) : 0; if (rail > 1) return rail
+    return Math.max(0, ...this.project.parts.filter(x => x.type === 'battery9v' || x.type === 'supply').map(x => this.voltsAt(ref(x.id, '+')) - this.voltsAt(ref(x.id, '-'))))
+  }
   /** How to read each point quickly, time after time */
   private lineOf(): (Line | null)[] {
-    const { circuit: c } = this
-    return this.points.map(r => { if (!r) return null; const n = c.nodeOf(c.nets.of(r)), pin = this.lonePin(this.nets.of(r)); return { read: n !== undefined ? () => c.v[n] : () => this.voltsAt(r), loose: () => n !== undefined ? c.floating(n) : !pin || this.pins[pin].drive.mode === 'input' } })
+    return this.points.map(r => r ? this.lineAt(r) : null)
+  }
+  private lineAt(r: Ref): Line {
+    const { circuit: c } = this, n = c.nodeOf(c.nets.of(r)), pin = this.lonePin(this.nets.of(r)); return { read: n !== undefined ? () => c.v[n] : () => this.voltsAt(r), loose: () => n !== undefined ? c.floating(n) : !pin || this.pins[pin].drive.mode === 'input' }
   }
   /** Tell the board which of its pins matter to somebody */
   private show() {
     if (!this.board) return
     const at = (r: Ref | null | undefined) => r ? (this.nets.groups[this.nets.of(r)] ?? []).map(splitRef).filter(([id]) => id === this.unoPart!.id).map(([, q]) => q) : []
-    this.board.show(new Set([this.scope?.set.a, this.scope?.set.b, ...this.points].flatMap(at)), new Set(this.uno!.wired.map(p => p.id)))
+    this.board.show(new Set([this.scope?.set.a, this.scope?.set.b, this.tipAt, ...this.points].flatMap(at)), new Set(this.uno!.wired.map(p => p.id)))
   }
 
   private watch(dt: number) {
-    this.logic?.add(dt, this.at / HZ)
+    this.logic?.add(dt, this.at / HZ); this.tip?.add(this.at / HZ)
     const s = this.scope; if (!s) return
     const g = s.set.ground ? this.voltsAt(s.set.ground) : 0
     s.add(dt, s.set.a ? this.voltsAt(s.set.a) - g : 0, s.set.b ? this.voltsAt(s.set.b) - g : 0)
@@ -364,7 +381,7 @@ export class World {
 
   faults(): Fault[] {
     if (this.stuck) return [...this.wiring.filter(f => f.kind === 'short'), cannotSolve()]
-    const now = this.troubles.list(this.t), ids = new Set(this.wiring.map(f => f.id))
+    const ring = this.circuit.restless, now = [...ring ? [neverRests(ring)] : [], ...this.troubles.list(this.t)], ids = new Set(this.wiring.map(f => f.id))
     // With the supply shorted, pins that do nothing are only a result of it
     const short = this.wiring.some(f => f.kind === 'short')
     return [...now.filter(f => !ids.has(f.id) && !(short && f.kind === 'floating')), ...this.wiring].sort((a, b) => +(b.kind === 'burned') - +(a.kind === 'burned') || +(b.level === 'part') - +(a.level === 'part'))
@@ -400,6 +417,7 @@ export class World {
     this.bytes = []; this.heard = false; this.frameAt = now
     const f: Frame = { t: this.t, speed: 1, line: this.line, trail: this.lines?.trail() ?? [], pins, parts, volts, wires: this.stuck ? {} : this.flow(into), amps: this.stuck ? {} : amps, serial, faults: this.faults() }
     if (this.scope) f.scope = this.scope.trace()
+    if (this.tip && !this.stuck) f.probe = this.tip.take(this.at / HZ)
     if (this.logic) f.logic = this.logic.take(this.at / HZ)
     return f
   }

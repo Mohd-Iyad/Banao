@@ -1,5 +1,5 @@
 // Turns the wiring into a circuit drawing: what goes where, which wires are drawn, and which points only share a name.
-import { isBoard, plusPins } from '../../parts/boards'
+import { isBoard, plusPins, isBread } from '../../parts/boards'
 import type { Defs } from '../../model/geometry'
 import { buildNets } from '../../model/nets'
 import { type Part, type Project, type Ref, partOf, ref } from '../../model/types'
@@ -43,7 +43,7 @@ function kinds(p: Project, defs: Defs, of: (r: Ref) => number, terms: Map<number
 interface Item { id: string; name: string; shape: Shape; /** Space it needs, from its own zero point */ room: Box; col: number; right: boolean; x: number; y: number; order: number }
 
 export function drawSchematic(p: Project, defs: Defs): Drawing {
-  const nets = buildNets(p, defs), of = nets.of, parts = p.parts.filter(x => defs[x.type] && x.type !== 'breadboard'), main = parts.find(x => isBoard(x.type))
+  const nets = buildNets(p, defs), of = nets.of, parts = p.parts.filter(x => defs[x.type] && !isBread(x.type)), main = parts.find(x => isBoard(x.type))
   // Which board pins are used: joined to anything but themselves
   const own = (part: Part) => { const seen = new Set<string>(), out: string[][] = []; for (const q of defs[part.type].pins) if (!seen.has(q.id)) { const g = defs[part.type].joined?.find(j => j.includes(q.id)) ?? [q.id]; g.forEach(x => seen.add(x)); out.push(g) } return out }
   const terms = new Map<number, number>()

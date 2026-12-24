@@ -7,6 +7,7 @@ import { PARTS } from '../parts'
 import { METAL } from '../parts/palette'
 import type { Spot } from './camera'
 import { LOOKS, type Puppet, type Stroke } from './looks'
+import { printed } from './looks'
 import { got, type Model } from './models'
 import { type Glow, type Paint, rgb, type Stage } from './stage'
 import { propsOf, same, stateOf } from './state'
@@ -76,6 +77,7 @@ class PartView implements Puppet {
     this.last = state; this.glows = []; this.group.updateMatrixWorld()
     for (const [, p] of this.paints) p.uniforms.uBurn.value = state.broken ? 1 : 0
     if (this.lead) (this.lead.material as Paint).uniforms.uBurn.value = state.broken ? .4 : 0
+    if (this.def.body?.print && !this.drawn) this.strokes([printed(this.def.body.print, this.def.pins.length)])
     LOOKS[this.type]?.(this, state, propsOf(part, this.def)); return true
   }
   turn(piece: string, degrees: number) { const o = this.pieces.get(piece); if (o) o.rotation.y = -degrees * Math.PI / 180 }

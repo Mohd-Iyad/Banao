@@ -1,17 +1,19 @@
 // What the meter shows. All the rules are here, so they can be tested without a page.
 import { isBoard, plusPins } from '../parts/boards'
 import { batch, computed, effect, signal } from '@preact/signals'
-import { faults, frame, nets, project, run } from '../app/store'
+import { faults, frame, instrumentsOpen, nets, project, run } from '../app/store'
 import type { Ref } from '../model/types'
-import { ref, splitRef } from '../model/types'
+import { partOf, ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
 import { sim } from '../sim/client'
 import type { MeasureResult } from '../sim/protocol'
+import { LIMITS } from '../sim/tip'
 import { groundPoint, islands, partPins } from './circuit'
 import { show } from './format'
 import { slow } from './steady'
+import { tab } from './tabs'
 
-export type Range = 'volts' | 'amps' | 'ohms' | 'beep'
+export type Range = 'volts' | 'amps' | 'ohms' | 'beep' | 'logic'
 export const range = signal<Range>('volts')
 /** Amps in place of a wire is a separate choice, because the meter then becomes part of the circuit */
 export const gap = signal(false)
@@ -105,14 +107,38 @@ function ohms(): Reading {
   if (beep) return open || r > JOINED ? { is: 'value', text: 'No beep', note: open ? 'There is no path between the two tips.' : `There is a path, but not a direct one: ${show(r, 'Ω')}.` } : { is: 'value', text: 'Beep!', note: 'The two tips are joined.' }
   return open ? { is: 'value', text: 'No path', note: 'Electricity cannot get from one tip to the other.' } : { is: 'value', text: show(r, 'Ω'), note: r <= 1 ? 'Almost nothing in the way: the two tips are joined.' : 'How much the circuit slows electricity down here.' }
 }
-export const reading = computed<Reading>(() => range.value === 'volts' ? volts() : range.value === 'amps' ? amps() : ohms())
+/** The logic probe: one tip, and the ground of the circuit */
+function logic(): Reading {
+  if (!known(red.value)) return none('Choose a point', 'Click Pick beside the red tip, then click a pin or hole.', 'red')
+  const wait = powerOn('HIGH and LOW') ?? stuck(); if (wait) return wait
+  const r = red.value, ground = groundPoint(project.value, PARTS), loose = 'Nothing holds this point HIGH or LOW, so a chip would have to guess.'
+  const pins = partPins(project.value, nets.value, r), alone = pins.length === 1 && !isBoard(partOf(project.value, splitRef(pins[0])[0])?.type)
+  if (!pins.length) return none('Not connected', 'The tip is in an empty row. No part or wire end is there.')
+  if (ground && circuits.value[nets.value.of(r)] !== circuits.value[nets.value.of(ground)]) return none('Not connected', 'This point is in a circuit of its own. Join its GND to the other GND.')
+  const p = slow.value?.probe; if (!p) return none('One moment', 'The probe is going onto the point.')
+  const now = show(p.volts, 'V'), low = show(p.supply * LIMITS.low, 'V'), high = show(p.supply * LIMITS.high, 'V')
+  switch (p.is) {
+    case 'dead': return none('No power', 'There is no voltage in this circuit to compare with. Is the supply on?')
+    case 'loose': return none('Not connected', alone ? 'Nothing is joined to this pin yet. Put a wire from it to another part, then look again.' : loose)
+    case 'changing': return { is: 'value', text: 'Changing', note: p.hz ? `It goes HIGH about ${often(p.hz)}.` : 'It goes HIGH and LOW again and again.' }
+    case 'between': return { is: 'value', text: 'In between', note: `${now} is too much for LOW and too little for HIGH, so a chip cannot be sure. Two outputs may push against each other, or resistors share the voltage.` }
+    case 'high': return { is: 'value', text: 'HIGH', note: `${now}. Here everything above ${high} is HIGH.` }
+    case 'low': return { is: 'value', text: 'LOW', note: `${now}. Here everything below ${low} is LOW.` }
+  }
+}
+/** "2 times a second", with only as many digits as can be trusted */
+export const often = (hz: number) => hz < 1.05 ? hz < .95 ? `every ${+(1 / hz).toPrecision(2)} seconds` : 'once a second' : `${(+hz.toPrecision(2)).toLocaleString('en')} times a second`
+export const reading = computed<Reading>(() => range.value === 'logic' ? logic() : range.value === 'volts' ? volts() : range.value === 'amps' ? amps() : ohms())
 /** True while the beep test finds a direct path */
 export const beeping = computed(() => range.value === 'beep' && reading.value.is === 'value' && reading.value.text === 'Beep!')
 
+/** Where the logic probe is now */
+const tipAt = computed(() => range.value === 'logic' && instrumentsOpen.value && tab.value === 'meter' && known(red.value) ? red.value : null)
 /** Keeps the simulation in step with the meter. Returns how to stop. */
 export function startMeter() {
-  let ticket = 0
+  let ticket = 0, probed: Ref | null = null
   const stops = [
+    effect(() => { const at = tipAt.value; if (at !== probed) sim.probe(probed = at) }),
     effect(() => { const on = ammeterIn.value; if (run.value === 'running') sim.ammeter(on ? [red.value!, black.value!] : null) }),
     effect(() => { const a = frame.value?.amps.meter; if (ammeterIn.value && run.value === 'running' && a !== undefined && Math.abs(a) > FUSE) fuseBlown.value = true }),
     effect(() => {
@@ -120,5 +146,5 @@ export function startMeter() {
       sim.measure(p, { kind: key.startsWith('beep') ? 'continuity' : 'ohms', a: red.value!, b: black.value! }).then(result => { if (mine === ticket) measured.value = { key, result } }, () => { if (mine === ticket) measured.value = { key, result: { ok: false, why: 'This did not work. Try again.' } } })
     }),
   ]
-  return () => { ticket++; stops.forEach(f => f()); if (ammeterIn.peek() && run.peek() === 'running') sim.ammeter(null) }
+  return () => { ticket++; stops.forEach(f => f()); if (probed) sim.probe(null); if (ammeterIn.peek() && run.peek() === 'running') sim.ammeter(null) }
 }

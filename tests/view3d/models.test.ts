@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PARTS } from '../../src/parts'
+import { fileOf } from '../../src/view3d/models'
 import { LOOKS, type Puppet } from '../../src/view3d/looks'
 
-interface Node { name: string; mesh?: number; children?: number[]; translation?: number[]; extras?: { part: string; contract: number } }
+interface Node { name: string; mesh?: number; children?: number[]; translation?: number[]; extras?: { part: string; contract: number; deck?: number } }
 interface Gltf { nodes: Node[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[]; buffers: { uri?: string }[]; images?: unknown[]; textures?: unknown[]; asset: { copyright: string } }
-const file = (type: string) => `public/models/${type}.glb`
+const file = (type: string) => `public/models/${fileOf(type)}.glb`
 const read = (type: string) => { const b = readFileSync(file(type)); return { bytes: b.length, text: b.toString('latin1'), json: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as Gltf } }
 const pieces = (g: Gltf) => new Set(g.nodes.map(n => n.name).filter(n => n.startsWith('state_')))
 
@@ -14,27 +15,32 @@ const BOARD = { triangles: 6000, kb: 80 }, MODULE = { triangles: 2500, kb: 40 },
 const MEGA = { triangles: 7000, kb: 80 }
 /** Nearly all of it is the list of its 17 buttons, each a piece that can go down */
 const REMOTE = { triangles: 2500, kb: 50 }
-const MODULES = ['breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'siggen', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain']
+/** 830 holes: twice the small breadboard */
+const LONG = { triangles: 3500, kb: 40 }
+const MODULES = ['switches8', 'breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'siggen', 'wordgen', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain']
 /** What must be able to move or glow */
 const MOVING: Record<string, string[]> = {
-  uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'], siggen: ['display', 'output', 'cut'],
+  uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'], siggen: ['display', 'output', 'cut'], wordgen: ['display', 'd0', 'd7', 'clk'],
   resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], ldr: ['on'], ir: ['on'],
   nano: ['ON', 'L', 'TX', 'RX'], mega: ['ON', 'L', 'TX', 'RX'], esp32: ['ON', 'L'], esp8266: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
   keypad: ['k1', 'kD'], remote: ['k0', 'send', 'eye'], lcd16: ['screen', 'display'], neopixel: ['p0', 'p7'], matrix: ['display'], stepper: ['shaft', 'c1', 'c4'], bluetooth: ['display', 'on', 'air', 'kF'],
+  hilo: ['knob', 'on'], clock: ['display', 'on', 'slot', 'knob'], switches8: ['display'], ledbar: ['display'], hc74: ['display'], cd4017: ['display'],
   joystick: ['stick'], fourdigit: ['display'], rtc: ['on'], rfid: ['card', 'tag', 'on'], sdcard: ['card', 'display'], tilt: ['arrow'], encoder: ['knob'], touch: ['touch', 'on'], sound: ['loud', 'on'], flame: ['fire', 'on'], rain: ['drop0', 'drop7', 'on'],
 }
 
 describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {
   it('exists, is small enough and stands alone', () => {
     expect(existsSync(file(type))).toBe(true)
-    const { bytes, text, json } = read(type), limit = type === 'mega' ? MEGA : ['uno', 'nano', 'esp32', 'esp8266'].includes(type) ? BOARD : type === 'remote' ? REMOTE : MODULES.includes(type) ? MODULE : SMALL
+    const { bytes, text, json } = read(type), limit = type === 'mega' ? MEGA : ['uno', 'nano', 'esp32', 'esp8266'].includes(type) ? BOARD : type === 'remote' ? REMOTE : type === 'breadboard63' ? LONG : MODULES.includes(type) ? MODULE : SMALL
     expect(json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].indices].count / 3, 0)).toBeLessThanOrEqual(limit.triangles)
     expect(bytes / 1024).toBeLessThanOrEqual(limit.kb)
     expect(json.buffers.some(b => b.uri)).toBe(false); expect(json.images ?? json.textures).toBeUndefined(); expect(text).not.toMatch(/https?:|file:|arduino/i)
-    expect(json.nodes[0].extras).toMatchObject({ part: type, contract: 1 }); expect(json.asset.copyright).toMatch(/Banao.*GPL-3.0/)
+    expect(json.nodes[0].extras).toMatchObject({ part: fileOf(type), contract: 1 }); expect(json.asset.copyright).toMatch(/Banao.*GPL-3.0/)
   })
   it('has every pin where the drawing has it', () => {
     const at = new Map(read(type).json.nodes.filter(n => n.name.startsWith('pin_')).map(n => [n.name.slice(4), n.translation!]))
+    // A shared body takes the places from the part
+    if (read(type).json.nodes[0].extras!.deck !== undefined) { expect(at.size).toBe(0); return }
     expect(at.size).toBe(def.pins.length)
     for (const p of def.pins) { const q = at.get(p.id)!; expect(Math.hypot(q[0] / .00254 - p.at[0], q[2] / .00254 - p.at[1]), p.id).toBeLessThan(.05) }
   })
@@ -46,4 +52,4 @@ describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (
     for (const n of asked) expect(have).toContain(n)
   })
 })
-it('has no model without a part', () => { for (const f of readdirSync('public/models')) expect(Object.keys(PARTS)).toContain(f.replace('.glb', '')) })
+it('has no model without a part', () => { for (const f of readdirSync('public/models')) expect(Object.keys(PARTS).map(fileOf)).toContain(f.replace('.glb', '')) })

@@ -20,7 +20,10 @@ export const MODELS: Record<string, [Size, string]> = {
   joystick: ['module', SALLU], fourdigit: ['module', SALLU], rtc: ['module', SALLU], rfid: ['module', SALLU], tilt: ['module', SALLU],
   hc595: ['small', IYAD], timer555: ['small', IYAD], hc08: ['small', IYAD], hc32: ['small', IYAD], hc04: ['small', IYAD], hc00: ['small', IYAD], hc86: ['small', IYAD], zener: ['small', IYAD], reg7805: ['small', IYAD], lm317: ['small', IYAD],
   sdcard: ['module', IYAD],
-  dht22: ['small', IYAD], encoder: ['small', IYAD], touch: ['small', IYAD], sound: ['module', IYAD], flame: ['small', IYAD], rain: ['module', IYAD], siggen: ['module', IYAD],
+  dht22: ['small', IYAD], encoder: ['small', IYAD], touch: ['small', IYAD], sound: ['module', IYAD], flame: ['small', IYAD], rain: ['module', IYAD], siggen: ['module', IYAD], wordgen: ['module', IYAD],
+  breadboard63: ['module', IYAD], ledbar: ['small', IYAD], switches8: ['small', IYAD],
+  // One model for several parts: chips with 14 and 16 legs, and the small boards with three pins
+  dip14: ['small', IYAD], dip16: ['small', IYAD], board3: ['small', IYAD],
 }
 
 /** Models that may be larger than their group. Each needs a reason, and the build prints it every time. */

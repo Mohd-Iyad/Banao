@@ -4,6 +4,8 @@ import type { Part, Project } from '../model/types'
 import { espPin, ESP8266_GPIO, SPECS } from '../sim/board/specs'
 
 export const isBoard = (type: string | undefined): type is BoardType => !!type && Object.hasOwn(SPECS, type)
+/** Boards full of holes. They only join, so everything that looks for real parts leaves them out. */
+export const isBread = (type: string | undefined): boolean => type === 'breadboard' || type === 'breadboard63'
 /** Only the first board runs the code */
 export const boardOf = (p: Project): Part | undefined => p.parts.find(x => isBoard(x.type))
 export const boardType = (p: Project): BoardType => (boardOf(p)?.type ?? 'uno') as BoardType

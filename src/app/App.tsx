@@ -32,7 +32,7 @@ export function App() {
     }
     addEventListener('keydown', key, true); return () => { removeEventListener('keydown', key, true); stops.forEach(f => f()) }
   }, [])
-  useEffect(() => { document.title = s === 'lesson' && l ? `${l.title} - Banao` : s === 'bench' ? 'Workbench - Banao' : s === 'lessons' ? 'Workshop - Banao' : s === 'credits' ? 'Credits - Banao' : s === 'organise' ? 'Plan a workshop - Banao' : 'Banao: build and code circuits' }, [s, l])
+  useEffect(() => { document.title = s === 'lesson' && l ? `${l.title} - Banao` : s === 'bench' ? 'Workbench - Banao' : s === 'lessons' ? 'Lessons - Banao' : s === 'credits' ? 'Credits - Banao' : s === 'organise' ? 'Plan a workshop - Banao' : 'Banao: build and code circuits' }, [s, l])
   return <>
     {open && (s === 'hello' ? <Home /> : <div class="app">
       <TopBar />
