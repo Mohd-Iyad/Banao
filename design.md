@@ -192,6 +192,7 @@ What there is stands in the middle as one group, with its heading above it. The 
 - Back is at the top left of a page. What leads onward is on the right.
 - Back leads to the page somebody came from, at the same height, and its button says which one. Planning and the credits are reached from several pages, so they remember it.
 - Coming back from a lesson shows the card of that lesson.
+- Every page has the same thin bar with only the logo and the name of the page. The big title, the texts and the buttons stand below it. No page gets a header of its own.
 - Whatever opens on top of a page, such as a printed sheet or a live class, is a step of its own: the browser's Back button closes only that, and a reload keeps it.
 - A ready-made choice never takes away somebody's own choice without a way back.
 - Every page outside the simulator has the same footer as the home page.
@@ -223,7 +224,7 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - The certificate comes by itself on the student's screen, or waits for a button if the organiser prefers that.
 - The site sends no emails, because that needs an outside service. The organiser gets buttons that open their own mail program or WhatsApp with the message already written, and a button that copies it. The text can be changed.
 - The certificate of Banao is always there. An organiser can use a picture of their own instead and click the place where the name goes. The picture is made smaller in the browser before it is sent.
-- Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days. The page has the bold look, with one yellow button to print or save, and a way on to Banao. The look never touches the certificate itself, on the screen or on paper.
+- Each certificate has a page of its own, `certificate.html`, which also opens on phones. The link has 16 random letters and works for 60 days. The page is laid out like planning: the same bar, Back, title, 400 px panel and footer. The look never touches the certificate itself, on the screen or on paper. **[You]**
 - The email and the number are seen only by the organiser and are deleted when the class ends. The name on the certificate, the workshop, the lessons and the date stay for the 60 days. **[Call]**
 
 ### Sizes of the panels [You]

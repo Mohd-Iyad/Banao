@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.2.1.
+Last updated: 24 December 2026, version 1.2.2.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.2.1 |
+| Version | 1.2.2 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -370,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 1.2.2 | The owner found the certificate page of 1.2.1 out of place: a header of its own, and a certificate that was too big. It was drawn again as a draft with the measures of the planning page, approved, and built in. The page name in the top bar is level with the logo on every page |
 | 24 December | Mohammed Iyad | Version 1.2.1 | The page behind the link of a certificate (`src/cert.tsx`, `src/cert.css`) has the bold look: a blue top, one yellow button, an ink frame, and a link to Banao. The certificate itself is unchanged, and its print no longer has a white strip on the left. New credit line in the footer, chosen by the owner |
 | 24 December | Mohammed Iyad | Version 1.2.0 | Phones get a page of their own, `phone.html` with `src/phone`, in the bold look: a yellow button wakes an LED, a motor and a screen one by one, and a second button sends the link to a computer. It is about 240 KB and loads nothing of the simulator. The links of classes and circuits keep working through it. A walk as a student and as an organiser found more spots like the Back button, now fixed: coming back from a lesson lost the place in the list, the workbench had no Back button, the browser's Back left planning from a sheet or a class, a reload closed the class and Build it for real, a ready-made set wiped out an own choice, and an organiser who tried a plan kept seeing only its lessons. Tests: `tests/app/phone.test.ts` |
 | 24 December | Mohammed Iyad | Version 1.1.0 | Back from planning and the credits goes to the page somebody came from, at the same height. Pop-ups, instruments, sensors and fields follow the bold look. It came out together with 1.0.0 |

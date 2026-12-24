@@ -1,0 +1,2 @@
+/** The button with the arrow to the left. It knows nothing of the pages, so the page of a certificate can use it too. */
+export const BackButton = ({ to, go, small }: { to: string; go: () => void; small?: boolean }) => <button type="button" class={`btn back${small ? ' small' : ''}`} onClick={go}><svg viewBox="0 0 12 20" width="9" height="15" aria-hidden="true"><path d="M10 3 3 10l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>{to}</button>
