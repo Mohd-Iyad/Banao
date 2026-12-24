@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 0.9.1.
+Last updated: 24 December 2026, version 0.9.2.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 0.9.1 |
+| Version | 0.9.2 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -370,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 0.9.2 | The owner's browser still showed 0.2.2. The offline copy waited for every Banao tab to close before it changed to a new version, so with two tabs it never did. Now a new version takes over at once, and an old tab keeps the pieces it still needs. Tested from the published 0.2.2 and 0.9.1, with one tab and with two (`tests/save/update.test.ts`) |
 | 24 December | Mohammed Iyad | Version 0.9.1 | The owner's film showed a blink that ran too fast: after 2^31 clock cycles, 2 minutes 14 seconds, a held-back interrupt became a very long burst. Fixed in `src/sim/board/core.ts`, with a test that starts a chip late (`tests/sim/long.test.ts`). Wiring steps name the parts and what a wire is for. Name page and workshop page stand in the middle, footer at the bottom. A second board asks which one to use. Planning a workshop and Banao Pro are one page, and an organiser code is early access. The footer credit now reads "Designed & Developed by Mohd Iyad · Additional Testing by Salsabeel K." Join a class by code from the home page, Leave the class, back buttons on the left, the same footer on every page, and a project name that looks like a box with a cross to clear it. |
 | 24 December | Mohammed Iyad | Version 0.9.0 | Three inspections of the whole site (workbench, lessons, speed) and their fixes: 17 bugs, smooth panel dragging (slowest frames 50-83 ms before, 17 ms now), home page opens without waiting for the 3D files. Certificates only from an organiser, with own picture, email and WhatsApp messages and a page for phones. Working parts on the home page, a lamp for a finished lesson, new Banao Pro section. After the owner played a class as a student: no step can be skipped or done for the student, a tick needs every step, a workshop counts only the chosen lessons, the last one leads to the certificate, and "Ask your teacher" no longer covers that button. Six planned features in Banao Pro. The organiser's picture is deleted with the class when no certificate uses it. Not tested: Firefox, a real printer, a screen reader, real students |
 | 24 December | Mohammed Iyad | Version 0.8.1 | The panels can be resized by dragging the line between them: lesson, parts, code, blocks, sensors and instruments [src/app/Sizer.tsx, sizes.ts]. The sizes stay on the computer, and the circuit always keeps 320 pixels. The blue outline is drawn inside the box it means, always 3 pixels thick, and follows the edge of a part closely [src/guide]. In 3D, wires no longer go through parts or other wires: they find a way over them or round them. In the examples 129 places touched before, and none do now [src/view3d/ways.ts, tests/view3d/clash.ts]. The Banao Pro card shows the real class page and has one button that writes an email; it promises only what exists, with no countdown and no invented numbers [src/organise/Pro.tsx] |

@@ -44,12 +44,14 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const todo = FILES.filter(f => !later(f[0])); let failed = ''
   await Promise.all(Array.from({ length: 4 }, async () => { for (let f; !failed && (f = todo.pop());) { const why = await get(f); if (why) failed = `${f[0]}: ${why}` } }))
   if (failed) throw new Error(failed) // the browser tries again next time; what arrived is kept
-  // Whoever has the page open already has this build, so nothing changes under them. Otherwise wait until every tab is closed.
-  if (await (await caches.open(NOTES)).match(NEWER).then(r => r ? r.text() : '') === BUILD) await self.skipWaiting()
+  // Never wait for old tabs to close: with two of them open a browser once stayed on an old version for good.
+  // The old tabs go on with what they have, see `leftover`.
+  await self.skipWaiting()
 })()))
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  const c = await caches.open(STORE), mine = new Set(FILES.map(keyOf))
-  for (const r of await c.keys()) if (!mine.has(r.url)) await c.delete(r)
+  const c = await caches.open(STORE), mine = new Set(FILES.map(keyOf)), open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length > 0
+  // An open tab may be from the build before. It still needs the pieces that it has not used yet, and the server no longer has them.
+  for (const r of await c.keys()) if (!mine.has(r.url) && !(open && lasting(r.url.slice(at.length)))) await c.delete(r)
   await setNewer(''); await self.clients.claim()
 })()))
 
@@ -59,13 +61,11 @@ async function page(e) {
   const back = async () => { const r = await mine(); if (r && await newerBuild()) await setNewer(''); return r }
   const online = fetch(at, { cache: 'no-cache' }).then(async r => { const text = r.ok ? await r.text() : ''; return { text, build: buildOf(text), headers: r.headers } })
   const quick = await Promise.race([online.catch(() => null), new Promise(done => setTimeout(done, FALLBACK_AFTER, null))])
+  if (!quick?.build) e.waitUntil(self.registration.update().catch(() => {})) // the next opening should not be old as well
   if (!quick?.build) return await back() ?? fetch(e.request)
   if (quick.build !== BUILD) {
-    const others = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.id !== e.resultingClientId)
-    const stay = others.length && !await newerBuild() // another tab is in the middle of something: stay on one build
-    if (!stay) await setNewer(quick.build) // before the update, which looks at it when it is done
+    await setNewer(quick.build)
     e.waitUntil(self.registration.update().catch(() => {}))
-    if (stay) return await mine() ?? fetch(e.request)
   } else if (await newerBuild()) await setNewer('')
   return new Response(quick.text, { headers: { 'content-type': 'text/html; charset=utf-8' } })
 }
@@ -76,12 +76,15 @@ async function file(e, f) {
   const answer = await fetch(e.request); if (answer.ok && !answer.redirected) e.waitUntil(keep(f, answer.clone()))
   return answer
 }
+/** A piece of the page from an earlier build, for a tab that was open before this worker came */
+const leftover = async e => await (await caches.open(STORE)).match(e.request.url.split('?')[0], { ignoreSearch: true }) ?? fetch(e.request)
 self.addEventListener('fetch', e => {
   const { method, url, mode, headers } = e.request
   if (method !== 'GET' || !url.startsWith(at) || headers.has('range')) return
   const path = decodeURIComponent(new URL(url).pathname.slice(new URL(at).pathname.length))
   if (mode === 'navigate' && (path === '' || path === 'index.html')) e.respondWith(page(e))
   else if (known.has(path) && !new URL(url).search) e.respondWith(file(e, known.get(path)))
+  else if (lasting(path)) e.respondWith(leftover(e))
 })
 
 // The page asks for one file at a time, so that it can show real progress

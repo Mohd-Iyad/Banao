@@ -4,6 +4,9 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '0.9.2', date: '24 December 2026', news: [
+    'A new version of Banao now arrives by itself. Before, a browser with two Banao tabs could stay on an old version for good',
+  ] },
   { n: '0.9.1', date: '24 December 2026', news: [
     'A circuit keeps its speed however long it runs. Before, a blink became too fast after about two minutes',
     'Every step of a lesson is done by hand: nothing can be skipped or filled in, and the help explains instead',
