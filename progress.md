@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 24 December 2026, version 1.3.0.
+Last updated: 24 December 2026, version 1.5.0.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.3.0 |
+| Version | 1.5.0 |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 69, counting the boards and the breadboard. Each has a drawing and a 3D model |
@@ -370,6 +370,7 @@ All on 23 December 2026, except the rows that say 24 December. Newest first.
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 24 December | Mohammed Iyad | Version 1.5.0 | A teacher's own circuits in a class or a workshop, asked for by the owner. On the planning page a teacher adds up to 5 projects, from My projects or a .banao file, each with a name, a task and a tick for "Students make the wires themselves" (`src/organise/OwnCircuits.tsx`). `src/lessons/own.ts` turns each one into an ordinary lesson: Build with one task for every wire, Run, and Your task, which the student ends with a button because Banao cannot check it. Ticks, the list of students, help, printed answers and certificates work as for every lesson. The server keeps the files beside the class, so that the class itself stays small. The link for a group carries the circuits inside it and warns when it gets long. Also fixed: the last button of a class without certificates said Get your certificate. Walked through as teacher and student, with a circuit without a board and one with 18 wires. Tests: `tests/live/own.test.ts` |
 | 24 December | Mohammed Iyad | Version 1.3.0 | The owner asked how to share certificates that already carry each student's name. The certificate sheet of a class now gives the names as a CSV file, takes a ZIP or single pictures back, matches them by name or number and shows every match before anything is given (`src/live/EachOwn.tsx`, `names.ts`, `zip.ts`; PNG, JPG and WebP, no PDF). A class can be without certificates. An ended class keeps its lessons, by link for 60 days. The help box stands above the footer. The top bar has page buttons and a menu (`src/app/SiteNav.tsx`), the loading wire wriggles, and the phone page has its wires in order. Both the site and `api/banao.mjs` changed. Not tried yet: a real phone, real Canva files, a real printer. Tests: `tests/live/classes.test.ts`, `tests/live/names.test.ts` |
 | 24 December | Mohammed Iyad | Version 1.2.3 | Two faults the owner saw in a picture: the ticks on finished lessons were white on white since 1.0.0, and the button Show all lessons touched the card below it |
 | 24 December | Mohammed Iyad | Version 1.2.2 | The owner found the certificate page of 1.2.1 out of place: a header of its own, and a certificate that was too big. It was drawn again as a draft with the measures of the planning page, approved, and built in. The page name in the top bar is level with the logo on every page |

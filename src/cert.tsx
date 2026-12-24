@@ -9,6 +9,7 @@ import { SiteNav } from './app/SiteNav'
 import { VersionName } from './app/VersionName'
 import { LESSONS } from './lessons/data'
 import { ask, why } from './live/ask'
+import { ownStub } from './share/own'
 import { Certificate, longDate, OwnCertificate, WholeCertificate } from './organise/Certificate'
 import './styles/fonts.css'
 import './styles/tokens.css'
@@ -29,7 +30,7 @@ function Page() {
       <div class="toprow"><BackButton to="Home page" go={home} /></div>
       {g ? <>
         <div class="org-head"><div><h2>Well done, {g.name}!</h2><p>You finished {g.title || 'all the lessons'}. This certificate is yours to keep.</p></div></div>
-        <div class="org-cols"><div class="cert-paper">{g.sheet ? <WholeCertificate name={g.name} src={g.sheet} /> : g.paper ? <OwnCertificate name={g.name} paper={g.paper} /> : <Certificate name={g.name} title={g.title} lessons={g.ids.flatMap(i => LESSONS.find(l => l.id === i) ?? [])} date={longDate(new Date(g.date))} />}</div>
+        <div class="org-cols"><div class="cert-paper">{g.sheet ? <WholeCertificate name={g.name} src={g.sheet} /> : g.paper ? <OwnCertificate name={g.name} paper={g.paper} /> : <Certificate name={g.name} title={g.title} lessons={g.ids.flatMap(i => { const c = g.own?.find(c => c.id === i); return c ? ownStub(c) : LESSONS.find(l => l.id === i) ?? [] })} date={longDate(new Date(g.date))} />}</div>
           <aside class="org-plan cert-keep"><h3>Keep your certificate</h3><button type="button" class="btn main" onClick={() => print()}>Print or save as PDF</button><p>To save it, choose <b>Save as PDF</b> in the window that opens.</p>
             <h3>Nothing happens?</h3><p>Open this page in Chrome or Safari. Some chat apps cannot print.</p></aside></div>
       </> : <div class="org-head"><div role={no ? 'alert' : 'status'}><h2>{no ? 'No certificate here' : 'Opening your certificate...'}</h2>{no && <p>{why(no)}</p>}{no && no !== 'nocert' && <button type="button" class="btn main cert-again" onClick={() => setN(n + 1)}>Try again</button>}</div></div>}

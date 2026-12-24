@@ -3,7 +3,7 @@ import { effect, signal } from '@preact/signals'
 import { emptyProject, type Project } from '../model/types'
 import { closeLesson, openLesson, own } from '../lessons/controller'
 import type { LessonState } from '../lessons/engine'
-import { at, doneIds, lessons, plan } from '../lessons/state'
+import { at, doneIds, lessonOf, plan } from '../lessons/state'
 import { allowed } from '../organise/access'
 import { backToClass, seat, stepAside } from '../live/student'
 import type { Place } from './SiteNav'
@@ -102,7 +102,7 @@ export function begin() {
   restoring = false; inHistory = true
   if (t?.screen === 'organise') goOrganise()
   else if (!t?.who || t.screen === 'hello') screen.value = 'hello'
-  else if (t.screen === 'lesson' && t.lesson && lessons.peek().some(l => l.id === t.lesson)) goLesson(t.lesson)
+  else if (t.screen === 'lesson' && t.lesson && lessonOf(t.lesson)) goLesson(t.lesson)
   else if (t.screen === 'bench') goBench()
   else if (t.screen === 'real') { goBench(); goReal() }
   else if (t.screen === 'credits') goCredits()

@@ -3,8 +3,9 @@
 // Only a certificate stays for 60 days, so that its link works: the name on it, the workshop, the lessons and the date.
 // The list of lessons stays as long, without anybody's name, so that the link of a class still leads to its lessons.
 import type { Answer } from '../src/organise/codes'
+import { cleanOwn, type OwnCircuit } from '../src/share/own'
 
-export interface LivePlan { title: string; ids: string[]; when: string; where: string; /** Without certificates, for an ordinary lesson at school */ plain?: true }
+export interface LivePlan { title: string; ids: string[]; when: string; where: string; /** Without certificates, for an ordinary lesson at school */ plain?: true; /** Circuits of the teacher. Their ids stand in `ids`. The files are kept beside the class, because the class itself is read all the time. */ own?: OwnCircuit[] }
 /** What a student's page sends. `stay` is how many seconds they have been on this step. */
 export interface Beat { name: string; lesson: string | null; step: number; of: number; stay: number; done: string[]; help: boolean }
 export interface Student extends Beat { id: string; seen: number }
@@ -13,7 +14,7 @@ export interface Claim { name: string; email: string; phone: string; /** The cer
 /** The organiser's own picture, and where the name goes on it: `x` and `y` are the middle of the name, `size` its height, all in hundredths of the width or height */
 export interface Place { x: number; y: number; size: number; color: string }
 export interface Paper extends Place { src: string }
-export interface Given { name: string; title: string; ids: string[]; date: string; paper?: Paper; /** A whole certificate: the name is already on the picture */ sheet?: string }
+export interface Given { name: string; title: string; ids: string[]; date: string; paper?: Paper; /** A whole certificate: the name is already on the picture */ sheet?: string; /** The teacher's own circuits, by name */ own?: { id: string; title: string; shows: string[] }[] }
 interface Klass { print: string; secret: string; plan: LivePlan; v: number; ends: number; out: string[]; /** Certificates wait for the organiser */ hold?: boolean; /** Has an own picture */ own?: boolean }
 export type Command = (string | number)[]
 /** Runs commands of Redis, all in one trip, and gives back one result for each */
@@ -40,8 +41,8 @@ const part = (x: unknown, least: number, most: number, other: number) => typeof 
 const cleanPlace = (x: unknown): Place => { const p = (x ?? {}) as Record<string, unknown>; return { x: part(p.x, 5, 95, 50), y: part(p.y, 5, 95, 50), size: part(p.size, 2, 12, 5), color: COLORS.find(c => c === p.color) ?? COLORS[0] } }
 const picture = (x: unknown, most = MOST_PICTURE) => typeof x === 'string' && x.length <= most && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(x) ? x : ''
 export function cleanPlan(x: unknown): LivePlan | null {
-  const p = (x ?? {}) as Record<string, unknown>, chosen = ids(p.ids); if (!chosen.length) return null
-  return { title: words(p.title, 80), ids: chosen, when: typeof p.when === 'string' && /^(\d{4}-\d\d-\d\d)?(T\d\d:\d\d)?$/.test(p.when) ? p.when : '', where: words(p.where, 80), ...(p.plain === true && { plain: true as const }) }
+  const p = (x ?? {}) as Record<string, unknown>, asked = ids(p.ids), own = cleanOwn(p.own, asked), chosen = asked.filter(i => !i.startsWith('own-') || own.some(c => c.id === i)); if (!chosen.length) return null
+  return { title: words(p.title, 80), ids: chosen, when: typeof p.when === 'string' && /^(\d{4}-\d\d-\d\d)?(T\d\d:\d\d)?$/.test(p.when) ? p.when : '', where: words(p.where, 80), ...(p.plain === true && { plain: true as const }), ...(own.length && { own }) }
 }
 /** Two days after the workshop, at least three days from now, and never more than sixty */
 export function endOf(plan: LivePlan, now: number): number {
@@ -56,12 +57,27 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
   const save = (id: string, k: Klass): Command => ['SET', `class:${id}`, JSON.stringify(k), 'EX', Math.max(60, Math.ceil((k.ends - now) / 1000))]
   const seconds = (k: Klass) => Math.max(60, Math.ceil((k.ends - now) / 1000))
 
+  const filesKey = (id: string) => `files:${id}`
+  /** The plan with the files of the teacher's circuits, for whoever is going to open them */
+  const whole = async (id: string, p: LivePlan): Promise<LivePlan> => {
+    if (!p.own) return p
+    const [t] = await w.db([['GET', filesKey(id)]]), files = typeof t === 'string' ? JSON.parse(t) as Record<string, string> : {}
+    return { ...p, own: p.own.map(c => ({ ...c, file: files[c.id] })) }
+  }
+  /** Takes the files out of a new plan. A circuit that the class had before may come without its file. Null if one is missing. */
+  const unpack = async (id: string | null, p: LivePlan): Promise<{ plan: LivePlan; files: Record<string, string> } | null> => {
+    if (!p.own) return { plan: p, files: {} }
+    const [t] = id && p.own.some(c => !c.file) ? await w.db([['GET', filesKey(id)]]) : [], old = typeof t === 'string' ? JSON.parse(t) as Record<string, string> : {}, files: Record<string, string> = {}
+    for (const c of p.own) { const f = c.file ?? old[c.id]; if (!f) return null; files[c.id] = f }
+    return { plan: { ...p, own: p.own.map(({ file: _, ...c }) => c) }, files }
+  }
+  const keep = (id: string, k: Klass, files: Record<string, string>): Command => Object.keys(files).length ? ['SET', filesKey(id), JSON.stringify(files), 'EX', seconds(k) + KEEP_DAYS * 86_400] : ['DEL', filesKey(id)]
   const after = (id: string, k: Klass): Command => ['SET', `after:${id}`, JSON.stringify(k.plan), 'EX', seconds(k) + KEEP_DAYS * 86_400]
   const sheet = (id: string, student: string) => `sheet:${id}:${student}`
   const claims = (id: string) => `claims:${id}`, finished = (s: { done: string[] }, k: Klass) => k.plan.ids.every(i => s.done.includes(i))
   /** Makes the certificate, or writes a new name on the one that was given before. The link stays the same. */
   const give = async (id: string, k: Klass, student: string, c: Claim): Promise<Claim> => {
-    const made = { ...c, code: c.code ?? random(16) }, g = { name: c.name, title: k.plan.title, ids: k.plan.ids, date: new Date(now).toISOString(), from: id, ...(c.sheet && { student }) }
+    const made = { ...c, code: c.code ?? random(16) }, g = { name: c.name, title: k.plan.title, ids: k.plan.ids, date: new Date(now).toISOString(), from: id, ...(k.plan.own && { own: k.plan.own.map(({ id, title, shows }) => ({ id, title, shows })) }), ...(c.sheet && { student }) }
     await w.db([...(c.sheet ? [['EXPIRE', sheet(id, student), KEEP_DAYS * 86_400]] : []), ['SET', `given:${made.code}`, JSON.stringify(g), 'EX', KEEP_DAYS * 86_400], ['HSET', claims(id), student, JSON.stringify(made)], ['EXPIRE', claims(id), seconds(k)], ['EXPIRE', `paper:${id}`, KEEP_DAYS * 86_400]])
     return made
   }
@@ -84,9 +100,9 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
 
   // ---- Students
   if (q.do === 'look') {
-    const c = await load(); if (c) return yes({ plan: c[1].plan, v: c[1].v })
+    const c = await load(); if (c) return yes({ plan: await whole(c[0], c[1].plan), v: c[1].v })
     const [t] = typeof q.id === 'string' && /^[A-Z0-9]{6}$/.test(q.id) ? await w.db([['GET', `after:${q.id}`]]) : []
-    return typeof t === 'string' ? yes({ plan: JSON.parse(t), v: 0, ended: true }) : no(404, 'gone')
+    return typeof t === 'string' ? yes({ plan: await whole(String(q.id), JSON.parse(t) as LivePlan), v: 0, ended: true }) : no(404, 'gone')
   }
   if (q.do === 'claim') {
     if (await often('claim', 400)) return no(429, 'wait')
@@ -113,7 +129,7 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
     await w.db([['HSET', `students:${id}`, me.split('.')[0], JSON.stringify(s)], ...(q.do === 'join' ? [['EXPIRE', `students:${id}`, seconds(k)]] : [])])
     // The certificate may have been given in the meantime
     const [t] = finished(s, k) ? await w.db([['HGET', claims(id), me.split('.')[0]]]) : [], cert = typeof t === 'string' ? (JSON.parse(t) as Claim).code : undefined
-    return yes({ ...(q.do === 'join' && { me }), v: k.v, ...(q.v !== k.v && { plan: k.plan }), ...(cert && !k.plan.plain && { cert }) })
+    return yes({ ...(q.do === 'join' && { me }), v: k.v, ...(q.v !== k.v && { plan: await whole(id, k.plan) }), ...(cert && !k.plan.plain && { cert }) })
   }
 
   // ---- The organiser
@@ -127,10 +143,10 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
     return yes({ classes: found.flatMap(([id], i) => { const t = rows[i]; if (typeof t !== 'string') return []; const k = JSON.parse(t) as Klass; return [{ id, plan: k.plan, ends: k.ends }] }) })
   }
   if (q.do === 'create') {
-    const plan = cleanPlan(q.plan); if (!plan) return no(400, 'plan')
-    const [n] = await w.db([['HLEN', `mine:${print}`]]); if (Number(n) >= MOST_CLASSES) return no(409, 'many')
+    const clean = cleanPlan(q.plan), got = clean && await unpack(null, clean); if (!clean) return no(400, 'plan'); if (!got) return no(400, 'circuit')
+    const plan = got.plan, [n] = await w.db([['HLEN', `mine:${print}`]]); if (Number(n) >= MOST_CLASSES) return no(409, 'many')
     const id = random(6), k: Klass = { print, secret: random(24), plan, v: 1, ends: endOf(plan, now), out: [] }
-    const [made] = await w.db([[...save(id, k), 'NX'], after(id, k), ['HSET', `mine:${print}`, id, now], ['EXPIRE', `mine:${print}`, 70 * 86_400]])
+    const [made] = await w.db([[...save(id, k), 'NX'], after(id, k), ...(plan.own ? [keep(id, k, got.files)] : []), ['HSET', `mine:${print}`, id, now], ['EXPIRE', `mine:${print}`, 70 * 86_400]])
     return made ? yes({ id, plan, v: 1, ends: k.ends }) : no(503, 'again')
   }
   const c = await load(); if (!c || c[1].print !== print) return no(404, 'gone')
@@ -140,8 +156,8 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
     return yes({ now, plan: k.plan, v: k.v, ends: k.ends, hold: !!k.hold, own: !!k.own, claims: Object.fromEntries(pairs(asked).map(([s, t]) => [s, JSON.parse(t) as Claim])), students: pairs(flat).filter(([s]) => !k.out.includes(s)).map(([s, t]) => ({ id: s, ...JSON.parse(t) as Omit<Student, 'id'> })) })
   }
   if (q.do === 'change') {
-    const plan = cleanPlan(q.plan); if (!plan) return no(400, 'plan')
-    k.plan = plan; k.v++; k.ends = Math.max(k.ends, endOf(plan, now)); await w.db([save(id, k), after(id, k), ['EXPIRE', `students:${id}`, seconds(k)], ['EXPIRE', claims(id), seconds(k)]]); return yes({ plan, v: k.v, ends: k.ends })
+    const clean = cleanPlan(q.plan), got = clean && await unpack(id, clean); if (!clean) return no(400, 'plan'); if (!got) return no(400, 'circuit')
+    const plan = got.plan; k.plan = plan; k.v++; k.ends = Math.max(k.ends, endOf(plan, now)); await w.db([save(id, k), after(id, k), keep(id, k, got.files), ['EXPIRE', `students:${id}`, seconds(k)], ['EXPIRE', claims(id), seconds(k)]]); return yes({ plan, v: k.v, ends: k.ends })
   }
   if (q.do === 'remove') {
     const s = typeof q.student === 'string' && /^[A-Z0-9]{8}$/.test(q.student) ? q.student : ''; if (!s) return no(400, 'who')
@@ -176,7 +192,7 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
   if (q.do === 'end') {
     // The organiser's picture is by far the largest thing kept: it stays only if there is a certificate that shows it
     const [asked] = await w.db([['HGETALL', claims(id)]]), all = pairs(asked).map(([s, t]) => [s, JSON.parse(t) as Claim] as const), given = all.some(([, c]) => c.code), unused = all.filter(([, c]) => c.sheet && !c.code).map(([s]) => sheet(id, s))
-    await w.db([['DEL', `class:${id}`, `students:${id}`, claims(id), ...unused, ...(given ? [] : [`paper:${id}`])], after(id, { ...k, ends: now }), ['HDEL', `mine:${print}`, id], ...(given ? [['EXPIRE', `paper:${id}`, KEEP_DAYS * 86_400]] : [])]); return yes()
+    await w.db([['DEL', `class:${id}`, `students:${id}`, claims(id), ...unused, ...(given ? [] : [`paper:${id}`])], after(id, { ...k, ends: now }), ['EXPIRE', filesKey(id), KEEP_DAYS * 86_400], ['HDEL', `mine:${print}`, id], ...(given ? [['EXPIRE', `paper:${id}`, KEEP_DAYS * 86_400]] : [])]); return yes()
   }
   return no(400, 'what')
 }

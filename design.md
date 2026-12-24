@@ -209,6 +209,15 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - It prints a plan with times, all the answers for helpers, and a certificate to write names on. The times are estimates.
 - Only an organiser gives certificates. See "Certificates" below.
 
+### A teacher's own circuits [You]
+
+- A class or a workshop can hold up to 5 circuits of the teacher, beside the lessons of Banao. They stand on the planning page above the lessons, and students get them after the lessons.
+- The teacher picks a project from My projects or a .banao file, gives it a name, and may write a task. A tick decides whether the students make the wires themselves or get the circuit complete.
+- For the student it is a lesson like any other: Build (one task for each wire, with the same pointing), Run, Your task. Six wires at most stand in one Build step. **[Call]**
+- Banao cannot check a task that a teacher wrote. The student clicks "I have done this", which only shows while the circuit runs, and the teacher walks around. The page says so to the teacher. **[Call]**
+- Students work on a copy. When the teacher changes a circuit, a student who is in it finishes the old one undisturbed.
+- The files are checked like every file that is opened. Too large, empty or unknown circuits are refused with the reason.
+
 ### Live classes [You]
 
 - The organiser starts a live class from the planner and sends its link. Students type a first name and join. They need no code.

@@ -14,7 +14,7 @@ export const seat = signal<Seat | null>(kept())
 export const inClass = computed(() => seat.value?.aside ? null : seat.value)
 export const help = signal(false)
 const set = (s: Seat | null) => { seat.value = s; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY) } catch { /* only until the page closes */ } }
-const use = (p: LivePlan) => { const known = lessons.peek().map(l => l.id); plan.value = { ...p, ids: p.ids.filter(i => known.includes(i)) } }
+const use = (p: LivePlan) => { const known = lessons.peek().map(l => l.id); plan.value = { ...p, ids: p.ids.filter(i => known.includes(i) || p.own?.some(c => c.id === i)) } }
 
 export async function openClass(id: string): Promise<string | null> {
   const now = seat.peek(); if (now?.id === id && now.me && !now.over) { backToClass(); return null }

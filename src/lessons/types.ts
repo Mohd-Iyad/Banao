@@ -13,6 +13,8 @@ export type Expect =
   /** How often a part's state went from low to high since the last `set` */
   | { blinks: string; atLeast?: number; atMost?: number }
   | { joined: [Ref, Ref]; not?: boolean }
+  /** The circuit runs on the page. For circuits of which nothing else is known. */
+  | { running: true }
   | { all: Expect[] }
   | { any: Expect[] }
 
@@ -46,6 +48,8 @@ export type Step =
   | { kind: 'change'; edits: { say: string; example?: string; point: Point; checks: Check; pass: string; answer: string }[] }
   /** `pieces` is everything new the student may type here, in the names of this circuit, and what each piece does. `where` says where to type, if not inside `loop`. */
   | { kind: 'challenge'; say: string; pieces: { code: string; does: string }[]; where?: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code: string } }
+  /** What a teacher wrote under their own circuit. Nobody but the teacher can say whether it is right, so the student says when it is done. */
+  | { kind: 'task'; say: string }
 
 export interface Lesson {
   id: string

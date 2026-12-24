@@ -43,7 +43,7 @@ function Next({ children }: { children: string }) {
   useEffect(() => { b.current?.focus({ preventScroll: true }); b.current?.scrollIntoView({ block: 'nearest' }) }, [])
   return <div class="choices"><button type="button" class="btn main" ref={b} data-next onClick={C.next}>{children}</button></div>
 }
-const nextName = (l: Lesson, s: LessonState) => { const n = l.steps[s.step + 1]; return n ? `Next: ${NEXT_NAMES[n.kind]}` : 'Finish' }
+const nextName = (l: Lesson, s: LessonState) => { const n = l.steps[s.step + 1]; return !n ? 'Finish' : n.kind === 'build' && l.steps[s.step].kind === 'build' ? 'Next: more wires' : `Next: ${NEXT_NAMES[n.kind]}` }
 
 function Choices({ of, s, row, lock }: { of: { choices: string[]; answer: number }; s: LessonState; row?: boolean; /** No more guessing for now */ lock?: boolean }) {
   return <div class={`choices${row && of.choices.every(c => c.length < 9) ? ' row' : ''}`} data-choices>{of.choices.map((c, i) =>
@@ -125,7 +125,7 @@ function Now({ l, s }: { l: Lesson; s: LessonState }) {
   const st = l.steps[s.step], running = run.value === 'running'
   if (st.kind === 'predict') return <><Text>{st.ask}</Text><Choices of={st} s={s} />
     {s.ok && <>{s.picked === st.answer ? <Pass>{`You are right. ${st.why}`}</Pass> : <div class="learn" role="status"><Text>{`Good try. ${st.why}`}</Text></div>}<Next>{nextName(l, s)}</Next></>}</>
-  if (st.kind === 'build') return <><Build st={st} />{s.ok && <><Pass>The circuit is ready.</Pass><Next>{nextName(l, s)}</Next></>}</>
+  if (st.kind === 'build') return <><Build st={st} />{s.ok && <><Pass>{l.steps[s.step + 1]?.kind === 'build' ? 'These wires are right.' : 'The circuit is ready.'}</Pass><Next>{nextName(l, s)}</Next></>}</>
   if (st.kind === 'run' || st.kind === 'measure') {
     const q = st.kind === 'run' ? l.steps.find(x => x.kind === 'predict') : undefined, guess = q?.kind === 'predict' && s.guess !== null ? q : null
     return <>{st.kind === 'run' ? <Text>{running || s.ok ? st.then : st.say}</Text> : <>{!running && !s.ok && <p>Click <b>Run</b> so the numbers show again.</p>}<Text>{st.say}</Text></>}
@@ -134,6 +134,9 @@ function Now({ l, s }: { l: Lesson; s: LessonState }) {
   }
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
+  if (st.kind === 'task') return <><Text>{st.say.replace(/\n+/g, '\n\n')}</Text>{s.ok ? <><Pass>Well done.</Pass><End l={l} /></>
+    : running ? <><p class="quiet">Finished? Then tell your teacher about it.</p><div class="choices"><button type="button" class="btn main" onClick={C.finishTask}>I have done this</button></div></>
+      : <p class="quiet">When you are ready, click <b>Run</b> to see your work. After that you can say that you have done it.</p>}</>
   if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} />}</>
   return <><Text>{st.say}</Text>{!/click \*\*Run/i.test(st.say) && <p>Click <b>Run</b> to check your answer.</p>}<Verdict s={s} /><Hints hints={st.hints} s={s} />
     {s.hints >= 3 && C.answer.value !== null && <Later key={s.step}><Show code={C.answer.value} /></Later>}
@@ -146,7 +149,7 @@ function End({ l }: { l: Lesson }) {
   useEffect(() => { b.current?.focus({ preventScroll: true }); b.current?.scrollIntoView({ block: 'nearest' }) }, [])
   // After the organiser's last lesson there is one way on: the page that says so, with the certificate
   if (all) return <><Spark /><p class="complete" role="status"><b>{title ? `You finished ${title}` : 'You finished the workshop'}</b><span>{of === 1 ? 'Your lesson is done.' : of === 2 ? 'Both lessons are done.' : `All ${of} lessons are done.`}</span></p>
-    <div class="choices"><button type="button" class="btn main" ref={b} data-next onClick={goLessons}>Get your certificate</button></div></>
+    <div class="choices"><button type="button" class="btn main" ref={b} data-next onClick={goLessons}>{plan.value?.plain ? 'See your lessons' : 'Get your certificate'}</button></div></>
   return <><Spark /><p class="complete" role="status"><b>{l.title} is complete</b><span>{ticks === of ? `That was the last one: all ${ticks} are done.` : `${ticks} of ${of} done here. ${of - ticks} to go.`}</span></p>
     <div class="choices">{after && <button type="button" class="btn main" ref={b} data-next onClick={() => goLesson(after.id)}>Next: {after.title}</button>}
       <button type="button" class={`btn${after ? '' : ' main'}`} ref={after ? undefined : b} data-next={!after} onClick={goLessons}>All lessons</button></div></>

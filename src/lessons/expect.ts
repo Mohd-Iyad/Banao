@@ -10,6 +10,8 @@ export interface ExpectContext {
   said: string
   blinks(part: string): number
   joined(a: Ref, b: Ref): boolean
+  /** Only on the live page */
+  running?: boolean
 }
 
 const compare = (v: Value, e: { above?: number; below?: number; is?: string | boolean }) => {
@@ -27,6 +29,7 @@ export function test(e: Expect, c: ExpectContext): boolean {
   if ('control' in e) return compare(c.control(e.control), e)
   if ('said' in e) return matches(c.said, e.said) !== !!e.not
   if ('blinks' in e) { const n = c.blinks(e.blinks); return n >= (e.atLeast ?? 0) && n <= (e.atMost ?? Infinity) }
+  if ('running' in e) return !!c.running
   return c.joined(...e.joined) !== !!e.not
 }
 

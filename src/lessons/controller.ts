@@ -10,7 +10,7 @@ import { putBack, withTask, wrongWire } from './build'
 import * as E from './engine'
 import type { ExpectContext } from './expect'
 import { test } from './expect'
-import { at, checking, doneIds, lesson, lessonCode, pointed, unseen } from './state'
+import { at, checking, doneIds, lesson, lessonCode, lessonOf, opened, pointed, unseen } from './state'
 import type { Check, Step } from './types'
 import { createWatch } from './watch'
 
@@ -27,6 +27,7 @@ const live = (): ExpectContext => ({
     return c && 'default' in c ? c.default : undefined
   },
   joined: (a, b) => nets.value.joined(a, b),
+  running: run.value === 'running' && !!frame.value,
 })
 
 export const step = computed<Step | null>(() => { const l = lesson.value, s = at.value; return l && s ? l.steps[s.step] : null })
@@ -83,7 +84,7 @@ function move(s: E.LessonState) {
 
 /** Begins a lesson, or goes on where the student was */
 export function openLesson(id: string, kept?: { project: Project; state: E.LessonState; own: Project | null }) {
-  stopRun(); cancelCheck(); watch.clear(); lessonId.value = id
+  stopRun(); cancelCheck(); watch.clear(); opened.value = lessonOf(id); lessonId.value = id
   const l = lesson.peek(); if (!l) { lessonId.value = null; return false }
   const usable = kept && kept.state.passed.length === l.steps.length && !kept.state.ended
   own.value = usable ? kept.own : null; openProject(usable ? kept.project : l.start); set(usable ? kept.state : E.begin(l))
@@ -97,6 +98,8 @@ export const next = () => move(E.next(lesson.peek()!, at.peek()!))
 export const goTo = (n: number) => move(E.goTo(at.peek()!, n))
 export const pick = (n: number) => set(E.pick(lesson.peek()!, at.peek()!, n))
 export const morePart = (by: number) => set(E.morePart(lesson.peek()!, at.peek()!, by))
+/** The student has done what the teacher asked for */
+export const finishTask = () => set(E.say(lesson.peek()!, at.peek()!))
 export const hint = () => set(E.hint(at.peek()!))
 /** Only for the tests: students cannot skip */
 export function skip() {

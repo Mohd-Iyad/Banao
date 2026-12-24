@@ -5,7 +5,7 @@ import { PAGES } from '../app/SiteNav'
 import { openText, tell } from '../save/actions'
 import { why } from '../live/ask'
 import { leave, openClass } from '../live/student'
-import { readHash, unpack } from './link'
+import { readHash, unpack, withOwn } from './link'
 
 const CUT = 'This link does not work. Part of it may be missing. Ask for the link again, and copy all of it.'
 export async function openLink(): Promise<void> {
@@ -17,7 +17,8 @@ export async function openLink(): Promise<void> {
   const at = { x: innerWidth / 2, y: 90 }
   if (shared.kind === 'plan') {
     if (!shared.plan.ids.length) return tell(CUT, at)
-    leave(); plan.value = shared.plan; who.value = 'workshop'; return goLessons()
+    let p: typeof shared.plan; try { p = await withOwn(shared.plan, shared.own) } catch { return tell(CUT, at) }
+    leave(); plan.value = p; who.value = 'workshop'; return goLessons()
   }
   if (shared.kind === 'class') {
     const error = await openClass(shared.id); if (error) return tell(why(error), at)

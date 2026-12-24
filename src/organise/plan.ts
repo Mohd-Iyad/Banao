@@ -1,11 +1,12 @@
 // What an organiser needs to know about the chosen lessons: how long, in what order, and all the answers
 import type { Lesson } from '../lessons/types'
+import { cleanOwn, isOwn } from '../share/own'
 import { type Plan, planLink, readHash } from '../share/link'
 
 const roundTo5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 /** An estimate from the number of steps, for somebody who has never done this before */
-export function minutes(l: Lesson): number {
-  return roundTo5(l.steps.reduce((n, s) => n + (s.kind === 'build' ? 1.5 * s.tasks.length : s.kind === 'read' ? s.parts.length : s.kind === 'change' ? 2.5 * s.edits.length : { predict: 1, run: 1, measure: 1.5, fix: 3, challenge: 5 }[s.kind]), 0))
+export function minutes(l: Pick<Lesson, 'steps'>): number {
+  return roundTo5(l.steps.reduce((n, s) => n + (s.kind === 'build' ? 1.5 * s.tasks.length : s.kind === 'read' ? s.parts.length : s.kind === 'change' ? 2.5 * s.edits.length : { predict: 1, run: 1, measure: 1.5, fix: 3, challenge: 5, task: 10 }[s.kind]), 0))
 }
 export const long = (m: number) => m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'}${m % 60 ? ` ${m % 60} minutes` : ''}`
 
@@ -55,10 +56,12 @@ export function newLines(before: string, after: string): { n: number; text: stri
   })
 }
 
-const KEY = 'banao.organiser'
+const KEY = 'banao.organiser', OWN = 'banao.organiser.own'
 const EMPTY: Plan = { title: '', ids: [], when: '', where: '' }
 /** The plan stays on the organiser's own computer, written like its link */
 export function loadDraft(known: string[]): Plan {
-  try { const r = readHash(localStorage.getItem(KEY) ?? '', known); return r?.kind === 'plan' ? r.plan : EMPTY } catch { return EMPTY }
+  try { const r = readHash(localStorage.getItem(KEY) ?? '', known); if (r?.kind !== 'plan') return EMPTY
+    const kept: unknown = JSON.parse(localStorage.getItem(OWN) ?? '[]'), all = Array.isArray(kept) ? kept.map(c => String(c?.id)) : [], own = cleanOwn(kept, all).filter(c => c.file)
+    return { ...r.plan, ids: r.plan.ids.filter(i => !isOwn(i) || own.some(c => c.id === i)), ...(own.length && { own }) } } catch { return EMPTY }
 }
-export function saveDraft(p: Plan) { try { localStorage.setItem(KEY, planLink(p, '').slice(1)) } catch { /* storage is off or full: the plan lasts until the page closes */ } }
+export function saveDraft(p: Plan) { try { localStorage.setItem(KEY, planLink(p, '').slice(1)); if (p.own?.length) localStorage.setItem(OWN, JSON.stringify(p.own)); else localStorage.removeItem(OWN) } catch { /* storage is off or full: the plan lasts until the page closes */ } }

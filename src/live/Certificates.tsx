@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Claim, Paper, Place } from '../../server/classes'
 import { lessons } from '../lessons/state'
+import { ownStub } from '../share/own'
 import { Certificate, OwnCertificate, today } from '../organise/Certificate'
 import { useCopy } from '../share/copy'
 import { ask, type Klass, why } from './ask'
@@ -46,7 +47,7 @@ function Copy({ text, name }: { text: string; name: string }) {
 
 /** The certificate of Banao, or the organiser's own picture with the name put in the right place */
 function Design({ of, token, own, change }: { of: Klass; token: string; own: boolean; change: (own: boolean) => void }) {
-  const [paper, setPaper] = useState<Paper | null>(null), [no, setNo] = useState(''), [state, setState] = useState(''), file = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), timer = useRef(0), chosen = of.plan.ids.flatMap(i => lessons.value.find(l => l.id === i) ?? [])
+  const [paper, setPaper] = useState<Paper | null>(null), [no, setNo] = useState(''), [state, setState] = useState(''), file = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), timer = useRef(0), chosen = of.plan.ids.flatMap(i => { const c = of.plan.own?.find(c => c.id === i); return c ? ownStub(c) : lessons.value.find(l => l.id === i) ?? [] })
   useEffect(() => { if (own && !paper) void ask('mypaper', { token, id: of.id }).then(r => { if (r.ok) setPaper(r.paper) }) }, [own])
   useEffect(() => () => clearTimeout(timer.current), [])
   const send = async (more: Record<string, unknown>) => { setState('Saving...'); const r = await ask('paper', { token, id: of.id, ...more }); setState(r.ok ? 'Saved' : ''); if (!r.ok) setNo(why(r.error)); return r.ok }

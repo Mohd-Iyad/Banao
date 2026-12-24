@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact'
 import { Rich, Text } from '../app/Rich'
 import type { Lesson, Step } from '../lessons/types'
 import type { Plan } from '../share/link'
+import { isOwn } from '../share/own'
 import { Certificate } from './Certificate'
 import { clockAt, dateOf, long, newLines, schedule, timeOf, total, whenText } from './plan'
 
@@ -21,14 +22,14 @@ function PlanSheet({ p, lessons, link }: { p: Plan; lessons: Lesson[]; link: str
     <p class="sheet-sub">{[whenText(p.when), p.where, `about ${long(total(slots))}`].filter(Boolean).join(' | ')}</p>
     <section><h3>The day before</h3><ul class="sheet-checks">
       <Box>Every student, or pair of students, has a laptop or a computer with a mouse. Banao does not work on phones.</Box>
-      <Box>Open Banao once in Chrome, Edge or Firefox on one of these computers and run lesson {lessons[0]?.kind === 'lesson' ? lessons[0].n : 1}.</Box>
+      <Box>Open Banao once in Chrome, Edge or Firefox on one of these computers and {lessons[0] && isOwn(lessons[0].id) ? `run ${lessons[0].title}` : `run lesson ${lessons[0]?.kind === 'lesson' ? lessons[0].n : 1}`}.</Box>
       <Box>Slow internet in the room? Use <b>Prepare this computer</b> on the organiser page on each one.</Box>
       <Box>Send the link to everybody, or put it on the desktop of each computer.</Box>
       <Box>Print the answers for each helper. One helper for about ten students works well.</Box></ul></section>
     <section><h3>The day</h3>
       <table class="sheet-table"><thead><tr><th>{timeOf(p.when) ? 'Time' : 'From the start'}</th><th>What</th><th>What they learn</th></tr></thead>
         <tbody>{slots.map(s => <tr key={s.at} class={s.lesson ? '' : 'pause'}><td>{clockAt(p.when, s.at)}</td><td><b>{s.what}</b>{s.lesson && <small>{s.lesson.about}</small>}</td>
-          <td>{s.lesson ? s.lesson.teaches.length ? s.lesson.teaches.join(', ') : s.lesson.kind === 'challenge' ? 'Using what they know, without steps' : 'Finding out how it works' : `${s.minutes} minutes`}</td></tr>)}</tbody></table>
+          <td>{s.lesson ? s.lesson.teaches.length ? s.lesson.teaches.join(', ') : s.lesson.kind === 'challenge' ? 'Using what they know, without steps' : isOwn(s.lesson.id) ? 'Your own circuit' : 'Finding out how it works' : `${s.minutes} minutes`}</td></tr>)}</tbody></table>
       <p class="sheet-note">The times are estimates. Beginners often need longer, and quick students can go on with the other lessons.</p></section>
     <section><h3>When somebody is stuck</h3><ul>
       <li>Ask "What did you expect? What do you see?" before you help.</li>
@@ -48,6 +49,8 @@ function answers(l: Lesson): ComponentChildren[] {
       case 'fix': { const a = row('Find the fault', <><p><Rich>{s.hints[2].say}</Rich></p>{s.answer.code && s.broken.code && <Lines before={s.broken.code} after={s.answer.code} />}</>); return a }
       case 'change': return row('Change it', s.edits.map(e => { const a = <div key={e.say}><Text>{e.say}</Text><Lines before={code} after={e.answer} /></div>; code = e.answer; return a }))
       case 'challenge': return row('Challenge', <><Text>{s.say}</Text><p><b>One way to do it.</b> New or changed lines:</p><Lines before={code} after={s.answer.code} /></>)
+      case 'build': return isOwn(l.id) ? row('Wires', <ul>{s.tasks.map(t => <li key={t.say}><Rich>{t.say}</Rich></li>)}</ul>) : null
+      case 'task': return row('Your task', <Text>{s.say.replace(/\n+/g, '\n\n')}</Text>)
       default: return null
     }
   }
@@ -55,7 +58,7 @@ function answers(l: Lesson): ComponentChildren[] {
 }
 function AnswerSheet({ p, lessons }: { p: Plan; lessons: Lesson[] }) {
   return <><h2>Answers for helpers</h2><p class="sheet-sub">{p.title ? `${p.title} | ` : ''}Keep this away from the students. The numbers beside the code are line numbers.</p>
-    {lessons.map(l => <section key={l.id} class="sheet-lesson"><h3>{l.kind === 'lesson' ? `Lesson ${l.n}: ` : 'Challenge: '}{l.title}</h3><dl>{answers(l)}</dl></section>)}</>
+    {lessons.map(l => <section key={l.id} class="sheet-lesson"><h3>{isOwn(l.id) ? 'Your own circuit: ' : l.kind === 'lesson' ? `Lesson ${l.n}: ` : 'Challenge: '}{l.title}</h3><dl>{answers(l)}</dl></section>)}</>
 }
 
 export function Sheet({ kind, p, lessons, link, back }: { kind: Kind; p: Plan; lessons: Lesson[]; link: string; back: () => void }) {

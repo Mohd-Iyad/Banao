@@ -21,8 +21,8 @@ export interface LessonState {
 }
 const fresh = { ok: false, no: null, picked: null, part: 0, edit: 0, hints: 0 }
 
-export const STEP_NAMES: Record<Step['kind'], string> = { predict: 'Predict', build: 'Build', run: 'Run', measure: 'Measure', read: 'Read the code', fix: 'Fix', change: 'Change the code', challenge: 'Challenge' }
-export const NEXT_NAMES: Record<Step['kind'], string> = { predict: 'make a guess', build: 'build it', run: 'run it', measure: 'measure it', read: 'read the code', fix: 'find the fault', change: 'change the code', challenge: 'challenge' }
+export const STEP_NAMES: Record<Step['kind'], string> = { predict: 'Predict', build: 'Build', run: 'Run', measure: 'Measure', read: 'Read the code', fix: 'Fix', change: 'Change the code', challenge: 'Challenge', task: 'Your task' }
+export const NEXT_NAMES: Record<Step['kind'], string> = { predict: 'make a guess', build: 'build it', run: 'run it', measure: 'measure it', read: 'read the code', fix: 'find the fault', change: 'change the code', challenge: 'challenge', task: 'your task' }
 
 export const begin = (l: Lesson): LessonState => ({ ...fresh, step: 0, reached: 0, passed: l.steps.map(() => false), guess: null, ended: false })
 export const goTo = (s: LessonState, step: number): LessonState => step < 0 || step > s.reached ? s : { ...s, ...fresh, step, ended: false }
@@ -46,6 +46,8 @@ export function pick(l: Lesson, s: LessonState, choice: number): LessonState {
   if (st.kind !== 'read' || s.ok) return s
   const t = { ...s, picked: choice }; return choice === st.quiz.answer ? pass(l, t) : t
 }
+/** The student says that the teacher's task is done */
+export const say = (l: Lesson, s: LessonState): LessonState => l.steps[s.step].kind === 'task' && !s.ok ? pass(l, s) : s
 export function morePart(l: Lesson, s: LessonState, by: number): LessonState {
   const st = l.steps[s.step]; return st.kind === 'read' ? { ...s, picked: null, part: Math.max(0, Math.min(st.parts.length, s.part + by)) } : s
 }
@@ -94,6 +96,7 @@ export function aim(l: Lesson, s: LessonState, live: Live): Aim {
   if (st.kind === 'build') { const t = st.tasks.find((_, i) => !live.done[i]); return t ? to(t.from, ...(t.to ? [t.to] : [])) : to() }
   if (st.kind === 'run' || st.kind === 'measure') return live.running ? { ...to(st.point), also: st.kind === 'measure' ? st.also : undefined } : to({ at: RUN, say: 'Click Run' })
   if (st.kind === 'read') { const p = st.parts[s.part]; return p ? to({ at: p.at, say: p.label }) : st.quiz.point ? to(st.quiz.point) : to() }
+  if (st.kind === 'task') return live.running || live.changed ? to() : to({ at: RUN, say: 'Click Run' })
   if (live.changed) return live.running ? to() : to({ at: RUN, say: 'Click Run to try it' })
   if (st.kind === 'change') return to(st.edits[s.edit].point)
   const h = s.hints ? st.hints[s.hints - 1].point : undefined; return h ? to(h) : to()

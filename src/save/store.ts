@@ -122,6 +122,8 @@ export async function openSaved(id: string): Promise<Opened> {
   return { ok: true, notes: r.notes }
 }
 
+/** The text of a saved project, without opening it. Null if it cannot be read. */
+export async function readSaved(id: string): Promise<string | null> { await saveNow(); try { return (await inTurn(() => db.get(id)))?.text ?? null } catch { return null } }
 export const listProjects = () => inTurn(db.cards)
 export const listVersions = (id: string) => inTurn(() => db.versions(id))
 export async function renameProject(id: string, name: string) {

@@ -55,6 +55,7 @@ const known = (p: Project, checks: Check | Expect[]) => {
     else if ('joined' in x) { for (const r of x.joined) if (!refPos(p, PARTS, r)) bad.push(`no pin ${r}`) }
     else if ('control' in x) control(x.control)
     else if ('blinks' in x) { if (!partOf(p, x.blinks)) bad.push(`no part ${x.blinks}`) }
+    else if ('running' in x) bad.push('running: only for circuits of a teacher')
     else expect(() => new RegExp(x.said, 'm')).not.toThrow()
   } }
   for (const c of checks) if ('set' in c) Object.keys(c.set).forEach(control); else if ('expect' in c) look(c.expect); else if (!('wait' in c) && !('restart' in c) && !('send' in c)) look(c)

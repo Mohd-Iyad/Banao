@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Claim, Student } from '../../server/classes'
 import { TopRow } from '../app/Back'
 import { lessons } from '../lessons/state'
+import { ownStub } from '../share/own'
 import { LinkBox } from '../share/LinkBox'
 import { ask, type Klass, why } from './ask'
 import { Certificates } from './Certificates'
@@ -30,7 +31,7 @@ export function Board({ of, token, back, ended, closed, certs }: { of: Klass; to
     }
     void look(); return () => { on = false; clearTimeout(timer) }
   }, [of.id])
-  const all = rows(list ?? [], of.plan.ids, now), count = (...s: State[]) => all.filter(r => s.includes(r.state)).length, lessonOf = (id: string | null) => lessons.value.find(l => l.id === id)
+  const all = rows(list ?? [], of.plan.ids, now), count = (...s: State[]) => all.filter(r => s.includes(r.state)).length, lessonOf = (id: string | null) => { const c = of.plan.own?.find(c => c.id === id); return c ? ownStub(c) : lessons.value.find(l => l.id === id) }
   const remove = async (id: string) => { setSure(''); const r = await ask('remove', { token, id: of.id, student: id }); if (r.ok) setList(l => l && l.filter(s => s.id !== id)); else setNo(why(r.error)) }
   const end = async () => { const r = await ask('end', { token, id: of.id }); if (r.ok || r.error === 'gone') ended(); else { setSure(''); setNo(why(r.error)) } }
   return <main class="org live" ref={top}>

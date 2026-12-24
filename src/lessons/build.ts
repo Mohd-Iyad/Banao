@@ -21,12 +21,12 @@ const joins = (w: { from: string; to: string }, [a, b]: readonly [string, string
 /** A wire that ends in the wrong place: it uses one end of the wire that is asked for now, and nobody asked for it */
 export function wrongWire(l: Lesson, p: Project, st: Step, now: number): Project['wires'][number] | null {
   const t = st.kind === 'build' ? st.tasks[now]?.wire : undefined; if (!t || st.kind !== 'build') return null
-  return p.wires.find(w => t.some(r => w.from === r || w.to === r) && !l.start.wires.some(x => joins(w, [x.from, x.to])) && !st.tasks.some(x => x.wire && joins(w, x.wire))) ?? null
+  return p.wires.find(w => t.some(r => w.from === r || w.to === r) && !l.start.wires.some(x => joins(w, [x.from, x.to])) && !l.steps.some(s => s.kind === 'build' && s.tasks.some(x => x.wire && joins(w, x.wire)))) ?? null
 }
 /** The circuit as the lesson built it up to this step, with the code of the student. Null while nothing is missing. */
 export function putBack(l: Lesson, p: Project, step: number, passed: readonly boolean[], done: readonly boolean[], ready: (t: Task) => boolean): Project | null {
   // In these the student looks for a fault, or builds something new
-  if (l.steps[step].kind === 'fix' || l.steps[step].kind === 'challenge' || l.steps.some(s => s.kind === 'fix' && s.unseen)) return null
+  if (l.steps[step].kind === 'fix' || l.steps[step].kind === 'challenge' || l.steps[step].kind === 'task' || l.steps.some(s => s.kind === 'fix' && s.unseen)) return null
   const tasks = l.steps.flatMap((s, i) => s.kind === 'build' ? s.tasks.filter((_, j) => i < step && passed[i] || i === step && done[j]) : [])
   const whole = l.start.parts.every(x => p.parts.some(y => y.id === x.id)) && l.start.wires.every(x => p.wires.some(w => joins(w, [x.from, x.to])))
     && tasks.every(ready)
