@@ -193,12 +193,19 @@ function joints(p: Project): RealBuild['joints'] {
   }) })).filter(g => g.list.length)
 }
 
+/** A motor that is wired straight to a pin of the board */
+export function motorOnPin(p: Project): boolean {
+  const nets = buildNets(p, PARTS), legs = (x: Part) => PARTS[x.type].pins.map(q => nets.groups[nets.of(`${x.id}:${q.id}`)])
+  return p.parts.some(x => x.type === 'motor' && legs(x).some(g => g.some(r => codePin(type(p, r), splitRef(r)[1]))))
+}
+/** A wire on the two pins that the USB cable uses too */
+export const wiresOnSerial = (p: Project) => p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))
+
 function warnings(p: Project): string[] {
-  const has = (...t: string[]) => p.parts.some(x => t.includes(x.type)), nets = buildNets(p, PARTS), out: string[] = [], legs = (x: Part) => PARTS[x.type].pins.map(q => nets.groups[nets.of(`${x.id}:${q.id}`)])
+  const has = (...t: string[]) => p.parts.some(x => t.includes(x.type)), nets = buildNets(p, PARTS), out: string[] = []
   const uno = !!boardOf(p), esp = has('esp32', 'esp8266'), battery = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen')
   out.push(`Unplug the ${uno ? 'USB cable' : 'battery'}${uno && battery ? ` and the ${short(p, battery.id)}` : ''} before you move a wire or a part.`)
-  const pinned = p.parts.find(x => x.type === 'motor' && legs(x).some(g => g.some(r => codePin(type(p, r), splitRef(r)[1]))))
-  if (pinned) out.push('Do not build this as it is. The motor is wired straight to a pin of the board, and that can damage the board. It needs a MOSFET or a relay.')
+  if (motorOnPin(p)) out.push('Do not build this as it is. The motor is wired straight to a pin of the board, and that can damage the board. It needs a MOSFET or a relay.')
   else if (has('motor') && uno) { const sw = p.parts.find(x => ['nmos', 'pmos', 'npn', 'pnp', 'relay', 'l298n'].includes(x.type)); out.push(`Never connect a motor straight to a pin. It needs more electricity than a pin can give.${sw ? ` Here ${the(p, sw.id)} switches it.` : ''}`) }
   if (has('diode') && has('motor')) out.push('Do not leave out the diode beside the motor. It catches the voltage spike when the motor stops.')
   if (has('led', 'rgbled')) out.push(`Never leave out the resistor of an LED.${uno ? ' It keeps the LED and the pin safe.' : ''}`)
@@ -222,7 +229,7 @@ function warnings(p: Project): string[] {
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
   if (has('reg7805', 'lm317')) out.push('A regulator can get very hot. Do not touch its metal side while it works.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
-  if (p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
+  if (wiresOnSerial(p)) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
   return out
 }
 

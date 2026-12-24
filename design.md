@@ -348,7 +348,7 @@ While running, clicking operates parts. Changing the wiring asks to stop first, 
 - Work saves automatically in the browser a second after each change, with recent versions kept. The save status reads "Saved in this browser, not exported". **[Call]**
 - **Export** first asks for a name and a file type: Banao project, PDF, Word document or Arduino code. **[You]** A `.banao` file holds the whole project: parts, positions, wiring, settings and code. **Open**, or dropping the file onto Banao, loads it on any computer exactly as it was. **[You]**
 - **Share** makes a link that holds the whole project, packed, behind the `#`. Browsers do not send that part to any server, so nothing is stored online. An opened link goes through the same checks as a file, and the person gets their own copy. **[You]**
-- Nothing is uploaded or stored online. **[You]**
+- Nothing is uploaded or stored online. **[You]** Putting a program on a real board goes only through the USB cable.
 - Opening a file never destroys current work: it moves to "My projects". **[Call]**
 - A file never runs by itself; the person presses Run. **[Call]**
 - Instructors prepare an exercise by building it, adding a written goal (**Extras**, then **Write a goal**) and exporting it. The goal stands above the circuit for whoever opens the file. Automatic checks and seeded faults belong to lesson files only.
@@ -389,7 +389,7 @@ The owner wants it to stand out from other online simulators. **[You]** Four thi
 1. **It points at the exact thing.** The Guide Wire joins every instruction, hint and problem to the button, pin, hole or code line it means.
 2. **Slow motion.** A speed switch beside **Run** (2x, 1.5x, 1x, 1/10, 1/100, and one line at a time) lets a student watch the code line, the pin, the wire and the part change together. Moving dots on the wires show which way current flows and how much.
 3. **Hide a fault.** In the workbench, one click hides a random, fixable mistake in a working circuit, so friends can challenge each other to find it. Asking for the answer is always possible. Until then, warnings are hidden and danger is shown without its cause.
-4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file.
+4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file. From the same page, or from **Extras**, the program goes straight over the USB cable to a real Uno or Nano, in browsers that can do that (Chrome and Edge on a computer).
 
 ## 6. Visual style [Call]
 

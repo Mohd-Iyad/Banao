@@ -9,6 +9,9 @@ export const VERSIONS: Version[] = [
     'The teacher chooses whether students get the circuit complete, or make every wire themselves with Banao showing where it goes',
     'After the last lesson of a class without certificates, the button no longer speaks of a certificate',
   ] },
+  { n: '1.4.0', date: '24 December 2026', news: [
+    'Put your code on a real Arduino Uno or Nano, straight from the browser: plug in the USB cable, open Extras and click Put it on a real board. It works in Chrome and Edge on a computer',
+  ] },
   { n: '1.3.0', date: '24 December 2026', news: [
     'A different certificate for each student: download the names for Excel, make the certificates, and bring them back as one ZIP file or as single pictures',
     'The teacher chooses whether a class gives certificates',
