@@ -1,6 +1,6 @@
 # Plan for version 1.5.2
 
-Written on 25 December 2026, then audited the same day. **The owner said yes to A1 only, and A1 is built (25 December 2026, on the owner's computer, not pushed).** A2 and the later stages wait. The version number stays 1.5.1 until the owner says so.
+Written on 25 December 2026, then audited the same day. **The owner said yes to A1 only, and A1 is built (25 December 2026, pushed as version 1.5.2).** A2 and the later stages wait. The next version number waits until the owner says so.
 
 **The owner's rules for this plan (25 December 2026):**
 - Learning comes first, so everything is tested. A wrong answer is worse than a missing part.
@@ -355,7 +355,7 @@ These need the owner's yes, because `design.md` is the rule book: the Digital la
 | 5 | One name for each place | **Owner: yes.** "Lessons" and "Workbench" everywhere |
 | 6 | A test on a school computer | **Owner** tries to get one on 26 December 2026 |
 | 7 | "This cannot be undone": Banao keeps up to 10 older versions of a project. Should those stay? | Open. They stay for now, because an accident is worse than an old copy |
-| 8 | Is the Digital lab free, or only for people who pay (Pro)? | Open. It is free for now |
+| 8 | Is the Digital lab free, or only for people who pay (Pro)? | **Free for everybody.** Decided by the owner on 25 December 2026 |
 
 ## 10. Sources
 

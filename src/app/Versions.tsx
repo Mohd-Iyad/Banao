@@ -4,6 +4,22 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.5.2', date: '25 December 2026', news: [
+    'Digital lab, free for everybody: a new switch in the part list of the Workbench. It adds a word generator, HIGH and LOW switches, a clock, a NOR gate chip, flip-flops, counters, a number display driver and an adder',
+    'Turning the Digital lab off asks first when your circuit has digital parts, and lets you save a copy',
+    'New parts for everybody: 8 more pins over two wires (PCF8574), a bar of 10 LEDs and a breadboard with 63 columns',
+    'The meter has a new "Logic" button. It says HIGH, LOW, Changing, In between or Not connected',
+    'Very big circuits run more smoothly. With more than 150 wires the moving current is off, and Banao asks before it turns it on',
+    'Banao warns when a 3.3 V board pin drives a 74HC chip that runs on 5 V',
+    'A power supply that is switched off now looks switched off before you press Run',
+    'Long rows of logic gates now always give the right answer, and Banao tells you when a circuit can never come to rest',
+    'The two places have one name everywhere: Lessons and Workbench',
+    'When you go back to the home page, "Carry on" returns you to your lesson or circuit. It works only in the same tab, so nobody else sees your work',
+    'An "Examples" button is always in sight on the Workbench. In narrow windows Share and Export are inside File',
+    'All pages have the same header, title size, spacing and footer',
+    'The part list has buttons that jump to each group, and shows the parts you used lately',
+    'The home page fits a very narrow window: nothing is cut off at the side, and the parts stay above the end of the page',
+  ] },
   { n: '1.5.1', date: '24 December 2026', news: [
     'Put it on a real board is gone from Extras. To put your code on a real board, use the Arduino IDE: Extras, Build it for real, shows every step',
   ] },

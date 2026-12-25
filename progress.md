@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 25 December 2026, version 1.5.1 with updates waiting for the next number.
+Last updated: 25 December 2026, version 1.5.2.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,7 +12,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.5.1. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
+| Version | 1.5.2. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 85, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
@@ -25,26 +25,13 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
-- The home page fits a very narrow window: nothing is cut off at the side, and the parts stay above the end of the page (25 December 2026)
-- **Digital lab:** a new switch in the part list of the Workbench. It adds a word generator, HIGH and LOW switches, a clock, a NOR gate chip, flip-flops, counters, a number display driver and an adder
-- Turning the Digital lab off asks first when your circuit has digital parts, and lets you save a copy
-- New parts for everybody: 8 more pins over two wires (PCF8574), a bar of 10 LEDs and a breadboard with 63 columns
-- The meter has a new "Logic" button. It says HIGH, LOW, Changing, In between or Not connected
-- Very big circuits run more smoothly. With more than 150 wires the moving current is off, and Banao asks before it turns it on
-- Banao warns when a 3.3 V board pin drives a 74HC chip that runs on 5 V
-- A power supply that is switched off now looks switched off before you press Run
-- Long rows of logic gates now always give the right answer, and Banao tells you when a circuit can never come to rest
-- The two places have one name everywhere: **Lessons** and **Workbench**
-- When you go back to the home page, "Carry on" returns you to your lesson or circuit. It works only in the same tab, so nobody else sees your work
-- An "Examples" button is always in sight on the Workbench. In narrow windows Share and Export are inside File
-- All pages have the same header, title size, spacing and footer
-- The part list has buttons that jump to each group, and shows the parts you used lately
+Nothing is waiting. The last list became version 1.5.2.
 
 ## Planned
 
 [plan.md](plan.md) is the plan for the Digital lab and a better experience. The owner said yes to **A1 only**, on 25 December 2026. A2 waits for the owner and for a test on a school computer. The owner also asked for a light engine: see "Engine efficiency and load" in section 4 of the plan.
 
-**A1 is built and tested on this computer, not pushed.** Until it is, the live site still has the old fault: more than about 12 logic gates in a row can give a wrong answer without a warning.
+**A1 is built, tested and pushed as version 1.5.2**, on 25 December 2026. The Digital lab is free for everybody: the owner decided this on the same day.
 
 ## In progress now
 
