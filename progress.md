@@ -1,6 +1,6 @@
 # Banao: progress
 
-Last updated: 25 December 2026, version 1.5.2.
+Last updated: 25 December 2026, version 1.5.3.
 This file says what is built, what is left and what changed. [design.md](design.md) says what Banao should be.
 
 **How to read the lists**
@@ -12,20 +12,20 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 | | Now |
 |---|---|
-| Version | 1.5.2. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
+| Version | 1.5.3. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
-| Parts | 85, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
-| Example circuits | 51 |
-| Type check and build | Pass, on 25 December 2026 |
-| Tests | All pass on 25 December 2026: about 4,460, with 49 skipped as before. Two whole lessons were also played in a real browser |
+| Parts | 107, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
+| Example circuits | 56 |
+| Type check and build | Pass, on version 1.5.3 |
+| Tests | All 4,821 pass on version 1.5.3. 49 more are always skipped. On the simulated chips, 10 tests on the ESP32 and 3 on the ESP8266 still differ from the stand-in |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
 
 ## Waiting for the next version
 
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
-Nothing is waiting. The last list became version 1.5.2.
+Nothing is waiting. The last list became version 1.5.3.
 
 ## Planned
 
@@ -109,6 +109,12 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Rotary encoder, DHT22, touch, sound, flame and rain sensors, 74HC595, SD card and signal generator
 - [x] Logic analyser that reads Serial, I2C and SPI
 - [x] Libraries: Encoder, SD and TimerOne
+- [x] Sensors: DS18B20, BME280 and BMP280, BH1750, INA219, thermistor, Hall, heartbeat, water, shaking, force pad, GPS and scale (HX711) [src/parts/measuring.ts, src/parts/models/measuring.ts]
+- [x] Slide potentiometer, 8 small switches, light ring, screen with 4 lines [src/parts/more-controls.ts]
+- [x] Big stepper motor (NEMA 17), A4988, L293D, servo board (PCA9685), 74HC165, ADS1115 and Nokia 5110 screen [src/parts/drivers.ts, src/parts/models/step-driver.ts, bus-boards.ts]
+- [x] Libraries: OneWire, DallasTemperature, Adafruit_BME280, Adafruit_BMP280, HX711, BH1750, Adafruit_INA219, TinyGPSPlus, Adafruit_PWMServoDriver, Adafruit_ADS1X15 and Adafruit_PCD8544. The real ones on the ESP boards, and Banao's own on the others
+- [ ] Colour touch screen (ILI9341). Its library is there for the ESP boards, the part is not: 76,800 coloured dots need another way of drawing, and the way to the screen must be many times faster
+- [ ] Camera (ESP32-CAM), microphone (INMP441), and two boards in one circuit
 - [x] Clock alarms, and the pins SQW, IRQ and INT. The pin 32K ticks 32768 times a second when a wire is on it
 - [x] ESP sketches open web pages of the real internet with HTTPClient
 - [x] ESP sketches serve their own web page with WebServer, shown in Instruments, tab "Web page"
@@ -121,6 +127,12 @@ Sallu-k: please leave the rows above to us, so nothing is built twice.
 - [x] Slow motion with moving current dots
 - [x] Hide a fault. During the game, warnings beside the parts, in the Problems list and in the code are hidden. Danger still shows, without its cause: hidden faults are always safe, so danger comes from the person's own changes
 - [x] Build it for real: one page to print
+- [x] For the ESP boards, a check with the compiler of the real board, on that page
+- [x] A switch on that page, on at first: Run on a simulated ESP32 or ESP8266, with the program that a real board gets
+- [x] Add a library: any Arduino library from its .zip file, on every board. It stays in the project
+- [ ] Added libraries in C that a compiler for C++ refuses, such as NimBLE-Arduino, on the ESP boards. It needs a second compiler, several MB more
+- [ ] Memory card on the simulated ESP32: `SD.h` works. It is slow: about 10 KB in a second on this computer
+- [ ] Serial2 of an ESP32: the stand-in chip uses pins 16 and 17, a real board with today's ESP32 package uses 4 (RX) and 25 (TX). The simulated ESP32 does it like the real one
 - [x] A written goal: **Extras**, then **Write a goal**. It is shown above the circuit and saved in the file
 
 ### Blocks, links and groups (section 5)
@@ -324,6 +336,9 @@ There are two real speed changes, both in 3453f01:
 - New Blender script for the 11 models [tools/blender/more.py]
 
 ### Limits to remember
+- The A4988 is always set to 0.4 A, which the big stepper motor needs. A real one has a small screw for it
+- ALRT of the ADS1115 does nothing. The PCF8574 has no library of its own: use Wire, or add one from its .zip file
+- The current meter and the servo board both have the address 0x40, so they cannot be used together
 - SoftwareSerial, Serial1 and Serial2 cannot listen while they send
 - A dot display works alone, not in a chain. The Bluetooth module talks to a phone drawn on the table, not to a real one
 - With more than about 8 motors the circuit runs slower than real time
@@ -382,6 +397,16 @@ All on 23 December 2026, except the rows that say 24 or 25 December. Newest firs
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 25 December | Sallu-k | Version 1.5.3 | Joins the work of Sallu-k since 1.5.1, in the rows below, with 1.5.2. It was made as nine local versions, 1.6.0 to 1.14.0, that were never on GitHub. Both sides had made a PCF8574 and a bar of ten LEDs: those of 1.5.2 stay, and the bar also counts in Hide a fault now [src/extras/behaviour.ts] |
+| 25 December | Sallu-k | Part of 1.5.3 | 25 new parts and the libraries they need: sensors, controls, bigger displays and boards that drive motors [src/parts/measuring.ts, src/parts/more-controls.ts, src/parts/drivers.ts]. Five new examples [src/extras/examples-measure.ts, src/extras/examples-drivers.ts]. A warning when the servo board and the current meter share address 0x40 [src/sim/faults.ts]. The new parts were also tried with their real libraries on both simulated ESP chips. The new drawings and 3D shapes follow the old style; Iyad may want to look at them |
+| 25 December | Sallu-k | Part of 1.5.3 | Faster ESP builds, measured on a computer with 32 GB. ESPAsyncWebServer: 36 seconds before, about 16 now, and about 7 after a reload with changed code. 38 of its 56 compiler runs were tries that each found one missing header; now the headers are looked up first [tools/esp/build.mjs], and files are built side by side when there is memory for it [tools/esp/worker.js]. Run builds the real program at the same time as Banao's own compiler looks for mistakes: Blink 7.0 to 5.3 seconds the first time and 2.3 to 2.0 after a change [src/app/actions.ts, src/compiler/realChip.ts]. The 23 programs that were compared came out byte for byte the same. Also fixed: a page of the board that sends JSON, and XMLHttpRequest with more than one listener [src/instruments/WebPage.tsx, src/sim/board/peers.ts] |
+| 25 December | Sallu-k | Part of 1.5.3 | 30 advanced projects of the kind that people build, chosen before the first try (10 for the Uno, 14 for the ESP32, 6 for the ESP8266). 17 worked at once, and 28 work now. Not possible: a camera, and two boards that talk over ESP-NOW. They used web sockets, live pages, WiFiManager, MQTT, Bluetooth, deep sleep, FreeRTOS, OLED screens, motors and files. What they showed and what was fixed: WebSocket and EventSource [src/sim/socket.ts], files of a page, a Wi-Fi of the board itself [src/sim/board/peers.ts, tools/esp32-chip, tools/esp8266-chip], ledcWrite, and four projects that Banao's own compiler stopped too early [src/app/actions.ts]. Built libraries stay in the browser [tools/esp/worker.js]: ESPAsyncWebServer takes 36 seconds the first time and about 14 after a reload |
+| 25 December | Sallu-k | Part of 1.5.3 | Advanced things on the simulated ESP32. Bluetooth LE and Bluetooth serial with a phone in Instruments [src/sim/phone.ts, src/instruments/Phone.tsx], sound over I2S with a new speaker part (MAX98357A) that people hear [src/parts/movement.ts, src/app/sound.ts], touch pins with fingers [src/instruments/panel.ts], light sleep, waking by EXT1 and by touch, and motor timers (MCPWM) on the pins [tools/esp32-chip/esp32sim.patch]. FreeRTOS, deep sleep, LittleFS, ESP-NOW (starting and sending), DAC, RMT sending, the pulse counter, an access point, mDNS and UDP were tried and worked already. Not there: camera, I2S microphone, pairing, NimBLE-Arduino |
+| 25 December | Sallu-k | Part of 1.5.3 | Students add their own Arduino libraries: Extras, Add a library, with the .zip file [src/libraries]. The library is packed into the project and its file. The compiler of Banao builds it with the sketch and keeps the result [public/compiler/v1/compiler.js], and the compiler of the real ESP boards gets it too [tools/esp/worker.js]. On ESP boards, when the stand-in chip may only know too little, the real compiler has the last word [src/app/actions.ts], so file storage and deep sleep get through. Tried with 26 real libraries from GitHub: 14 programs on the Uno, 20 on the ESP32 and 20 on the ESP8266 build, among them TinyGPSPlus, HX711, OneWire with DallasTemperature, RF24, LoRa, ESPAsyncWebServer, WebSockets, WiFiManager and a Telegram bot. NimBLE-Arduino does not: part of it is C that a compiler for C++ refuses |
+| 25 December | Sallu-k | Part of 1.5.3 | The ESP8266 also runs the program of a real board, on a simulated chip [src/sim/board/esp8266.ts, src/compiler/realChip.ts, public/esp/chip, tools/esp8266-chip]: esp8266-emulator (MIT), with changes. Joined to the circuit: pins, PWM, analog, serial, SPI, I2C and Wi-Fi, with web pages (https too), a web server, MQTT and the time. EEPROM and LittleFS stay through a restart, deep sleep needs a wire from D0 to RST, and a full memory or a crash shows as on a real board. The first Run downloads about 6 MB. The memory card has a partition table and two file tables now, as real cards do: the real SD library of the ESP8266 asks for them [src/parts/models/realcard.ts]. Of the 454 tests in the files that use an ESP8266, 451 also pass on the simulated chip; in the other 3 it does what the real library does, such as the real letters of U8g2 |
+| 25 December | Sallu-k | Part of 1.5.3 | The simulated ESP32 is on by default, except with 4 GB of memory or less and where the browser saves data [src/app/chip.ts]. It is faster: only code that runs often is compiled, the page looks only at the exact places it asked for, and the key of a Wi-Fi password is made in one go [tools/esp32-chip]. On 13 programs, loading took 7.1 seconds before and 2.9 now, and the first second of the program 14.3 before and 8.9 now, all added up. A mistake is gone: after `delayMicroseconds` the chip went on a little too early, so the DHT library read nothing. Tried on an imitated weak laptop, with a quarter of the computing time of 2 cores: the first Run takes 12 to 16 seconds, the next ones 1.4, and the Wi-Fi example then runs at full speed. Not tried on a real weak laptop. Of the 1,414 tests in the files that use an ESP32, 1,404 also pass on the simulated chip; in the other 10 it does what a real board does and the stand-in chip does not, such as pins 4 and 25 for Serial2 |
+| 25 December | Sallu-k | Part of 1.5.3 | Run on a simulated ESP32, a choice on the page Build it for real, off at first [src/app/chip.ts, src/compiler/realChip.ts, src/sim/board/esp32.ts, peers.ts, public/esp/chip, tools/esp32-chip]. The real compiler makes the program of a real board, and esp32sim, with changes, runs it on the circuit: pins, PWM, serial, SPI, I2C, light strips, voltages and Wi-Fi, with web pages (https too) and MQTT. It needs about 11 MB once. The memory card also speaks the language of a real one, for SD.h [src/parts/models/realcard.ts]. The stand-in chip stays for everything else and for the ESP8266. Light stick: a pin that was HIGH before the program used it no longer changes the first colour [src/parts/models/more-lights.ts] |
+| 24 December | Sallu-k | Part of 1.5.3 | Check my code, on the page Build it for real: the compiler of the real ESP32 and ESP8266 runs in the browser and says if it accepts the code [src/compiler/real.ts, src/extras/RealCheck.tsx, public/esp, tools/esp]. It loads only after a click: 9.9 MB for the first ESP32 check, 5.9 MB for the ESP8266, and 36 MB lie on the server. All 282 ESP programs of the lessons, examples, blocks and tests went through it: 275 are accepted, 4 are wrong on purpose, and 3 showed that Banao was too kind. So the old timer commands and `avr/pgmspace.h` now get a message on the ESP32. The third, `max()` with two kinds of number, only the check finds. Tried on an imitated weak laptop, 2 cores at half speed: a first check takes about 8 seconds and at most 740 MB of memory, and when the memory runs out it does not blame the code. The dots on the wires now move 30 times a second, because each step paints the whole circuit again [src/editor/live.ts]. Still too slow there: the 3D view without a graphics card, and the first run of changed code, about 3 seconds. Not tried on a real weak laptop |
 | 25 December | Mohammed Iyad | No new version | The home page broke in a very narrow window, found by the owner at 315 pixels. The button about teaching a group could not wrap, so it made the column wider than the window and pushed the logo and the text off the side. It wraps now. The parts end where the footer starts, however tall it is [src/styles/app.css]. Also mended there: the words on the three choices touched the line beside the picture, and a button left the box of Join a class. Checked in Edge: six pages at 21 widths from 280 to 1920 and two heights, nothing leaves the window |
 | 24 December | Sallu-k | Version 1.5.1 | Uploading from the browser, added in 1.4.0, is taken out again: src/usb, its tests and both buttons. Students should learn to put code on a board with the Arduino IDE. Build it for real keeps its steps for that |
 | 24 December | Mohammed Iyad | Version 1.5.0 | A teacher's own circuits in a class or a workshop, asked for by the owner. On the planning page a teacher adds up to 5 projects, from My projects or a .banao file, each with a name, a task and a tick for "Students make the wires themselves" (`src/organise/OwnCircuits.tsx`). `src/lessons/own.ts` turns each one into an ordinary lesson: Build with one task for every wire, Run, and Your task, which the student ends with a button because Banao cannot check it. Ticks, the list of students, help, printed answers and certificates work as for every lesson. The server keeps the files beside the class, so that the class itself stays small. The link for a group carries the circuits inside it and warns when it gets long. Also fixed: the last button of a class without certificates said Get your certificate. Walked through as teacher and student, with a circuit without a board and one with 18 wires. Tests: `tests/live/own.test.ts` |

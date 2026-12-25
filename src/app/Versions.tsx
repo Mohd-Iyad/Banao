@@ -4,6 +4,18 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.5.3', date: '25 December 2026', news: [
+    'ESP32 and ESP8266: Run now uses a simulated chip, with the same program that a real board gets and with the real libraries. The first time, it downloads 6 to 11 MB. You can switch it off in Extras, Build it for real. On computers with 4 GB of memory or less it stays off until you switch it on',
+    'Extras, Build it for real, can check your ESP code with the compiler of the real board before you use the Arduino IDE',
+    '24 new parts. Sensors: one-wire thermometer (DS18B20), weather (BME280), light meter, current meter, heat, magnet, heartbeat, water, shaking, a force pad, GPS and a scale',
+    'For more pins and more power: a big stepper motor with its driver (A4988), the motor chip L293D, a board for 16 servos, 8 more inputs (74HC165) and exact measuring (ADS1115)',
+    'Also a speaker with its amplifier, a slider, 8 small switches, a ring of 16 lights, a screen with 4 lines, and the screen of an old Nokia phone. Five new examples show how to use the new parts',
+    'You can add your own Arduino libraries: Extras, Add a library, and choose the .zip file. It works on every board, and the library stays in your project',
+    'ESP32: Bluetooth works, with a phone inside Banao in Instruments, on the tab Phone. Real sound over I2S, touch pins, deep sleep and light sleep, and files that stay through a restart work too',
+    'ESP32 and ESP8266: the web page of your board can stay in touch with it, with WebSocket and EventSource, and can send JSON. A board that makes a Wi-Fi of its own can be visited',
+    'Large libraries such as ESPAsyncWebServer can be used. The first time takes up to a minute, and later runs are much faster',
+    'Circuits run more smoothly on slow computers, and the number beside a slider is now exact',
+  ] },
   { n: '1.5.2', date: '25 December 2026', news: [
     'Digital lab, free for everybody: a new switch in the part list of the Workbench. It adds a word generator, HIGH and LOW switches, a clock, a NOR gate chip, flip-flops, counters, a number display driver and an adder',
     'Turning the Digital lab off asks first when your circuit has digital parts, and lets you save a copy',

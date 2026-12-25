@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../..')
 const blender = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 const load = async file => (await runnerImport(join(root, 'src/parts', file), { root, logLevel: 'error' })).module
 
-const { PARTS } = await load('index.ts'), layout = await load('uno-layout.ts'), avr = await load('avr-layout.ts'), { ESP } = await load('esp-layout.ts'), { BARS } = await load('displays.ts'), palette = await load('palette.ts'), logo = await load('logo.ts')
+const { PARTS } = await load('index.ts'), layout = await load('uno-layout.ts'), avr = await load('avr-layout.ts'), { ESP } = await load('esp-layout.ts'), { BARS } = await load('displays.ts'), { LCD20 } = await load('more-controls.ts'), palette = await load('palette.ts'), logo = await load('logo.ts')
 const attr = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1]
 const defaults = def => Object.fromEntries(def.props.map(p => [p.id, p.default]))
 /** The words in a 2D drawing, so the 3D model carries the same ones in the same places */
@@ -25,8 +25,7 @@ const parts = Object.fromEntries(Object.values(PARTS).map(d => [d.type, { size: 
 // A model that several parts share is made from the first of them, without the name that is printed on it
 const fileOf = type => PARTS[type]?.body?.model ?? type
 for (const d of Object.values(PARTS)) if (d.body) parts[d.body.model] ??= { ...parts[d.type], texts: d.body.print ? [] : parts[d.type].texts }
-writeFileSync(join(work, 'layout.json'), JSON.stringify({ parts, uno: layout.UNO, nano: avr.NANO, mega: avr.MEGA, esp: ESP, bars: BARS, palette, logo: logoShapes }))
-
+writeFileSync(join(work, 'layout.json'), JSON.stringify({ parts, uno: layout.UNO, nano: avr.NANO, mega: avr.MEGA, esp: ESP, bars: BARS, lcd20: LCD20, palette, logo: logoShapes }))
 const wanted = process.argv.slice(2), types = [...new Set((wanted.length ? wanted : Object.keys(PARTS)).map(fileOf))]
 const font = join(root, 'node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff')
 if (!existsSync(blender)) throw new Error(`Blender not found at ${blender}. Set BLENDER to its path.`)

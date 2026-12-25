@@ -89,7 +89,7 @@ function wires(p: Project): Mistake[] {
   return out
 }
 
-const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'hc595', 'pcf8574', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain'])
+const SENSORS = new Set(['ldr', 'ir', 'hcsr04', 'dht11', 'potentiometer', 'servo', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'lm35', 'remote', 'neopixel', 'matrix', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'hc595', 'pcf8574', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'speaker', 'flame', 'rain', 'ds18b20', 'bme280', 'lightmeter', 'currentmeter', 'thermistor', 'magnet', 'pulse', 'water', 'vibration', 'gps', 'loadcell', 'slidepot', 'lcd2004', 'neoring', 'a4988', 'l293d', 'pca9685', 'hc165', 'ads1115', 'nokia'])
 function parts(p: Project): Mistake[] {
   const out: Mistake[] = []
   p.parts.forEach((x, at) => {

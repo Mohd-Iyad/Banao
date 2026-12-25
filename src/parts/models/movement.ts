@@ -34,6 +34,29 @@ export const buzzer: MakeModel = () => {
   }
 }
 
+/** The speaker with an I2S amplifier. The board gives it numbers, not volts: what matters is that its wires reach the right pins. */
+export const speaker: MakeModel = () => {
+  const REST_OHMS = 2000, FULL_AMPS = .3, FADE_US = 120_000, OFF_VOLTS = .16
+  let kit: Kit, coil: Branch<Resistor>, loud = 0, heardAt = -Infinity, lostAt = -Infinity, lost = ''
+  const power = powered({ name: 'speaker', min: 2.5, max: 5.5, plus: 'VIN', signals: ['DIN', 'BCLK', 'LRC'] })
+  const now = () => kit.us - heardAt < FADE_US ? loud : 0
+  return {
+    sound: { data: 'DIN', bit: 'BCLK', word: 'LRC', hear(_, samples, bit, word) {
+      if (!bit || !word) { lost = bit ? 'LRC' : 'BCLK'; lostAt = kit.us; return false }
+      if (!power.ok(kit) || kit.volts('SD') - kit.volts('GND') < OFF_VOLTS) return false
+      let top = 0; for (const s of samples) top = Math.max(top, Math.abs(s)); loud = top / 32768; heardAt = kit.us; return true
+    } },
+    build(k) { kit = k; coil = k.resistor('VIN', 'GND', REST_OHMS); k.resistor('VIN', 'SD', 1e6); for (const pin of ['DIN', 'BCLK', 'LRC', 'GAIN']) k.resistor(pin, 'GND', 1e6) },
+    tick(dt) {
+      power.tick(kit, dt); const ohms = Math.min(REST_OHMS, 5 / (FULL_AMPS * now() ** 2 + 1e-6)); if (Math.abs(ohms - coil.dev.ohms) > coil.dev.ohms * .1) { coil.dev.ohms = ohms; kit.touch() }
+      if (kit.us - lostAt < 1e6) kit.trouble({ kind: 'wrong-pin', level: 'warn', pin: lost, symptom: 'The speaker is silent.', explain: `Sound arrives on DIN, but ${lost} is not on the pin that the code uses for it. Look at the pin numbers in the code.` })
+    },
+    read: () => ({ loud: now(), broken: power.broken }),
+    main: () => coil,
+    repair() { power.repair(); kit.touch() },
+  }
+}
+
 /** Pulse lengths of 544 to 2400 microseconds mean 0 to 180 degrees, like the Arduino Servo library */
 const SHORT = 544, LONG = 2400
 /** Degrees per second */

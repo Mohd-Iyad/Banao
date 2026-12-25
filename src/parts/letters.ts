@@ -19,11 +19,11 @@ function rowsOf(ch: string, glyphs: string): number[] {
 
 /** Distance between two dots, and between two letters, in drawing units */
 export const DOT = { x: 2.1, y: 2.6, size: 2 }, LETTER = { x: DOT.x * 6, y: DOT.y * 8 + 4 }
-/** Two lines of letters as one path: "M x y h length" for each run of dots. x and y: the middle of the first dot. `wide`: letters on a line. */
-export function letters(text: string, glyphs: string, x: number, y: number, wide = 16, scale = 1): string {
+/** Lines of letters as one path: "M x y h length" for each run of dots. x and y: the middle of the first dot. `wide`: letters on a line. */
+export function letters(text: string, glyphs: string, x: number, y: number, wide = 16, scale = 1, lines = 2): string {
   let out = ''
-  for (let i = 0; i < Math.min(wide * 2, text.length); i++) if (text[i] !== ' ') {
-    const x0 = x + i % wide * LETTER.x * scale, y0 = y + (i < wide ? 0 : LETTER.y * scale)
+  for (let i = 0; i < Math.min(wide * lines, text.length); i++) if (text[i] !== ' ') {
+    const x0 = x + i % wide * LETTER.x * scale, y0 = y + Math.floor(i / wide) * LETTER.y * scale
     rowsOf(text[i], glyphs).forEach((row, r) => {
       for (let c = 0; c < 5; c++) if (row >> (4 - c) & 1) {
         const from = c; while (c < 4 && row >> (3 - c) & 1) c++
@@ -34,13 +34,13 @@ export function letters(text: string, glyphs: string, x: number, y: number, wide
   return out
 }
 
-/** The OLED screen: 128 by 64 dots of light. `dots` has one letter for every 8 dots under each other, 128 for a row: 256 + the byte. */
-export function dots(dots: string, x: number, y: number): string {
+/** A screen of dots, such as the OLED with 128 by 64. `dots` has one letter for every 8 dots under each other, `wide` for a row: 256 + the byte. */
+export function dots(dots: string, x: number, y: number, wide = 128, high = 64, size = 1): string {
   let out = ''
-  if (dots.length === 1024) for (let r = 0; r < 64; r++) for (let c = 0; c < 128; c++) {
-    const on = (i: number) => dots.charCodeAt((r >> 3) * 128 + i) >> (r & 7) & 1; if (!on(c)) continue
-    const from = c; while (c < 127 && on(c + 1)) c++
-    out += `M${x + from + .5} ${y + r + .5}h${c - from}`
+  if (dots.length === wide * high / 8) for (let r = 0; r < high; r++) for (let c = 0; c < wide; c++) {
+    const on = (i: number) => dots.charCodeAt((r >> 3) * wide + i) >> (r & 7) & 1; if (!on(c)) continue
+    const from = c; while (c < wide - 1 && on(c + 1)) c++
+    out += size === 1 ? `M${x + from + .5} ${y + r + .5}h${c - from}` : `M${(x + (from + .5) * size).toFixed(1)} ${(y + (r + .5) * size).toFixed(1)}h${((c - from) * size).toFixed(1)}`
   }
   return out
 }

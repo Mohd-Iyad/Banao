@@ -80,6 +80,8 @@ export interface OnBus { sda: string; scl: string; address(): number; ready(): b
 
 export interface Model {
   bus?: OnBus
+  /** A part that plays sound (I2S). `hear` says if people hear it. */
+  sound?: { data: string; bit: string; word: string; hear(rate: number, samples: Int16Array, bit: boolean, word: boolean): boolean }
   /** Add the devices. Called again when the circuit is rebuilt (ammeter added): what the part remembers stays in the model. */
   build(kit: Kit): void
   /** Look at the solved circuit. Return true after changing a device: the circuit is then solved again at the same moment. */

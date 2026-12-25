@@ -89,6 +89,7 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'encoder': return [{ name: 'Rotary encoder module, 5 pins', detail: 'Often sold as KY-040. It turns for ever, a potentiometer does not' }]
     case 'dht22': return [{ name: 'Temperature sensor, DHT22', detail: 'The kind on a small board, 3 pins. It is white' }]
     case 'touch': return [{ name: 'Touch sensor module, TTP223, 3 pins' }]
+    case 'speaker': return [{ name: 'MAX98357A amplifier board, I2S', detail: 'It has the seven pins' }, { name: 'Small speaker, 4 or 8 ohm, 3 W', detail: 'Its two wires go into the green screws of the amplifier' }]
     case 'sound': return [{ name: 'Sound sensor module, 4 pins', detail: 'Often sold as KY-037 or KY-038' }]
     case 'flame': return [{ name: 'Flame sensor module, 4 pins', detail: 'Often sold as KY-026' }]
     case 'rain': return [{ name: 'Rain sensor module, with its plate and 4 pins' }]
@@ -105,6 +106,29 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'sdcard': return [{ name: 'SD card module (micro SD)', detail: 'The kind that takes 5 V' }, { name: 'Micro SD card', detail: '32 GB or less, formatted as FAT32' }]
     case 'rfid': return [{ name: 'Card reader, RC522, with a card and a tag', detail: 'Pins soldered on' }]
     case 'tilt': return [{ name: 'Tilt sensor module, MPU-6050', detail: 'Often sold as GY-521. Pins soldered on' }]
+    case 'ds18b20': return [{ name: 'Thermometer module, DS18B20, 3 pins', detail: 'The kind on a small board. The bare one also needs a 4.7 kΩ resistor' }]
+    case 'bme280': return [prop(x, 'chip') === 'bmp280' ? { name: 'Weather sensor module, BMP280', detail: 'The kind for I2C, with a regulator if you use 5 V' } : { name: 'Weather sensor module, BME280, 4 pins', detail: 'Look twice: the cheaper BMP280 has no humidity' }]
+    case 'lightmeter': return [{ name: 'Light meter module, BH1750', detail: 'Often sold as GY-302' }]
+    case 'currentmeter': return [{ name: 'Current meter module, INA219' }]
+    case 'thermistor': return [{ name: 'Heat sensor module with an NTC, 3 pins', detail: '10 kΩ at 25 °C. Often sold as KY-013' }]
+    case 'magnet': return [{ name: 'Magnet sensor module (Hall), 3 pins', detail: 'With the chip A3144 or 3144' }, { name: 'Small magnet' }]
+    case 'pulse': return [{ name: 'Heartbeat sensor, 3 pins', detail: 'Often sold as Pulse Sensor' }]
+    case 'water': return [{ name: 'Water level sensor, 3 pins' }]
+    case 'vibration': return [{ name: 'Shake sensor module, SW-420, 3 pins' }]
+    case 'force': return [{ name: 'Force pad (FSR 402), 2 legs' }]
+    case 'gps': return [{ name: 'GPS module, NEO-6M, with its antenna', detail: 'Pins soldered on' }]
+    case 'loadcell': return [{ name: 'Load cell for 5 kg, with the board HX711', detail: 'And two flat plates with screws' }]
+    case 'slidepot': return [{ name: `Slide potentiometer module, ${ohmsText(+prop(x, 'ohms')!)}` }]
+    case 'dip': return [{ name: 'DIP switch with 8 switches', detail: 'It has 16 legs' }]
+    case 'lcd2004': return [{ name: 'Screen, 20 letters by 4 lines, with 4 pins', detail: 'LCD 2004 with an I2C board on its back' }]
+    case 'neoring': return [{ name: 'Ring with 16 colour lights, WS2812B', detail: 'With wires or pins soldered on' }]
+    case 'nema': return [{ name: 'Stepper motor NEMA 17, for 12 V and 0.4 A, 4 wires', detail: 'A bigger one works too, but set the driver for it' }]
+    case 'a4988': return [{ name: 'Step driver module, A4988, with its heat sink', detail: 'Pins soldered on' }, { name: 'Capacitor, 100 µF, 35 V', detail: 'Between VMOT and GND, close to the driver' }]
+    case 'l293d': return [{ name: 'Motor chip, L293D', detail: 'The kind with 16 legs that fits a breadboard' }]
+    case 'pca9685': return [{ name: 'Servo board with 16 outputs, PCA9685' }]
+    case 'hc165': return [{ name: 'Input chip, 74HC165', detail: 'The kind with 16 legs that fits a breadboard' }]
+    case 'ads1115': return [{ name: 'Measuring board, ADS1115', detail: 'Look twice: the ADS1015 is less exact' }]
+    case 'nokia': return [{ name: 'Phone screen, Nokia 5110, on a board with 8 pins' }]
     default: return [{ name: x.type.slice(0, 40), detail: 'This Banao does not know this part' }]
   }
 }
@@ -121,7 +145,7 @@ function needs(p: Project): Need[] {
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
     if (own.has(w.id)) continue
-    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid', 'sdcard'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
+    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid', 'sdcard', 'loadcell', 'lcd2004', 'neoring', 'nema', 'pca9685', 'nokia'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
   }
   add({ name: 'Jumper wire, pin to pin' }, plain); add({ name: 'Jumper wire, pin to socket' }, socket)
   return out
@@ -139,7 +163,13 @@ function how(x: Part, p: Project): string {
     case 'ecap': return 'The stripe on its side marks the short - leg.'
     case 'button': return 'Push it in across the middle gap. If it does not fit, turn it a quarter.'
     case 'potentiometer': return 'The middle leg is the signal.'
-    case 'ldr': case 'ir': case 'hcsr04': case 'dht11': case 'pir': case 'soil': case 'gas': case 'encoder': case 'dht22': case 'touch': case 'sound': case 'flame': case 'rain': return 'Read the names printed beside the pins. On your sensor they can be in another order.'
+    case 'force': return 'Either way round is fine. Press on the round part, and do not bend its tail.'
+    case 'currentmeter': return 'The current goes in at VIN+ and out at VIN-, on its way to the part you measure. It can take 26 V, and 3.2 A.'
+    case 'gps': return 'Put its antenna near a window, with the flat side up. The first time it can take many minutes until it finds its place.'
+    case 'loadcell': return 'It stays on the table. Screw it down at one end only, so that the other end can bend. Red, black, white and green go to E+, E-, A- and A+.'
+    case 'dip': return `It goes across the middle gap. Switch 1 is at ${at('1a') || 'the left'}. The side with ON is closed.`
+    case 'neoring': return 'Use the pin DIN, or IN. On an ESP board the first light can flicker, because 3.3 V is a little low for it.'
+    case 'ldr': case 'ir': case 'hcsr04': case 'dht11': case 'pir': case 'soil': case 'gas': case 'encoder': case 'dht22': case 'touch': case 'speaker': case 'sound': case 'flame': case 'rain': case 'ds18b20': case 'bme280': case 'lightmeter': case 'thermistor': case 'magnet': case 'pulse': case 'water': case 'vibration': case 'slidepot': return 'Read the names printed beside the pins. On your sensor they can be in another order.'
     case 'buzzer': return 'The + is marked on top. It is the longer leg.'
     case 'npn': case 'pnp': return 'The order of the legs is not the same for every kind. Look at the drawing on the packet.'
     case 'nmos': case 'pmos': return 'Hold it with the writing towards you. From left to right the legs are G, D, S.'
@@ -152,7 +182,7 @@ function how(x: Part, p: Project): string {
     case 'esp32': return 'Put it down with the USB socket on the left. It may print D4 where Banao says 4, and VP, VN, RX0, TX0, RX2, TX2 for pins 36, 39, 3, 1, 16 and 17.'
     case 'esp8266': return 'Put it down with the USB socket on the left, and read the names printed beside the pins.'
     case 'oled': return 'It stays on the table. Read the names of the pins: on some screens GND and VCC have changed places.'
-    case 'lcd1602': return 'It stays on the table. If you see no letters, turn the small screw on its back.'
+    case 'lcd1602': case 'lcd2004': return 'It stays on the table. If you see no letters, turn the small screw on its back.'
     case 'sevenseg': return 'It goes across the middle gap, with the dot at the bottom right.'
     case 'switch': return 'The middle leg is joined to the side that the slider is on.'
     case 'lm35': return 'Hold it with the flat side towards you. From left to right the legs are +, OUT, GND. The wrong way round, it gets very hot.'
@@ -162,6 +192,13 @@ function how(x: Part, p: Project): string {
     case 'lcd16': return 'It stays on the table. Pin 1 (VSS) and pin 16 (K) are marked on it. Turn the knob until you see the letters well.'
     case 'neopixel': return 'Use the side with DIN, or IN. The other side does nothing. On an ESP board the first light can flicker, because 3.3 V is a little low for it.'
     case 'matrix': return 'Use the side with DIN. The side with DOUT is for a second display. If the picture lies on its side, turn the display.'
+    case 'nema': return 'It stays on the table. Two wires belong to one coil: if the shaft gets hard to turn when you join them, they are a pair.'
+    case 'a4988': return `It goes across the middle gap, with ENABLE in ${at('ENABLE') || 'the first hole'}. Turn its small screw until the motor runs well but does not get hot. Never pull out a motor wire while it has power.`
+    case 'l293d': return `It goes across the middle gap. The dot marks the leg EN1 in ${at('EN1') || 'the first hole'}. All four GND legs belong on GND: they also cool the chip.`
+    case 'pca9685': return 'It stays on the table. The plugs of the servos fit on its pins: the brown wire is at the edge. Power for the servos goes to the two screws.'
+    case 'hc165': return `It goes across the middle gap. The dot marks the leg PL in ${at('PL') || 'the first hole'}. CE goes to GND.`
+    case 'ads1115': return 'Read the names printed beside the pins. On your board they can be in another order.'
+    case 'nokia': return 'It stays on the table. It is made for 3.3 V. On an Uno, put a 10 kΩ resistor in each wire from a pin.'
     case 'stepper': return 'Push the white plug of the motor into the driver board. It fits only one way.'
     case 'bluetooth': return 'It stays on the table. Join it to the phone in the Bluetooth settings first. The code is usually 1234 or 0000.'
     case 'joystick': return 'It stays on the table. Hold it with the pins on the left, as in the drawing. Turned another way, up, down, left and right change places.'
@@ -221,7 +258,7 @@ function warnings(p: Project): string[] {
   out.push(`Unplug the ${uno ? 'USB cable' : 'battery'}${uno && battery ? ` and the ${short(p, battery.id)}` : ''} before you move a wire or a part.`)
   const pinned = p.parts.find(x => x.type === 'motor' && legs(x).some(g => g.some(r => codePin(type(p, r), splitRef(r)[1]))))
   if (pinned) out.push('Do not build this as it is. The motor is wired straight to a pin of the board, and that can damage the board. It needs a MOSFET or a relay.')
-  else if (has('motor') && uno) { const sw = p.parts.find(x => ['nmos', 'pmos', 'npn', 'pnp', 'relay', 'l298n'].includes(x.type)); out.push(`Never connect a motor straight to a pin. It needs more electricity than a pin can give.${sw ? ` Here ${the(p, sw.id)} switches it.` : ''}`) }
+  else if (has('motor') && uno) { const sw = p.parts.find(x => ['nmos', 'pmos', 'npn', 'pnp', 'relay', 'l298n', 'l293d'].includes(x.type)); out.push(`Never connect a motor straight to a pin. It needs more electricity than a pin can give.${sw ? ` Here ${the(p, sw.id)} switches it.` : ''}`) }
   if (has('diode') && has('motor')) out.push('Do not leave out the diode beside the motor. It catches the voltage spike when the motor stops.')
   if (has('led', 'rgbled')) out.push(`Never leave out the resistor of an LED.${uno ? ' It keeps the LED and the pin safe.' : ''}`)
   if (esp) out.push('The pins of this board can only take 3.3 V. Never put 5 V on them. Give sensors 3V3 when they work with it, and use two resistors for a signal of 5 V.')
@@ -237,6 +274,9 @@ function warnings(p: Project): string[] {
   if (has('rain')) out.push('Only the plate may get wet. Keep the small board and the Arduino dry.')
   if (has('gas')) out.push('The gas sensor gets hot. Do not trust it to keep you safe: a real gas alarm is a different thing.')
   if (has('relay')) out.push('Use the relay only with batteries. Never connect it to the electricity from the wall. That can kill.')
+  if (has('neoring')) out.push('Sixteen lights on full white want 0.8 A. That is more than a USB cable can give, so start with setBrightness(40).')
+  if (has('pulse')) out.push('A heartbeat sensor of this kind is a toy, not a tool for a doctor. Never decide about your health with it.')
+  if (has('water')) out.push('Only the lower part of the water sensor, with the lines, may get wet.')
   if (has('neopixel')) out.push('Eight lights on full white want 0.4 A. That is all a USB cable can give, so start with setBrightness(50).')
   if (has('stepper')) out.push('The stepper motor and its board get warm. That is normal. Take the power off when you are done.')
   if (has('rfid')) out.push('The card reader needs 3.3 V. On 5 V it breaks. Check that wire twice before you plug in the USB cable.')
@@ -252,6 +292,9 @@ const SERIAL: Record<string, string> = { uno: '0 and 1', nano: '0 and 1', mega: 
 const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', nano: 'Arduino Nano', mega: 'Arduino Mega or Mega 2560', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
 /** Libraries that do not come with the Arduino IDE: the header, and the name in the Library Manager */
 const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]U8[gx][28]lib\.h/, '"U8g2" by oliver and install it'], [/[<"]Bounce2\.h/, '"Bounce2" and install it'], [/[<"]ezButton\.h/, '"ezButton" and install it'], [/[<"]TimerOne\.h/, '"TimerOne" and install it'], [/[<"]NewPing\.h/, '"NewPing" and install it'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
+  [/[<"]OneWire\.h/, '"OneWire" by Paul Stoffregen and install it'], [/[<"]DallasTemperature\.h/, '"DallasTemperature" by Miles Burton and install it with everything it asks for'], [/[<"]Adafruit_BME280\.h/, '"Adafruit BME280" and install it with everything it asks for'], [/[<"]Adafruit_BMP280\.h/, '"Adafruit BMP280" and install it with everything it asks for'], [/[<"]HX711\.h/, '"HX711 Arduino Library" by Bogdan Necula and install it'],
+  [/[<"]Adafruit_PWMServoDriver\.h/, '"Adafruit PWM Servo Driver Library" and install it with everything it asks for'], [/[<"]Adafruit_ADS1X15\.h/, '"Adafruit ADS1X15" and install it with everything it asks for'], [/[<"]Adafruit_PCD8544\.h/, '"Adafruit PCD8544 Nokia 5110 LCD library" and install it with everything it asks for'],
+  [/[<"]BH1750\.h/, '"BH1750" by Christopher Laws and install it'], [/[<"]Adafruit_INA219\.h/, '"Adafruit INA219" and install it with everything it asks for'], [/[<"]TinyGPS(Plus|\+\+)\.h/, '"TinyGPSPlus" by Mikal Hart and install it'],
   [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'], [/[<"]Encoder\.h/, '"Encoder" by Paul Stoffregen and install it'],
   [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
 function upload(code: string, board: string): string[] {
@@ -288,6 +331,16 @@ const TROUBLE: Record<string, [string, string]> = {
   l298n: ['The motor driver does nothing', 'Is the battery on 12V and GND? Join its GND to GND on the board too.'],
   keypad: ['The wrong keys come out', 'The plug is probably the other way round, or two wires are swapped.'],
   remote: ['The remote does nothing', 'Look at its front with a phone camera: you should see it flash. Other remotes send other numbers: print them first.'],
+  ds18b20: ['The temperature is -127, or 85', '-127: the sensor does not answer, so check DQ. 85: the code read it before it had measured.'],
+  bme280: ['The weather sensor is not found', 'Try the address 0x77 in the code. Check SDA and SCL too.'],
+  lightmeter: ['The light meter says -1 or -2', 'It does not answer. Check SDA and SCL.'],
+  currentmeter: ['The current is always 0', 'The current must go in at VIN+ and out at VIN-. Is the - of the other supply on GND too?'],
+  thermistor: ['It gets colder when you warm it', 'On some boards the resistor and the sensor have changed places. Swap VCC and GND.'],
+  pulse: ['The heartbeat jumps about', 'Hold your finger still, and do not press hard.'],
+  gps: ['The GPS never finds its place', 'Go outside or to a window, and wait. TX of the GPS goes to the pin where the board listens.'],
+  loadcell: ['The weight is wrong', 'Every scale needs its own number: weigh something that you know, and change set_scale.'],
+  lcd2004: ['The screen is lit, but shows no letters', 'Turn the small screw on its back. If that does not help, change 0x27 in the code to 0x3F.'],
+  neoring: ['The ring stays dark', 'Is the wire on DIN, not on DOUT? Check 5V and GND too.'],
   lcd16: ['The screen shows only boxes, or nothing', 'Nothing: turn the knob. A row of boxes: check RS, E and D4 to D7, and that RW is on GND.'],
   neopixel: ['The lights stay dark', 'Are the wires on the side with DIN? Check 5V and GND too.'],
   matrix: ['The dot display stays dark', 'Check DIN, CS and CLK. The code must call shutdown(0, false).'],
@@ -295,11 +348,19 @@ const TROUBLE: Record<string, [string, string]> = {
   bluetooth: ['The phone cannot talk to the board', 'TXD goes to the pin that listens (RX), and RXD to the one that talks (TX). Only one phone at a time can join.'],
   encoder: ['The number goes the wrong way', 'Swap the wires of CLK and DT.'],
   dht22: ['It prints "nan"', 'Check its three wires, and that the code says DHT22 and not DHT11.'],
+  speaker: ['The speaker is silent or crackles', 'Check the three pin numbers in the code, and keep the wires short.'],
   sound: ['It does not hear a clap', 'Turn the small screw on it slowly, until its light just goes out.'],
   flame: ['It sees fire in the sun', 'Sunlight and old light bulbs look like fire to it. Turn it away from the window.'],
   joystick: ['The joystick moves the wrong way', 'Turn it so that its pins are on the left, or swap the wires of VRx and VRy.'],
   fourdigit: ['The number display stays dark', 'Are CLK and DIO swapped? The code must call setBrightness.'],
   rtc: ['The clock shows the wrong time', 'Set it once with rtc.adjust(DateTime(F(__DATE__), F(__TIME__))); in setup. Then take that line out again.'],
+  nema: ['The big motor hums or shakes', 'A pair of its wires is mixed up. Swap the wire on 1B with the one on 2A, and try again.'],
+  a4988: ['The step driver does nothing', 'Join RESET and SLEEP. Check VDD, and the battery on VMOT.'],
+  l293d: ['The motor chip does nothing', 'It needs both: 5V on VCC1, and the battery on VCC2. EN1 must be HIGH.'],
+  pca9685: ['The servos do not move', 'They need their own power on V+. Check SDA and SCL too.'],
+  hc165: ['The buttons are mixed up', 'D7 comes out first. Check PL and CP, and connect CE to GND.'],
+  ads1115: ['The measuring board always says the same', 'Check SDA, SCL and the address, and that all parts share GND.'],
+  nokia: ['The phone screen stays empty', 'Try another contrast, from 40 to 60, in begin or setContrast.'],
   wordgen: ['The rows come out mixed up', 'Check the order of D0 to D7. D0 is worth 1, and D7 is worth 128.'],
   hc595: ['The wrong LEDs light up', 'Check SER, SRCLK and RCLK. Two of them are often swapped. OE must go to GND, and SRCLR to 5V.'],
   sdcard: ['The card is not found', 'Check MISO, MOSI, SCK and CS. Then take the card out and push it in again. It must be formatted as FAT32.'],

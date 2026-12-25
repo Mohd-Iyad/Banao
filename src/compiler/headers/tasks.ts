@@ -81,14 +81,10 @@ inline void bzAlarm(uint8_t slot, uint32_t cycles, uint8_t how, BzCall f) { BzLo
 struct hw_timer_t { uint32_t hz; uint64_t count; bool again; BzCall f; };
 static hw_timer_t bzTimers[4]; static uint8_t bzTimerCount;
 inline hw_timer_t *timerBegin(uint32_t hz) { if (bzTimerCount > 3) return 0; hw_timer_t *t = &bzTimers[bzTimerCount++]; t->hz = hz; t->again = false; t->f = 0; return t; }
-inline hw_timer_t *timerBegin(long n, long divider, bool) { hw_timer_t *t = &bzTimers[n & 3]; t->hz = 80000000UL / divider; t->f = 0; return t; }
-inline void timerAttachInterrupt(hw_timer_t *t, BzCall f, bool = true) { t->f = f; }
+inline void timerAttachInterrupt(hw_timer_t *t, BzCall f) { t->f = f; }
 inline void timerStart(hw_timer_t *t) { bzAlarm(t - bzTimers, (uint32_t)(t->count * F_CPU / t->hz), t->again ? 2 : 1, t->f); }
 inline void timerStop(hw_timer_t *t) { bzAlarm(t - bzTimers, 0, 0, 0); }
 inline void timerAlarm(hw_timer_t *t, uint64_t count, bool again, uint64_t) { t->count = count; t->again = again; timerStart(t); }
-inline void timerAlarmWrite(hw_timer_t *t, uint64_t count, bool again) { t->count = count; t->again = again; }
-#define timerAlarmEnable timerStart
-#define timerAlarmDisable timerStop
 #define timerDetachInterrupt timerStop
 #define timerEnd timerStop
 #endif

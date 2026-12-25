@@ -1,4 +1,4 @@
-// The shift register 74HC595: bits go in one by one, and appear on 8 outputs together.
+// The shift registers: bits go in one by one and appear on 8 outputs together (74HC595), or 8 inputs come out one by one (74HC165).
 import type { Kit, MakeModel } from './types'
 import { between } from './levels'
 import { input } from './more-lights'
@@ -38,5 +38,24 @@ export const hc595: MakeModel = () => {
     },
     read: () => ({ broken: outs.burned || power.broken }),
     repair() { outs.repair(); power.repair(); shift = shown = 0; kit.touch() },
+  }
+}
+
+const INS = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']
+export const hc165: MakeModel = () => {
+  let kit: Kit, bits = 0
+  const power = powered({ name: 'input chip', min: 2, max: 6, signals: ['PL', 'CP', 'CE', 'DS', 'Q7', 'Q7N', ...INS] }), outs = outputs('input chip', ['Q7', 'Q7N'], 0.025, 0.05)
+  const load = input('PL', 'VCC'), clock = input('CP', 'VCC'), off = input('CE', 'VCC'), more = input('DS', 'VCC'), ins = INS.map(p => input(p, 'VCC')), live = () => !outs.burned && power.ok(kit)
+  const drive = () => { const on = live(), top = !!(bits & 128), a = outs.set('Q7', on ? top : null); return outs.set('Q7N', on ? !top : null) || a }
+  return {
+    build(k) { kit = k; outs.build(k); k.resistor('VCC', 'GND', 100_000); for (const p of ['CP', 'DS', ...INS]) k.resistor(p, 'GND', 1e7); for (const p of ['PL', 'CE']) k.resistor(p, 'VCC', 1e7); drive() },
+    react() {
+      const tick = clock.look(kit); load.look(kit); off.look(kit); more.look(kit); for (const i of ins) i.look(kit)
+      if (!live()) bits = 0; else if (!load.high) bits = ins.reduce((a, q, i) => a | +q.high << i, 0); else if (tick > 0 && !off.high) bits = (bits << 1 | +more.high) & 255
+      return drive()
+    },
+    tick(dt) { if (!outs.burned) power.tick(kit, dt); if (outs.burned || live()) outs.tick(dt) },
+    read: () => ({ broken: outs.burned || power.broken }),
+    repair() { outs.repair(); power.repair(); bits = 0; kit.touch() },
   }
 }

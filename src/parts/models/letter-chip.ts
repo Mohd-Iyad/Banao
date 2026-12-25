@@ -1,4 +1,4 @@
-// The chip inside screens with two lines of letters (HD44780): it keeps the letters, and takes orders and letters as 8 bits, or as two halves of 4.
+// The chip inside screens with lines of letters (HD44780): it keeps the letters, and takes orders and letters as 8 bits, or as two halves of 4.
 const ROW = 0x40, WIDTH = 40
 /** Letters that the screen has in other places than a computer does */
 const OTHER: Record<number, string> = { 0x5c: '¥', 0x7e: '→', 0x7f: '←', 0xdf: '°', 0xff: '█', 0xa5: '·', 0xe4: 'µ', 0xf4: 'Ω' }
@@ -23,7 +23,7 @@ export function letterChip() {
     else if (byte & 1) { clear(); drawing = false }
   }
   const letter = (c: number) => c < 16 ? String.fromCharCode(0xe000 + (c & 7)) : OTHER[c] ?? (c >= 0x20 && c < 0x7e ? String.fromCharCode(c) : ' ')
-  const row = (from: number) => Array.from({ length: 16 }, (_, i) => letter(ram[from + (left + i) % WIDTH])).join('')
+  const row = (from: number, wide: number) => Array.from({ length: wide }, (_, i) => letter(ram[from + (left + i) % WIDTH])).join('')
   off()
   return {
     off,
@@ -32,7 +32,8 @@ export function letterChip() {
     take(v: number, text: boolean) {
       if (wide) obey(v, text); else if (half < 0) half = v >> 4; else { const all = half << 4 | v >> 4; half = -1; obey(all, text) }
     },
-    text: () => shown ? row(0) + row(ROW) : '',
+    /** A screen with four lines goes on with lines 3 and 4 where lines 1 and 2 end */
+    text: (wide = 16, lines = 2) => shown ? row(0, wide) + row(ROW, wide) + (lines > 2 ? row(wide, wide) + row(ROW + wide, wide) : '') : '',
     glyphs: () => [...shapes].map(v => v.toString(32)).join(''),
   }
 }

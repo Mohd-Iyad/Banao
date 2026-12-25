@@ -126,6 +126,17 @@
 .in-mail input { min-width: 0; width: 160px; padding: 6px 8px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--edge); border-radius: 6px }
 .in-mail .wide input { flex: 1 }
 
+/* The phone */
+.ph-list { flex: 1; min-height: 56px; overflow: auto; padding: 4px 12px; background: #fff; border: 1px solid var(--edge); border-radius: 6px }
+.ph-list h3 { margin: 8px 0 2px; font-size: 15px }
+.ph-list .ph-thing { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 0; border-top: 1px solid var(--edge) }
+.in-mail .ph-list ul { overflow: visible; padding: 0; border: 0 }
+.ph-list code { font-family: var(--mono); font-size: 14px }
+.ph-thing output { flex: 1; min-width: 140px }
+.ph-thing form { flex-wrap: nowrap }
+.ph-do { display: flex; gap: 8px }
+.ph-text { flex: 1; min-height: 56px; overflow: auto; margin: 0; padding: 6px 10px; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 1px solid var(--edge); border-radius: 6px }
+
 /* Text of a page, pasted by hand */
 .in-shut { padding: 10px 12px }
 .in-shut p, .in-shut ol { margin: 0 0 8px }

@@ -7,7 +7,7 @@ import { DOT, dots, LETTER, letters } from './letters'
 /** Middle of the first dot of the first letter */
 export const LCD_AT = [78, 53] as const
 type Spot = readonly [number, number]
-export const lcdText = (s: { text?: unknown; glyphs?: unknown }, at: Spot = LCD_AT) => letters(typeof s.text === 'string' ? s.text : '', typeof s.glyphs === 'string' ? s.glyphs : '', at[0], at[1])
+export const lcdText = (s: { text?: unknown; glyphs?: unknown }, at: Spot = LCD_AT, wide = 16, lines = 2) => letters(typeof s.text === 'string' ? s.text : '', typeof s.glyphs === 'string' ? s.glyphs : '', at[0], at[1], wide, 1, lines)
 const cells = ([x0, y0]: Spot) => Array.from({ length: 32 }, (_, i) => { const x = x0 - 1.6 + i % 16 * LETTER.x, y = y0 - 1.8 + (i < 16 ? 0 : LETTER.y); return `M${x.toFixed(1)} ${y.toFixed(1)}h${DOT.x * 5 + 1}v${DOT.y * 8}h-${DOT.x * 5 + 1}z` }).join('')
 /** The glass of a two-line screen in its black frame, with the lit layer p-light and the letters p-text */
 export const glass = (at: Spot) => { const [x, y] = [at[0] - 78, at[1] - 53]; return rect(x + 58, y + 20, 238, 100, 4, PLASTIC[0], INK) + rect(x + 61, y + 23, 232, 2.2, 1.1, PLASTIC[1]) + rect(x + 60, y + 113, 234, 5, 2, PLASTIC[2]) +

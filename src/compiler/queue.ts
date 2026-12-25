@@ -1,4 +1,5 @@
 // Decides what is compiled when: waiting for the download, newest code first, and starting again after a hang.
+import type { Library } from '../libraries/library.ts'
 import type { BoardType } from './boards.ts'
 import { TOTAL, type FromWorker, type ToWorker } from './files.ts'
 import type { CodeProblem, CompileResult, CompilerState, CompileStep, Program } from './types.ts'
@@ -19,7 +20,7 @@ export interface Options {
 }
 const trouble = (title: string, help: string, raw: string): CompileResult => ({ ok: false, problems: [{ line: 1, title, help, raw, ours: true } satisfies CodeProblem] })
 
-interface Job { code: string; board: BoardType }
+interface Job { code: string; board: BoardType; /** Added libraries that the code uses */ libs?: Library[] }
 
 export function createCompiler({ spawn, base, readyMade, state, hang = 60_000, stall = 60_000 }: Options) {
   let port: Port | null = null, phase: CompilerState['phase'] = 'idle', why = '', timer: ReturnType<typeof setTimeout> | undefined
@@ -52,15 +53,15 @@ export function createCompiler({ spawn, base, readyMade, state, hang = 60_000, s
     reply?.(trouble(title, 'Banao started it again. Check your last change, then click Run.', raw))
   }
 
-  const inWorker = ({ code, board }: Job) => new Promise<CompileResult>(done => {
+  const inWorker = ({ code, board, libs }: Job) => new Promise<CompileResult>(done => {
     const late = setTimeout(() => restart(`no answer after ${hang / 1000} seconds`, 'The compiler took too long, so Banao stopped it.'), hang)
     answer = r => { clearTimeout(late); answer = null; done(r) }
-    port!.postMessage({ id: ++id, code, board })
+    port!.postMessage({ id: ++id, code, board, ...(libs?.length && { libs }) })
   })
 
   async function build(job: Job): Promise<CompileResult | null> {
     if (phase !== 'ready') {
-      const program = await readyMade(job.code, job.board).catch(() => null); if (program) { tell('made'); return { ok: true, program } }
+      const program = job.libs?.length ? null : await readyMade(job.code, job.board).catch(() => null); if (program) { tell('made'); return { ok: true, program } }
       preload()
       while ((phase as string) !== 'ready' && phase !== 'failed' && wanted === null) await new Promise<void>(r => { wake = r })
       if (wanted !== null) return null
@@ -74,6 +75,6 @@ export function createCompiler({ spawn, base, readyMade, state, hang = 60_000, s
     busy = false; const all = waiting; waiting = []; for (const w of all) w.done(result!)
   }
   /** Compile this code. If newer code is asked for first, this gives the answer for the newer code. */
-  const compile = (code: string, board: BoardType = 'uno', onStep?: (s: Told) => void) => new Promise<CompileResult>(done => { wanted = { code, board }; waiting.push({ code, board, done, onStep }); if (busy) wake(); else void work() })
+  const compile = (code: string, board: BoardType = 'uno', onStep?: (s: Told) => void, libs?: Library[]) => new Promise<CompileResult>(done => { wanted = { code, board, libs }; waiting.push({ code, board, done, onStep }); if (busy) wake(); else void work() })
   return { compile, preload }
 }

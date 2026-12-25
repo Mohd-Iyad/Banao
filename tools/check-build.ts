@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 import { ALL, type Credit, LARGER, MODELS, type Size } from '../src/app/credits.ts'
 
 /** design.md, section 3. Megabytes are 1,000,000 bytes after gzip, which every web server can do. */
-export const LIMITS = { first: 5e6, compiler: 6.5e6, advanced: 1e6 }
+export const LIMITS = { first: 5e6, compiler: 6.5e6, advanced: 1e6, /** Lies on the server: the compiler of the real boards and the simulated ESP32. One check downloads a small part of it */ esp: 40e6 }
 /** Model files are packed already, so this is their own size */
 export const MODEL_LIMITS: Record<Size, number> = { small: 15 * 1024, module: 40 * 1024, board: 80 * 1024 }
 
@@ -69,6 +69,7 @@ export function weigh(files: File[], first: string[], later: string[], advanced:
     of('  models of lesson parts, in it', p => first.includes(p) && p.startsWith('models/')),
     of('  Advanced extras, in it', p => advanced.includes(p), LIMITS.advanced),
     of('Compiler', p => p.startsWith('compiler/'), LIMITS.compiler),
+    of('Real ESP check and chip, on demand', p => p.startsWith('esp/'), LIMITS.esp),
     of('Models of other parts, later', p => later.includes(p)),
     of('Lesson programs, later', p => p.startsWith('programs/')),
   ]

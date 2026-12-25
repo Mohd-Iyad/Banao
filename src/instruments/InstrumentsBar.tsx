@@ -12,7 +12,7 @@ import { HIDDEN, summary } from './problems'
 import { Problems } from './ProblemsTab'
 import { watchPicking } from './probe'
 import { startSteady } from './steady'
-import { sendsMessages, servesPages, tab, type Tab, tall } from './tabs'
+import { sendsMessages, servesPages, tab, talksToPhone, type Tab, tall } from './tabs'
 
 const got = new Map<string, ComponentType>()
 /** The big instruments are only downloaded when somebody opens them */
@@ -31,12 +31,13 @@ const Scope = () => <Later name="Oscilloscope" load={() => import('./scope/Scope
 const Web = () => <Later name="Web page" load={() => import('./WebPage').then(m => m.WebPage)} />
 const Mail = () => <Later name="Message server" load={() => import('./Messages').then(m => m.Messages)} />
 const Shut = () => <Later name="Blocked page" load={() => import('./ShutPage').then(m => m.ShutPage)} />
+const Handy = () => <Later name="Phone" load={() => import('./Phone').then(m => m.Phone)} />
 const Drawing = () => <Later name="Schematic" load={() => import('./Schematic').then(m => m.Schematic)} />
 
 interface Props { advanced?: boolean; /** In a lesson's Fix and Challenge steps: say what is wrong, but not why */ hideCauses?: boolean }
 /** The bottom bar. Its tray opens below the circuit and never covers it. */
 export default function InstrumentsBar({ advanced = mode.value === 'advanced', hideCauses = false }: Props) {
-  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['generator', 'Signal generator'], ['scope', 'Oscilloscope'], ['logic', 'Logic analyser'], ['schematic', 'Schematic'], ...(labOn.value ? [['words', 'Word generator']] : [])] as [Tab, string][] : []), ...(sendsMessages(code.value) ? [['messages', 'Messages']] as [Tab, string][] : []), ...(Object.keys(shutPages.value).length ? [['shut', 'Blocked page']] as [Tab, string][] : []), ...(servesPages(code.value) ? [['web', 'Web page']] as [Tab, string][] : [])]
+  const open = instrumentsOpen.value, tabs: [Tab, string][] = [['meter', 'Meter'], ['inputs', 'Inputs'], ...(advanced ? [['supply', 'Power supply'], ['generator', 'Signal generator'], ['scope', 'Oscilloscope'], ['logic', 'Logic analyser'], ['schematic', 'Schematic'], ...(labOn.value ? [['words', 'Word generator']] : [])] as [Tab, string][] : []), ...(sendsMessages(code.value) ? [['messages', 'Messages']] as [Tab, string][] : []), ...(Object.keys(shutPages.value).length ? [['shut', 'Blocked page']] as [Tab, string][] : []), ...(talksToPhone(code.value) ? [['phone', 'Phone']] as [Tab, string][] : []), ...(servesPages(code.value) ? [['web', 'Web page']] as [Tab, string][] : [])]
   const now = tab.value === 'problems' || tabs.some(([t]) => t === tab.value) ? tab.value : 'meter', big = now in tall.value, high = !!tall.value[now], last = useRef<Tab>('meter'), row = useRef<HTMLDivElement>(null), n = summary.value
   useEffect(() => { const stops = [startSteady(), startMeter(), watchPicking()]; return () => stops.forEach(f => f()) }, [])
   useEffect(() => { if (now !== tab.peek()) tab.value = now; if (now !== 'problems') last.current = now }, [now])
@@ -55,7 +56,7 @@ export default function InstrumentsBar({ advanced = mode.value === 'advanced', h
         {big && <button type="button" class="btn small in-size" onClick={() => { tall.value = { ...tall.value, [now]: !high } }}>{high ? 'Smaller' : 'Bigger'}</button>}</>}
     </div>
     {open && <div class={`in-tray${high ? ' tall' : ''}`} id="in-tray" role={now === 'problems' ? 'region' : 'tabpanel'} aria-labelledby={`in-tab-${now}`}>
-      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'generator' ? <Generator /> : now === 'words' ? <Words /> : now === 'logic' ? <Logic /> : now === 'web' ? <Web /> : now === 'messages' ? <Mail /> : now === 'shut' ? <Shut /> : now === 'scope' ? <Scope /> : <Drawing />}
+      {now === 'meter' ? <Meter /> : now === 'inputs' ? <Inputs /> : now === 'problems' ? <Problems hideCauses={hideCauses} /> : now === 'supply' ? <Supply /> : now === 'generator' ? <Generator /> : now === 'words' ? <Words /> : now === 'logic' ? <Logic /> : now === 'web' ? <Web /> : now === 'phone' ? <Handy /> : now === 'messages' ? <Mail /> : now === 'shut' ? <Shut /> : now === 'scope' ? <Scope /> : <Drawing />}
     </div>}
   </div>
 }

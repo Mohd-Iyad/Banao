@@ -1,0 +1,138 @@
+// The simulated ESP32 and ESP8266 from end to end: the compiler of the real board makes programs in headless Edge, and the chip runs them in a circuit
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { chromium, type Browser, type Page } from 'playwright-core'
+import { createServer, type ViteDevServer } from 'vite'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { open8266, openChip } from '../../src/compiler/realChip'
+import type { Chip8266Files, ChipFiles, ChipMap, Program } from '../../src/compiler/types'
+import { circuit, createWorld, kinds, run } from '../sim/kit'
+import { fromZip, type Library } from '../../src/libraries/library'
+import type { PhoneView } from '../../src/sim/phone'
+import type { SocketSays } from '../../src/sim/socket'
+import { BLINKY, pack, SKETCH } from '../libraries/pack'
+
+const PORT = 4809, HTML = `<!doctype html><script type="module">import { realCheck } from '/src/compiler/real.ts';window.make=async(c,b,libs)=>{const r=await realCheck(c,b,()=>{},undefined,libs);if(!r.ok)return JSON.stringify(r);const a=r.app.bytes;let s='';for(let i=0;i<a.length;i+=30000)s+=String.fromCharCode(...a.subarray(i,i+30000));return{bytes:btoa(s),map:r.app.map}}</script>`
+declare global { interface Window { make(code: string, board: string, libs: Library[]): Promise<{ bytes: string; map: ChipMap } | string> } }
+let server: ViteDevServer, browser: Browser, page: Page, chip: ChipFiles, small: Chip8266Files
+beforeAll(async () => {
+  chip = await openChip(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v1/chip.pack')))); small = await open8266(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v1/chip8266.pack'))))
+  server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: 'error', plugins: [{ name: 'page', configureServer(s) { s.middlewares.use((q, r, next) => { if (q.url !== '/chip-test.html') return next(); r.setHeader('content-type', 'text/html'); r.end(HTML) }) } }] })
+  await server.listen(); browser = await chromium.launch({ channel: 'msedge', headless: true }); page = await browser.newPage(); await page.goto(`http://127.0.0.1:${PORT}/chip-test.html`); await page.waitForFunction(() => 'make' in window)
+}, 120_000)
+afterAll(async () => { await browser?.close(); await server?.close() })
+const make = async (code: string, board = 'esp32', libs: Library[] = []): Promise<Program> => {
+  const r = await page.evaluate(([c, b, l]) => window.make(c, b, l), [code, board, libs] as const); if (typeof r === 'string') throw new Error(r)
+  return { bytes: new Uint8Array(), lines: [], flashUsed: 0, ramUsed: 0, app: { bytes: new Uint8Array(Buffer.from(r.bytes, 'base64')), map: r.map } }
+}
+
+test('a light, a button, a knob, and the line that runs', async () => {
+  const p = await make('const int LED = 4, BUTTON = 18;\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n}\nvoid loop() {\n  digitalWrite(LED, !digitalRead(BUTTON));\n  Serial.println(analogRead(34));\n  delay(20);\n}\n')
+  const w = createWorld(circuit({ u: 'esp32', b: 'button', k: 'potentiometer' }, ['u:18 - b:1a', 'b:2a - u:GND.1', 'k:GND - u:GND.1', 'k:VCC - u:3V3', 'k:SIG - u:34']), p, { chip, controls: { 'k.turn': 1 } })
+  run(w, 0.2); let f = w.frame(); expect(Number(f.serial.trim().split('\r\n').at(-1))).toBeGreaterThan(4000); expect(f.pins['4']?.high).toBeFalsy(); expect(f.line).toBe(10)
+  w.control('b', 'down', true); run(w, 0.1); f = w.frame(); expect(f.pins['4']?.high).toBeTruthy()
+  // A time that is no whole number of clock cycles must not hang
+  const t = w.t; w.run(w.cycle + 16e6 / 30); expect(w.t).toBeGreaterThan(t)
+}, 120_000)
+test('Wi-Fi with any password, a safe page, and a visitor', async () => {
+  const p = await make('#include <WiFi.h>\n#include <HTTPClient.h>\n#include <WebServer.h>\nWebServer server(80);\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.begin("Banao-WiFi", "anything");\n  while (WiFi.status() != WL_CONNECTED) delay(50);\n  Serial.println(WiFi.localIP());\n  HTTPClient http;\n  http.begin("https://example.com/a");\n  Serial.println(http.GET());\n  Serial.println(http.getString());\n  http.end();\n  server.on("/", []() { server.send(200, "text/plain", "Hi " + server.arg("n")); });\n  server.begin();\n}\nvoid loop() { server.handleClient(); }\n')
+  const net: string[] = [], w = createWorld(circuit({ u: 'esp32' }, []), p, { chip, net: (_, t) => { net.push(t) } }); let said = ''
+  const until = (n: number) => { for (let i = 0; i < 80 && net.length < n; i++) { run(w, 0.1); said += w.frame().serial } }
+  until(1); expect(net[0]).toMatch(/^GET\nhttps:\/\/example\.com\/a\n/); w.page(200, new TextEncoder().encode('hello')); run(w, 0.8); said += w.frame().serial
+  expect(said).toBe('192.168.1.50\r\n200\r\nhello\r\n'); w.visit('7\nGET\n/?n=you\n'); until(2); expect(net[1]).toMatch(/^7\n200\ntext\/plain\n[^]*Hi you$/)
+}, 180_000)
+test('a function that calls itself without end stops the board, as on a real one', async () => {
+  const p = await make('int deep(int n) {\n  volatile char a[20];\n  a[0] = n;\n  return deep(n + 1) + a[0];\n}\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println(deep(1));\n}\nvoid loop() {}\n')
+  const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip }); run(w, 0.3); const f = w.frame(); expect(f.serial).toContain('Stack canary watchpoint triggered (loopTask)'); expect(kinds(f)).toContain('memory')
+}, 120_000)
+
+test('Bluetooth LE: a phone finds the board, reads, writes and listens', async () => {
+  const p = await make(`#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+BLECharacteristic *c; bool on = false; int n = 0;
+class S : public BLEServerCallbacks { void onConnect(BLEServer *) { on = true; Serial.println("came"); } void onDisconnect(BLEServer *s) { on = false; Serial.println("left"); s->startAdvertising(); } };
+class W : public BLECharacteristicCallbacks { void onWrite(BLECharacteristic *c) { Serial.println("wrote " + c->getValue()); } };
+void setup() {
+  Serial.begin(115200); BLEDevice::init("Banao"); BLEServer *s = BLEDevice::createServer(); s->setCallbacks(new S()); BLEService *v = s->createService("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
+  c = v->createCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8", BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_NOTIFY); c->addDescriptor(new BLE2902()); c->setCallbacks(new W()); c->setValue("hi"); v->start(); BLEDevice::startAdvertising();
+}
+void loop() { if (on) { c->setValue(String(++n).c_str()); c->notify(); } delay(200); }
+`)
+  let view: PhoneView | null = null, said = ''; const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip, phone: v => { view = v } }), go = async (s: number) => { for (let i = 0; i < s * 20; i++) { run(w, .05); said += w.frame().serial; await null } return view!.ble! }
+  expect(await go(1.5)).toMatchObject({ name: 'Banao', seen: true, link: 'off' }); w.phone({ do: 'join' }); let b = await go(1); expect(b.link).toBe('on'); expect(b.services.map(s => s.uuid)).toEqual(['4fafc201-1fb5-459e-8fcc-c5c9c331914b'])
+  const { handle, can } = b.services[0].things[0]; expect(can).toEqual(['read', 'write', 'listen']); w.phone({ do: 'read', handle }); b = await go(.2); expect(String.fromCharCode(...b.services[0].things[0].value!)).toMatch(/^\d$/)
+  w.phone({ do: 'listen', handle, on: true }); b = await go(1); expect(b.services[0].things[0].came).toBeGreaterThan(3); w.phone({ do: 'write', handle, value: [72, 105] }); await go(.3); w.phone({ do: 'leave' }); expect(await go(1)).toMatchObject({ seen: true, link: 'off' }); expect(said).toBe('came\r\nwrote Hi\r\nleft\r\n')
+}, 180_000)
+test('Bluetooth serial talks to the phone', async () => {
+  const p = await make('#include "BluetoothSerial.h"\nBluetoothSerial BT;\nvoid setup() { Serial.begin(115200); BT.begin("Robot"); }\nvoid loop() { if (BT.available()) { String s = BT.readStringUntil(\'\\n\'); Serial.println(s); BT.println("got " + s); } delay(20); }\n')
+  let view: PhoneView | null = null; const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip, phone: v => { view = v } }), go = (s: number) => { run(w, s); return view!.serial! }
+  expect(go(.5)).toEqual({ name: 'Robot', on: false, text: '' }); w.phone({ do: 'serial-join' }); go(.3); w.phone({ do: 'serial-say', text: 'left\n' }); expect(go(.5)).toEqual({ name: 'Robot', on: true, text: 'got left\r\n' }); expect(w.frame().serial).toBe('left\r\n')
+}, 180_000)
+test('a speaker plays what the program sends over I2S, and says which wire is wrong', async () => {
+  const p = await make('#include <ESP_I2S.h>\nI2SClass i2s;\nint i = 0;\nvoid setup() { i2s.setPins(26, 25, 22); i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO); }\nvoid loop() { int16_t v = 20000 * sin(2 * PI * 440 * i++ / 16000.0); i2s.write((uint8_t *)&v, 2); i2s.write((uint8_t *)&v, 2); }\n')
+  const wires = (bit: string, word: string) => ['s:VIN - u:VIN', 's:GND - u:GND.1', `s:BCLK - u:${bit}`, `s:LRC - u:${word}`, 's:DIN - u:22']
+  const w = createWorld(circuit({ u: 'esp32', s: 'speaker' }, wires('26', '25')), p, { chip }); run(w, .5); w.frame(); run(w, .5); const f = w.frame(), all = f.sounds!.flatMap(x => [...x.samples]); let waves = 0; for (let i = 1; i < all.length; i++) if (all[i - 1] < 0 && all[i] >= 0) waves++
+  expect(f.sounds![0].rate).toBe(16000); expect(all.length).toBeGreaterThan(7500); expect(waves / all.length * 16000).toBeGreaterThan(435); expect(waves / all.length * 16000).toBeLessThan(445); expect(Number(f.parts.s.loud)).toBeCloseTo(.61, 1); expect(f.faults).toEqual([])
+  const x = createWorld(circuit({ u: 'esp32', s: 'speaker' }, wires('25', '26')), p, { chip }); run(x, .5); const g = x.frame(); expect(g.sounds).toBeUndefined(); expect(g.faults.map(y => y.symptom)).toEqual(['The speaker is silent.'])
+}, 180_000)
+test('a finger on a touch pin, and light sleep', async () => {
+  const p = await make('void setup() { Serial.begin(115200); esp_sleep_enable_timer_wakeup(100000); unsigned long t = millis(); esp_light_sleep_start(); Serial.println((millis() - t) / 50); pinMode(2, OUTPUT); }\nvoid loop() { digitalWrite(2, touchRead(4) < 40); delay(50); }\n')
+  const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip }), on = (yes: boolean) => { w.control('u', 'touch4', yes); run(w, .2); return w.frame().pins['2'].high }
+  run(w, .4); const f = w.frame(); expect(f.serial).toMatch(/^[12]\r\n$/); expect(f.pins['2'].high).toBe(false); expect(on(true)).toBe(true); expect(on(false)).toBe(false)
+}, 120_000)
+test('one ledcWrite long after ledcAttach reaches the pin', async () => {
+  const p = await make('void setup() { ledcAttach(14, 1000, 8); delay(50); ledcWrite(14, 200); }\nvoid loop() { delay(100); }\n')
+  const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip }); run(w, .4); w.frame(); run(w, .3); expect(w.frame().pins['14'].duty).toBeCloseTo(200 / 256, 2)
+}, 120_000)
+test.each(['esp32', 'esp8266'] as const)('%s: a visitor on its own Wi-Fi, and a stream of events', async board => {
+  const [wifi, Web] = board === 'esp32' ? ['WiFi', 'WebServer'] : ['ESP8266WiFi', 'ESP8266WebServer']
+  const p = await make(`#include <${wifi}.h>\n#include <${Web}.h>\n${Web} server(80); WiFiClient line; unsigned long last = 0; int n = 0;\nvoid setup() { WiFi.softAP("MyBoard", "12345678"); server.on("/", []() { server.send(200, "text/plain", "at " + server.hostHeader()); }); server.on("/events", []() { line = server.client(); line.print("HTTP/1.1 200 OK\\r\\nContent-Type: text/event-stream\\r\\n\\r\\n"); }); server.begin(); }\nvoid loop() { server.handleClient(); if (line.connected() && millis() - last > 200) { last = millis(); line.printf("event: n\\ndata: %d\\n\\n", ++n); } }\n`, board)
+  const net: string[] = [], heard: SocketSays[] = [], w = createWorld(circuit({ u: board }, []), p, { chip: board === 'esp32' ? chip : small, net: (_, t) => { net.push(t) }, socket: s => { heard.push(s) } })
+  run(w, 3); w.visit('7\nGET\n/\n'); for (let i = 0; i < 40 && !net.length; i++) run(w, .1); expect(net[0]).toMatch(/^7\n200\ntext\/plain\n[^]*at 192\.168\.4\.1$/)
+  w.socket('stream', 3, '/events'); run(w, 2); expect(heard[0]).toEqual({ id: 3, is: 'open' }); expect(heard.slice(1, 4).map(s => `${s.name} ${s.data}`)).toEqual(['n 1', 'n 2', 'n 3']); w.socket('close', 3); expect(heard.at(-1)!.is).toBe('close')
+}, 180_000)
+test('ESP-NOW with one board: Banao says that nobody hears it', async () => {
+  const code = 'void setup() {}\nvoid loop() { esp_now_send(0, 0, 0); }', p = await make('void setup() {}\nvoid loop() {}\n'), c = circuit({ u: 'esp32' }, []), see = (text: string) => { const w = createWorld({ ...c, code: [{ name: 'sketch.ino', text }] }, p, { chip }); run(w, 1.5); return w.frame().faults.map(f => f.kind) }
+  expect(see(code)).toContain('alone'); expect(see('// esp_now_send(\n')).not.toContain('alone')
+}, 120_000)
+
+test('ESP8266: a light, a button, a knob, and the line that runs', async () => {
+  const p = await make('const int LED = D1, BUTTON = D2;\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n}\nvoid loop() {\n  digitalWrite(LED, !digitalRead(BUTTON));\n  Serial.println(analogRead(A0));\n  delay(20);\n}\n', 'esp8266')
+  const w = createWorld(circuit({ u: 'esp8266', b: 'button', k: 'potentiometer' }, ['u:D2 - b:1a', 'b:2a - u:GND.1', 'k:GND - u:GND.1', 'k:VCC - u:3V3', 'k:SIG - u:A0']), p, { chip: small, controls: { 'k.turn': 1 } })
+  run(w, 0.2); let f = w.frame(); expect(Number(f.serial.trim().split('\r\n').at(-1))).toBeGreaterThan(1000); expect(f.pins.D1?.high).toBeFalsy(); expect(f.line).toBe(10)
+  w.control('b', 'down', true); run(w, 0.1); f = w.frame(); expect(f.pins.D1?.high).toBeTruthy()
+}, 120_000)
+test('ESP8266: Wi-Fi with any password, a safe page, a visitor, and the time', async () => {
+  const p = await make(`#include <ESP8266WiFi.h>
+#include <ESP8266HTTPClient.h>
+#include <ESP8266WebServer.h>
+#include <WiFiClientSecure.h>
+#include <time.h>
+ESP8266WebServer server(80);
+void setup() {
+  Serial.begin(115200); Serial.println(WiFi.scanNetworks()); WiFi.begin("Banao-WiFi", "anything"); while (WiFi.status() != WL_CONNECTED) delay(50); Serial.println(WiFi.localIP());
+  configTime(0, 0, "pool.ntp.org"); while (time(nullptr) < 100000) delay(50); Serial.println(time(nullptr) > 1700000000);
+  WiFiClientSecure c; c.setInsecure(); HTTPClient http; http.begin(c, "https://example.com/a"); Serial.println(http.GET()); Serial.println(http.getString()); http.end();
+  server.on("/", []() { server.send(200, "text/plain", "Hi " + server.arg("n")); }); server.begin();
+}
+void loop() { server.handleClient(); }
+`, 'esp8266')
+  const net: string[] = [], w = createWorld(circuit({ u: 'esp8266' }, []), p, { chip: small, net: (_, t) => { net.push(t) } }); let said = ''
+  const until = (n: number) => { for (let i = 0; i < 120 && net.length < n; i++) { run(w, 0.1); said += w.frame().serial } }
+  until(1); expect(net[0]).toMatch(/^GET\nhttps:\/\/example\.com\/a\n/); w.page(200, new TextEncoder().encode('hello')); run(w, 0.8); said += w.frame().serial
+  expect(said).toBe('1\r\n192.168.1.50\r\n1\r\n200\r\nhello\r\n'); w.visit('7\nGET\n/?n=you\n'); until(2); expect(net[1]).toMatch(/^7\n200\ntext\/plain\n[^]*Hi you$/)
+}, 180_000)
+test('ESP8266: a full memory is told, and a function without end lets the watchdog start the board again', async () => {
+  const p = await make('String t;\nvoid setup() { Serial.begin(115200); }\nvoid loop() { t += "0123456789"; delay(1); }\n', 'esp8266'), w = createWorld(circuit({ u: 'esp8266' }, []), p, { chip: small }); run(w, 8); expect(kinds(w.frame())).toContain('memory')
+  const q = await make('int deep(int n) {\n  volatile char a[20];\n  a[0] = n;\n  return deep(n + 1) + a[0];\n}\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println("start");\n  delay(10);\n  Serial.println(deep(1));\n}\nvoid loop() {}\n', 'esp8266'), v = createWorld(circuit({ u: 'esp8266' }, []), q, { chip: small }); let said = ''
+  run(v, 0.5); expect(kinds(v.frame())).toContain('memory'); for (let i = 0; i < 70; i++) { run(v, 0.1); said += v.frame().serial } expect(said).toContain('start')
+}, 120_000)
+test('ESP8266: deep sleep, and a wire from D0 to RST wakes it', async () => {
+  const p = await make('void setup() { Serial.begin(115200); Serial.println(ESP.getResetReason()); ESP.deepSleep(300000); }\nvoid loop() {}\n', 'esp8266'), said = (wires: string[]) => { const w = createWorld(circuit({ u: 'esp8266' }, wires), p, { chip: small }); run(w, 1); return w.frame().serial }
+  expect(said(['u:D0 - u:RST'])).toMatch(/^Power On\r\n(Deep-Sleep Wake\r\n){2}/); expect(said([])).toBe('Power On\r\n')
+}, 120_000)
+test.each(['esp32', 'esp8266'] as const)('an added library on the %s, with a part in C', async board => {
+  const r = await fromZip(pack(BLINKY)); if (!r.ok) throw new Error(r.why)
+  const w = createWorld(circuit({ u: board }, []), await make(SKETCH.replace('9600', '115200'), board, [r.library]), { chip: board === 'esp32' ? chip : small }); run(w, 1); expect(w.frame().serial).toMatch(/41\r\n$/)
+}, 120_000)

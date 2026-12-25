@@ -75,7 +75,7 @@
  "dht-include": "sketch/sketch.ino:2:1: error: 'DHT' does not name a type\nsketch/sketch.ino: In function 'void setup()':\nsketch/sketch.ino:4:3: error: 'dht' was not declared in this scope\n",
  "include-case": "sketch/sketch.ino:1:10: fatal error: servo.h: No such file or directory\ncompilation terminated.\n",
  "include-unknown": "sketch/sketch.ino:1:10: fatal error: Robot9.h: No such file or directory\ncompilation terminated.\n",
- "include-not-here": "missing library: OneWire",
+ "include-not-here": "missing library: Adafruit_TCS34725",
  "include-semicolon": "sketch/sketch.ino: In function 'void setup()':\nsketch/sketch.ino:4:7: error: 'class Servo' has no member named 'attech'; did you mean 'attach'?\n",
  "include-brackets": "sketch/sketch.ino:1:10: error: #include expects \"FILENAME\" or <FILENAME>\n",
  "define-semicolon": "sketch/sketch.ino: In function 'void setup()':\nsketch/sketch.ino:1:14: error: expected ')' before ';' token\nsketch/sketch.ino:3:11: note: in expansion of macro 'LED'\nsketch/sketch.ino:3:14: error: expected primary-expression before ',' token\n",

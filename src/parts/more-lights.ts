@@ -26,10 +26,10 @@ export const lcd16: PartDef = {
 
 /** Middle of each light on the stick */
 export const PIXELS = Array.from({ length: 8 }, (_, i) => [70 + i * 17, 30] as const)
-/** The colour of light n as three numbers from 0 to 1, from "rrggbb" eight times */
+/** The colour of light n as three numbers from 0 to 1, from "rrggbb" for each light */
 export const pixel = (s: { rgb?: unknown }, n: number): [number, number, number] => {
-  const all = typeof s.rgb === 'string' && /^[\da-f]{48}$/.test(s.rgb) ? s.rgb : '0'.repeat(48)
-  return [0, 2, 4].map(i => parseInt(all.slice(n * 6 + i, n * 6 + i + 2), 16) / 255) as [number, number, number]
+  const all = typeof s.rgb === 'string' && /^([\da-f]{6})+$/.test(s.rgb) ? s.rgb : ''
+  return [0, 2, 4].map(i => (parseInt(all.slice(n * 6 + i, n * 6 + i + 2), 16) || 0) / 255) as [number, number, number]
 }
 const end = (side: 'left' | 'right', x: number): PinDef[] => { const b = side === 'left' ? '' : '.2'; return [
   { id: 'GND' + b, name: 'GND (ground)', help: side === 'left' ? 'Connect it to GND on the board.' : 'The same as GND on the left side, for the next stick.', at: [x, 2], role: 'ground' },

@@ -1,5 +1,6 @@
 // Everything the page shows comes from these signals. Change the circuit or code only through edit(), so undo always works.
 import { batch, computed, signal } from '@preact/signals'
+import type { PhoneView } from '../sim/phone'
 import type { CodeProblem, CompilerState } from '../compiler/types'
 import { buildNets } from '../model/nets'
 import { emptyProject, type Project } from '../model/types'
@@ -62,8 +63,10 @@ export function forgetPast() { batch(() => { past.value = []; future.value = [];
 /** Show another project. Undo history starts again. */
 /** What went through the message server since Run, newest last */
 export const talks = signal<(Talk & { n: number; by?: 'you' | 'other' })[]>([])
+/** What the phone beside the board shows. Null: no Bluetooth yet. */
+export const phone = signal<PhoneView | null>(null)
 /** Pages that the browser may not read for the sketch: the address, and the text that somebody pasted, or null */
 export const shutPages = signal<Record<string, string | null>>({})
 /** Goes up when another circuit comes on the table */
 export const table = signal(0)
-export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; talks.value = []; shutPages.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }
+export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; talks.value = []; phone.value = null; shutPages.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }

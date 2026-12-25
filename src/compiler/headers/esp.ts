@@ -341,9 +341,9 @@ export const usesTasks = (code: string) => /\b(xTask|vTask|xQueue|xSemaphore|tas
 /** Files that lie beside the student's sketch while it is compiled for this board */
 export function espHeaders(board: EspBoard, code: string): Record<string, string> {
   return {
-    'banao_esp.h': (/attachInterrupt|\bEncoder\.h|Ticker|timerBegin|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (board === 'esp32' && usesPorts(code) ? PORTS : ''),
+    'banao_esp.h': (/attachInterrupt|\bEncoder\.h|Ticker|timerBegin|hw_timer_t|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin|hw_timer_t/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (board === 'esp32' && usesPorts(code) ? PORTS : ''),
     ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
-    'DHT.h': DHT, 'Wire.h': WIRE,
+    'DHT.h': DHT, 'Wire.h': WIRE, 'pgmspace.h': '#include <avr/pgmspace.h>\n',
     ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI + CLIENT_TOO } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI + CLIENT_TOO }),
     ...(/HTTPClient|WebServer|WiFiClient|PubSubClient/.test(code) ? netHeaders(board) : { 'WiFiClient.h': '#pragma once\n' }),
   }

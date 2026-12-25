@@ -109,7 +109,7 @@ export const MISTAKES: Mistake[] = [
   m('dht-include', '// my sensor\nDHT dht(2, DHT11);\nvoid setup() {\n  dht.begin();\n}\nvoid loop() {\n}', 2, /needs the DHT library/, /#include <DHT\.h>/, '#include <DHT.h>\n// my sensor'),
   m('include-case', '#include <servo.h>\nServo arm;\nvoid setup() {\n}\nvoid loop() {\n}', 1, /library .*servo/, mean('Servo\\.h'), '#include <Servo.h>'),
   m('include-unknown', '#include <Robot9.h>\nvoid setup() {\n}\nvoid loop() {\n}', 1, /library .*Robot9/),
-  m('include-not-here', '#include <OneWire.h>\nOneWire bus(2);\nvoid setup() {\n}\nvoid loop() {\n}', 1, /Banao does not have the OneWire library/),
+  m('include-not-here', '#include <Adafruit_TCS34725.h>\nAdafruit_TCS34725 bus;\nvoid setup() {\n}\nvoid loop() {\n}', 1, /Banao does not have .*Adafruit.TCS34725/),
   m('include-semicolon', '#include <Servo.h>;\nServo arm;\nvoid setup() {\n  arm.attech(9);\n}\nvoid loop() {\n}', 4, /arm does not have attech/, mean('attach')),
   m('include-brackets', '#include Servo.h\nServo arm;\nvoid setup() {\n}\nvoid loop() {\n}', 1, /needs < and >/, undefined, '#include <Servo.h>'),
   m('define-semicolon', '#define LED 9;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n}', 1, /take away the ;/, undefined, '#define LED 9'),

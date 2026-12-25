@@ -13,9 +13,11 @@ export function Loading({ leaving }: { leaving: boolean }) {
   useEffect(() => {
     const from = { ...now.current }, to = { x, a: state === 'loading' ? 1 : 0 }, start = performance.now(); let frame = 0
     const draw = () => {
+      // On a busy computer this can still run once after the page has opened and the wire is gone
+      if (!wire.current) return
       const p = Math.min(1, (performance.now() - start) / STEP), e = 1 - (1 - p) ** 3
       now.current = { x: from.x + (to.x - from.x) * e, a: from.a + (to.a - from.a) * e }
-      window.drawWire(wire.current!, now.current.x, now.current.a)
+      window.drawWire(wire.current, now.current.x, now.current.a)
       if (p < 1 || to.a) frame = requestAnimationFrame(draw)
     }
     draw(); return () => cancelAnimationFrame(frame)

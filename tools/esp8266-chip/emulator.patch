@@ -1,0 +1,467 @@
+diff --git a/src/cpu.c b/src/cpu.c
+index 40689dc..8843e1a 100644
+--- a/src/cpu.c
++++ b/src/cpu.c
+@@ -104,7 +104,7 @@ void cpu_exception(uint32_t cause, uint32_t vaddr, uint32_t fault_pc)
+ static void debug_exception(uint32_t pc, uint32_t dcause)
+ {
+     if ((C.ps & PS_INTLEVEL) >= 2) return;
+-    ev_log("debug exception (BREAK) at pc %08x: the SDK vector parks the CPU here (hang until watchdog)", pc);
++    program_lost();
+     C.epc[2] = pc;
+     C.eps[2] = C.ps;
+     C.debugcause = dcause;
+@@ -541,15 +541,16 @@ enum decoded_op {
+ typedef struct {
+     uint32_t pc, raw, imm;
+     uint8_t op, r, s, t;
+-} decoded_t;
++ uint8_t mark; } decoded_t;
+ #define DECODE_SLOTS 16384u
+ static decoded_t decoded[DECODE_SLOTS];
+ 
++void cpu_forget(void) { for (unsigned i = 0; i < DECODE_SLOTS; i++) decoded[i].pc = 1; }
+ static void decode(decoded_t *d, uint32_t pc, uint32_t insn)
+ {
+     uint32_t op0=insn&15, t=(insn>>4)&15, s=(insn>>8)&15, r=(insn>>12)&15;
+     uint32_t op1=(insn>>16)&15, op2=(insn>>20)&15;
+-    *d=(decoded_t){.pc=pc,.raw=insn|((op0>=8?2u:3u)<<24),.op=D_SLOW,.r=r,.s=s,.t=t};
++    *d=(decoded_t){.pc=pc,.raw=insn|((op0>=8?2u:3u)<<24),.op=D_SLOW,.r=r,.s=s,.t=t}; d->mark=place_marked(pc);
+     if(op0>=8) {
+         switch(op0) {
+         case 8: d->op=D_L32IN; d->imm=r<<2; break;
+@@ -744,17 +745,17 @@ static KEEP_DISPATCH_SITES void cpu_block(unsigned budget, int observe)
+     };
+ #define FETCH() do { \
+     pc=C.pc; \
+-    if(observe && E.entry_hook && E.entry_hook(pc)) { E.cycles+=16; E.tick+=16*E.tpc; return; } \
+-    if(observe && (pc==E.sym_setup || pc==E.sym_loop || (E.watch_any && watch_test(pc)))) watch_hit(pc); \
++    if(observe && step_place(pc)) return; \
+     const uint8_t *p=fetch(pc); \
+-    if(!p) { cpu_exception(EXC_IFETCH_PROHIB,pc,pc); E.cycles++; E.tick+=E.tpc; return; } \
++    if(!p) { cpu_exception(EXC_IFETCH_PROHIB,pc,pc); E.cycles+=CPI; E.tick+=CPI*E.tpc; return; } \
+     uint32_t raw=rd32le(p)&0xffffffu; \
+     d=&decoded[((pc>>1)^(pc>>16))&(DECODE_SLOTS-1)]; \
+     if(d->pc!=pc || (d->raw&0xffffff)!=raw) decode(d,pc,raw); \
++    if(d->mark) { if(place_hook(pc)) { E.cycles+=CPI; E.tick+=CPI*E.tpc; return; } if(E.stop) budget=1; } \
+     npc=pc+(d->raw>>24); r=d->r; s=d->s; t=d->t; imm=d->imm; \
+ } while(0)
+-#define NEXT() do { C.pc=npc; E.cycles++; E.tick+=E.tpc; if(!--budget || E.irq_req) return; FETCH(); goto *dispatch[d->op]; } while(0)
+-#define END() do { C.pc=npc; E.cycles++; E.tick+=E.tpc; return; } while(0)
++#define NEXT() do { C.pc=npc; E.cycles+=CPI; E.tick+=CPI*E.tpc; if(!--budget || E.irq_req) return; FETCH(); goto *dispatch[d->op]; } while(0)
++#define END() do { C.pc=npc; E.cycles+=CPI; E.tick+=CPI*E.tpc; return; } while(0)
+     FETCH();
+     goto *dispatch[d->op];
+ op_D_L32IN: op_D_L32I: { A[t]=ld32(A[s]+imm); } NEXT();
+@@ -785,8 +786,8 @@ op_D_SUBX2: { A[r]=(A[s]<<1)-A[t]; } NEXT();
+ op_D_SUBX4: { A[r]=(A[s]<<2)-A[t]; } NEXT();
+ op_D_SUBX8: { A[r]=(A[s]<<3)-A[t]; } NEXT();
+ op_D_MULL: { A[r]=A[s]*A[t]; } NEXT();
+-op_D_J: { npc=imm; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+-op_D_CALL0: { A[0]=pc+3; npc=imm; pc_ring[pc_ring_i++&63]=pc; if(E.ctrace) ctrace_log(pc,npc); } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
++op_D_J: { npc=imm; if(IN_SKETCH(pc)&&!IN_SKETCH(npc)) { sketch_at=pc; sketch_to=npc; } } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
++op_D_CALL0: { A[0]=pc+3; npc=imm; if(IN_SKETCH(pc)) sketch_at=pc; pc_ring[pc_ring_i++&63]=pc; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+ op_D_BLTZ: { if((int32_t)A[s]<0) npc=imm; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+ op_D_BGEZ: { if((int32_t)A[s]>=0) npc=imm; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+ op_D_BEQI: { if((int32_t)A[s]==B4CONST[r]) npc=imm; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+@@ -827,9 +828,9 @@ op_D_MOVNEZ: { if(A[t]) A[r]=A[s]; } NEXT();
+ op_D_MOVLTZ: { if((int32_t)A[t]<0) A[r]=A[s]; } NEXT();
+ op_D_MOVGEZ: { if((int32_t)A[t]>=0) A[r]=A[s]; } NEXT();
+ op_D_L32R: { A[t]=ld32(((C.litbase&1)?(C.litbase&0xfffff000u):((pc+3)&~3u))+imm); } NEXT();
+-op_D_JX: { npc=A[s]; pc_ring[pc_ring_i++&63]=pc; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+-op_D_CALLX0: { npc=A[s]; A[0]=pc+3; pc_ring[pc_ring_i++&63]=pc; if(E.ctrace) ctrace_log(pc,npc); } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
+-op_D_SLOW: step_slow(); E.cycles++; E.tick+=E.tpc; return;
++op_D_JX: { npc=A[s]; if(IN_SKETCH(pc)&&!IN_SKETCH(npc)) { sketch_at=pc; sketch_to=npc; } pc_ring[pc_ring_i++&63]=pc; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
++op_D_CALLX0: { npc=A[s]; A[0]=pc+3; if(IN_SKETCH(pc)) sketch_at=pc; pc_ring[pc_ring_i++&63]=pc; } if(npc-ROM_BASE<ROM_SIZE) END(); NEXT();
++op_D_SLOW: step_slow(); E.cycles+=CPI; E.tick+=CPI*E.tpc; return;
+ #undef FETCH
+ #undef NEXT
+ #undef END
+@@ -851,7 +852,15 @@ int cpu_run(uint32_t stop_pc)
+     setjmp(jb);   // a faulting guest access lands here with the exception already raised
+     for (;;) {
+         if (E.tick >= E.next_event) soc_events();
++        if (inputs_new) inputs_take();
++        // Only between instructions of the program itself: a function that the ROM called ends first
++        if (E.stop && !E.call_depth) { E.fault_jmp = prev; return E.stop; }
+         if (E.irq_req) take_irq();
++        if (E.rest_until > E.tick && C.pc == E.rest_pc) {
++            uint64_t to = E.rest_until < E.next_event ? E.rest_until : E.next_event;
++            if (to > E.tick) { E.cycles += (to - E.tick) / E.tpc; E.tick = to; }
++            continue;
++        }
+         if (C.waiting) {
+             if (E.next_event > E.tick) {
+                 uint64_t d = E.next_event - E.tick;
+@@ -871,9 +880,9 @@ int cpu_run(uint32_t stop_pc)
+         // Execute at most 32 instructions and stop at the exact scheduled event.
+         // Overdue recurring events retain the original one-instruction catch-up.
+         uint64_t remaining = E.next_event > E.tick ? E.next_event - E.tick : 0;
+-        unsigned budget = !remaining ? 1 : remaining >= 64 ? 32 : (unsigned)((remaining + E.tpc - 1) / E.tpc);
++        unsigned budget = !remaining ? 1 : remaining >= 64 * CPI * 2 ? 32 : (unsigned)((remaining + CPI * E.tpc - 1) / (CPI * E.tpc));
+         if (budget > 32) budget=32;
+-        int observe = E.sym_setup || E.sym_loop || E.watch_any || E.entry_hook;
++        int observe = stepping;
+         cpu_block(budget, observe);
+     }
+ }
+diff --git a/src/emu.h b/src/emu.h
+index c1d9e95..f0cc5ca 100644
+--- a/src/emu.h
++++ b/src/emu.h
+@@ -34,6 +34,9 @@
+ #define EXC_STORE_PROHIB   29
+ 
+ // PS fields
++// An instruction takes about this many cycles on a real board, with its program in slow flash
++#define CPI 2u
++
+ #define PS_INTLEVEL   0x0000000Fu
+ #define PS_EXCM       0x00000010u
+ #define PS_UM         0x00000020u
+@@ -112,6 +115,8 @@ typedef struct {
+     uint64_t setup_total, loop_total;   // all boots
+     bool trace;
+     bool strict;            // stop on unimplemented ROM entry instead of returning 0
++    // The program only waits at rest_pc: let the time pass until this tick, or the next event
++    uint64_t rest_until; uint32_t rest_pc;
+     bool (*entry_hook)(uint32_t pc); // optional, checked before each guest instruction
+     void (*guest_service)(void);    // deferred work at the normal SDK scheduler boundary
+ } emu_t;
+@@ -121,6 +126,20 @@ extern emu_t E;
+ extern cpu_t C;
+ extern uint8_t mem_dram[DRAM_SIZE + 8], mem_iram[IRAM_SIZE + 8], mem_rom[ROM_SIZE + 8], mem_rtc[RTCMEM_SIZE + 8];
+ void cpu_fetch_invalidate(void);
++// Places where the host wants to look before the instruction. Banao's part: src/banao.c.
++void mark_place(uint32_t pc);
++bool place_marked(uint32_t pc);
++bool place_hook(uint32_t pc);
++void cpu_forget(void);          // a place was marked after its code was decoded
++void program_lost(void);        // the processor stands still: only the watchdog helps
++extern volatile int inputs_new; // the circuit changed a pin
++void inputs_take(void);
++// The sketch's own code, and the last instruction in it that called something
++extern uint32_t sketch_lo, sketch_span, sketch_at, sketch_to;   // sketch_to: where it jumped to, when its last word is a call
++extern uint8_t *sketch_map;       // one bit for each byte from sketch_lo
++#define IN_SKETCH(pc) ((pc) - sketch_lo < sketch_span && sketch_map[((pc) - sketch_lo) >> 3] >> (((pc) - sketch_lo) & 7) & 1)
++extern int stepping;
++bool step_place(uint32_t pc);
+ 
+ // cpu.c
+ void cpu_reset(void);
+diff --git a/src/net.c b/src/net.c
+index 9c60911..05fb436 100644
+--- a/src/net.c
++++ b/src/net.c
+@@ -29,11 +29,12 @@ static uint32_t symbols[S_COUNT];
+ static uint8_t entry_bits[8192];
+ static net_backend_t backend;
+ static bool enabled;
+-typedef struct { uint16_t size; uint8_t data[NET_FRAME_MAX]; } frame_t;
++typedef struct { uint16_t size; bool own; uint8_t data[NET_FRAME_MAX]; } frame_t;
+ static struct {
+     uint64_t generation;
+     bool busy, updating, lwip_seen, connected, initialized, start, stop, dhcp, dhcp_running;
+-    bool mode_check;
++    bool own; // the board's own access point is in use
++    bool mode_check, wrong; // wrong: there is no network of that name
+     struct { uint32_t pc, sp; } mode_returns[8];
+     unsigned mode_return_count;
+     uint32_t event_cb, ip, mask, gw, static_ip, static_mask, static_gw;
+@@ -69,6 +70,7 @@ bool net_set_symbol(const char *name, uint32_t address) {
+         symbols[i] = address;
+         unsigned bit = entry_key(address);
+         entry_bits[bit / 8] |= (uint8_t)(1u << (bit % 8));
++        mark_place(address);
+         return true;
+     }
+     return false;
+@@ -154,19 +156,20 @@ bool net_hook(uint32_t pc) {
+         return false; // retain SDK storage/persistence semantics
+     case S_TX: {
+         uint32_t data = C.a[4], len = C.a[5];
+-        if (a != 0 || !n.connected || len < 14 || len > NET_FRAME_MAX ||
++        if (a > 1 || (a == 0 && !n.connected) || len < 14 || len > NET_FRAME_MAX ||
+             !ram(data, len) || !ram(b, 4) || n.release_count == NET_QUEUE_MAX) {
+             n.stats.tx_rejected++;
+             return return_value((uint32_t)-12); // GLUE_ERR_IF; caller retains ref
+         }
+         uint8_t frame[NET_FRAME_MAX];
+         hle_read(data, frame, len);
+-        if (!backend.send(backend.ctx, frame, len)) {
++        if (!backend.send(backend.ctx, frame, len, a == 1)) {
+             n.stats.tx_rejected++;
+             return return_value((uint32_t)-1); // caller releases ref on error
+         }
+         n.releases[(n.release_head + n.release_count++) % NET_QUEUE_MAX] = b;
+         n.stats.tx_packets++;
++        if (a == 1) n.own = true;
+         return return_value(0);
+     }
+     case S_IFUPDOWN:
+@@ -181,6 +184,7 @@ bool net_hook(uint32_t pc) {
+         if (a == 0 && n.initialized && !n.updating) return return_value(0);
+         return false;
+     case S_CONNECT:
++        n.wrong = false;
+         if (!n.connected) n.start = true;
+         return return_value(1);
+     case S_DISCONNECT:
+@@ -194,8 +198,9 @@ bool net_hook(uint32_t pc) {
+         n.mode_returns[n.mode_return_count++].sp = C.a[1];
+         bit = entry_key(C.a[0]);
+         entry_bits[bit / 8] |= (uint8_t)(1u << (bit % 8));
++        if (!place_marked(C.a[0])) { mark_place(C.a[0]); cpu_forget(); }
+         return false; // execute the real setter, including persistent writes
+-    case S_STATUS: return return_value(n.connected ? (n.ip ? 5 : 1) : (n.start ? 1 : 0));
++    case S_STATUS: return return_value(n.connected ? (n.ip ? 5 : 1) : n.wrong ? 3 : (n.start ? 1 : 0));
+     case S_IP_GET:
+         if (a != 0) return false;
+         if (!ram(b, 12)) return return_value(0);
+@@ -226,14 +231,14 @@ bool net_hook(uint32_t pc) {
+     default: return false;
+     }
+ }
+-bool net_receive(uint64_t generation, const uint8_t *frame, size_t size) {
+-    if (!enabled || generation != n.generation || !n.connected || !frame ||
++bool net_receive(uint64_t generation, const uint8_t *frame, size_t size, bool own) {
++    if (!enabled || generation != n.generation || !(own ? n.own : n.connected) || !frame ||
+         size < 14 || size > NET_FRAME_MAX || n.rx_count == NET_QUEUE_MAX) {
+         n.stats.rx_dropped++;
+         return false;
+     }
+     frame_t *f = &n.rx[(n.rx_head + n.rx_count++) % NET_QUEUE_MAX];
+-    f->size = (uint16_t)size;
++    f->size = (uint16_t)size; f->own = own;
+     memcpy(f->data, frame, size);
+     return true;
+ }
+@@ -254,7 +259,9 @@ void net_service_guest(void) {
+     uint32_t zero = 0;
+     if (symbols[S_MODE_GET] && !n.mode_return_count && (n.mode_check || n.start)) {
+         n.mode_check = false;
+-        if (!(call(S_MODE_GET, 0, NULL) & 1u)) disconnect();
++        uint32_t mode = call(S_MODE_GET, 0, NULL);
++        if (!(mode & 1u)) disconnect();
++        if (n.own && !(mode & 2u)) { n.own = false; backend.send(backend.ctx, NULL, 0, true); }
+     }
+     if (n.dhcp_running && !n.dhcp) {
+         call(S_DHCP_STOP, 1, &zero);
+@@ -289,6 +296,7 @@ void net_service_guest(void) {
+                 uint32_t arg = scratch + 16;
+                 if (call(S_CONFIG_GET, 1, &arg)) hle_read(arg, n.ssid, 32);
+             }
++            if (!net_knows(n.ssid)) { n.wrong = true; goto unknown; }
+             bool first = !n.connected;
+             n.connected = true;
+             if (first) event(0);
+@@ -308,6 +316,7 @@ void net_service_guest(void) {
+             } else set_ip(n.static_ip, n.static_mask, n.static_gw);
+         }
+     }
++unknown:
+     // Drain a bounded snapshot. A callback may produce more work; defer it to
+     // the next scheduler visit rather than recursively draining forever.
+     unsigned releases = n.release_count;
+@@ -317,7 +326,7 @@ void net_service_guest(void) {
+         call(S_FREE, 1, &ref); n.stats.tx_released++;
+     }
+     unsigned receives = n.rx_count < 8 ? n.rx_count : 8;
+-    while (receives-- && n.connected && n.rx_count) {
++    while (receives-- && (n.connected || n.own) && n.rx_count) {
+         frame_t frame = n.rx[n.rx_head];
+         n.rx_head = (n.rx_head + 1) % NET_QUEUE_MAX; n.rx_count--;
+         hle_wr32(scratch, 0); hle_wr32(scratch + 4, 0);
+@@ -331,7 +340,7 @@ void net_service_guest(void) {
+             emu_halt("network: invalid guest receive allocation");
+         }
+         hle_write(data, frame.data, frame.size);
+-        uint32_t input[2] = {0, ref};
++        uint32_t input[2] = {frame.own, ref};
+         call(S_RX_INPUT, 2, input); // ownership transfers, even when packet is dropped
+         n.stats.rx_packets++;
+     }
+@@ -350,6 +359,7 @@ net_stats_t net_get_stats(void) {
+     net_stats_t s = n.stats;
+     s.ip = n.ip; s.mask = n.mask; s.gateway = n.gw;
+     s.tx_pending = n.release_count; s.rx_pending = n.rx_count;
+-    s.connected = n.connected; s.initialized = n.initialized;
++    s.connected = n.connected; s.initialized = n.initialized; s.own = n.own;
+     return s;
+ }
++const char *net_name(int i) { return i >= 0 && i < S_COUNT ? names[i] : ""; }
+diff --git a/src/net.h b/src/net.h
+index 96e56de..6450ebf 100644
+--- a/src/net.h
++++ b/src/net.h
+@@ -10,7 +10,8 @@
+ typedef struct {
+     // send must copy/consume before returning; never call guest code. False
+     // means no ownership was accepted. poll may call net_receive().
+-    bool (*send)(void *ctx, const uint8_t *frame, size_t size);
++    // `own`: over the access point of the board itself. An empty frame there: it has ended.
++    bool (*send)(void *ctx, const uint8_t *frame, size_t size, bool own);
+     void (*poll)(void *ctx);
+     void (*reset)(void *ctx, uint64_t generation);
+     void *ctx;
+@@ -21,7 +22,7 @@ typedef struct {
+     uint64_t tx_released, resets;
+     uint32_t ip, mask, gateway; // guest/lwIP byte order
+     unsigned tx_pending, rx_pending;
+-    bool connected, initialized;
++    bool connected, initialized, own;
+ } net_stats_t;
+ 
+ // Call clear/bind/enable for a verified, image-specific symbol profile.
+@@ -44,5 +45,7 @@ void net_poll_host(void);
+ // At the SDK scheduler boundary only, outside interrupts and nested calls.
+ void net_service_guest(void);
+ // Host backend ingress. Generation must identify the boot that accepted I/O.
+-bool net_receive(uint64_t generation, const uint8_t *frame, size_t size);
++bool net_receive(uint64_t generation, const uint8_t *frame, size_t size, bool own);
+ net_stats_t net_get_stats(void);
++// The host's list of networks: is there one of this name? 32 bytes, filled up with zeros.
++bool net_knows(const uint8_t *ssid);
+diff --git a/src/soc.c b/src/soc.c
+index f4b7edc..f50b0a8 100644
+--- a/src/soc.c
++++ b/src/soc.c
+@@ -30,8 +30,10 @@ typedef struct {
+     uint32_t raw, ena, clkdiv, conf0, conf1;
+     uint8_t rx[512]; int rx_head, rx_count;
+     uint64_t last_rx, timeout_tick;
++    uint64_t busy_until;    // when the last byte in the send buffer is on the wire
+ } uart_t;
+ static uart_t uart[2];
++void uart_tx_at(int u, uint8_t b, uint64_t tick, uint64_t bit);
+ 
+ static void uart_update(int u)
+ {
+@@ -67,6 +69,14 @@ void soc_uart_rx(int u, const uint8_t *d, int n)
+     uart_update(u & 1);
+ }
+ 
++static uint64_t uart_byte_ticks(uart_t *U) { return 20ull * (U->clkdiv ? U->clkdiv : 1); }  // ten bits of clkdiv / 80 MHz
++static uint32_t uart_waiting(uart_t *U)
++{
++    if (U->busy_until <= E.tick) return 0;
++    uint64_t left = (U->busy_until - E.tick) / uart_byte_ticks(U);
++    return left > 127 ? 127 : (uint32_t)left;
++}
++
+ static uint32_t uart_read(int u, uint32_t off)
+ {
+     uart_t *U = &uart[u];
+@@ -83,7 +93,7 @@ static uint32_t uart_read(int u, uint32_t off)
+     case 0x08: return U->raw & U->ena;
+     case 0x0C: return U->ena;
+     case 0x14: return U->clkdiv;
+-    case 0x1C: return (uint32_t)(U->rx_count & 0xFF) | (1u << 15) | (1u << 31) | (1u << 13) | (1u << 14);
++    case 0x1C: return (uint32_t)(U->rx_count & 0xFF) | uart_waiting(U) << 16 | (1u << 15) | (1u << 31) | (1u << 13) | (1u << 14);
+     case 0x20: return U->conf0;
+     case 0x24: return U->conf1;
+     case 0x78: return 0x062000;
+@@ -96,12 +106,17 @@ static void uart_write(int u, uint32_t off, uint32_t v)
+ {
+     uart_t *U = &uart[u];
+     switch (off) {
+-    case 0x00: uart_tx_byte(u, (uint8_t)v); return;
++    case 0x00:
++        if (U->busy_until < E.tick) U->busy_until = E.tick;
++        uart_tx_at(u, (uint8_t)v, U->busy_until, uart_byte_ticks(U) / 10);
++        U->busy_until += uart_byte_ticks(U);
++        return;
+     case 0x0C: U->ena = v; break;
+     case 0x10: U->raw &= ~v; break;
+     case 0x14: U->clkdiv = v & 0xFFFFF; break;
+     case 0x20:
+         U->conf0 = v;
++        if (v & (1u << 18) && U->busy_until > E.tick) U->busy_until = E.tick;   // the send buffer is thrown away
+         if (v & (1u << 17)) { U->rx_count = 0; U->rx_head = 0; U->raw &= ~((1u << U_RXFIFO_FULL) | (1u << U_RXFIFO_TOUT)); }
+         break;
+     case 0x24: U->conf1 = v; break;
+@@ -123,6 +138,7 @@ int soc_uart_on_pad(int u)
+ 
+ // ---------------------------------------------------------------- GPIO
+ static uint32_t gpio_out, gpio_en, gpio_status, gpio_pin[16];
++static int open_drain(int pin) { return gpio_pin[pin] >> 2 & 1; }
+ static uint32_t gp16_out, gp16_en, gp16_conf, gp16_func;
+ static int ext_level[17];          // -1 = not driven (pull-up), 0/1 = driven by the outside world
+ static uint32_t level_now;         // current pin levels 0..16
+@@ -141,14 +157,25 @@ static int gpio_func_of(int pin) { return (pin == 0 || pin == 2 || pin == 4 || p
+ // floating (no pull-up: what the board's own resistors make of it is hardware-dependent), 'u' UART/other function.
+ static char mode_now[17];
+ 
++static int pin_level(int pin);
+ static char pin_mode(int pin)
+ {
+     if (pin == 16) return (gp16_en & 1) ? 'o' : 'z';
+     if (pin_func(pin) != gpio_func_of(pin)) return 'u';
+-    if (gpio_en >> pin & 1) return 'o';
++    if ((gpio_en >> pin & 1) && !(open_drain(pin) && gpio_out >> pin & 1)) return 'o';
+     return (peri[(0x800 + iomux_off[pin]) / 4] & 0x80) ? 'p' : 'z';
+ }
+ 
++// What the pin does to the circuit: 0 low, 1 high, 2 nothing, 3 pull-up
++int soc_pin_drive(int pin)
++{
++    char m = pin_mode(pin);
++    if (m == 'o') return pin_level(pin);
++    if (m == 'p') return 3;
++    if (m == 'u') return pin == 1 || (pin == 2 && pin_func(2) == 2) || (pin == 15 && pin_func(15) == 4) ? 1 : pin == 13 || pin == 14 ? 0 : pin == 3 ? 3 : 2;
++    return 2;
++}
++
+ void soc_pin_state(int pin, int *level, char *mode)
+ {
+     *level = (level_now >> pin) & 1;
+@@ -162,7 +189,7 @@ static int pin_level(int pin)
+         return ext_level[16] >= 0 ? ext_level[16] : (gp16_func & (1u << 3)) ? 0 : 1;
+     }
+     int is_gpio = pin_func(pin) == gpio_func_of(pin);
+-    if (is_gpio && (gpio_en >> pin & 1)) return (gpio_out >> pin) & 1;
++    if (is_gpio && (gpio_en >> pin & 1) && !(open_drain(pin) && gpio_out >> pin & 1)) return (gpio_out >> pin) & 1;
+     if (pin == 1 && !is_gpio) return 1;                         // U0TXD idles high
+     if (ext_level[pin] >= 0) return ext_level[pin];
+     if (pin == 15) return 0;                                    // boot strap pull-down on modules
+@@ -453,6 +480,32 @@ void soc_flash_command(uint32_t cmd)
+     peri[SPI0] = 0;
+ }
+ 
++// ---------------------------------------------------------------- SPI1, for parts of the circuit
++#define SPI1 (0x100 / 4)
++uint8_t spi1_byte(uint8_t out, unsigned bits, uint64_t *at, uint64_t half);   // banao.c
++static void spi1_transfer(void)
++{
++    // The bytes of W0..W15 in order, the highest bit first, unless CTRL says lowest first
++    uint32_t user = peri[SPI1 + 7], user1 = peri[SPI1 + 8], ctrl = peri[SPI1 + 2], clock = peri[SPI1 + 6];
++    unsigned out_bits = user >> 27 & 1 ? (user1 >> 17 & 0x1FF) + 1 : 0, in_bits = user >> 28 & 1 ? (user1 >> 8 & 0x1FF) + 1 : 0;
++    unsigned bits = user & 1 ? out_bits : out_bits + in_bits;   // both ways at the same time, or one after the other
++    if (user & 1) { if (in_bits > bits) bits = in_bits; in_bits = bits; }   // it always listens then
++    uint64_t div = clock >> 31 ? 1 : (uint64_t)((clock >> 18 & 0x1FFF) + 1) * ((clock >> 12 & 63) + 1);
++    uint8_t *w = (uint8_t *)&peri[SPI1 + 16], back[64] = {0};
++    uint64_t at = E.tick, half = div;                       // ticks of 160 MHz: half a bit of an 80 MHz clock / div
++    for (unsigned i = 0, done = 0; done < bits && i < 128; i++, done += 8) {
++        unsigned n = bits - done < 8 ? bits - done : 8, in = user & 1 ? i : i - (out_bits + 7) / 8;
++        uint8_t v = done < out_bits ? w[i & 63] : 0xFF;
++        if (ctrl >> 26 & 1) v = (uint8_t)(__builtin_bitreverse8(v));
++        v = spi1_byte(v, n, &at, half);
++        if (ctrl >> 25 & 1) v = (uint8_t)(__builtin_bitreverse8(v));
++        if (in < 64 && in_bits) back[in] = v;
++    }
++    if (in_bits) memcpy(w, back, (in_bits + 7) / 8 > 64 ? 64 : (in_bits + 7) / 8);
++    peri[SPI1] = 0;
++    E.cycles += (at - E.tick) / E.tpc; E.tick = at;         // the program waits for it anyway
++}
++
+ // ---------------------------------------------------------------- DPORT / eFuse / WDEV
+ static uint32_t efuse[4];
+ // SDK 2.2.2-dev wDev_EnableTransmit writes these eight queue-control registers.
+@@ -571,6 +624,7 @@ static void peri_write(uint32_t off, uint32_t v)
+     peri[off / 4] = v;
+     switch (off) {
+     case 0x200: soc_flash_command(v); break;                  // SPI0 CMD
++    case 0x100: if (v & (1u << 18)) spi1_transfer(); break;   // SPI1 CMD: the pins 12 to 15
+     case 0x768: gp16_out = v; gpio_eval(); break;
+     case 0x774: gp16_en = v; pins_dirty = 1; gpio_eval(); break;
+     case 0x790: gp16_conf = v; break;

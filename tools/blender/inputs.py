@@ -80,4 +80,17 @@ def rain(m, data):
     trimmer(n, 9, 112, FACE); small_chip(n, 33, 112, 26, 12, FACE); chip_resistor(n, 26, 140.7, FACE); lamp(m, "on", 44, 131, 9, 5.4, FACE, "lamp_on"); header(m, names(m), 20, 166, 185, FACE + 3); m.pins_at(0); m.extras["glow"] = {"on": GREEN_LIGHT}
 
 
-PARTS = dict(encoder=encoder, dht22=dht22, touch=touch, sound=sound, flame=flame, rain=rain)
+def speaker(m, data):
+    n = m.body; it = board(n, .75, 84, 78.5, 42, 4, FACE - 5, FACE, "navy"); m.words(it, FACE, nudge=clear); small_chip(n, 30, 89, 16, 12, FACE)
+    c = n.item(smooth=50); c.lathe(40, 36, [(33, 1), (33, 14), (31, 16)], "plastic", 32); c.mark(disc(40, 36, 28, 32), 16, "ink"); c.mark(disc(40, 36, 26.6, 32), 16.1, "board.light"); c.mark(disc(40, 36, 21, 28), 16.2, "plastic"); c.mark(disc(40, 36, 19.6, 28), 16.3, "board.light")
+    n.item(smooth=50).lathe(40, 36, [(10, 15), (9, 18), (5, 20), (.4, 20.6)], "metal", 20)
+    for x0, x1, col in ((58, 60, "red"), (50, 50, "plastic")):
+        n.item(smooth=60).tube([(x0, 62, 8), (x0 + 4, 74, 12), (x1, 88, FACE + 2)], 1.6, col, 6)
+    s = m.node("state_sound", (40, 36, 12))
+    for side in (0, 180):
+        for r in (38, 46):
+            s.item().tube([(40 + r*math.cos(math.radians(side+t)), 36 + r*math.sin(math.radians(side+t)), 12) for t in range(-32, 33, 16)], 1.4, "yellow.dark", 4)
+    header(m, names(m), 10, 112, 130, FACE + 3); m.pins_at(0)
+
+
+PARTS = dict(speaker=speaker, encoder=encoder, dht22=dht22, touch=touch, sound=sound, flame=flame, rain=rain)

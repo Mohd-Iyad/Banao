@@ -35,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- Web sockets and built-in Bluetooth for the ESP boards. Web pages were built in version 0.6.0 and MQTT messages in 0.7.0 (see section 15)
+- Two boards in one circuit, and the camera of the ESP32-CAM
 - Any online storage of projects. Since 0.8.0 there is one small server, only for live classes **[You]**
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
@@ -77,6 +77,8 @@ The earlier 1 MB limit is dropped because it is too small for a flexible simulat
 |---|---|---|
 | First visit | Loading screen while the simulator, stage 1 parts and models download | 5 MB; 5 to 10 seconds on good Wi-Fi (10 Mbps or more) **[You: time]** |
 | Straight after opening | The 6.1 MB Arduino compiler **always** downloads in the background **[You]** | 6.5 MB |
+| Only after a click on **Check my code** | The compiler of the real ESP boards | 10 MB, and more for some libraries |
+| At the first Run of an ESP32 or ESP8266, unless the switch **Run on a simulated ESP32** (or **ESP8266**) is off | The same compiler, and the chip | 10 MB, and 1 MB for the chip. ESP8266: 6 MB, and 0.1 MB |
 | Later visits | Loaded from the device | Under 3 seconds on the reference laptop |
 | Opening the Workbench (stage 2) | Instruments and extra parts | 1 MB |
 | Each model | | 15 KB small part, 40 KB module, 80 KB board |
@@ -406,7 +408,7 @@ The owner wants it to stand out from other online simulators. **[You]** Four thi
 1. **It points at the exact thing.** The Guide Wire joins every instruction, hint and problem to the button, pin, hole or code line it means.
 2. **Slow motion.** A speed switch beside **Run** (2x, 1.5x, 1x, 1/10, 1/100, and one line at a time) lets a student watch the code line, the pin, the wire and the part change together. Moving dots on the wires show which way current flows and how much.
 3. **Hide a fault.** In the workbench, one click hides a random, fixable mistake in a working circuit, so friends can challenge each other to find it. Asking for the answer is always possible. Until then, warnings are hidden and danger is shown without its cause.
-4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file. Banao does not put programs on real boards itself: students learn to do that with the Arduino IDE. **[You]**
+4. **Build it for real.** One page to print: the parts to collect, a checklist of every wire ("5V to j4"), the drawing, warnings about real-life limits, and the code as an `.ino` file. Banao does not put programs on real boards itself: students learn to do that with the Arduino IDE. **[You]** For the ESP boards, a button on this page checks the code with the compiler of the real board, and for the ESP32 a choice runs it on a simulated one (section 15).
 
 ## 6. Visual style [Call]
 
@@ -553,6 +555,7 @@ Units and their boundaries:
 | Code editor | CodeMirror 6 | Much lighter than Monaco |
 | Uno chip | avr8js (MIT) | Mature and about 14 KB |
 | ESP boards | A stand-in chip on avr8js, with our own pins and headers | No download of its own; see section 15 for its limits |
+| ESP32, by choice | esp32sim (MIT) with changes, as WebAssembly | Runs the program of a real board; about 1 MB, plus the real compiler |
 | Arduino compiler | avr-gcc-wasm (GPL-3.0), pinned and self-hosted | Tested; see below |
 
 **Compiler test, 23 December 2026, on the owner's 16-thread laptop with files served locally:** Blink took 0.47 s the first time, then typically 0.14 s. A sketch using Servo, DHT and LiquidCrystal took 0.44 s, then 0.29 s. A missing semicolon gave the correct error in 0.09 s. Sixty edits in a row had no failures or slowdown. Not yet tested: a typical student laptop, campus Wi-Fi, or running the result in avr8js.
@@ -671,22 +674,57 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 
 **How it works [Call].** ESP sketches are compiled by the same in-browser compiler against headers written by Banao, and run on a stand-in chip: the avr8js processor with 64 KB of memory and 128 KB for the program, and pins that behave like those of the ESP. `int` is made 32 bits wide before compiling. The program cannot be put on a real board, but the same sketch can.
 
-**Why not a real ESP simulator**
+**Why not a real ESP simulator for everybody**
 
-- [esp32sim](https://github.com/mikroverk/esp32sim) (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and one common coding style ran at about 0.4 times real speed in its own tests.
-- A real ESP compiler in the browser, such as [arduino-wasm](https://github.com/hfg-protolab/arduino-wasm), needs large downloads, against goal 1. A compile server is what this design avoids.
-- No working ESP8266 emulator was found.
+- [esp32sim](https://github.com/mikroverk/esp32sim) (MIT) runs in the browser and has Wi-Fi and Bluetooth. Its support for the classic ESP32 is early, and it had no way to join a circuit. Banao added that in version 1.7.0, see below.
+- It needs the program of the real compiler: a large download, against goal 1, and seconds of building after each change. So it only comes for who asks. A compile server is what this design avoids.
+- For the ESP8266, [esp8266-emulator](https://github.com/digitake/esp8266-emulator) (MIT) came out late in 2026. Banao joined it to the circuit in version 1.5.3.
+
+**The check with the real compiler [Call].** On the page Build it for real, a button asks the compiler that real ESP boards use, [arduino-wasm](https://github.com/hfg-protolab/arduino-wasm), if it accepts the code. It says how full the board gets, or which line is wrong. It runs in the browser and sends nothing to a board. Its limits: at most 10 MB for the first ESP32 check, nothing before the click, and 40 MB on the server. It needs 350 to 740 MB of memory while it works, and gives it back a minute later, or after 10 seconds on a computer with 4 GB or less. Since version 1.5.3 it builds the files of large libraries side by side: two at a time on a computer with 8 GB, up to four with more, and one at a time with less than 8 GB. Each one more can take about 300 MB for that time. When the memory runs out, it says so and never blames the code. Everything about its files is in `public/esp/README.md` and `tools/esp/README.md`.
+
+**The simulated ESP32 [Call].** The owner wants an ESP32 that runs as well as the Uno. **[You]** On the page Build it for real, there is a switch **Run on a simulated ESP32**. It is on at first since version 1.8.0, except on computers with 4 GB of memory or less and where the browser saves data. The choice is kept on that computer. Run then takes the program of the real compiler, and esp32sim runs it. Its pins, PWM, serial, SPI, I2C, voltages and Wi-Fi are joined to the circuit and to the page. The stand-in chip stays for hidden checks, for `SD_MMC.h` and `SdFat.h`, and when the real program cannot be built. Since version 1.5.3, on a computer with 8 GB of memory or more, the real program is built while Banao's own compiler still looks for mistakes. Rules:
+
+- The time before `setup()` does not count, so a program begins at once, as on the other boards.
+- After each round of `loop()` the chip rests 25 microseconds, so a loop without a `delay` does not keep the computer busy.
+- The practice Wi-Fi takes any password. https goes over a plain connection inside Banao, without a check of certificates.
+- When a warning of the real library or a crash report comes, the student sees it as on a real board.
+- The changes to esp32sim and the way to build it are in `tools/esp32-chip`.
+
+**The simulated ESP8266 [Call].** Since version 1.5.3 the same switch and the same rules count for the ESP8266. Its chip is much smaller: 0.1 MB. The changes to it are in `tools/esp8266-chip`. In deep sleep it wakes only when D0 is connected to RST, as a real board does.
+
+**Bluetooth, sound and touch [Call].** Since version 1.5.3, on the simulated ESP32 only:
+
+- The phone is an instrument (Phone), not a part, because it hangs on no wire. It speaks the language of real apps (GATT) with the program, so a program without a BLE2902 does not send, as on a real phone. The tab only appears when the code uses Bluetooth.
+- Speaker: the board hands over numbers with a rate, not volts. The part is heard only when it has power and its three wires are on the pins that the program chose. A wrong clock wire is named under Problems. The page plays the numbers after 0.12 seconds, so that a slow moment makes no gap.
+- Touch pins have no part of their own. Fingers are buttons beside the circuit, and only show when the code uses touch pins.
+
+**Live pages and the board's own Wi-Fi [Call].** Since version 1.5.3, on both simulated chips:
+
+- `WebSocket` and `EventSource` in the page of the board go to the sketch, over the simulated network. At most 8 at a time.
+- When the board makes a Wi-Fi of its own, one practice phone joins it. When the board is also on `Banao-WiFi`, visits go over that one.
+- When Banao's own compiler lacks a library, its other messages may only be echoes. Then the compiler of the real board decides, unless there is a plain mistake such as a missing quote.
+- What the compiler made of an added library stays in the browser. A change in the sketch does not build the library again, unless the change is a setting that the library reads.
+- A page can send forms, JSON and other text to the board, at most 4,000 characters at a time. The board gets the kind (`Content-Type`) that the page gave it.
+
+**Which parts come next [Call].** Version 1.5.3 brought 24 parts that students meet in kits, courses and other simulators. A new part must answer on its wires as the real chip does, so that the real library works with it unchanged on the ESP boards. That is how each of them was tested. Not there yet: a colour touch screen, a camera, a microphone, radio modules (LoRa, nRF24, GSM), a fingerprint reader, e-paper, and more than one board in a circuit.
+
+**Added libraries [Call].** Since version 1.5.3 a student can add an Arduino library from its `.zip` file. Rules:
+
+- The library is one more file of the project, packed, so it travels with the saved file. No list of libraries on a server, and nothing is fetched from other sites.
+- Only code is kept: no examples, tests or pictures. At most 8 MB of code in one library, and 1.5 MB packed in one project.
+- A library with the same header as one of Banao's takes its place.
+- A mistake inside a library never counts as a mistake of the student. Banao names the library, and the other library that it needs.
 
 **What must match a real board,** because a student would meet it there: pin names and what each pin can do, 3.3 V levels and damage from 5 V, pins that stop the start, the range of `analogRead`, ADC2 pins that cannot measure while Wi-Fi is on, the light on the ESP8266 that is on when its pin is LOW, and the commands of the current ESP32 core (`ledcAttach`, not the removed `ledcSetup`).
 
-**Known differences.** Each is also in the README.
+**Known differences of the stand-in chip.** Each is also in the README. The practice network, web pages and messages work the same way on both.
 
 - One practice network, `Banao-WiFi`, which can be joined and gives an address.
 - `HTTPClient` opens pages of the real internet through the browser, so the browser's rules count: http and https only, no cookies, and only sites that allow other pages to read them (CORS). It reads the first 12,000 bytes, at most one request a second. The live site changes http to https. Hidden checks have no internet, so GET gives -1.
 - `WebServer` shows the sketch's own page in Instruments, on the tab "Web page". The address 192.168.1.50 works only inside Banao.
 - `PubSubClient` sends and hears MQTT messages through a practice server inside the simulation. By choice, after a warning, they go through a free public server.
-- No web sockets, ESPAsyncWebServer, raw `WiFiClient` connections, access point or OTA.
-- No built-in Bluetooth (the separate module works), touch pins, deep sleep or file storage.
+- No raw `WiFiClient` connections to other computers and no OTA. The stand-in chip also has no web sockets, ESPAsyncWebServer or access point.
+- No built-in Bluetooth (the separate module works), touch pins, I2S sound, deep sleep or file storage. The simulated chips have them.
 - FreeRTOS tasks take turns when one of them waits. They are never interrupted and never run at the same time.
 - Slower than a real ESP, with less room for the program.
 - `double` has 32 bits.
@@ -696,7 +734,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 
 **Lessons.** Lesson 17 introduces the ESP32 and lesson 18 its Wi-Fi.
 
-**Out of scope for now [Call]:** the missing network features, built-in Bluetooth, touch pins, deep sleep and file storage named above, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
+**Out of scope for now [Call]:** the missing network features named above, a second board (ESP-NOW), the camera (it needs the ESP32-CAM board), an I2S microphone, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

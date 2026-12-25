@@ -1,6 +1,6 @@
 // One simulated table: the circuit, the board running a program, and time. Runs in the worker, in hidden checks and in tests.
 // The board's clock leads. Whenever the program changes or reads a pin, the circuit is first moved to that exact clock cycle.
-import type { Program } from '../compiler/types'
+import type { AnyChip, Program } from '../compiler/types'
 import { buildNets, type Nets } from '../model/nets'
 import { type Part, type Project, type Ref, partOf, ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
@@ -10,17 +10,21 @@ import { type BoardModel, hash } from '../parts/models/uno'
 import type { OnBus, Trouble } from '../parts/models/types'
 import { isAvr, isEsp } from '../compiler/boards'
 import { createEsp } from './board/esp'
+import { createEsp32, type Esp32 } from './board/esp32'
+import { createEsp8266 } from './board/esp8266'
 import { type BoardSpec, SPECS } from './board/specs'
 import { createUno } from './board/uno'
 import type { Board, BoardHost, Cannot, PinDrive } from './board/types'
 import { Circuit, makeModels } from './electric'
 import { MessageServer, type Talk } from './mqtt'
+import type { PhoneDo, PhoneView } from './phone'
 import { Troubles, cannotSolve, neverRests, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
 import { Lines } from './lines'
 import { type Line, Logic } from './logic'
 import type { Fault, Frame, LogicSettings, PinState, ScopeSettings } from './protocol'
 import { Scope } from './scope'
+import type { SocketDo, SocketSays } from './socket'
 import { Tip } from './tip'
 
 export const HZ = 16_000_000
@@ -28,13 +32,15 @@ const TICK = HZ / 200, US = HZ / 1e6
 /** Time steps after a change, in seconds */
 /** The C library stops giving memory when 128 bytes are left */
 const SPARE = 160
+/** Samples of sound that wait for the page at most, and pieces of them */
+const MOST_SOUND = 48_000, MOST_PIECES = 400
 const FIRST_STEP = 2e-5, LONGEST_STEP = 1e-3
 /** After losing power the chip waits this long before it starts */
 const WAKE = 65 * 1000 * US
 /** At full speed the running line is looked for after the program does something: at most this often, for this many instructions */
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
-export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
+export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** Hears what the board says to a page that keeps a line open */ socket?(says: SocketSays): void; /** What the phone beside an ESP32 shows */ phone?(view: PhoneView): void; /** Without it, an ESP32 is the stand-in chip */ chip?: AnyChip; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
 interface Later { at: number; do: () => void }
 
 export class World {
@@ -48,6 +54,8 @@ export class World {
   private models
   private uno: BoardModel | null = null; private unoPart: Part | null = null; private spec: BoardSpec
   private board: Board | null = null
+  /** The same board, when it is a simulated ESP32 or ESP8266 and not the stand-in chip */
+  private real: Esp32 | null = null
   /** World time minus board time: the board's clock stands still without power */
   private lag = 0; private awake = true; private wakeAt = 0
   private events: Later[] = []; private origin = -1
@@ -81,10 +89,13 @@ export class World {
     if (this.uno && program) {
       const host: BoardHost = {
         onPin: (p, d, c) => this.onPin(p, d, c), readVolts: (p, c) => this.readVolts(p, c), onSerial: b => { if (this.bytes.push(b) > 60_000) this.bytes.splice(0, 40_000); this.lookSoon() },
-        onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(), onNet: options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))),
-        onMessage: b => this.messages.hear(new TextDecoder().decode(b)), onFull: () => { this.fullAt = this.t; this.over = true },
+        onCannot: (pin, why) => { this.cannot.set(pin, why) }, bus: this.bus(), onSound: (pins, rate, b) => this.sound(pins, rate, b), onNet: options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))),
+        onMessage: b => this.messages.hear(new TextDecoder().decode(b)), onPhone: options.phone, onSocket: options.socket, onFull: () => { this.fullAt = this.t; this.over = true },
       }
-      this.board = isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host, isAvr(this.spec.type) ? this.spec.type : 'uno')
+      const { app } = program, { chip } = options, clock = (this.clock + new Date().getTimezoneOffset() * 60_000) / 1000, hear = (line: number) => this.lines?.put(line)
+      const real = this.real = !app || !chip ? null : 'net' in chip ? createEsp8266(chip, app, host, clock, hear) : createEsp32(chip, app, host, clock, hear)
+      if (real) { this.lines = new Lines([]); this.sendsAlone = /\besp_now_send\s*\(/.test(project.code.map(f => f.text).join('\n').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')) }
+      this.board = real ? real : isEsp(this.spec.type) ? createEsp(this.spec.type, host) : createUno(host, isAvr(this.spec.type) ? this.spec.type : 'uno')
       this.idleLevels(); for (const id of this.spec.pins) this.board.setLevel(id, this.uno.pin(id).level)
       this.show(); this.heap = program.memory?.heap ?? 0; this.board.load(program.bytes, program.memory?.end)
       if (this.dead) { this.awake = false; this.wakeAt = Infinity }
@@ -213,6 +224,11 @@ export class World {
 
   private runBoard(next: number, untilLine: boolean): number {
     const b = this.board!, { lag, lines } = this, end = next - lag
+    if (this.real) {
+      const line = untilLine ? this.real.toLine(end) : (b.runUntil(end), this.exact ? this.real.line() : 0)
+      lines!.put(line); if (untilLine && line && b.cycle + lag > this.from) this.newLine = true
+      return b.cycle + lag
+    }
     if (!this.exact && this.follow === 0) { b.runUntil(end); return b.cycle + lag }
     const first = this.events[0]
     while (b.cycle < end && (this.exact || this.follow > 0) && this.events[0] === first && !this.stuck) {
@@ -227,7 +243,8 @@ export class World {
   private lookSoon() {
     const now = this.board ? this.board.cycle + this.lag : 0
     if (this.exact || this.follow || now < this.lookAt) return
-    this.lookAt = now + LOOK_EVERY; this.follow = LOOK_FOR; this.board!.stop()
+    this.lookAt = now + LOOK_EVERY; if (this.real) { this.lines!.put(this.real.line()); return }
+    this.follow = LOOK_FOR; this.board!.stop()
   }
 
   private sleepOrWake() {
@@ -241,7 +258,7 @@ export class World {
     this.nextTick += TICK
     const c = this.circuit; c.endTick()
     for (const x of c.placed) x.model.tick?.(1 / 200)
-    this.idleLevels(); this.swapped(); this.cannots(); this.spike(); if (this.lines && !this.exact) { this.follow = LOOK_FOR; if (this.board && this.awake) this.lines.put(this.lines.lineAt(this.board.pc) || this.board.caller(this.lines.lineAt)) }
+    this.idleLevels(); this.swapped(); this.cannots(); this.spike(); if (this.real) { if (this.awake) this.lines!.put(this.real.line()) } else if (this.lines && !this.exact) { this.follow = LOOK_FOR; if (this.board && this.awake) this.lines.put(this.lines.lineAt(this.board.pc) || this.board.caller(this.lines.lineAt)) }
     if (this.uno?.wired.some(p => p.drive.mode === 'input')) for (let i = 1; i < 5; i++) this.after(i * 1000, () => this.levels(-1))
     if (c.dirty) this.settle()
   }
@@ -249,6 +266,7 @@ export class World {
   /** What the code asked of a pin that the pin cannot do */
   private cannot = new Map<string, Cannot>()
   private cannots() {
+    if (this.sendsAlone && this.t > 1) this.troubles.add(this.unoPart!, { kind: 'alone', level: 'warn', symptom: 'Nobody hears what this board sends.', explain: 'ESP-NOW goes from one board to another, and there is only one board here. Your program runs, but it says that the message arrived even though nobody was there. Try this one with two real boards.' }, this.t)
     if (this.t - this.noPage < 3) this.troubles.add(this.unoPart!, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then open Instruments, Blocked page, and paste the text of the page there.' }, this.t)
     if (this.heap && !this.over && (this.board?.room(this.heap) ?? Infinity) < SPARE) this.fullAt = this.t
     if (this.t - this.fullAt < 5) this.troubles.add(this.unoPart!, { kind: 'memory', level: 'warn', ...(this.over ? { symptom: 'The program ran out of memory.', explain: 'The board now does strange things, or starts again and again. Look for a function that calls itself without end, or for a very large list. A real board does the same.' }
@@ -274,6 +292,15 @@ export class World {
     }
   }
 
+  private sounds: NonNullable<Frame['sounds']> = []
+  /** Sound that the board sends over I2S: for each speaker with its data wire on that pin */
+  private sound([data, bit, word]: string[], rate: number, samples: Int16Array) {
+    for (const { part, model: m } of this.circuit.placed) {
+      const s = m.sound, on = (pin: string, to: string) => !!to && this.nets.joined(ref(part.id, pin), ref(this.unoPart!.id, to))
+      if (s && on(s.data, data) && s.hear(rate, samples, on(s.bit, bit), on(s.word, word))) this.sounds.push({ id: part.id, rate, samples: samples.slice(-MOST_SOUND) }); if (this.sounds.length > MOST_PIECES) this.sounds.shift()
+    }
+  }
+
   /** TRIG and ECHO on each other's pins: the board sends to ECHO and listens to TRIG */
   private swapped() {
     for (const x of this.project.parts) if (x.type === 'hcsr04') {
@@ -296,21 +323,27 @@ export class World {
   // ---- What people do ----
 
   control(part: string, id: string, value: number | boolean) {
-    this.reach(this.now); this.controls[`${part}.${id}`] = value; this.models.get(part)?.control?.(id); this.circuit.dirty = true
+    this.reach(this.now); this.controls[`${part}.${id}`] = value; if (part === this.unoPart?.id && id.startsWith('touch')) this.board?.touch?.(+id.slice(5), !!value); this.models.get(part)?.control?.(id); this.circuit.dirty = true
   }
   controlOf(name: string): number | boolean | undefined {
     if (name in this.controls) return this.controls[name]
     const i = name.indexOf('.'), part = partOf(this.project, name.slice(0, i)); return part && defaultOf(part, name.slice(i + 1))
   }
   serial(text: string) { this.heard = true; this.board?.serialIn(new TextEncoder().encode(text)) }
+  /** Something that a person does on the phone */
+  phone(what: PhoneDo) { this.board?.phone?.(what) }
   /** The page that the board asked for: the number of the answer, how long it is, and its words */
   page(code: number, body: Uint8Array) {
     if (code < 0 && this.unoPart) this.noPage = this.t
     this.board?.netIn?.(1, Uint8Array.from([code & 255, code >> 8 & 255, body.length & 255, body.length >> 8, ...body]))
   }
   /** Somebody opens a page of the board */
-  visit(text: string) { const b = new TextEncoder().encode(text); this.board?.netIn?.(2, Uint8Array.from([b.length & 255, b.length >> 8, ...b])) }
+  visit(text: string, type?: string) { if (type && this.board?.visitWith) return this.board.visitWith(text, type); const b = new TextEncoder().encode(text); this.board?.netIn?.(2, Uint8Array.from([b.length & 255, b.length >> 8, ...b])) }
+  /** A page of the board opens a WebSocket or a stream of events, says something, or closes it */
+  socket(what: SocketDo, id: number, text?: string | Uint8Array, port?: number) { if (this.board?.socket) this.board.socket(what, id, text, port); else if (what !== 'close') this.options.socket?.({ id, is: 'close' }) }
   private noPage = -Infinity
+  /** The program talks to other boards, and there are none */
+  private sendsAlone = false
   /** When memory last ran out, and if the program ran over its own variables */
   private fullAt = -Infinity; private over = false; private heap = 0
   /** A sketch can send thousands of messages a second. The page only shows some. */
@@ -419,6 +452,7 @@ export class World {
     if (this.scope) f.scope = this.scope.trace()
     if (this.tip && !this.stuck) f.probe = this.tip.take(this.at / HZ)
     if (this.logic) f.logic = this.logic.take(this.at / HZ)
+    if (this.sounds.length) { f.sounds = this.sounds; this.sounds = [] }
     return f
   }
 }

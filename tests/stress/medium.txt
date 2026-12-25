@@ -78,11 +78,22 @@ void loop(){}
 > temp hot and hot2
 void setup(){ Serial.begin(115200); String s="hot"; Serial.printf("temp %s and %s\n", s.c_str(), String("hot2").c_str()); }
 void loop(){}
-=== progmem | uno,esp32 | 0.5
+=== progmem | uno,esp8266 | 0.5
 > stored 30 From flash
 #include <avr/pgmspace.h>
 const char m[] PROGMEM="stored"; const int t[] PROGMEM={10,20,30};
 void setup(){ Serial.begin(9600); char b[10]; strcpy_P(b,m); Serial.print(b); Serial.print(' '); Serial.print((int)pgm_read_word(&t[2])); Serial.print(F(" From flash")); }
+void loop(){}
+=== progmem-esp32 | esp32 | 0.5
+> stored 30 From flash
+#include <pgmspace.h>
+const char m[] PROGMEM="stored"; const int t[] PROGMEM={10,20,30};
+void setup(){ Serial.begin(9600); char b[10]; strcpy_P(b,m); Serial.print(b); Serial.print(' '); Serial.print((int)pgm_read_word(&t[2])); Serial.print(F(" From flash")); }
+void loop(){}
+=== progmem-uno-header | esp32 | 0.1
+! has its own copy, called pgmspace.h
+#include <avr/pgmspace.h>
+void setup(){}
 void loop(){}
 === eeprom | uno | 0.5
 > 42 3.50 1024

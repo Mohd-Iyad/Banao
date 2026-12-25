@@ -110,7 +110,7 @@ class PartView implements Puppet {
     this.group.updateMatrixWorld(true); const v = new Vector3()
     this.group.traverse(o => {
       if (!(o as Mesh).isMesh || o === this.screen) return
-      const m = o as Mesh, at = m.geometry.getAttribute('position'), index = m.geometry.index, n = index ? index.count : at.count, turns = SWEEPS.includes(m.parent?.name ?? '') && (this.type === 'servo' || this.type === 'motor')
+      const m = o as Mesh, at = m.geometry.getAttribute('position'), index = m.geometry.index, n = index ? index.count : at.count, turns = SWEEPS.includes(m.parent?.name ?? '') && (this.type === 'servo' || this.type === 'nema' || this.type === 'motor')
       const spot = Array.from({ length: at.count }, (_, i): Spot => { v.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld); return [v.x, v.z, v.y] })
       if (turns) { const c = new Vector3().setFromMatrixPosition(m.parent!.matrixWorld), r = Math.max(...spot.map(q => Math.hypot(q[0] - c.x, q[1] - c.z))), h = Math.max(...spot.map(q => q[2])), rim = (k: number): Spot => [c.x + r * Math.cos(k * Math.PI / 8), c.z + r * Math.sin(k * Math.PI / 8), h]; for (let k = 0; k < 16; k++) map.triangle([c.x, c.z, h], rim(k), rim(k + 1)) }
       else for (let i = 0; i < n; i += 3) { const [a, b, c] = [0, 1, 2].map(k => spot[index ? index.getX(i + k) : i + k]); map.triangle(a, b, c) }

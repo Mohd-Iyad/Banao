@@ -1,12 +1,13 @@
 // The card for files. Banao's own SD.h talks to it over the four SPI wires, one order at a time: open, write, read, close and so on.
 // These orders are Banao's own and simpler than a real card's: the card itself looks after the names and the places.
+// The real SD.h, on the simulated ESP32, speaks the language of a real card: realcard.ts.
 import type { Resistor, Source } from '../../sim/circuit/types'
 import { LIST } from '../spi-parts'
 import { input } from './more-lights'
 import { powered } from './power-check'
+import { createCard, createSectors, type Entry } from './realcard'
 import type { Branch, Kit, MakeModel } from './types'
 
-interface Entry { name: string; folder: boolean; data: number[]; saved: number }
 interface Open { file: Entry; path: string; data: number[]; at: number; writes: boolean; adds: boolean; unsaved: number; next: number }
 const READY = 0xa5, MOST_OPEN = 8, MOST_BYTES = 2_000_000
 const SHORT = /^[^.\s]{1,8}(\.[^.\s]{1,3})?$/
@@ -89,24 +90,27 @@ export function createDisk(files = new Map<string, Entry>()) {
 /** The board wrote something and did not save it for this long */
 const UNSAVED_S = 4
 export const sdcard: MakeModel = () => {
-  let kit: Kit, out: Branch<Source>, load: Branch<Resistor>, bits = 0, got = 0, give = 0, msg: number[] = [], reply: number[] | null = null, waiting = 0, list = ''
+  let kit: Kit, out: Branch<Source>, load: Branch<Resistor>, bits = 0, got = 0, give = 0, msg: number[] = [], reply: number[] | null = null, waiting = 0, list = '', /** The board speaks the language of a real card */ real = false, first = false
   const power = powered({ name: 'SD card', min: 4.5, max: 5.5, signals: ['MISO', 'MOSI', 'SCK', 'CS'] }), pin = (p: string) => input(p, 'VCC'), cs = pin('CS'), sck = pin('SCK'), mosi = pin('MOSI')
-  let disk = createDisk(), found = false; const inside = () => !!kit.control('card'), live = () => power.ok(kit) && inside()
+  let files = new Map<string, Entry>(), disk = createDisk(files), sectors = createSectors(files), card = createCard(sectors), found = false; const inside = () => !!kit.control('card'), live = () => power.ok(kit) && inside()
   function byte() {
+    // An order of Banao starts with a small number. A real board first waits for silence (0xFF), or gives an order from 0x40 on.
+    if (first) { first = false; real = got >= 0x40 }
+    if (real) { give = card.byte(got); return }
     if (!reply) { msg.push(got); const need = LENGTH[msg[0]]; if (!need) { msg = []; give = 0; return } if (msg.length >= need(msg)) { reply = [READY, ...disk.answer(msg)]; list = disk.list() } }
     give = reply?.shift() ?? 0
   }
   list = disk.list()
   return {
     build(k) {
-      kit = k; if (!found) { found = true; disk = createDisk(k.keep('files', () => new Map<string, Entry>())); list = disk.list() }
+      kit = k; if (!found) { found = true; files = k.keep('files', () => files); disk = createDisk(files); sectors = createSectors(files); card = createCard(sectors); list = disk.list() }
       load = k.resistor('VCC', 'GND', 330); k.resistor('CS', 'VCC', 100_000); for (const p of ['SCK', 'MOSI']) k.resistor(p, 'GND', 100_000)
       out = k.source('MISO', 'GND', 0, 100); out.dev.on = false; k.resistor('MISO', 'GND', 100_000)
     },
     control() { if (!inside()) disk.closeAll() },
     react() {
       const chosen = cs.look(kit), tick = sck.look(kit); mosi.look(kit); const on = live() && !cs.high; let volts = out.dev.volts
-      if (chosen) { bits = got = give = 0; msg = []; reply = null; volts = 0 }
+      if (chosen) { bits = got = 0; give = real ? 0xff : 0; first = true; card.select(); msg = []; reply = null; volts = real ? 3.3 : 0 }
       if (!power.ok(kit)) disk.closeAll()
       if (on && tick > 0) { got = (got << 1 | +mosi.high) & 255; if (++bits === 8) { byte(); bits = got = 0 } }
       else if (on && tick < 0) volts = give >> (7 - bits) & 1 ? 3.3 : 0
@@ -119,7 +123,7 @@ export const sdcard: MakeModel = () => {
       if (disk.long) kit.trouble({ kind: 'file', level: 'warn', symptom: 'The card cannot make this file.', explain: `The name ${disk.long} is too long for an Uno. Use at most 8 letters, a point, and 3 letters, such as DATA.TXT.` })
       else if (o && waiting > UNSAVED_S) kit.trouble({ kind: 'file', level: 'warn', symptom: 'Your words are not on the card yet.', explain: `The board wrote to ${o.file.name}, but it did not save it. Add a line that closes the file, such as file.close();` })
     },
-    read: () => ({ card: inside(), list: inside() ? list : '', broken: power.broken }),
+    read: () => (real && sectors.sync() && (list = disk.list()), { card: inside(), list: inside() ? list : '', broken: power.broken }),
     main: () => load,
     repair() { power.repair(); disk.closeAll(); kit.touch() },
   }

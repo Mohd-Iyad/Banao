@@ -1,0 +1,12 @@
+[package]
+name = "banao-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The practice Wi-Fi of Banao for a chip that hands over whole network packets"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+esp-soc = { path = "../esp-soc" }

@@ -7,6 +7,7 @@ import { findLines } from '../code/text'
 import { compile } from '../compiler/client'
 import type { Hint, Target } from '../lessons/types'
 import { pointed } from '../lessons/state'
+import { librariesOf, usedBy } from '../libraries/library'
 import type { Project } from '../model/types'
 import { boardOf } from '../parts/boards'
 import { saveNow } from '../save/store'
@@ -51,7 +52,7 @@ export async function startHunt(level: Level, original?: Original): Promise<stri
   try {
     if (!await saveNow()) return 'Your circuit could not be saved in this browser. Open File and click Export project first, so that it cannot get lost.'
     const r = await hide(own, { level, seed: Math.floor(Math.random() * 2 ** 31), controls: now, original }, {
-      record, stopped: () => mine !== ticket, compile: async (text, board) => { const c = await compile(text, board); return c.ok ? c.program : null },
+      record, stopped: () => mine !== ticket, compile: async (text, board) => { const c = await compile(text, board, undefined, usedBy(text, await librariesOf(own))); return c.ok ? c.program : null },
     })
     if (mine !== ticket) return null
     if (!r.ok) return r.why

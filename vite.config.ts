@@ -34,6 +34,6 @@ export default defineConfig({
   cacheDir: process.argv.includes('4793') ? 'node_modules/.vite-preview' : 'node_modules/.vite',
   plugins: [{ name: 'banao-out', configResolved(c) { outDir = resolve(c.root, c.build.outDir) } }, preact(), classes, offlineFiles(laterFiles), check.page],
   worker: { format: 'es', plugins: () => [check.worker] },
-  server: { host: '127.0.0.1', watch: { ignored: ['**/mockup/**', '**/public/compiler/**'] } },
+  server: { host: '127.0.0.1', watch: { ignored: ['**/mockup/**', '**/public/compiler/**', '**/public/esp/**'] } },
   build: { rolldownOptions: { input: ['index.html', 'certificate.html', 'phone.html'] }, target: 'es2022', chunkSizeWarningLimit: 900 },
 })

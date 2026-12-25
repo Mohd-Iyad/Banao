@@ -17,7 +17,7 @@ import crelt from '../../node_modules/crelt/LICENSE?raw'
 import cluster from '../../node_modules/@marijn/find-cluster-break/LICENSE?raw'
 import blockly from '../../node_modules/blockly/LICENSE?raw'
 import { PARTS } from '../parts'
-import { BOARD, type Credit, MODELS, OURS, PAGE } from './credits'
+import { BOARD, CHIP, type Credit, MODELS, OURS, PAGE, REAL } from './credits'
 import { TopRow } from './Back'
 
 /** The licence of each package. The build checks that the notice of every shipped package is on this page. */
@@ -43,8 +43,12 @@ export default function Credits() {
     <Part title="Made for Banao"><List of={OURS}><li><h3>3D models</h3><p>All {Object.keys(MODELS).length} are made by Banao's own scripts</p><p>By {makers().map(([by]) => by).join(' and ')}. GPL-3.0-only.</p>
       <details><summary>Who made which model</summary>{makers().map(([by, names]) => <p key={by}><b>{by}:</b> {names.join(', ')}</p>)}</details></li></List></Part>
     <Part title="The page"><List of={PAGE} /></Part>
-    <Part title="The ESP boards"><p>Banao has no real ESP chip inside. Your ESP code is built for a stand-in chip that has the pins, the 3.3 V and the numbers of the real one. It is slower. It joins a practice Wi-Fi, and your browser opens the web pages for it, so it can only read sites that allow this.</p>
+    <Part title="The ESP boards"><p>Your ESP code runs on a simulated ESP32 or ESP8266, with the program that a real board gets. On the page Build it for real you can choose a stand-in chip in its place, which needs no large download. Both join a practice Wi-Fi, and your browser opens the web pages for them, so they can only read sites that allow this.</p>
       <p>Banao is independent and not endorsed by Espressif. The names ESP32 and ESP8266 are only used to say which boards the code fits.</p></Part>
+    <Part title="The check with the real ESP compiler"><p>It is on the page Build it for real, for the ESP boards. It tells you if your code fits a real board, and it builds the program for the simulated board.</p><List of={REAL} />
+      <p><a href="esp/v1/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a> · <a href="esp/README.md" target="_blank" rel="noopener noreferrer">More about these files and their source code<span class="sr">, opens in a new tab</span></a></p></Part>
+    <Part title="The simulated ESP32 and ESP8266"><p>They come at the first Run of such a board, unless you switched that off on the page Build it for real.</p><List of={CHIP} />
+      <p><a href="esp/chip/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a></p></Part>
     <Part title="The board and its code"><List of={BOARD} />
       <p><a href="compiler/README.md" target="_blank" rel="noopener noreferrer">More about the compiler and its licences<span class="sr">, opens in a new tab</span></a></p></Part>
   </main>

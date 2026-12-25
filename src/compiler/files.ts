@@ -1,3 +1,4 @@
+import type { Library } from '../libraries/library.ts'
 import type { BoardType } from './boards.ts'
 import type { CompileResult, CompileStep } from './types.ts'
 /** Everything the compiler downloads, with sizes in bytes, so progress is real. A test compares this with the files. */
@@ -7,5 +8,5 @@ export const FILES: Record<string, number> = {
 }
 export const TOTAL = Object.values(FILES).reduce((a, b) => a + b, 0)
 
-export type ToWorker = { load: string } | { id: number; code: string; board: BoardType }
+export type ToWorker = { load: string } | { id: number; code: string; board: BoardType; libs?: Library[] }
 export type FromWorker = { loaded: number } | { ready: true } | { failed: string } | { id: number; step: CompileStep } | { id: number; result: CompileResult } | { id: number; crashed: string }

@@ -6,6 +6,7 @@ import { cannotSolve } from './faults'
 import type { FromWorker, Job, ToWorker } from './messages'
 import type { Talk } from './mqtt'
 import { readReply } from './net'
+import type { SocketSays } from './socket'
 import type { Fault, Frame, LogicSettings, ScopeSettings, SimApi, Speed, WebReply } from './protocol'
 
 const SERIAL_MAX = 20_000
@@ -14,6 +15,7 @@ let speed: Speed = 1, scope: ScopeSettings | null = null, logic: LogicSettings |
 /** How long a visitor waits for the board */
 const VISIT_MS = 8000
 const visits = new Map<number, (r: WebReply | null) => void>(); let visitors = 0
+const lines = new Map<number, (says: SocketSays) => void>()
 const waiting = new Map<number, { done(x: unknown): void; fail(e: Error): void }>()
 
 const start = (listen: (m: FromWorker) => void) => { const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => listen(e.data as FromWorker); return w }
@@ -26,6 +28,8 @@ function hear(m: FromWorker) {
   if ('failed' in m) return broke()
   if ('page' in m) { const r = readReply(m.page); visits.get(r.id)?.(r); return }
   if ('talk' in m) return heard(m.talk)
+  if ('socket' in m) { const { id, is } = m.socket, hear = lines.get(id); if (is === 'close') lines.delete(id); hear?.(m.socket); return }
+  if ('phone' in m) { store.phone.value = m.phone; return }
   if ('shut' in m) { if (!(m.shut in store.shutPages.peek())) store.shutPages.value = { ...store.shutPages.peek(), [m.shut]: null }; return }
   live().postMessage({ do: 'shown' } satisfies ToWorker)
   show(m.frame)
@@ -60,10 +64,10 @@ function checkAlone<T>(job: Job): Promise<T> {
 }
 
 export const sim: SimApi = {
-  run(project, program) {
-    run++; batch(() => { store.frame.value = null; store.serialText.value = ''; store.talks.value = []; store.faults.value = []; store.run.value = 'running' })
+  run(project, program, chip) {
+    run++; lines.clear(); batch(() => { store.frame.value = null; store.serialText.value = ''; store.talks.value = []; store.phone.value = null; store.faults.value = []; store.run.value = 'running' })
     pages()
-    tell({ do: 'run', id: run, project, program, controls: store.controls.peek(), speed, scope, logic, probe, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
+    tell({ do: 'run', id: run, project, program, chip, controls: store.controls.peek(), speed, scope, logic, probe, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
   },
   // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
   stop() { tell({ do: 'stop' }); run++; store.run.value = 'stopped' },
@@ -77,13 +81,18 @@ export const sim: SimApi = {
   },
   serial(text) { tell({ do: 'serial', text }) },
   message(topic, text, by = 'you') { heard({ do: 'send', topic, text }, by); tell({ do: 'message', topic, text }) },
+  phone(what) { tell({ do: 'phone', what }) },
   paste(url, text) { store.shutPages.value = { ...store.shutPages.peek(), [url]: text }; pages() },
-  visit(method, path, body = '') {
+  visit(method, path, body = '', type = '') {
     const id = ++visitors
     return new Promise(done => {
       const end = (r: WebReply | null) => { clearTimeout(late); visits.delete(id); done(r) }, late = setTimeout(end, VISIT_MS, null)
-      visits.set(id, end); tell({ do: 'visit', text: [id, method, path.replace(/\s/g, '%20'), body].join('\n') })
+      visits.set(id, end); tell({ do: 'visit', text: [id, method, path.replace(/\s/g, '%20'), body].join('\n'), ...(type && { type }) })
     })
+  },
+  line(path, port, stream, hear) {
+    const id = ++visitors; lines.set(id, hear); tell({ do: 'socket', what: stream ? 'stream' : 'open', id, text: path.replace(/\s/g, '%20'), port })
+    return { say: text => tell({ do: 'socket', what: 'text', id, text }), close() { if (lines.delete(id)) tell({ do: 'socket', what: 'close', id }) } }
   },
   replacePart(part) {
     tell({ do: 'replace', part }); const f = store.frame.peek()
@@ -94,7 +103,8 @@ export const sim: SimApi = {
   probe(at) { probe = at; tell({ do: 'probe', at }) },
   ammeter(between) { meter = between; tell({ do: 'meter', between }) },
   measure: (project, m) => ask({ do: 'measure', project, measure: m, controls: store.controls.peek() }),
-  check: (project, program, check) => checkAlone({ do: 'check', project, program, check }),
+  /** Always on the stand-in chip, which is much faster */
+  check: (project, program, check) => checkAlone({ do: 'check', project, program: program && { ...program, app: undefined }, check }),
   cancelCheck() { const c = checking; checking = null; c?.worker.terminate(); c?.fail(new Error('Cancelled')) },
   inspect: project => ask({ do: 'inspect', project }),
 }

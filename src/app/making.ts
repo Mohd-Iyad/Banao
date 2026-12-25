@@ -3,15 +3,15 @@ import { signal } from '@preact/signals'
 import type { Told } from '../compiler/queue'
 import type { CodeProblem } from '../compiler/types'
 
-export type Stage = 'wait' | Told | 'start'
+export type Stage = 'wait' | Told | 'chip' | 'start'
 export interface Making { stage: Stage; /** The code has a mistake, so nothing was started */ wrong?: { line: number; text: string } }
 export const making = signal<Making | null>(null)
 
 export const WORDS: Record<Stage, string> = {
-  wait: 'Getting your code ready', check: 'Reading your code', build: 'Checking and building', join: 'Adding the libraries', made: 'This code is already built', start: 'Starting the circuit',
+  wait: 'Getting your code ready', check: 'Reading your code', build: 'Checking and building', join: 'Adding the libraries', made: 'This code is already built', chip: 'Building for the simulated board', start: 'Starting the circuit',
 }
 /** Shortest time on the screen, in ms: long enough to read each step, about two and a half seconds in all */
-const HOLD: Record<Stage, number> = { wait: 0, check: 650, build: 750, join: 550, made: 900, start: 550 }
+const HOLD: Record<Stage, number> = { wait: 0, check: 650, build: 750, join: 550, made: 900, chip: 300, start: 550 }
 
 /** Somebody who has seen the steps once does not need to wait for them again */
 const AGAIN = .35

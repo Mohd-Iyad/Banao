@@ -17,15 +17,17 @@ const MEGA = { triangles: 7000, kb: 80 }
 const REMOTE = { triangles: 2500, kb: 50 }
 /** 830 holes: twice the small breadboard */
 const LONG = { triangles: 3500, kb: 40 }
-const MODULES = ['switches8', 'breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'siggen', 'wordgen', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'flame', 'rain']
+const MODULES = ['switches8', 'breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'servo', 'motor', 'battery9v', 'supply', 'siggen', 'wordgen', 'relay', 'lcd1602', 'oled', 'pir', 'soil', 'gas', 'l298n', 'keypad', 'remote', 'lcd16', 'neopixel', 'matrix', 'stepper', 'bluetooth', 'joystick', 'fourdigit', 'rtc', 'rfid', 'tilt', 'sdcard', 'encoder', 'dht22', 'touch', 'sound', 'speaker', 'flame', 'rain', 'ds18b20', 'bme280', 'lightmeter', 'currentmeter', 'thermistor', 'magnet', 'pulse', 'water', 'vibration', 'gps', 'loadcell', 'slidepot', 'dip', 'lcd2004', 'neoring', 'nema', 'a4988', 'pca9685', 'ads1115', 'nokia']
 /** What must be able to move or glow */
 const MOVING: Record<string, string[]> = {
   uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'], siggen: ['display', 'output', 'cut'], wordgen: ['display', 'd0', 'd7', 'clk'],
-  resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], ldr: ['on'], ir: ['on'],
+  resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], speaker: ['sound'], ldr: ['on'], ir: ['on'],
   nano: ['ON', 'L', 'TX', 'RX'], mega: ['ON', 'L', 'TX', 'RX'], esp32: ['ON', 'L'], esp8266: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
   keypad: ['k1', 'kD'], remote: ['k0', 'send', 'eye'], lcd16: ['screen', 'display'], neopixel: ['p0', 'p7'], matrix: ['display'], stepper: ['shaft', 'c1', 'c4'], bluetooth: ['display', 'on', 'air', 'kF'],
   hilo: ['knob', 'on'], clock: ['display', 'on', 'slot', 'knob'], switches8: ['display'], ledbar: ['display'], hc74: ['display'], cd4017: ['display'],
   joystick: ['stick'], fourdigit: ['display'], rtc: ['on'], rfid: ['card', 'tag', 'on'], sdcard: ['card', 'display'], tilt: ['arrow'], encoder: ['knob'], touch: ['touch', 'on'], sound: ['loud', 'on'], flame: ['fire', 'on'], rain: ['drop0', 'drop7', 'on'],
+  magnet: ['magnet', 'on'], pulse: ['heart', 'finger'], water: ['w0', 'w4'], vibration: ['shake', 'on'], force: ['press'], gps: ['on'], loadcell: ['plate', 'weight'], slidepot: ['knob'], dip: ['s1', 's8'], lcd2004: ['screen', 'display'], neoring: ['p0', 'p15'],
+  nema: ['shaft'], pca9685: ['on'], nokia: ['screen', 'display'],
 }
 
 describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {

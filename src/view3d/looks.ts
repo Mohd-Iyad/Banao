@@ -13,6 +13,8 @@ import { PHONE, PHONE_SIZE, phoneText } from '../parts/gadgets'
 import { BUTTONS, PAD } from '../parts/keys'
 import { DIGIT_SIZE, downhill, fourDigits, held, leaning } from '../parts/gear'
 import { GRID, gridDots, LCD16_AT, pixel, PIXELS } from '../parts/more-lights'
+import { NOKIA, NOKIA_BACK, nokiaDots } from '../parts/drivers'
+import { fourLines, RING, SLIDE as SLIDER } from '../parts/more-controls'
 import { clickTurn } from '../parts/hands'
 import { DROPS } from '../parts/module-sensors'
 import { KNOB } from '../parts/inputs'
@@ -51,6 +53,12 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const lamp = (p: Puppet, name: string, on: number, green: boolean) => { p.light('state_' + name, green ? '#A8F5C4' : '#FFE28A', on); p.glow('state_' + name, green ? '#5BE38F' : '#FFC53D', on * .8) }
 const redLamp = (p: Puppet, name: string, on: number) => { p.light('state_' + name, '#FF8A75', on); p.glow('state_' + name, '#FF4B36', on * .8) }
 const reading = (v: number, places: number) => Math.min(99, Math.max(0, v)).toFixed(places).padStart(5, '0')
+
+/** One light of a stick or a ring */
+function shine(p: Puppet, s: PartState, i: number) {
+  const c = pixel(s, i), top = s.broken ? 0 : Math.max(...c), mix = new Vector3(...(top > 0 ? c.map(v => Math.sqrt(v / top)) : [1, 1, 1]) as [number, number, number])
+  p.light(`state_p${i}`, mix, top && .3 + .7 * Math.sqrt(top)); p.glow(`state_p${i}`, mix, Math.sqrt(top) * .9)
+}
 
 /** The name on a chip, for the bodies that many chips share */
 export function printed(name: string, legs: number): Stroke {
@@ -101,6 +109,7 @@ export const LOOKS: Record<string, Look> = {
     const rpm = Math.abs(num(s.rpm)), still = calm(), fast = rpm > (still ? 30 : 900)
     p.turn('state_shaft', still ? 0 : num(s.angle) % 360); p.show('state_shaft', !fast); p.show('state_blur', fast)
   },
+  speaker(p, s) { p.show('state_sound', num(s.loud) > .01) },
   buzzer(p, s) { p.show('state_sound', num(s.hz) > 0 && num(s.loud, 1) > .01) },
   relay(p, s) { p.turn('state_arm', s.on ? -19 : 19); lamp(p, 'on', s.on ? 1 : 0, true) },
   ldr(p, s) { p.glow([25, 14, 24], '#FFC53D', seen(s.light) * .4); lamp(p, 'on', s.on ? 1 : 0, true) },
@@ -129,10 +138,7 @@ export const LOOKS: Record<string, Look> = {
     p.light('state_screen', BLUE[0], lit); p.strokes([{ d: s.broken ? '' : lcdText(s, LCD16_AT), color: blend(back, CREAM, clamp(num(s.ink)) * (.3 + .7 * lit)), size: DOT.size }])
   },
   neopixel(p, s) {
-    PIXELS.forEach((_, i) => {
-      const c = pixel(s, i), top = s.broken ? 0 : Math.max(...c), mix = new Vector3(...(top > 0 ? c.map(v => Math.sqrt(v / top)) : [1, 1, 1]) as [number, number, number])
-      p.light(`state_p${i}`, mix, top && .3 + .7 * Math.sqrt(top)); p.glow(`state_p${i}`, mix, Math.sqrt(top) * .9)
-    })
+    PIXELS.forEach((_, i) => shine(p, s, i))
   },
   matrix(p, s) { p.strokes([{ d: s.broken ? '' : gridDots(s), color: blend(PLASTIC[1], GLOW.red, .45 + .55 * seen(s.bright)), size: GRID.size }]) },
   stepper(p, s) { p.turn('state_shaft', num(s.angle) % 360); for (const n of [1, 2, 3, 4]) redLamp(p, `c${n}`, s[`c${n}`] ? calm() ? .6 : 1 : 0) },
@@ -144,6 +150,26 @@ export const LOOKS: Record<string, Look> = {
   encoder(p, s) { p.turn('state_knob', clickTurn(s.pos)); p.sink('state_knob', s.down ? .3 : 0) },
   touch(p, s) { p.show('state_touch', !!s.touch); lamp(p, 'on', s.on ? 1 : 0, true) },
   sound(p, s) { p.show('state_loud', num(s.loud) > .02); lamp(p, 'on', s.on ? 1 : 0, true) },
+  ds18b20(p, s) { p.glow([30, 20, 14], GLOW.red, clamp(num(s.temp) / 100) * .3) },
+  thermistor(p, s) { p.glow([30, 20, 14], GLOW.red, clamp(num(s.temp) / 100) * .3) },
+  lightmeter(p, s) { p.glow([40, 25, 24], '#FFC53D', clamp(Math.log10(Math.max(1, num(s.lux))) / 5) * .4) },
+  magnet(p, s) { p.show('state_magnet', !!s.near); lamp(p, 'on', s.on ? 1 : 0, true) },
+  vibration(p, s) { p.show('state_shake', !!s.shake); lamp(p, 'on', s.on ? 1 : 0, true) },
+  pulse(p, s) { p.show('state_finger', !!s.finger); const b = s.finger ? clamp(num(s.beat)) : 0; p.light('state_heart', '#FF8A75', b); p.glow('state_heart', '#FF4B36', b * .8) },
+  water(p, s) { const n = Math.ceil(clamp(num(s.level)) * 5 - .01); for (let i = 0; i < 5; i++) p.show(`state_w${i}`, i < n) },
+  force(p, s) { const g = clamp(num(s.grams) / 1000); p.show('state_press', g > 0); p.sink('state_press', g * .3) },
+  gps(p, s) { redLamp(p, 'on', s.on ? 1 : 0) },
+  loadcell(p, s) { p.show('state_weight', num(s.grams) > 0); p.sink('state_plate', clamp(num(s.grams) / 5000) * .4); p.sink('state_weight', clamp(num(s.grams) / 5000) * .4) },
+  slidepot(p, s) { p.slide('state_knob', clamp(num(s.turn, .5)) * SLIDER) },
+  dip(p, s) { for (let i = 1; i <= 8; i++) p.slide(`state_s${i}`, 0, s[`s${i}`] ? -9 : 0) },
+  lcd2004(p, s) {
+    const lit = !!s.light && !s.broken
+    p.light('state_screen', BLUE[0], lit ? 1 : 0); p.strokes([{ d: s.broken ? '' : fourLines(s), color: lit ? CREAM : blend(BLUE[2], CREAM, .3), size: DOT.size }])
+  },
+  nema(p, s) { p.turn('state_shaft', num(s.angle) % 360) },
+  pca9685(p, s) { redLamp(p, 'on', s.on ? 1 : 0) },
+  nokia(p, s) { const lit = s.broken ? 0 : clamp(num(s.light)); p.light('state_screen', NOKIA_BACK[1], lit); p.strokes([{ d: s.broken ? '' : nokiaDots(s), color: INK, size: NOKIA.size }]) },
+  neoring(p, s) { RING.forEach((_, i) => shine(p, s, i)) },
   flame(p, s) { const f = clamp(num(s.fire)); p.show('state_fire', f > .02); p.glow('state_fire', '#FF9A3D', f); lamp(p, 'on', s.on ? 1 : 0, true) },
   rain(p, s) { const w = clamp(num(s.wet)); DROPS.forEach((_, i) => p.show(`state_drop${i}`, w * DROPS.length > i + .16)); lamp(p, 'on', s.on ? 1 : 0, true) },
   tilt(p, s) { const { deg, steep } = downhill(s); p.turn('state_arrow', deg); p.show('state_arrow', steep > .02) },

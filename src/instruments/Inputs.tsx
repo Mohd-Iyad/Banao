@@ -5,8 +5,9 @@ import { controlValue, setControl } from '../editor/state'
 import { partName } from '../editor/words'
 import { type ControlDef, type PartDef, range, ranged } from '../parts/def'
 import { PARTS } from '../parts'
+import { operated, withControls } from './panel'
 
-export const inWords = (c: Extract<ControlDef, { kind: 'slider' }>, v: number) => c.names ? c.names[v] : v <= c.min ? c.low : v >= c.max ? c.high : c.unit ? `${+v.toPrecision(3)} ${c.unit}` : `${Math.round((v - c.min) / (c.max - c.min) * 100)}%`
+export const inWords = (c: Extract<ControlDef, { kind: 'slider' }>, v: number) => c.names ? c.names[v] : v <= c.min ? c.low : v >= c.max ? c.high : c.unit ? `${c.log ? +v.toPrecision(3) : +v.toFixed(3)} ${c.unit}` : `${Math.round((v - c.min) / (c.max - c.min) * 100)}%`
 
 function Hold({ on, set, label, style, guide, children }: { on: boolean; set: (on: boolean) => void; label: string; style?: Record<string, number>; guide?: string; children?: ComponentChildren }) {
   const up = () => set(false)
@@ -26,7 +27,7 @@ function Control({ id, name, c, side }: { id: string; name: string; c: ControlDe
 /** Many buttons, side by side as they are on the part */
 function Keys({ id, name, def, side }: { id: string; name: string; def: PartDef; side?: boolean }) {
   const keys = def.controls.filter(c => c.kind === 'press').map(c => ({ c, at: def.grab!.find(g => g.control === c.id)!.at })), lines = (i: 0 | 1) => [...new Set(keys.map(k => k.at[i]))].sort((a, b) => a - b), xs = lines(0), ys = lines(1)
-  return <div class={`in-keys${keys.length > 3 ? '' : ' in-few'}`} role="group" aria-label={`Buttons of ${name}`}>{keys.map(({ c, at }) => <Hold key={c.id} on={!!controlValue(id, c)} set={v => setControl(id, c, v)} label={`${name}, ${c.name}: hold to press`} guide={side ? `control:${id}.${c.id}` : undefined} style={{ gridColumn: xs.indexOf(at[0]) + 1, gridRow: ys.indexOf(at[1]) + 1 }}>{c.short}</Hold>)}</div>
+  return <>{def.type === 'esp32' && <p class="in-note">Hold a button to put a finger on that pin.</p>}<div class={`in-keys${keys.length > 3 ? '' : ' in-few'}`} role="group" aria-label={`Buttons of ${name}`}>{keys.map(({ c, at }) => <Hold key={c.id} on={!!controlValue(id, c)} set={v => setControl(id, c, v)} label={`${name}, ${c.name}: hold to press`} guide={side ? `control:${id}.${c.id}` : undefined} style={{ gridColumn: xs.indexOf(at[0]) + 1, gridRow: ys.indexOf(at[1]) + 1 }}>{c.short}</Hold>)}</div></>
 }
 
 /** All sliders, switches and buttons of one part. `side`: in the side panel, where a lesson can point at them. */
@@ -36,9 +37,9 @@ export function Controls({ id, name, def, side }: { id: string; name: string; de
 
 /** Every knob, button and switch of the circuit in one place. The same values as on the parts themselves. */
 export function Inputs() {
-  const p = project.value, parts = p.parts.filter(x => PARTS[x.type]?.controls.length && x.type !== 'supply' && x.type !== 'siggen')
+  const p = project.value, parts = withControls(p).filter(x => x.type !== 'supply' && x.type !== 'siggen')
   if (!parts.length) return <p class="in-empty">This circuit has no knobs, buttons or sensors. Add one and it shows up here.</p>
   return <div class="in-cards">{parts.map(x => { const name = partName(p, PARTS, x.id); return <section key={x.id} class={selected.value.includes(x.id) ? 'sel' : ''}>
     <h3><button type="button" class="link" title="Show this part on the circuit" onClick={() => { view.value = '2d'; selected.value = [x.id] }}>{name}</button></h3>
-    <Controls id={x.id} name={name} def={PARTS[x.type]} /></section> })}</div>
+    <Controls id={x.id} name={name} def={operated(p, x)!} /></section> })}</div>
 }

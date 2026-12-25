@@ -1,7 +1,9 @@
 // Messages between the page and the simulation worker, and the small API the page uses.
-import type { Program } from '../compiler/types'
+import type { AnyChip, Program } from '../compiler/types'
 import type { Project, Ref } from '../model/types'
 import type { PartState } from '../parts/def'
+import type { PhoneDo } from './phone'
+import type { SocketSays } from './socket'
 import type { Check } from '../lessons/types'
 
 export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
@@ -9,7 +11,7 @@ export type Speed = 2 | 1.5 | 1 | 0.1 | 0.01 | 'line'
 export interface Fault {
   /** Stable while the fault lasts */
   id: string
-  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'never-rests' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page' | 'memory'
+  kind: 'burned' | 'short' | 'too-much-current' | 'too-much-voltage' | 'floating' | 'unpowered' | 'reversed' | 'same-row' | 'pins-swapped' | 'no-flyback' | 'gate' | 'no-common-ground' | 'cannot-solve' | 'never-rests' | 'loose-leg' | 'start-pin' | 'wrong-pin' | 'file' | 'no-page' | 'alone' | 'memory'
   /** part = damage or danger, warn = probably a mistake */
   level: 'part' | 'warn'
   /** What a person can see: "The LED burned out." Safe to show in a lesson's Fix step. */
@@ -44,6 +46,8 @@ export interface Frame {
   faults: Fault[]
   scope?: ScopeTrace
   logic?: LogicChunk
+  /** Sound for a speaker, since the last frame */
+  sounds?: { id: string; rate: number; samples: Int16Array }[]
   probe?: ProbeResult
 }
 
@@ -74,7 +78,8 @@ export type MeasureResult = { ok: true; ohms: number } | { ok: false; why: strin
 export interface WebReply { code: number; type: string; to: string | null; body: string }
 export interface SimApi {
   /** Start from the beginning. Without a program the board just sits there powered. */
-  run(project: Project, program: Program | null): void
+  /** `chip`: for a program with an `app` */
+  run(project: Project, program: Program | null, chip?: AnyChip): void
   stop(): void
   /** Press the board's reset button */
   restart(): void
@@ -86,9 +91,14 @@ export interface SimApi {
   /** Open a page of an ESP board. Null if it does not answer. */
   /** Sends a message to the board, through the message server. `by`: who sent it. */
   message(topic: string, text: string, by?: 'you' | 'other'): void
+  /** Something that a person does on the phone beside an ESP32 */
+  phone(what: PhoneDo): void
   /** Gives the sketch the text of a page that did not open */
   paste(url: string, text: string): void
-  visit(method: string, path: string, body?: string): Promise<WebReply | null>
+  /** `type`: what kind of thing the body is. Left out for a form. */
+  visit(method: string, path: string, body?: string, type?: string): Promise<WebReply | null>
+  /** A page of the board keeps a line open: a WebSocket, or a stream of events. After "close" nothing more comes. */
+  line(path: string, port: number, stream: boolean, hear: (says: SocketSays) => void): { say(text: string | Uint8Array): void; close(): void }
   replacePart(part: string): void
   scope(s: ScopeSettings): void
   logic(s: LogicSettings): void

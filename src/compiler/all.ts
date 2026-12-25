@@ -3,7 +3,7 @@
 import type { BoardType } from './boards.ts'
 import { indent, scan, type Scan } from './scan.ts'
 import type { RawResult } from './build.ts'
-import { look, missingLibrary, silentMistakes, type Seen } from './explain.ts'
+import { brokenLibrary, look, missingLibrary, silentMistakes, type Seen } from './explain.ts'
 import type { CodeProblem } from './types.ts'
 import { HEADER_OF, TYPES } from './words.ts'
 
@@ -92,7 +92,7 @@ export async function allMistakes(code: string, { compile, first, board }: Tools
       const above = copy.includes.length, r = await compile([...copy.includes, text].join('\n')); if (!round) last = r
       if ('program' in r) { if (!round) break; found = silentMistakes(text) }
       else if ('missing' in r) found = [missingLibrary(text, r.missing)]
-      else { log = r.log.replace(/(sketch\.ino:)(\d+)/g, (_, f: string, n: string) => f + Math.max(1, +n - above)); found = look(text, log, board) }
+      else { log = r.log.replace(/(sketch\.ino:)(\d+)/g, (_, f: string, n: string) => f + Math.max(1, +n - above)); const broken = brokenLibrary(text, log); found = broken ? [broken] : look(text, log, board) }
       if (!found.length) break
     }
     const s = scan(text), done = new Set<number>(), before = text + copy.includes.length, known = out.length

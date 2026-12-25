@@ -8,6 +8,7 @@ import type { BoardType } from '../src/compiler/boards.ts'
 import { build, buildRaw, type Toolchain } from '../src/compiler/build.ts'
 import { programKey } from '../src/compiler/key.ts'
 import { pack } from '../src/compiler/ready.ts'
+import type { Library } from '../src/libraries/library.ts'
 import type { Example } from '../src/extras/examples.ts'
 import type { Lesson } from '../src/lessons/types.ts'
 import type { Project } from '../src/model/types.ts'
@@ -26,7 +27,7 @@ export const nodeTools = () => tools ??= (async () => {
   return await import(/* @vite-ignore */ new URL('compiler/v1/compiler.js', root).href) as Toolchain
 })()
 export const rawCompile = async (code: string) => buildRaw(await nodeTools(), code)
-export const nodeCompile = async (code: string, board: BoardType = 'uno') => build(await nodeTools(), code, board)
+export const nodeCompile = async (code: string, board: BoardType = 'uno', libs: Library[] = []) => build(await nodeTools(), code, board, undefined, libs)
 
 export interface Sketch { name: string; code: string }
 /** Compile all of these, write one file each and an index, and remove files no longer needed. If some have a mistake, the others are still written, then it fails with the list. */

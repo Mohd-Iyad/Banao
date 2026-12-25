@@ -1,16 +1,17 @@
-import type { Diode } from '../../sim/circuit/types'
+import type { Diode, Resistor } from '../../sim/circuit/types'
 import { LED } from '../../sim/circuit/presets'
 import type { Branch, Kit, MakeModel } from './types'
 import { letterChip } from './letter-chip'
 import { junction, light } from './lights'
+import { input } from './more-lights'
 import { powered } from './power-check'
 import { clamp } from './say'
 
 /** The back of the screen: a chip on the two-wire bus that holds 8 wires. They work the screen like this. */
 const TEXT = 1, CLOCK = 4, LAMP = 8
 
-/** Screen with 2 lines of 16 letters, and its little board for the two-wire bus */
-export const lcd1602: MakeModel = () => {
+/** Screen with lines of letters, and its little board for the two-wire bus */
+const lcd = (wide: number, lines: number): MakeModel => () => {
   let kit: Kit, wires = 0
   const power = powered({ name: 'screen', min: 4.5, max: 5.5, signals: ['SDA', 'SCL'] }), chip = letterChip()
   const off = () => { chip.off(); wires = 0 }
@@ -24,10 +25,12 @@ export const lcd1602: MakeModel = () => {
     },
     react() { if (kit.volts('VCC') - kit.volts('GND') < 2) off(); return false },
     tick(dt) { power.tick(kit, dt) },
-    read: () => ({ text: power.ok(kit) ? chip.text() : '', glyphs: chip.glyphs(), light: !!(wires & LAMP) && power.ok(kit), broken: power.broken }),
+    read: () => ({ text: power.ok(kit) ? chip.text(wide, lines) : '', glyphs: chip.glyphs(), light: !!(wires & LAMP) && power.ok(kit), broken: power.broken }),
     repair() { power.repair(); off(); kit.touch() },
   }
 }
+
+export const lcd1602 = lcd(16, 2), lcd2004 = lcd(20, 4)
 
 const DATA = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']
 /** The same screen with its own 16 pins. Each wire is read when E falls. */
@@ -132,5 +135,32 @@ export const sevenseg: MakeModel = () => {
     read: () => ({ ...Object.fromEntries(BARS.map((pin, i) => [pin.toLowerCase(), j[i].broken ? 0 : light(d[i])])), broken: j.some(x => x.broken) }),
     main: () => d.reduce((a, b) => Math.abs(b.frameAmps) > Math.abs(a.frameAmps) ? b : a),
     repair() { j.forEach((x, i) => { x.repair(); d[i].dev.open = false }); kit.touch() },
+  }
+}
+
+const NOKIA = [84, 6]
+/** The screen of an old Nokia phone, 84 by 48 dots. DC says if a byte is an order or eight dots. */
+export const nokia: MakeModel = () => {
+  let kit: Kit, lamp: Branch<Resistor>, word = 0, count = 0, col = 0, row = 0, more = false, down = false, asleep = true, mode = 0, ink = 0
+  const ram = new Uint8Array(NOKIA[0] * NOKIA[1]), power = powered({ name: 'small screen', min: 2.7, max: 3.6, over: 2, signals: ['CE', 'DC', 'DIN', 'CLK'] }), clk = input('CLK', 'VCC'), ce = input('CE', 'VCC'), dc = input('DC', 'VCC'), din = input('DIN', 'VCC'), rst = input('RST', 'VCC')
+  const off = () => { ram.fill(0); word = count = col = row = mode = ink = 0; more = down = false; asleep = true }
+  function take(b: number) {
+    if (dc.high) { ram[row * NOKIA[0] + col] = b; if (down) { if (++row === NOKIA[1]) { row = 0; col = (col + 1) % NOKIA[0] } } else if (++col === NOKIA[0]) { col = 0; row = (row + 1) % NOKIA[1] } return }
+    if (b >> 3 === 4) { asleep = !!(b & 4); down = !!(b & 2); more = !!(b & 1) }
+    else if (more) { if (b & 128) ink = b & 127 }
+    else if (b & 128) col = Math.min(NOKIA[0] - 1, b & 127); else if (b & 64) row = Math.min(NOKIA[1] - 1, b & 7); else if (b >> 3 === 1) mode = (b >> 1 & 2) | b & 1
+  }
+  /** Too little contrast shows nothing, and too much makes every dot dark */
+  const look = () => asleep || !power.ok(kit) || ink < 30 || !mode ? '' : Array.from(ram, b => String.fromCharCode(256 + (ink > 95 || mode === 1 ? 255 : mode === 3 ? b ^ 255 : b))).join('')
+  return {
+    build(k) { kit = k; k.resistor('VCC', 'GND', 10_000); lamp = k.resistor('BL', 'GND', 330); k.resistor('RST', 'VCC', 100_000); for (const p of ['CE', 'DC', 'DIN', 'CLK']) k.resistor(p, 'GND', 1e6) },
+    react() {
+      const tick = clk.look(kit); for (const q of [ce, dc, din, rst]) q.look(kit)
+      if (kit.volts('VCC') - kit.volts('GND') < 2 || !rst.high) off(); else if (ce.high) count = 0; else if (tick > 0) { word = word << 1 | +din.high; if (++count === 8) { take(word & 255); count = 0 } }
+      return false
+    },
+    tick(dt) { power.tick(kit, dt) },
+    read: () => ({ dots: look(), light: Math.min(1, Math.max(0, (lamp.frameAmps * 330 - 1.5) / 1.5)), broken: power.broken }),
+    repair() { power.repair(); off(); kit.touch() },
   }
 }

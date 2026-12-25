@@ -164,7 +164,7 @@ void loop(){}
 === int-types-esp | esp | 0.5
 > 100000 70000 1 ok
 struct S { int a; unsigned b; }; int twice(int &r){ r*=2; return r; } int arr[]={50000,35000};
-void setup(){ Serial.begin(115200); int v=arr[0]; twice(v); Serial.print(v); Serial.print(' '); int *p=&arr[1]; *p=*p*2; Serial.print(*p); S s={1,2}; Serial.print(' '); Serial.print(s.a); int32_t q=v; int &r=v; q=max(q,r); const int M=100000; if(q==M) Serial.print(" ok"); }
+void setup(){ Serial.begin(115200); int v=arr[0]; twice(v); Serial.print(v); Serial.print(' '); int *p=&arr[1]; *p=*p*2; Serial.print(*p); S s={1,2}; Serial.print(' '); Serial.print(s.a); int32_t q=v; int &r=v; q=max(q,(int32_t)r); const int M=100000; if(q==M) Serial.print(" ok"); }
 void loop(){}
 === min-max-mixed-esp | esp | 0.5
 > 3 7 10.50

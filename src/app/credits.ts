@@ -10,7 +10,7 @@ const IYAD = 'Mohammed Iyad', SALLU = 'Sallu-k', OWN = 'GPL-3.0-only'
  */
 export const MODELS: Record<string, [Size, string]> = {
   uno: ['board', IYAD], nano: ['board', IYAD], mega: ['board', IYAD], breadboard: ['module', IYAD],
-  led: ['small', IYAD], rgbled: ['small', IYAD], resistor: ['small', IYAD], button: ['small', IYAD], potentiometer: ['small', IYAD], buzzer: ['small', IYAD],
+  led: ['small', IYAD], rgbled: ['small', IYAD], resistor: ['small', IYAD], button: ['small', IYAD], potentiometer: ['small', IYAD], buzzer: ['small', IYAD], speaker: ['module', SALLU],
   ldr: ['module', IYAD], ir: ['module', IYAD], hcsr04: ['module', IYAD], dht11: ['module', IYAD],
   servo: ['module', IYAD], motor: ['module', IYAD], relay: ['module', IYAD], battery9v: ['module', IYAD], supply: ['module', IYAD],
   npn: ['small', IYAD], pnp: ['small', IYAD], nmos: ['small', IYAD], pmos: ['small', IYAD], diode: ['small', IYAD], capacitor: ['small', IYAD], ecap: ['small', IYAD], inductor: ['small', IYAD], opamp: ['small', IYAD],
@@ -18,6 +18,9 @@ export const MODELS: Record<string, [Size, string]> = {
   lcd1602: ['module', SALLU], oled: ['module', SALLU], pir: ['module', SALLU], soil: ['module', SALLU], gas: ['module', SALLU], l298n: ['module', SALLU],
   keypad: ['module', SALLU], remote: ['module', SALLU], lcd16: ['module', SALLU], neopixel: ['module', SALLU], matrix: ['module', SALLU], stepper: ['module', SALLU], bluetooth: ['module', SALLU],
   joystick: ['module', SALLU], fourdigit: ['module', SALLU], rtc: ['module', SALLU], rfid: ['module', SALLU], tilt: ['module', SALLU],
+  ds18b20: ['module', SALLU], bme280: ['module', SALLU], lightmeter: ['module', SALLU], currentmeter: ['module', SALLU], thermistor: ['module', SALLU], magnet: ['module', SALLU], pulse: ['module', SALLU], water: ['module', SALLU], vibration: ['module', SALLU], gps: ['module', SALLU], loadcell: ['module', SALLU],
+  force: ['small', SALLU], slidepot: ['module', SALLU], dip: ['module', SALLU], lcd2004: ['module', SALLU], neoring: ['module', SALLU],
+  nema: ['module', SALLU], a4988: ['module', SALLU], l293d: ['small', SALLU], pca9685: ['module', SALLU], hc165: ['small', SALLU], ads1115: ['module', SALLU], nokia: ['module', SALLU],
   hc595: ['small', IYAD], timer555: ['small', IYAD], hc08: ['small', IYAD], hc32: ['small', IYAD], hc04: ['small', IYAD], hc00: ['small', IYAD], hc86: ['small', IYAD], zener: ['small', IYAD], reg7805: ['small', IYAD], lm317: ['small', IYAD],
   sdcard: ['module', IYAD],
   dht22: ['small', IYAD], encoder: ['small', IYAD], touch: ['small', IYAD], sound: ['module', IYAD], flame: ['small', IYAD], rain: ['module', IYAD], siggen: ['module', IYAD], wordgen: ['module', IYAD],
@@ -72,4 +75,21 @@ export const BOARD: Credit[] = [
   { name: 'ArduinoJson', what: 'Reads and writes data as JSON text', by: 'Benoit Blanchon', licence: 'MIT', from: 'https://arduinojson.org', packages: ['vendor/ArduinoJson'] },
   { name: 'Adafruit Unified Sensor', what: 'Used by the DHT sensor library', by: 'Adafruit', licence: 'Apache License 2.0', from: 'https://github.com/adafruit/Adafruit_Sensor', files: [`${V}libs/Adafruit_Unified_Sensor.uno.bin.gz`] },
 ]
-export const ALL = [...OURS, ...PAGE, ...BOARD]
+const E = 'esp/v1/'
+/** The check with the compiler of the real ESP boards. The names of its files change with every build of tools/esp, their ending does not. */
+export const REAL: Credit[] = [
+  { name: 'arduino-wasm', what: 'Runs the compiler of the real ESP boards here in the browser', by: 'HfG Schwäbisch Gmünd, Prototyping Lab. Banao packed it smaller', licence: 'MIT', from: 'https://github.com/hfg-protolab/arduino-wasm', files: ['esp/README.md', `${E}worker.js`, `${E}tool.js`, `${E}unpack.js`, `${E}SHA256SUMS`, `${E}LICENCES.txt`] },
+  { name: 'GCC and GNU Binutils for the ESP boards', what: 'Turn code into a program for the chip', by: 'The Free Software Foundation, with changes by Espressif and others', licence: 'GNU General Public License 3.0 or later', from: 'https://github.com/hfg-protolab/arduino-wasm/tree/main/toolchains', files: [`${E}*.pack`] },
+  { name: 'Arduino core for the ESP32, with ESP-IDF', what: 'Words such as digitalWrite, and the Wi-Fi of the real board', by: 'Espressif and others', licence: 'GNU Lesser General Public License 2.1 or later, and Apache License 2.0', from: 'https://github.com/espressif/arduino-esp32' },
+  { name: 'Arduino core for the ESP8266', what: 'The same for the ESP8266', by: 'The ESP8266 community and others', licence: 'GNU Lesser General Public License 2.1 or later, with parts under other licences', from: 'https://github.com/esp8266/Arduino' },
+  { name: 'Brotli', what: 'Unpacks those files', by: 'The Brotli Authors', licence: 'MIT', from: 'https://github.com/google/brotli' },
+  { name: 'Libraries for this check', what: 'AccelStepper, Adafruit ADS1X15, BME280, BMP280, BusIO, GFX, ILI9341, INA219, MPU6050, NeoPixel, PCD8544, PWM Servo Driver, SSD1306 and Unified Sensor, ArduinoJson, BH1750, Bounce2, DallasTemperature, DHT sensor library, Encoder, ESP32Servo, EspSoftwareSerial, ezButton, FastLED, HX711, IRremote, Keypad, LedControl, LiquidCrystal, MFRC522, MPU6050, OneWire, PubSubClient, RTClib, Stepper, TinyGPSPlus, TM1637 and U8g2', by: 'Their own authors, named in the list of licences', licence: 'GPL, LGPL, MIT, BSD, Apache or public domain. The list says which' },
+]
+/** The simulated ESP32 and ESP8266, which come at the first Run of such a board */
+export const CHIP: Credit[] = [
+  { name: 'esp32sim', what: 'The simulated ESP32. Banao joined it to the circuit', by: 'Joakim Eriksson, Alice (@aliceisjustplaying) and Mattia Fiumara', licence: 'MIT', from: 'https://github.com/mikroverk/esp32sim', files: ['esp/chip/v1/chip.pack', 'esp/chip/LICENCES.txt'] },
+  { name: 'esp8266-emulator', what: 'The simulated ESP8266. Banao joined it to the circuit', by: 'digitake and contributors', licence: 'MIT', from: 'https://github.com/digitake/esp8266-emulator', files: ['esp/chip/v1/chip8266.pack'] },
+  { name: 'ESP32 ROM', what: 'What every ESP32 has built in', by: 'Espressif', licence: 'Apache License 2.0', from: 'https://github.com/espressif/esp-rom-elfs' },
+  { name: 'Bootloader of ESP-IDF, and the table of parts of the Arduino core', what: 'Start the program on the chip', by: 'Espressif and others', licence: 'Apache License 2.0, and GNU Lesser General Public License 2.1 or later', from: 'https://github.com/espressif/arduino-esp32' },
+]
+export const ALL = [...OURS, ...PAGE, ...BOARD, ...REAL, ...CHIP]

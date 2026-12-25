@@ -1,14 +1,15 @@
 // Finished projects to open, run and change. Each one is original work and is proven by tests/extras/examples.test.ts.
-import { button, h, led, plug, project, reach, resistor, stand, u, type W } from '../lessons/data/helpers'
+import { button, esp, h, led, plug, project, reach, resistor, stand, u, type W } from '../lessons/data/helpers'
 import { motorParts, wiring as m } from '../lessons/data/motor'
 import { boardType } from '../parts/boards'
 import { BOARD_EXAMPLES } from './examples-boards'
 import { CHIP_EXAMPLES } from './examples-chips'
 import { GEAR_EXAMPLES } from './examples-gear'
+import { DRIVER_EXAMPLES } from './examples-drivers'
+import { MEASURE_EXAMPLES } from './examples-measure'
 import { INPUT_EXAMPLES } from './examples-inputs'
 import { SPI_EXAMPLES } from './examples-spi'
 import { MORE_EXAMPLES } from './examples-more'
-import type { EspBoard } from '../compiler/boards'
 import type { Part, Project, Ref } from '../model/types'
 
 export interface Example {
@@ -20,11 +21,6 @@ export interface Example {
   project: Project
   /** Pins to show on the oscilloscope, and its time per division */
   scope?: { a: Ref; b: Ref; secPerDiv: number }
-}
-/** The same, with an ESP board in place of the Uno. Its wires find their own way. */
-function esp(type: EspBoard, title: string, code: string, parts: Part[], wires: W[]): Project {
-  const p = project(title, code, parts, wires.map(([a, b, color]): W => [a, b, color, []]))
-  return { ...p, parts: p.parts.map(x => x.id === 'uno' ? { id: 'esp', type, at: [4, 8], rot: 0 } : x) }
 }
 const without = (p: Project, id: string): Project => ({ ...p, parts: p.parts.filter(x => x.id !== id) })
 const e = (pin: string): Ref => `esp:${pin}`
@@ -735,6 +731,6 @@ void loop() {
     [e('GND.1'), 'lcd1:GND', 'black'], [e('VIN'), 'lcd1:VCC', 'red'], [e('21'), 'lcd1:SDA', 'blue'], [e('22'), 'lcd1:SCL', 'green']]),
 }
 
-export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, ...CHIP_EXAMPLES, espBlink, wifi, webSwitch, webWeather, webMessages, espNight, weather]
+export const EXAMPLES: Example[] = [blink, traffic, dimmer, nightLight, beeper, servoKnob, moodLamp, roomMonitor, fan, battery, filter, relayLamp, hello, oledBall, counter, alarm, plant, twoWay, ...BOARD_EXAMPLES, ...MORE_EXAMPLES, ...GEAR_EXAMPLES, ...MEASURE_EXAMPLES, ...DRIVER_EXAMPLES, ...INPUT_EXAMPLES, ...SPI_EXAMPLES, ...CHIP_EXAMPLES, espBlink, wifi, webSwitch, webWeather, webMessages, espNight, weather]
 /** The programs for the Uno, for tools/precompile.ts */
 export const EXAMPLE_SKETCHES = EXAMPLES.filter(e => boardType(e.project) === 'uno').map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))

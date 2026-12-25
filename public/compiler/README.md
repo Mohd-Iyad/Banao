@@ -37,6 +37,7 @@ Each one holds headers and code already compiled for the Uno.
 - `compile()` also returns the linked ELF file (`elf`). Banao reads the line numbers in it to show which line of the sketch is running.
 - Two more boards, `esp32` and `esp8266`. They are built with the Uno's tools and core, plus a header written by Banao (`src/compiler/headers/esp.ts`), for Banao's own stand-in chip. They do not make programs for real ESP boards.
 - Header files given beside the sketch can be included with `< >`.
+- `compile()` takes `own`: libraries that a student added. Their files are compiled with the sketch, and the results are kept until the page closes. (25 December 2026)
 - `compile()` takes an `onStep` function and tells it when each step begins, for the picture shown after Run.
 
  A comment at the top of the file says the same. The checksum of the file before the change was `38554a686497e31a71406ddda103c7ce868e4b874b5e3f34a8b0723fd89c1a22`; `SHA256SUMS` holds the new one. No other file was changed.

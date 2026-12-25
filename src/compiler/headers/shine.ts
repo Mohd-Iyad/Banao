@@ -282,6 +282,6 @@ static IRrecv IrReceiver;
 
 /** The files that this code asks for */
 export const shineHeaders = (code: string): Record<string, string> => ({
-  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\b(?:SPI|SD|FS)\.h|MFRC522\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
+  ...(/Adafruit_NeoPixel/.test(code) && { 'Adafruit_NeoPixel.h': NEOPIXEL }), ...(/\b(?:SPI|SD|FS)\.h|(?:MFRC522|Adafruit_PCD8544)\.h/.test(code) && { 'SPI.h': SPI }), ...(/LedControl\.h/.test(code) && { 'LedControl.h': LEDCONTROL }),
   ...(/IRremote\.h/.test(code) && { 'IRremote.h': REMOTE, 'IRremote.hpp': REMOTE }),
 })

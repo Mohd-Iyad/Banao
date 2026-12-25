@@ -1,7 +1,6 @@
-import type { PartDef } from './def'
-import type { PartState } from './def'
-import { BREAD, CREAM, INK, METAL, NAVY, PLASTIC, WIRE, YELLOW } from './palette'
-import { cable, circ, group, lead, path, rect, scorch } from './svg'
+import type { PartDef, PartState, PinDef } from './def'
+import { BREAD, CREAM, INK, METAL, NAVY, PLASTIC, RED, WIRE, YELLOW } from './palette'
+import { cable, circ, group, headerDown, lead, path, pcb, rect, scorch, smallChip } from './svg'
 import { calm, num, seen, set, show, showBroken } from './live'
 
 /** Middle of the servo's shaft and of the motor's shaft, in drawing units */
@@ -24,6 +23,23 @@ export const buzzer: PartDef = {
     path('M10.4 33.5h7M13.9 30v7', null, CREAM, 1.8) + path('M32.8 33.5h6', null, CREAM, 1.8) +
     group('p-sound', path('M50.5 12a29 29 0 0 1 0 26M56.5 8a37 37 0 0 1 0 34M-.5 12a29 29 0 0 0 0 26M-6.5 8a37 37 0 0 0 0 34', null, YELLOW[2], 2.6), 'opacity="0" pointer-events="none"') + scorch(25, 19, .8),
   live(g, s) { show(g, 'p-sound', num(s.hz) > 0 ? seen(s.loud ?? 1) : 0); showBroken(g, s) },
+}
+
+const speakerPin = (i: number, id: string, name: string, help: string, role: PinDef['role']): PinDef => ({ id, name, help, at: [1 + i, 13], role })
+export const speaker: PartDef = {
+  type: 'speaker', name: 'Speaker (MAX98357A)', group: 'Sound and movement', words: ['i2s', 'audio', 'music', 'sound', 'voice', 'wav', 'mp3', 'radio', 'amplifier', 'max98357'],
+  help: 'A speaker with a small amplifier. An ESP32 sends it real sound, as numbers, over three wires (I2S).',
+  size: [8, 13.5], anchor: [1, 13], mount: 'legs',
+  pins: [
+    speakerPin(0, 'LRC', 'LRC (left or right)', 'Connect it to the pin that the code calls LRC, LRCLK or WS.', 'digital'), speakerPin(1, 'BCLK', 'BCLK (bit clock)', 'Connect it to the pin that the code calls BCLK or SCK.', 'digital'),
+    speakerPin(2, 'DIN', 'DIN (sound data)', 'Connect it to the pin that the code calls DOUT or SD.', 'digital'), speakerPin(3, 'GAIN', 'GAIN (how loud)', 'Leave it free. On a real one it changes how loud the sound is.', 'passive'),
+    speakerPin(4, 'SD', 'SD (off switch)', 'Leave it free. Connected to GND, it switches the sound off.', 'passive'), speakerPin(5, 'GND', 'GND (ground)', 'Connect it to GND on the board.', 'ground'), speakerPin(6, 'VIN', 'VIN (power)', 'Power for the speaker. Connect it to 5V, or to VIN on an ESP board.', 'power'),
+  ],
+  props: [], controls: [], stateKeys: ['loud', 'broken'],
+  draw: () => path('M62 60C66 74 64 80 60 88', null, RED[0], 2.6) + path('M54 64C57 76 55 82 50 88', null, PLASTIC[0], 2.6) + circ(40, 36, 33, PLASTIC[0], INK) + circ(40, 36, 28, PLASTIC[1], INK, 1.2) + circ(40, 36, 21, null, PLASTIC[0], 1.6) + circ(40, 36, 10, METAL[2], INK, 1.2) +
+    pcb(.75, 84, 78.5, 42, 4, NAVY) + smallChip(30, 89, 16, 12) + headerDown(['LRC', 'BCLK', 'DIN', 'GAIN', 'SD', 'GND', 'VIN'], 10, 116, 130) +
+    group('p-sound', path('M75 18a40 40 0 0 1 0 36M82 12a50 50 0 0 1 0 48M5 18a40 40 0 0 0 0 36M-2 12a50 50 0 0 0 0 48', null, YELLOW[2], 2.8), 'opacity="0" pointer-events="none"') + scorch(38, 96, .8),
+  live(g, s) { show(g, 'p-sound', seen(s.loud ?? 0)); showBroken(g, s) },
 }
 
 export const servo: PartDef = {

@@ -12,14 +12,16 @@ export function input(pin: string, plus: string) {
   }
 }
 
-const LIGHTS = 8, BITS = LIGHTS * 24
 /** A pulse longer than this is a 1. After a pause of this long, the lights show what they got. */
 const ONE_US = 0.55, PAUSE_US = 280
+/** HIGH for longer than this is no message: a pin that was not in use yet, or that its board gets ready */
+const REST_US = 2
 /** Each of the three colours of a light at full, and the chip in every light */
 const COLOUR_AMPS = 0.016, CHIP_AMPS = 0.001
-export const neopixel: MakeModel = () => {
+const lights = (LIGHTS: number, name: string): MakeModel => () => {
+  const BITS = LIGHTS * 24
   let kit: Kit, load: Branch<Resistor>, out: Branch<Source>, count = 0, rose = 0, last = -1, waiting = false
-  const power = powered({ name: 'light stick', min: 3.5, max: 5.5, plus: '5V', signals: ['DIN'] }), din = input('DIN', '5V'), got = new Uint8Array(LIGHTS * 3), now = new Uint8Array(LIGHTS * 3)
+  const power = powered({ name, min: 3.5, max: 5.5, plus: '5V', signals: ['DIN'] }), din = input('DIN', '5V'), got = new Uint8Array(LIGHTS * 3), now = new Uint8Array(LIGHTS * 3)
   const want = () => 5 / (LIGHTS * CHIP_AMPS + now.reduce((a, b) => a + b, 0) / 255 * COLOUR_AMPS)
   const show = () => { now.set(got.subarray(0, Math.floor(count / 24) * 3)); count = 0; load.dev.ohms = want(); kit.touch() }
   const wait = (us: number) => { waiting = true; kit.after(us, () => { const quiet = kit.us - last; if (quiet < PAUSE_US - 1) return wait(PAUSE_US - quiet); waiting = false; show() }) }
@@ -31,8 +33,8 @@ export const neopixel: MakeModel = () => {
       const edge = din.look(kit)
       if (edge && ok) {
         last = kit.us; if (!waiting) wait(PAUSE_US)
-        if (edge > 0) rose = kit.us
-        else if (count < BITS) { const i = count >> 3, bit = 128 >> (count & 7); if (kit.us - rose > ONE_US) got[i] |= bit; else got[i] &= ~bit; count++ }
+        if (edge > 0) rose = kit.us || -REST_US // HIGH since before the start
+        else if (count < BITS && kit.us - rose < REST_US) { const i = count >> 3, bit = 128 >> (count & 7); if (kit.us - rose > ONE_US) got[i] |= bit; else got[i] &= ~bit; count++ }
       }
       // What is left over goes on to the next stick
       const pass = ok && count >= BITS && din.high ? kit.volts('5V') - kit.volts('GND') : 0
@@ -46,6 +48,8 @@ export const neopixel: MakeModel = () => {
     repair() { power.repair(); now.fill(0); kit.touch() },
   }
 }
+
+export const neopixel = lights(8, 'light stick'), neoring = lights(16, 'light ring')
 
 const SHUTDOWN = 12, TEST = 15, LIMIT = 11, LEVEL = 10
 /** 64 lights that a chip (MAX7219) switches row by row, too fast to see */

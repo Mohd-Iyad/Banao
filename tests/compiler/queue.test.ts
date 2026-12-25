@@ -31,6 +31,10 @@ describe('compile queue', () => {
     ready.a = program(7); const c = make(), r = c.compile('a', 'esp32'); await settle(); ports[0].say({ ready: true }); await settle()
     expect(ports[0].sent.at(-1)).toMatchObject({ code: 'a', board: 'esp32' }); ports[0].answer(1); expect(await r).toEqual({ ok: true, program: program(1) })
   })
+  it('sends added libraries along, and then uses no program made before', async () => {
+    ready.a = program(7); const c = make(), libs = [{ name: 'L', version: '', files: { 'L.h': '' } }], r = c.compile('a', 'uno', undefined, libs); await settle(); ports[0].say({ ready: true }); await settle()
+    expect(ports[0].sent.at(-1)).toMatchObject({ code: 'a', libs }); ports[0].answer(1); expect(await r).toEqual({ ok: true, program: program(1) })
+  })
   it('tells the real steps to those who asked for this code only', async () => {
     const c = make(), mine: string[] = [], other: string[] = []; c.preload(); ports[0].say({ ready: true })
     const a = c.compile('a', 'uno', s => other.push(s)); await settle(); const old = ports[0].sent.at(-1) as { id: number }

@@ -16,7 +16,7 @@ const PLAN: Record<string, string[]> = {
   breadboard: [...[...'abcdefghij'].flatMap(r => to(30, r)), ...['tp', 'tn', 'bn', 'bp'].flatMap(r => to(25, r))],
   led: ['A', 'K'], rgbled: ['R', 'K', 'G', 'B'], resistor: ['1', '2'], capacitor: ['1', '2'], inductor: ['1', '2'], diode: ['A', 'K'], ecap: ['+', '-'],
   button: ['1a', '1b', '2a', '2b'], potentiometer: ['VCC', 'SIG', 'GND'], ldr: ['VCC', 'GND', 'DO', 'AO'], ir: ['VCC', 'GND', 'OUT'],
-  buzzer: ['+', '-'], servo: ['GND', 'V+', 'SIG'], hcsr04: ['VCC', 'TRIG', 'ECHO', 'GND'], dht11: ['VCC', 'DATA', 'GND'],
+  buzzer: ['+', '-'], speaker: ['LRC', 'BCLK', 'DIN', 'GAIN', 'SD', 'GND', 'VIN'], servo: ['GND', 'V+', 'SIG'], hcsr04: ['VCC', 'TRIG', 'ECHO', 'GND'], dht11: ['VCC', 'DATA', 'GND'],
   battery9v: ['+', '-'], motor: ['+', '-'], supply: ['+', '-'], siggen: ['+', '-'], wordgen: ['VCC', 'GND', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0', 'CLK'], npn: ['C', 'B', 'E'], pnp: ['C', 'B', 'E'], nmos: ['G', 'D', 'S'], pmos: ['G', 'D', 'S'],
   opamp: ['1OUT', '1IN-', '1IN+', 'V-', '2IN+', '2IN-', '2OUT', 'V+'], relay: ['VCC', 'GND', 'IN', 'COM', 'NO', 'NC'],
   esp32: ['VIN', '3V3', 'EN', 'GND.1', 'GND.2', ...['1', '2', '3', '4', '5', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '23', '25', '26', '27', '32', '33', '34', '35', '36', '39']],
@@ -42,6 +42,11 @@ const PLAN: Record<string, string[]> = {
   breadboard63: [...[...'abcdefghij'].flatMap(r => to(63, r)), ...['tp', 'tn', 'bn', 'bp'].flatMap(r => to(50, r))],
   hc08: QUAD, hc32: QUAD, hc00: QUAD, hc86: QUAD, zener: ['A', 'K'], reg7805: ['IN', 'GND', 'OUT'], lm317: ['ADJ', 'OUT', 'IN'],
   tilt: ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT'],
+  ds18b20: ['DQ', 'VCC', 'GND'], bme280: ['VCC', 'GND', 'SCL', 'SDA'], lightmeter: ['VCC', 'GND', 'SCL', 'SDA', 'ADDR'], currentmeter: ['VCC', 'GND', 'SCL', 'SDA', 'VIN-', 'VIN+'], thermistor: ['AO', 'VCC', 'GND'], magnet: ['OUT', 'VCC', 'GND'], pulse: ['SIG', 'VCC', 'GND'], water: ['SIG', 'VCC', 'GND'], vibration: ['VCC', 'GND', 'DO'], force: ['1', '2'], gps: ['VCC', 'RX', 'TX', 'GND'],
+  loadcell: ['GND', 'DT', 'SCK', 'VCC'], slidepot: ['GND', 'SIG', 'VCC'], dip: [...to(8, '').map(n => n + 'a'), ...to(8, '').map(n => n + 'b')], lcd2004: ['GND', 'VCC', 'SDA', 'SCL'], neoring: ['GND', 'DIN', '5V', 'DOUT'],
+  nema: ['A+', 'A-', 'B+', 'B-'], a4988: ['ENABLE', 'MS1', 'MS2', 'MS3', 'RESET', 'SLEEP', 'STEP', 'DIR', 'VMOT', 'GND', '2B', '2A', '1A', '1B', 'VDD', 'GND.2'], l293d: ['EN1', '1A', '1Y', 'GND', 'GND.2', '2Y', '2A', 'VCC2', 'EN2', '3A', '3Y', 'GND.3', 'GND.4', '4Y', '4A', 'VCC1'],
+  hc165: ['PL', 'CP', 'D4', 'D5', 'D6', 'D7', 'Q7N', 'GND', 'Q7', 'DS', 'D0', 'D1', 'D2', 'D3', 'CE', 'VCC'], ads1115: ['VCC', 'GND', 'SCL', 'SDA', 'ADDR', 'ALRT', 'A0', 'A1', 'A2', 'A3'],
+  pca9685: ['GND', 'OE', 'SCL', 'SDA', 'VCC', 'V+', 'V+.2', 'GND.2', ...['S', 'V', 'G'].flatMap(l => Array.from({ length: 16 }, (_, i) => l + i))], nokia: ['RST', 'CE', 'DC', 'DIN', 'CLK', 'VCC', 'BL', 'GND'],
 }
 const all = Object.values(PARTS), bread = PARTS.breadboard, holeAt = (id: string) => bread.pins.find(p => p.id === id)!.at
 const table = (): Project => ({ ...emptyProject(), parts: [{ id: 'bb', type: 'breadboard', at: [0, 0], rot: 0 }] })
@@ -74,6 +79,7 @@ const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   button: ['f10', { '1a': 'f10', '1b': 'e10', '2a': 'f12', '2b': 'e12' }], potentiometer: ['a10', { GND: 'a10', SIG: 'a12', VCC: 'a14' }],
   ldr: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], ir: ['a5', { VCC: 'a5', GND: 'a6', OUT: 'a7' }],
   hcsr04: ['a10', { VCC: 'a10', TRIG: 'a11', ECHO: 'a12', GND: 'a13' }], dht11: ['a5', { VCC: 'a5', DATA: 'a6', GND: 'a7' }],
+  speaker: ['a5', { LRC: 'a5', BCLK: 'a6', DIN: 'a7', GAIN: 'a8', SD: 'a9', GND: 'a10', VIN: 'a11' }],
   buzzer: ['a5', { '+': 'a5', '-': 'a8' }], ecap: ['a5', { '+': 'a5', '-': 'a6' }],
   npn: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], pnp: ['a5', { C: 'a5', B: 'a6', E: 'a7' }], nmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }], pmos: ['a5', { G: 'a5', D: 'a6', S: 'a7' }],
   // Eight chips with their legs in the order of the maker: along row e, and back along row f
@@ -92,6 +98,22 @@ const PLACES: Record<string, [first: string, holes: Record<string, string>]> = {
   encoder: ['a5', { CLK: 'a5', DT: 'a6', SW: 'a7', VCC: 'a8', GND: 'a9' }], dht22: ['a5', { VCC: 'a5', DATA: 'a6', GND: 'a7' }], touch: ['a5', { GND: 'a5', SIG: 'a6', VCC: 'a7' }],
   sound: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], flame: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }], rain: ['a5', { VCC: 'a5', GND: 'a6', DO: 'a7', AO: 'a8' }],
   tilt: ['a5', { VCC: 'a5', GND: 'a6', SCL: 'a7', SDA: 'a8', XDA: 'a9', XCL: 'a10', AD0: 'a11', INT: 'a12' }],
+  ds18b20: ['a5', { 'DQ': 'a5', 'VCC': 'a6', 'GND': 'a7' }],
+  bme280: ['a5', { 'VCC': 'a5', 'GND': 'a6', 'SCL': 'a7', 'SDA': 'a8' }],
+  lightmeter: ['a5', { 'VCC': 'a5', 'GND': 'a6', 'SCL': 'a7', 'SDA': 'a8', 'ADDR': 'a9' }],
+  currentmeter: ['a5', { 'VCC': 'a5', 'GND': 'a6', 'SCL': 'a7', 'SDA': 'a8', 'VIN-': 'a9', 'VIN+': 'a10' }],
+  thermistor: ['a5', { 'AO': 'a5', 'VCC': 'a6', 'GND': 'a7' }],
+  magnet: ['a5', { 'OUT': 'a5', 'VCC': 'a6', 'GND': 'a7' }],
+  pulse: ['a5', { 'SIG': 'a5', 'VCC': 'a6', 'GND': 'a7' }],
+  water: ['a5', { 'SIG': 'a5', 'VCC': 'a6', 'GND': 'a7' }],
+  vibration: ['a5', { 'VCC': 'a5', 'GND': 'a6', 'DO': 'a7' }],
+  force: ['a5', { '1': 'a5', '2': 'a6' }],
+  l293d: ['e10', Object.fromEntries([['EN1', '1A', '1Y', 'GND', 'GND.2', '2Y', '2A', 'VCC2'], ['VCC1', '4A', '4Y', 'GND.4', 'GND.3', '3Y', '3A', 'EN2']].flatMap((r, k) => r.map((q, i) => [q, 'ef'[k] + (i + 10)])))],
+  hc165: ['e10', Object.fromEntries([['PL', 'CP', 'D4', 'D5', 'D6', 'D7', 'Q7N', 'GND'], ['VCC', 'CE', 'D3', 'D2', 'D1', 'D0', 'DS', 'Q7']].flatMap((r, k) => r.map((q, i) => [q, 'ef'[k] + (i + 10)])))],
+  a4988: ['d10', Object.fromEntries([['ENABLE', 'MS1', 'MS2', 'MS3', 'RESET', 'SLEEP', 'STEP', 'DIR'], ['VMOT', 'GND', '2B', '2A', '1A', '1B', 'VDD', 'GND.2']].flatMap((r, k) => r.map((q, i) => [q, 'dg'[k] + (i + 10)])))],
+  ads1115: ['a5', Object.fromEntries(['VCC', 'GND', 'SCL', 'SDA', 'ADDR', 'ALRT', 'A0', 'A1', 'A2', 'A3'].map((q, i) => [q, 'a' + (i + 5)]))],
+  gps: ['a5', { 'VCC': 'a5', 'RX': 'a6', 'TX': 'a7', 'GND': 'a8' }],
+  slidepot: ['a5', { GND: 'a5', SIG: 'a9', VCC: 'a13' }], dip: ['e10', Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].flatMap(n => [[`${n}a`, `e${n + 9}`], [`${n}b`, `f${n + 9}`]]))],
 }
 test('legs land in the expected holes', () => {
   expect(Object.keys(PLACES).sort()).toEqual(all.filter(d => d.mount === 'legs').map(d => d.type).sort())

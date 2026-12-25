@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Speed } from '../sim/protocol'
 import { sim } from '../sim/client'
 import { checking } from '../lessons/state'
+import { chipNote } from './chip'
 import { restart, runNote, setSpeed, started, toggleRun } from './actions'
 import { making } from './making'
 import { hasBuzzer, setSound, soundOn } from './sound'
@@ -19,7 +20,7 @@ function useSlow() {
 
 function SoundButton() {
   const on = soundOn.value
-  return <button type="button" class="btn small icon sound" aria-pressed={on} aria-label="Buzzer sound" title={on ? 'Buzzer sound is on' : 'Buzzer sound is off'} onClick={() => setSound(!on)}>
+  return <button type="button" class="btn small icon sound" aria-pressed={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={() => setSound(!on)}>
     <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" />{on ? <path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5a7 7 0 0 1 0 10" /> : <path d="M13.5 8l4 4M17.5 8l-4 4" />}</svg>
   </button>
 }
@@ -35,5 +36,6 @@ export function RunRow() {
       <div class="seg small" role="group" aria-labelledby="speed-name" data-guide="speed">{SPEEDS.map(([v, name, about]) => <button type="button" key={name} title={about} aria-pressed={speed.value === v} onClick={() => setSpeed(v)}>{name}</button>)}</div>
       {speed.value === 'line' && <button type="button" class="btn small" disabled={run.value !== 'running'} onClick={() => sim.nextLine()}>Next line</button>}
       {hasBuzzer.value && speed.value !== 'line' && <SoundButton />}</div>
+    {on && chipNote.value && <p class="chip-note" role="status">{chipNote.value}</p>}
   </div>
 }

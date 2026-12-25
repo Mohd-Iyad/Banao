@@ -25,6 +25,13 @@ export function parseLog(log: string): Message[] {
   return out
 }
 
+/** The first mistake is not in the sketch, but in a library that somebody added */
+export function brokenLibrary(code: string, log: string): CodeProblem | null {
+  const m = /^(\S.*?):\d+:\d+: (?:fatal )?error: (.*)$/m.exec(log), name = m && /(?:^|\/)lib\/([^/]+)\//.exec(m[1])?.[1]; if (!m || !name) return null
+  const line = Math.max(1, code.split('\n').findIndex(t => /^\s*#\s*include\b/.test(t)) + 1), needs = /^(\S+): No such file or directory/.exec(m[2])?.[1], raw = `${name}: ${m[2]}`
+  if (!needs && m[1].endsWith('.c.cpp')) return { line, title: `Banao cannot build the library ${name}.`, help: 'It may work well on a real board. Parts of it are written in C, and the compiler here only knows C++.', raw }
+  return needs ? { line, title: `The library ${name} needs another library, with ${needs}.`, help: 'Get that one as a .zip file too, and add it in Extras, Add a library.', raw } : { line, title: `The library ${name} does not work on this board.`, help: 'Its own code does not fit here. Read on its page which boards it is for, or try another version of it.', raw }
+}
 export const missingLibrary = (code: string, library: string): CodeProblem => {
   const s = scan(code), nice = library.replace(/_/g, ' '), key = library.toLowerCase().replace(/[^a-z\d]/g, '')
   const line = s.tokens.find(t => t.k === '#' && t.v.toLowerCase().replace(/[^a-z\d]/g, '').includes(key))?.line ?? s.tokens.find(t => t.k === '#' && t.v.includes('include'))?.line ?? 1
@@ -93,6 +100,8 @@ function textProblem(s: Scan): Found | null {
   return null
 }
 
+/** Files of the C language itself. They are not typing mistakes. */
+const OF_C = /^(assert|ctype|errno|float|inttypes|limits|locale|math|setjmp|signal|stdarg|stdbool|stddef|stdint|stdio|stdlib|string|sys\/\w+|time|TZ|wchar)\.h$/
 function hashProblem(t: Token): Found | null {
   const L = t.line, word = t.v.match(/^#\s*(\w*)/)![1], rest = t.v.replace(/^#\s*\w*\s*/, '')
   const line = (text: string, label: string) => ({ label, line: L, text })
@@ -105,7 +114,7 @@ function hashProblem(t: Token): Found | null {
     return { line: L, title: `Line ${L}: the library name needs < and > around it.`, help: `For example: #include <${known ?? 'Servo.h'}>`, ...(known && { fix: line(`#include <${known}>`, 'Add < >') }) }
   }
   if (word === 'include') {
-    const name = rest.match(/^[<"]\s*([^>"]*?)\s*[>"]/)![1], g = HEADERS.includes(name) ? null : closest(name, HEADERS)
+    const name = rest.match(/^[<"]\s*([^>"]*?)\s*[>"]/)![1], g = HEADERS.includes(name) || OF_C.test(name) ? null : closest(name, HEADERS)
     if (g) return { line: L, title: `Line ${L}: there is no library called ${name}.`, help: `Did you mean ${g.word}?${g.sure ? ' Capital letters matter.' : ''}`, ...(g.sure && { fix: line(`#include <${g.word}>`, `Change to ${g.word}`) }) }
   }
   return null
@@ -120,6 +129,7 @@ function linkProblem(s: Scan, log: string): Found[] {
     return [{ line: n.line, title: `The code needs a part called ${f}.`, help: `Did you mean ${f} on line ${n.line}? It is written ${n.name}.`, ...(g!.sure && { fix: swap(s, s.tokens[n.from], f, `Change to ${f}`) }) }]
   }
   const name = log.match(/undefined reference to `(\w+)/)?.[1], at = s.tokens.find((t, i) => t.v === name && s.depth[i] > 0) ?? s.tokens.find(t => t.v === name)
+  if (at && /^esp_camera_/.test(name ?? '')) return [{ line: at.line, title: `Line ${at.line}: this board has no camera.`, help: 'A camera needs another board, the ESP32-CAM. Banao does not have that one yet, so try this code on a real board.' }]
   return name && at ? [{ line: at.line, title: `Line ${at.line} uses ${name}, but ${name} is never made.`, help: `Add a part for it, such as void ${name}() { }` }] : []
 }
 
@@ -143,6 +153,9 @@ const MADE_WITH: Record<string, string> = {
   RTC_DS3231: 'It needs no brackets: RTC_DS3231 rtc;', RTC_DS1307: 'It needs no brackets: RTC_DS1307 rtc;', Adafruit_MPU6050: 'It needs no brackets: Adafruit_MPU6050 sensor;', MPU6050: 'It needs no brackets: MPU6050 sensor;',
   DateTime: 'It needs a year, month, day, hour, minute and second: DateTime(2026, 1, 31, 10, 30, 0)',
   TM1637Display: 'It needs the pins of CLK and DIO: TM1637Display display(2, 3);', MFRC522: 'It needs the pins of SDA and RST: MFRC522 reader(10, 9);',
+  OneWire: 'It needs a pin: OneWire wire(4);', DallasTemperature: 'It needs the wire with a & in front: DallasTemperature sensors(&wire);', Adafruit_BME280: 'It needs no brackets: Adafruit_BME280 air;', Adafruit_BMP280: 'It needs no brackets: Adafruit_BMP280 air;',
+  HX711: 'It needs no brackets: HX711 scale; and the pins go in scale.begin(3, 2);', BH1750: 'It needs no brackets: BH1750 meter;', Adafruit_INA219: 'It needs no brackets: Adafruit_INA219 meter;', TinyGPSPlus: 'It needs no brackets: TinyGPSPlus gps;',
+  Adafruit_PWMServoDriver: 'It needs no brackets: Adafruit_PWMServoDriver servos;', Adafruit_ADS1115: 'It needs no brackets: Adafruit_ADS1115 meter;', Adafruit_PCD8544: 'It needs the pins of CLK, DIN, DC, CE and RST: Adafruit_PCD8544 screen(7, 6, 5, 4, 3);',
   Encoder: 'It needs the pins of DT and CLK: Encoder knob(3, 2);',
   AccelStepper: 'It needs the kind and four pins: AccelStepper motor(AccelStepper::FULL4WIRE, 8, 10, 9, 11);',
   IRrecv: 'It needs the pin of the receiver: IRrecv receiver(11);',

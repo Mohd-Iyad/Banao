@@ -5,8 +5,8 @@ import type { Example } from './examples'
 import { beside, HIGH_BOARD, power, without } from './examples-more'
 
 /** From a + or - line of the breadboard to a pin at height y on the left side of a part beside the board */
-const rail = (hole: string, x: number, to: Ref, way: number, y: number, lane: number, color: W[2]): W => [h(hole), to, color, [[x, lane], [way, lane], [way, y]]]
-const LINES: W[] = [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')]]
+export const rail = (hole: string, x: number, to: Ref, way: number, y: number, lane: number, color: W[2]): W => [h(hole), to, color, [[x, lane], [way, lane], [way, y]]]
+export const LINES: W[] = [[u('5V'), h('tp14')], [u('GND.1'), h('tn15')]]
 
 const steer: Example = {
   id: 'joy-light', about: 'Steer a light along the stick with a joystick, and choose its colour.', tryThis: 'Drag the joystick to all sides, and press it. Then change 60 to 10 for a longer tail.',

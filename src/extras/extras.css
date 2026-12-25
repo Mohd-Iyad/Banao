@@ -63,5 +63,15 @@
 .rb-care ul { list-style: disc; padding-left: 20px } .rb-care li { margin: 4px 0 }
 .rb-steps { padding-left: 24px } .rb-steps li { margin: 6px 0 } .rb-save { margin-left: 10px }
 .rb-code { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 6px; background: var(--canvas); font: 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2 }
+.rb-check { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--edge); border-radius: 6px } .rb-check h4 { margin: 0 0 4px } .rb-check .btn { margin-top: 10px } .rb-check [aria-disabled=true] { opacity: .6; cursor: default } .rb-check .btn ~ p, .rb-check [role=status] p { margin: 10px 0 0 }
+.rb-check .rb-bad b, .rb-check .rb-good b { font-weight: 600 } .rb-check .rb-bad ul { margin: 6px 0 0; padding-left: 20px; list-style: disc } .rb-check .rb-bad li { margin: 6px 0 }
+.rb-chip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--edge) } .rb-chip label { display: flex; align-items: center; gap: 8px; cursor: pointer } .rb-chip input { width: 18px; height: 18px }
+.rb-check pre { margin: 6px 0; font: 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
 .rb-help dl { margin: 0; display: grid; gap: 8px } .rb-help dt { font-weight: 600 } .rb-help dd { margin: 0; color: var(--ink2) }
 .rb-none { display: grid; justify-items: center; gap: 16px; padding: 80px 24px; font-size: 16px; text-align: center }
+
+/* Add a library */
+.lib-list { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--edge) }
+.lib-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--edge) }
+.lib-list code { display: block; margin-top: 2px; font: 400 14px/1.4 var(--mono); color: var(--ink2); overflow-wrap: anywhere }
+.save-dialog .lib-note { margin-top: 16px; font-size: 15px; line-height: 1.45; color: var(--ink2) }

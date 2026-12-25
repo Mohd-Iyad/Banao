@@ -1,5 +1,7 @@
 // One interface for every board. The simulator never needs to know which board it has.
 
+import type { PhoneDo, PhoneView } from '../phone'
+import type { SocketDo, SocketSays } from '../socket'
 /** `volts`: a pin that gives any voltage (the ESP32's two DAC pins) */
 export interface PinDrive { mode: 'input' | 'pullup' | 'pulldown' | 'output'; high: boolean; volts?: number }
 /** output: the pin can only listen. analog: it cannot measure. radio: it cannot measure while Wi-Fi is on. */
@@ -20,8 +22,14 @@ export interface BoardHost {
   bus?: Bus
   /** An ESP board asks for a page of the internet (1), or answers somebody who opened its own page (2) */
   onNet?(what: 1 | 2, bytes: Uint8Array): void
+  /** ESP boards: what the board says to a page that keeps a line open */
+  onSocket?(says: SocketSays): void
   /** ESP boards: something for the message server */
   onMessage?(bytes: Uint8Array): void
+  /** ESP32: sound that went out over I2S. The pins of the data, the bit clock and the word clock, '' for none. */
+  onSound?(pins: string[], rate: number, samples: Int16Array): void
+  /** What the phone beside the board shows now */
+  onPhone?(view: PhoneView): void
   /** The program ran over its own memory */
   onFull?(): void
   /** The program asks something of a pin that it cannot do */
@@ -46,6 +54,14 @@ export interface Board {
   serialIn(bytes: Uint8Array): void
   /** ESP boards: the page that was asked for (1), a visitor for the board's own page (2), or a message (4) */
   netIn?(what: 1 | 2 | 4, bytes: Uint8Array): void
+  /** The real ESP boards: a visitor who sends something else than a form, such as JSON */
+  visitWith?(text: string, type: string): void
+  /** The real ESP boards: a page of the board keeps a line open */
+  socket?(what: SocketDo, id: number, text?: string | Uint8Array, port?: number): void
+  /** ESP32: a finger on a touch pin */
+  touch?(pin: number, on: boolean): void
+  /** ESP32: something that a person does on the phone */
+  phone?(what: PhoneDo): void
   /**
    * The pins that an instrument looks at, and the pins with a wire. The serial port and the two-wire bus work with whole bytes;
    * the bits on their pins are only made when they matter: for the serial port with either, for the bus while somebody looks.

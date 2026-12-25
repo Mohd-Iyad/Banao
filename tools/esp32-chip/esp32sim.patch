@@ -1,0 +1,1266 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a9f2f82..282d05e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2,6 +2,23 @@
+ # It is not intended for manual editing.
+ version = 4
+ 
++[[package]]
++name = "banao-esp32"
++version = "0.5.0"
++dependencies = [
++ "esp-periph",
++ "esp-soc",
++ "esp32",
++ "xtensa-lx7",
++]
++
++[[package]]
++name = "banao-net"
++version = "0.5.0"
++dependencies = [
++ "esp-soc",
++]
++
+ [[package]]
+ name = "emu-core"
+ version = "0.5.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 5616bce..75e02ea 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,6 +1,6 @@
+ [workspace]
+ resolver = "2"
+-members = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit", "riscv-rv32", "esp32c3", "esp32c6", "esp32c5", "esp32", "esp32p4", "esp32s31"]
++members = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit", "riscv-rv32", "esp32c3", "esp32c6", "esp32c5", "esp32", "esp32p4", "esp32s31", "banao", "banao-net"]
+ 
+ [workspace.package]
+ version = "0.5.0"
+diff --git a/emu-core/src/core.rs b/emu-core/src/core.rs
+index 8e63178..cb58da1 100644
+--- a/emu-core/src/core.rs
++++ b/emu-core/src/core.rs
+@@ -139,6 +139,8 @@ pub trait Core {
+     /// pcs the machine intercepts (stubs, probes) as a bloom over `pc_bit`: a fast path must
+     /// stop at every one of them so the machine can look.
+     fn set_boundaries(&mut self, _bloom: u64) {}
++    /// The exact places behind that bloom
++    fn set_marks(&mut self, _pcs: &[u32]) {}
+     /// Preserve individual fast-path block callbacks instead of combining repeated blocks.
+     fn set_block_observation(&mut self, _enabled: bool) {}
+     /// Throw away decoded/compiled code (after loading an image or changing boundaries).
+@@ -224,3 +226,22 @@ pub trait CostModel {
+ /// Bloom bit for a pc; the machine's stub/probe tables and the cores' block boundaries agree on it.
+ #[inline(always)]
+ pub fn pc_bit(pc: u32) -> u64 { 1u64 << ((pc >> 2) & 63) }
++
++/// The same places, without the wrong hits of the bloom: with some 20 of them, every third pc has its bit set, and code
++/// would be cut into pieces of a few instructions. Empty: only the bloom counts.
++#[derive(Clone)]
++pub struct Marks { bits: Box<[u64; 64]>, pcs: Vec<u32> }
++impl Default for Marks { fn default() -> Self { Self { bits: Box::new([0; 64]), pcs: Vec::new() } } }
++impl Marks {
++    pub fn is_empty(&self) -> bool { self.pcs.is_empty() }
++    /// Whether anything changed
++    pub fn set(&mut self, mut pcs: Vec<u32>) -> bool {
++        pcs.sort_unstable(); pcs.dedup();
++        if pcs == self.pcs { return false; }
++        *self.bits = [0; 64]; for &pc in &pcs { self.bits[(pc >> 8 & 63) as usize] |= pc_bit(pc); }
++        self.pcs = pcs; true
++    }
++    #[inline(always)]
++    pub fn has(&self, pc: u32) -> bool { self.bits[(pc >> 8 & 63) as usize] & pc_bit(pc) != 0 && self.pcs.binary_search(&pc).is_ok() }
++    pub fn pcs(&self) -> &[u32] { &self.pcs }
++}
+diff --git a/esp-periph/src/analog.rs b/esp-periph/src/analog.rs
+index 6b331f9..28cbc58 100644
+--- a/esp-periph/src/analog.rs
++++ b/esp-periph/src/analog.rs
+@@ -34,7 +34,9 @@ impl std::fmt::Debug for AnalogSource {
+ pub struct AdcObservation { pub generation: u64, pub raw: u16 }
+ 
+ #[derive(Default)]
+-pub struct AnalogInputs { pins: HashMap<u8, AnalogSource>, raw: HashMap<u8, u16>, observed: HashMap<u8, AdcObservation>, pub cpu_hz: u64 }
++pub struct AnalogInputs { pins: HashMap<u8, AnalogSource>, raw: HashMap<u8, u16>, observed: HashMap<u8, AdcObservation>, pub cpu_hz: u64,
++    /// Asks a circuit outside for the voltage at the moment of the conversion
++    pub host: Option<fn(u8) -> f32> }
+ impl AnalogInputs {
+     pub fn new(cpu_hz: u64) -> Self { AnalogInputs { cpu_hz, ..Default::default() } }
+     pub fn set(&mut self, pin: u8, src: AnalogSource) { self.raw.remove(&pin); self.pins.insert(pin, src); }
+@@ -57,6 +59,7 @@ impl AnalogInputs {
+     }
+     /// Complete one sample. Reading or replacing a source never advances its generation.
+     pub fn convert(&mut self, pin: u8, now: u64, code: impl FnOnce(f32) -> u32) -> u32 {
++        if let Some(volts) = self.host { return code(volts(pin)); }
+         let raw = self.raw.get(&pin).copied().unwrap_or_else(|| match self.pins.get(&pin) {
+             Some(AnalogSource::RawStream(stream)) => stream.sample(now, self.cpu_hz),
+             source => code(self.source_volts(source, now)) as u16,
+diff --git a/esp-periph/src/i2c.rs b/esp-periph/src/i2c.rs
+index efdec51..bb5add4 100644
+--- a/esp-periph/src/i2c.rs
++++ b/esp-periph/src/i2c.rs
+@@ -82,6 +82,8 @@ impl I2c<$n> {
+     }
+     pub fn has_pinned_devices(&self) -> bool { self.devices.iter().any(|(_, d)| d.pins().is_some()) }
+     /// Current controller route, supplied by the SoC before starting a command list.
++    /// The pins of the bus, SDA first, since the last transfer
++    pub fn pins(&self) -> Option<(u8, u8)> { self.pins }
+     pub fn set_pins(&mut self, pins: Option<(u8, u8)>) {
+         if self.pins != pins { self.cur.clear(); }
+         self.pins = pins;
+diff --git a/esp-periph/src/mcpwm.rs b/esp-periph/src/mcpwm.rs
+index 62a7677..1fa4df1 100644
+--- a/esp-periph/src/mcpwm.rs
++++ b/esp-periph/src/mcpwm.rs
+@@ -49,6 +49,46 @@ impl Mcpwm {
+             }
+         }
+     }
++    /// Like `output`, for a circuit that looks only when a register changes: values that wait for the end of the period
++    /// count at once, the timer may count up, down or both ways, and a generator may have any set of actions.
++    /// Dead time is left out: the two sides of a bridge then switch at the same moment.
++    pub fn wave(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
++        let route = *gpio.func_out_sel.get(pin as usize)?;
++        if gpio.enable & (1u64 << pin) == 0 { return None; }
++        let channel = (route & ((1 << self.matrix_bits) - 1)).checked_sub(self.signal_base)? as usize;
++        if channel >= 6 { return None; }
++        let operator = channel / 2; let side = channel % 2; let timer = self.timer_for(operator);
++        if !self.clock_enabled || timer >= 3 { return None; }
++        let base = 0x3c + operator as u32 * 0x38;
++        // mcpwm_reg.h DT0_CFG: RED_INSEL 11, FED_INSEL 12, their OUTINVERT 13 and 14, bypass 15 and 16
++        let dead = self.regs.read(base + 0x1c);
++        let (generator, turned) = if dead & (1 << (15 + side)) != 0 { (side, false) } else { ((dead >> (11 + side) & 1) as usize, dead & (1 << (13 + side)) != 0) };
++        let turned = turned != (route & (1 << self.matrix_bits) != 0);
++        let steady = |high: bool| Some((1000.0, if high != turned { 65535 } else { 0 }));
++        match (self.regs.read(base + 0x10) >> (6 + generator * 2)) & 3 { 1 => return steady(false), 2 => return steady(true), _ => {} }
++        let control = self.regs.read(8 + timer as u32 * 16); let config = self.regs.read(4 + timer as u32 * 16);
++        let mode = (control >> 3) & 3;
++        if control & 7 < 2 || control & 7 > 4 || mode == 0 { return steady(false); }
++        let top = i64::from((config >> 8) & 65535); let divider = u64::from((self.regs.read(0) & 255) + 1) * u64::from((config & 255) + 1);
++        let act = |bit: u32| self.regs.read(base + 0x14 + generator as u32 * 4) >> bit & 3;
++        let at = [4, 8].map(|off| i64::from(self.regs.read(base + off) & 65535));
++        // (moment, what happens): 1 low, 2 high, 3 the other way
++        let (total, mut events) = match mode {
++            1 => (top + 1, vec![(0, act(0)), (at[0], act(4)), (at[1], act(6)), (top, act(2))]),
++            2 => (top + 1, vec![(0, act(14)), (top - at[0], act(16)), (top - at[1], act(18)), (top, act(12))]),
++            _ => (2 * top, vec![(0, act(0)), (at[0], act(4)), (at[1], act(6)), (top, act(14)), (2 * top - at[0], act(16)), (2 * top - at[1], act(18))]),
++        };
++        if total <= 0 { return steady(false); }
++        events.retain(|&(t, a)| a != 0 && (0..total).contains(&t)); events.sort_by_key(|e| e.0);
++        let (mut high, mut sum) = (false, 0);
++        for _ in 0..2 {
++            let mut last = 0; sum = 0;
++            for &(t, a) in &events { if high { sum += t - last; } last = t; high = match a { 1 => false, 2 => true, _ => !high }; }
++            if high { sum += total - last; }
++        }
++        if turned { sum = total - sum; }
++        Some((self.source_hz as f64 / divider as f64 / total as f64, ((sum * 65535 + total / 2) / total) as u32))
++    }
+     pub fn output(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
+         let route = *gpio.func_out_sel.get(pin as usize)?;
+         if gpio.enable & (1u64 << pin) == 0 { return None; }
+diff --git a/esp-soc/src/ble/peer.rs b/esp-soc/src/ble/peer.rs
+index 2a2538d..940b81d 100644
+--- a/esp-soc/src/ble/peer.rs
++++ b/esp-soc/src/ble/peer.rs
+@@ -26,7 +26,7 @@ pub fn advertising_fields(data: &[u8]) -> Vec<String> {
+     fields
+ }
+ 
+-const ADV: &[u8] = b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09esp32sim";
++const ADV: &[u8] = b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09Banao-BT";
+ 
+ /// A Bluetooth device around the station (`--ble-nearby`): the guest's scans report it with its
+ /// address, advertising data, scan response and signal, as a scannable advertiser that does not
+@@ -534,10 +534,10 @@ impl Peer {
+                     self.advertising = true;
+                     self.advertisement(adv, response);
+                 }
+-                LinkEvent::AdvertisingStopped => self.advertising = false,
++                LinkEvent::AdvertisingStopped => { self.advertising = false; self.log.push("advertising stopped".into()); }
+                 LinkEvent::Scan(active) => {
+                     self.link.borrow_mut().to_controller.push_back(LinkAction::Advertisement(ADV.to_vec(), active));
+-                    self.log.push("scan report name=esp32sim service=180f".into());
++                    self.log.push("scan report name=Banao-BT service=180f".into());
+                     self.scanning = Some(active);
+                     self.report_nearby(active);
+                 }
+@@ -1365,7 +1365,7 @@ mod tests {
+         assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 15, 8, 0]);
+ 
+         let mut name = [0u8; 248];
+-        name[..8].copy_from_slice(b"esp32sim");
++        name[..8].copy_from_slice(b"Banao-BT");
+         cmd(&mut c, 0x0c13, &name);
+         c.pop_packet();
+         cmd(&mut c, 0x0c14, &[]);
+@@ -1381,14 +1381,14 @@ mod tests {
+         cmd(&mut c, 0x200a, &[1]);
+         assert!(c.is_advertising());
+         let log = c.drain_log();
+-        assert!(log[0].contains("name=\"esp32sim\""));
++        assert!(log[0].contains("name=\"Banao-BT\""));
+         assert!(log[0].contains("service=180f"));
+         while c.pop_packet().is_some() {}
+         cmd(&mut c, 0x200c, &[1, 1]);
+         c.pop_packet();
+         let report = c.pop_packet().unwrap();
+         assert_eq!(&report[..7], &[4, 0x3e, (ADV.len() + 12) as u8, 2, 1, 0, 0]);
+-        assert!(report.windows(8).any(|s| s == b"esp32sim"));
++        assert!(report.windows(8).any(|s| s == b"Banao-BT"));
+         c.send(&[1, 3, 12, 1]);
+         assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 3, 12, 0x12]);
+         cmd(&mut c, 0x7777, &[]);
+diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
+index af81d85..f016117 100644
+--- a/esp-soc/src/board.rs
++++ b/esp-soc/src/board.rs
+@@ -180,6 +180,10 @@ pub trait BoardModel {
+     fn named_pin(&self, _name: &str) -> Option<u8> { None }
+     /// The rotary encoder's (CLK, DT) pins, if there is one.
+     fn encoder(&self) -> Option<(u8, u8)> { None }
++    /// After any write that can change a pad: 0 low, 1 high, 2 nothing, 3 pull-up, 4 pull-down, from 4096 a DAC in millivolts, and its PWM (hertz, duty of 65535).
++    fn pads_at(&mut self, _cycle: VirtualCycle, _pad: &dyn Fn(u8) -> (u16, Option<(f64, u32)>)) {}
++    /// The pins and speed of every UART, after a write that can change them.
++    fn uarts_at(&mut self, _routes: &[crate::uart::UartRoute]) {}
+     /// Lines for the end-of-run report.
+     fn report(&self) -> String { String::new() }
+     /// Opt-in software drive after GPIO/IO_MUX writes and board attachment (including reset).
+diff --git a/esp-soc/src/lib.rs b/esp-soc/src/lib.rs
+index e995418..2f3698b 100644
+--- a/esp-soc/src/lib.rs
++++ b/esp-soc/src/lib.rs
+@@ -40,3 +40,6 @@ pub use load::LoadKind;
+ pub use machine::{Console, CONSOLE_ALL_MAX, Debug, HostEnd, HostIo, Machine, Realtime, Script, ScriptAction};
+ pub use observe::{Ctx, Observer, Wants};
+ pub use soc::{CoreState, GpioState, RunUntil, Soc, SocBus, Stop};
++
++/// Ends the current run at the next chance. For a host that learns, inside a callback, that something else comes first.
++pub static STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+diff --git a/esp-soc/src/machine.rs b/esp-soc/src/machine.rs
+index 5eacad9..8f2251e 100644
+--- a/esp-soc/src/machine.rs
++++ b/esp-soc/src/machine.rs
+@@ -103,7 +103,27 @@ struct WebState { last_push_cycles: u64, /// EX170: `CPU_HZ / display_push_hz()`
+ /// the trace it drew is gone, even after the machine was replaced.
+ static TRACE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+ 
++/// Places in an Arduino program where a host outside may do something. `run` only looks at them on core `core`.
++#[derive(Clone, Default)]
++pub struct Places {
++    pub core: usize,
++    /// loop() begins: the core rests for `rest` cycles, so a loop that only looks at a pin does not keep the host busy
++    pub loop_pc: u32, pub rest: u64, pub until: u64, pub rested: bool,
++    /// Functions whose begin the host wants to hear about, on any core: constructors run on the first
++    pub calls: Vec<u32>,
++    /// Where calls return to whose answer needs a change. Set by `on_call`.
++    pub mended: [u32; 2], pub seen: Vec<u32>,
++    /// Stop before one of these addresses (in order), other than `line`
++    pub lines: Vec<u32>, pub stepping: bool, pub line: u32,
++}
++
+ pub struct Machine<S: Soc> {
++    pub places: Places,
++    /// The pcs behind `stub_bloom` and `probe_bloom`
++    marks: emu_core::core::Marks,
++    /// Hears which one of `places.calls` begins, or (`None`) that a call that returns to `places.mended` is over.
++    /// It may send the core elsewhere, and answers whether it did.
++    pub on_call: Option<fn(&mut S::Core, &mut S::Bus, &mut Places, Option<usize>) -> bool>,
+     pub mac: [u8; 6],
+     pub reboots: u64,
+     /// function stubs: at this pc (a function entry), return `value` immediately
+@@ -199,7 +219,7 @@ const BB_DEFAULT: u64 = match option_env!("ESP32SIM_BB_BUILD") {
+ impl<S: Soc> Machine<S> {
+     pub fn new(mac: [u8; 6], bus: S::Bus) -> Self {
+         Machine {
+-            web_restart: false, web_ble_att: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
++            web_restart: false, web_ble_att: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(), places: Places::default(), marks: Default::default(), on_call: None,
+             cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
+             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8],
+             bus, symbols: BTreeMap::new(),
+@@ -543,12 +563,35 @@ impl<S: Soc> Machine<S> {
+         S::select_core(&mut self.bus, core);
+         let cpu = &mut self.cores[core];
+         let pc = cpu.pc();
++        let mut budget = budget;
++        if self.places.stepping && core == self.places.core && !cpu.waiting() {
++            budget = 1;
++            if pc != self.places.line && self.places.lines.binary_search(&pc).is_ok() {
++                self.places.line = pc; self.places.stepping = false; crate::STOP.store(true, std::sync::atomic::Ordering::Relaxed);
++            }
++        }
+         // stubs and probes are block boundaries, so testing them at block start is exact
+-        if (self.stub_bloom | self.probe_bloom) & pc_bit(pc) != 0 && !cpu.waiting() {
++        if (self.stub_bloom | self.probe_bloom) & pc_bit(pc) != 0 && (self.marks.is_empty() || self.marks.has(pc)) && !cpu.waiting() {
+             if let Some(name) = self.fn_probes.get(&pc) {
+                 let (args, ret) = (cpu.probe_args(&mut self.bus), cpu.return_address(&mut self.bus));
+                 eprintln!("[fn] i={} t={:.4}s c{} {}({}) ret={:#x}", cpu.insn_count(), self.bus.cycles() as f64 / S::CPU_HZ as f64, core, name, args, ret);
+             }
++            if let Some(told) = self.on_call { let which = self.places.calls.iter().position(|&at| at == pc); if which.is_some() || self.places.mended.contains(&pc) {
++                let moved = told(cpu, &mut self.bus, &mut self.places, which);
++                for at in self.places.mended { if at != 0 && !self.places.seen.contains(&at) {
++                    self.places.seen.push(at); self.probe_bloom |= pc_bit(at); let mut all = self.marks.pcs().to_vec(); all.push(at);
++                    cpu.set_marks(&all); cpu.set_boundaries(self.stub_bloom | self.probe_bloom); self.marks.set(all);
++                } }
++                if moved {
++                    if core != self.places.core || self.bus.cycles() >= self.places.until { return (1, None); }
++                    let cpi = self.approximate_jit_timing.map_or(1, |t| t.0); cpu.idle_advance(u64::from(budget) as u32 * cpi); return (budget, None);
++                }
++                if crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { budget = 1; }
++            } }
++            if core == self.places.core && pc == self.places.loop_pc && self.places.rest > 0 {
++                let p = &mut self.places; p.rested = !p.rested;
++                if p.rested { p.until = self.bus.cycles() + p.rest; let cpi = self.approximate_jit_timing.map_or(1, |t| t.0); cpu.idle_advance(u64::from(budget) as u32 * cpi); return (budget, None); }
++            }
+             if S::function_hook(cpu, &mut self.bus) { return (1, None); }
+             if let Some(&ret) = self.stubs.get(&pc) { cpu.return_from_stub(&mut self.bus, ret); self.stub_hits += 1; return (1, None); }
+         }
+@@ -698,7 +741,7 @@ impl<S: Soc> Machine<S> {
+     pub fn finish_browser_external_quantum(&mut self) -> Option<Stop> {
+         self.after_round(self.quantum);
+         if self.bus.sw_reset() { self.drain_console(); return Some(Stop::SwReset); }
+-        if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Some(Stop::Halted); }
++        if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Some(Stop::Halted); }
+         self.drain_console();
+         None
+     }
+@@ -707,7 +750,8 @@ impl<S: Soc> Machine<S> {
+         assert!(self.quantum != 0, "scheduling quantum must be nonzero");
+         let (cpi, max_quantum) = if APPROXIMATE { self.approximate_jit_timing.unwrap() } else { (1, self.quantum as u32) };
+         self.stub_bloom = self.stubs.keys().chain(S::function_hooks(&self.bus)).fold(0, |m, &pc| m | pc_bit(pc));
+-        self.probe_bloom = self.fn_probes.keys().fold(0, |m, &pc| m | pc_bit(pc));
++        self.probe_bloom = self.fn_probes.keys().chain([&self.places.loop_pc].into_iter().chain(&self.places.calls).filter(|&&pc| pc != 0)).chain(&self.places.seen).fold(0, |m, &pc| m | pc_bit(pc));
++        self.mark_places();
+         for c in &mut self.cores {
+             c.set_boundaries(self.stub_bloom | self.probe_bloom);
+             c.set_block_observation(self.probes.contains(Wants::BLOCK | Wants::TRAP_PC));
+@@ -730,7 +774,7 @@ impl<S: Soc> Machine<S> {
+             self.apply_script_events();
+             self.refresh_irq();
+             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
+-            if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
++            if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Stop::Halted; }
+             for (i, state) in on.iter_mut().enumerate().take(S::CORES).skip(1) {
+                 *state = match S::core_state(&self.bus, i) {
+                     CoreState::Reset => { self.core_held[i] = true; false }
+@@ -742,7 +786,9 @@ impl<S: Soc> Machine<S> {
+                 };
+             }
+             if let Some(stop) = self.observe_idle_pcs(&on[..S::CORES]) { self.drain_console(); return stop; }
+-            for (i, state) in idle.iter_mut().enumerate().take(S::CORES) { *state = !on[i] || (self.cores[i].waiting() && !self.cores[i].irq_pending()); }
++            // an interrupt ends a rest: its own work must not rest too
++            if self.places.until != 0 && self.cores[self.places.core].irq_pending() { self.places.until = 0; }
++            for (i, state) in idle.iter_mut().enumerate().take(S::CORES) { *state = !on[i] || ((self.cores[i].waiting() || (i == self.places.core && self.bus.cycles() < self.places.until)) && !self.cores[i].irq_pending()); }
+             if idle[..S::CORES].iter().all(|&x| x) && !slow_path {
+                 // Stop at every known source of new work, including core-local timers. Device
+                 // deadlines alone do not include CCOMPARE or host-script actions.
+@@ -753,7 +799,7 @@ impl<S: Soc> Machine<S> {
+                 self.run_steps += chunk;
+                 self.after_round(chunk);
+                 if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
+-                if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
++                if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Stop::Halted; }
+                 if n & 0xffff < chunk { self.drain_console(); }
+                 continue;
+             }
+@@ -904,7 +950,7 @@ impl<S: Soc> Machine<S> {
+             }
+             self.after_round(elapsed + stall);
+             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
+-            if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
++            if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Stop::Halted; }
+             if n & 0xffff < quantum { self.drain_console(); }
+         }
+     }
+@@ -918,6 +964,14 @@ impl<S: Soc> Machine<S> {
+         Stop::SwReset
+     }
+ 
++    /// Only for a program with places to hear about: its many functions fill the bloom
++    fn mark_places(&mut self) {
++        let all = if self.places.calls.is_empty() { Vec::new() } else {
++            self.stubs.keys().chain(S::function_hooks(&self.bus)).chain(self.fn_probes.keys()).chain([&self.places.loop_pc]).chain(&self.places.calls).chain(&self.places.seen).copied().filter(|&pc| pc != 0).collect()
++        };
++        if self.marks.set(all) { for c in &mut self.cores { c.set_marks(self.marks.pcs()); } }
++    }
++
+     /// EX133/EX144: how many quanta the sole busy core may run in one budget. Every bound keeps the boundaries
+     /// inside the run free of work: no device flush, script event, page push, peer wake-up,
+     /// cycle or instruction limit may fall due before the last of them.
+@@ -931,6 +985,8 @@ impl<S: Soc> Machine<S> {
+             if enabled && i != busy { if let Some(wake) = core.cycles_until_wake() { k = k.min(wake / self.quantum); } }
+         }
+         if let Some((at, _)) = self.script.events.get(self.script.pos) { k = k.min(at.saturating_sub(now).div_ceil(self.quantum)); }
++        let rest = self.places.until.saturating_sub(now);
++        if rest > 0 { k = k.min(rest.div_ceil(self.quantum)); }
+         if self.web.is_some() { k = k.min(self.ws.push_interval.saturating_sub(now.wrapping_sub(self.ws.last_push_cycles)).div_ceil(self.quantum)); }
+         k.max(1)
+     }
+@@ -942,7 +998,7 @@ impl<S: Soc> Machine<S> {
+         self.run_steps += self.quantum;
+         self.after_round(self.quantum);
+         if self.bus.sw_reset() { self.drain_console(); return Some(Stop::SwReset); }
+-        if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Some(Stop::Halted); }
++        if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Some(Stop::Halted); }
+         if *n & 0xffff < self.quantum { self.drain_console(); }
+         None
+     }
+@@ -1031,7 +1087,7 @@ impl<S: Soc> Machine<S> {
+             if done > 0 {
+                 self.after_round(done * q);
+                 if self.bus.sw_reset() { self.drain_console(); return Err(Stop::SwReset); }
+-                if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Err(Stop::Halted); }
++                if self.bus.cycles() >= self.max_cycles || crate::STOP.load(std::sync::atomic::Ordering::Relaxed) { self.drain_console(); return Err(Stop::Halted); }
+                 if *n & 0xffff < q { self.drain_console(); }
+             }
+             return Ok(());
+@@ -1068,6 +1124,8 @@ impl<S: Soc> Machine<S> {
+         if let Some((at, _)) = self.script.events.get(self.script.pos) {
+             budget = budget.min(self.bus.cpu_cycles_for_bus(at.saturating_sub(self.bus.cycles())).max(1));
+         }
++        let rest = self.places.until.saturating_sub(self.bus.cycles());
++        if rest > 0 { budget = budget.min(self.bus.cpu_cycles_for_bus(rest).max(1)); }
+         budget
+     }
+ 
+@@ -1091,7 +1149,8 @@ impl<S: Soc> Machine<S> {
+         self.web_poll_input();
+         self.refresh_irq();
+         self.stub_bloom = self.stubs.keys().chain(S::function_hooks(&self.bus)).fold(0, |m, &pc| m | pc_bit(pc));
+-        self.probe_bloom = self.fn_probes.keys().fold(0, |m, &pc| m | pc_bit(pc));
++        self.probe_bloom = self.fn_probes.keys().chain([&self.places.loop_pc].into_iter().chain(&self.places.calls).filter(|&&pc| pc != 0)).chain(&self.places.seen).fold(0, |m, &pc| m | pc_bit(pc));
++        self.mark_places();
+         for c in &mut self.cores {
+             c.set_boundaries(self.stub_bloom | self.probe_bloom);
+             c.set_block_observation(self.probes.contains(Wants::BLOCK | Wants::TRAP_PC));
+diff --git a/esp-soc/src/nat.rs b/esp-soc/src/nat.rs
+index 2145fa0..6b7971f 100644
+--- a/esp-soc/src/nat.rs
++++ b/esp-soc/src/nat.rs
+@@ -563,6 +563,7 @@ impl Nat {
+ 
+     /// Take the connections the transport accepted; past `MAX_PENDING` the oldest is closed.
+     fn accept_inbound(&mut self) {
++        if self.sta_mac == [0; 6] && self.transport.waits() { return; }
+         while let Some((id, guest_ip, guest_port)) = self.transport.tcp_accept() {
+             self.pending.push(Pending { id, guest_ip, guest_port });
+         }
+diff --git a/esp-soc/src/nat/transport.rs b/esp-soc/src/nat/transport.rs
+index 288337d..d472281 100644
+--- a/esp-soc/src/nat/transport.rs
++++ b/esp-soc/src/nat/transport.rs
+@@ -52,6 +52,8 @@ pub trait NatTransport {
+     /// flow, the guest address and the guest port. The NAT sends the station a SYN from the gateway
+     /// once it knows the station's MAC; until the guest's SYN-ACK nothing is read from the flow.
+     fn tcp_accept(&mut self) -> Option<(FlowId, [u8; 4], u16)> { None }
++    /// Ask for no connections before the guest is on this network: another one may have it
++    fn waits(&self) -> bool { false }
+     /// Host senders new at the `--hostfwd udp:` ports, at most `max`: each one's flow, the guest
+     /// address and the guest port. Their datagrams, the first included, come from `udp_recv`, and
+     /// `udp_send` answers them from the forwarded port. The NAT asks once every poll, when it knows
+diff --git a/esp32/src/adc.rs b/esp32/src/adc.rs
+index c7aa89e..46135c9 100644
+--- a/esp32/src/adc.rs
++++ b/esp32/src/adc.rs
+@@ -55,6 +55,8 @@ pub struct ClassicAdc {
+     pub now_cycles: u64,
+     touched: [bool; 10],
+     pub(crate) touch_timer: bool,
++    /// Cycles since the last look at the fingers
++    touch_since: u64,
+ }
+ 
+ impl Default for ClassicAdc {
+@@ -63,6 +65,13 @@ impl Default for ClassicAdc {
+     }
+ }
+ 
++/// The pin behind an RTC pin number
++pub(crate) fn rtc_pin(index: usize) -> Option<u8> { PADS.get(index).map(|p| p.0) }
++/// What touchRead gives without a finger and with one, about as on a real board with a bare wire
++const IDLE: u32 = 75;
++const TOUCHED: u32 = 12;
++/// Time between two measurements, in cycles
++const ROUND: u64 = 6_480_000;
+ impl ClassicAdc {
+     pub fn new() -> Self {
+         let mut sens = RegRam::new();
+@@ -81,6 +90,7 @@ impl ClassicAdc {
+             now_cycles: 0,
+             touched: [false; 10],
+             touch_timer: false,
++            touch_since: 0,
+         }
+     }
+ 
+@@ -110,6 +120,12 @@ impl ClassicAdc {
+         })
+     }
+ 
++    /// The pull resistors in this RTC_IO register: (pin, up, down). IDF v5.5.4 rtc_io_reg.h: RUE bit 27 and RDE bit 28, for GPIO32 (X32P) bits 22 and 23.
++    pub fn rtc_pulls(&self, off: u32) -> impl Iterator<Item = (u8, bool, bool)> {
++        let value = self.rtc_io.read(off);
++        PADS.iter().filter(move |&&(pin, at, _)| at == off && pin < 34).map(move |&(pin, ..)| { let up = if pin == 32 { 22 } else { 27 }; (pin, value >> up & 1 != 0, value >> (up + 1) & 1 != 0) })
++    }
++
+     pub fn dac_outputs(&self) -> Vec<(u8, u32)> {
+         (0..2)
+             .filter_map(|channel| {
+@@ -182,7 +198,10 @@ impl ClassicAdc {
+             ];
+             let offsets = [[75, 78, 107, 142], [63, 66, 89, 128]];
+             let slope = 1100 * scales[unit][attenuation] / 4096;
++            let straight = self.analog.host.is_some();
+             raw = self.analog.convert(pins[channel], self.now_cycles, |volts| {
++            // A circuit outside gets an even scale, without the bends of the real part
++            if straight { return ((volts.max(0.0) / [1.1, 1.5, 2.2, 3.3][attenuation] * 4096.0 + 1e-3) as u32).min(4095); }
+             let mv = ((volts.clamp(0.0, 3.3) * 1000.0).round() as u32)
+                 .saturating_sub(offsets[unit][attenuation]);
+             ((mv * 65536 + slope / 2) / slope).min(4095)
+@@ -194,6 +213,28 @@ impl ClassicAdc {
+         DONE | raw
+     }
+ 
++    /// The touch interrupt: while a finger is there and the timer measures, once in each round of measurements (about 27 ms).
++    /// sens_reg.h: SAR_TOUCH_THRES1 0x5c, SAR_TOUCH_ENABLE 0x8c (OUTEN1 [29:20], OUTEN2 [19:10]), SAR_TOUCH_CTRL1 OUT_SEL bit 26, SAR_TOUCH_CTRL2 MEAS_EN [9:0].
++    pub(crate) fn touch_due(&mut self, cycles: u64) -> bool {
++        if !self.touch_timer { return false; }
++        if !self.touched.contains(&true) { self.touch_since = ROUND; return false; }
++        self.touch_since += cycles;
++        if self.touch_since < ROUND { return false; }
++        self.touch_since = 0;
++        self.touch_hit()
++    }
++    pub(crate) fn touch_hit(&mut self) -> bool {
++        self.measure_touch();
++        let sets = self.sens.read(0x8c); let above = self.sens.read(0x58) & (1 << 26) != 0;
++        let hit = (0..10u32).filter(|&n| (sets >> 20 | sets >> 10) & (1 << n) != 0).filter(|&n| {
++            let half = |at: u32| self.sens.read(at + n / 2 * 4) >> (if n & 1 == 0 { 16 } else { 0 }) & 0xffff;
++            let (count, edge) = (half(0x70), half(0x5c));
++            count != 0 && if above { count > edge } else { count < edge }
++        }).fold(0, |all, n| all | 1 << n);
++        self.sens.write(0x84, self.sens.read(0x84) | hit);
++        hit != 0
++    }
++
+     fn measure_touch(&mut self) {
+         if self.sens.read(0x84) & (1 << 11) == 0 {
+             return;
+@@ -211,9 +252,9 @@ impl ClassicAdc {
+             let count = if !active {
+                 0
+             } else if self.touched[channel] {
+-                300
++                TOUCHED
+             } else {
+-                1000
++                IDLE
+             };
+             let off = 0x70 + (register_channel as u32 / 2) * 4;
+             let shift = if register_channel & 1 == 0 { 16 } else { 0 };
+@@ -335,22 +376,22 @@ mod tests {
+         adc.write_sens(0x84, (1 << 11) | (1 << 12) | (1 << 13));
+         assert_ne!(adc.read_sens(0x84) & (1 << 10), 0);
+         for off in (0x70..=0x80).step_by(4) {
+-            assert_eq!(adc.read_sens(off), 1000 << 16 | 1000);
++            assert_eq!(adc.read_sens(off), IDLE << 16 | IDLE);
+         }
+         for pin in TOUCH_PINS {
+             route(&mut adc, pin);
+         }
+         adc.set_touch_input(4, true);
+-        assert_eq!(adc.read_sens(0x70) >> 16, 1000);
++        assert_eq!(adc.read_sens(0x70) >> 16, IDLE);
+         adc.write_sens(0x84, 1 << 11);
+         adc.touch_timer = true;
+-        assert_eq!(adc.read_sens(0x70) >> 16, 300);
++        assert_eq!(adc.read_sens(0x70) >> 16, TOUCHED);
+         adc.set_touch_input(33, true);
+-        assert_eq!(adc.read_sens(0x80), 1000 << 16 | 300);
++        assert_eq!(adc.read_sens(0x80), IDLE << 16 | TOUCHED);
+         adc.set_touch_input(32, true);
+-        assert_eq!(adc.read_sens(0x80), 300 << 16 | 300);
++        assert_eq!(adc.read_sens(0x80), TOUCHED << 16 | TOUCHED);
+         adc.write_sens(0x8c, 1 << 8);
+-        assert_eq!(adc.read_sens(0x80), 300 << 16);
++        assert_eq!(adc.read_sens(0x80), TOUCHED << 16);
+         assert!(!adc.set_touch_input(34, true));
+     }
+ }
+diff --git a/esp32/src/bus.rs b/esp32/src/bus.rs
+index 580f2eb..79637ab 100644
+--- a/esp32/src/bus.rs
++++ b/esp32/src/bus.rs
+@@ -68,13 +68,15 @@ pub struct SocBus {
+     /// What compiled code reaches without a helper (`fast_mem.rs`). It holds pointers into the memory buffers above:
+     /// replace the flash only with `set_flash_size`, and the others not at all. Change a flash entry of `mmu[0]` only
+     /// by a register write, which publishes the page again.
+-    #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fast_map: crate::fast_mem::FastMap,
+     // Preserve the half reference tick at 160 MHz across batches/clock changes.
+     pub(crate) clock_half: u64,
+     pub(crate) pins_active: bool,
+     pub ble: esp_soc::ble::vhci::Ble,
+     pub(crate) deep_sleep: bool,
++    /// Banao: light sleep. The cores rest where they are, and go on when something wakes them.
++    pub(crate) light_sleep: bool,
++    pub(crate) light_woke: std::cell::Cell<bool>,
+     // One allocation shared by CPU translation and the command adapter (no flat CPU window).
+     pub(crate) psram: Vec<u8>,
+     /// Line re-derivations left before newly enabled UART interrupt bits reach the core (see `periph_write`).
+@@ -119,7 +121,6 @@ impl SocBus {
+             gpio_events: None,
+             debug: Default::default(),
+             page_ver: vec![0; 0x10021],
+-            #[cfg(not(target_arch = "wasm32"))]
+             fast_map: crate::fast_mem::FastMap::new(),
+             clock_half: 0,
+             pins_active: false,
+@@ -127,9 +128,10 @@ impl SocBus {
+             ena_hold: 0,
+             pif_zero_reads: 0,
+             deep_sleep: false,
++            light_sleep: false,
++            light_woke: std::cell::Cell::new(false),
+             psram: Vec::new(),
+         };
+-        #[cfg(not(target_arch = "wasm32"))]
+         bus.publish_memory();
+         bus
+     }
+@@ -317,7 +319,6 @@ impl SocBus {
+         if let Some((cpu, n)) = Self::mmu_slot(addr) {
+             self.mmu[cpu][n] = value & 0x1ff;
+             if cpu == 0 { if let Some(addr) = Self::mmu_address(n) { self.written(addr, PAGE); } }
+-            #[cfg(not(target_arch = "wasm32"))]
+             if cpu == 0 { self.publish_flash_page(n); }
+             return;
+         }
+@@ -362,6 +363,13 @@ impl SocBus {
+         if matches!(a & !0xfff, 0x3ff4_4000 | 0x3ff4_9000) && self.board.uses_gpio_waveform() {
+             self.board.gpio_waveform_at(self.cycles, self.periph.gpio.routes());
+         }
++        if matches!(a >> 12, 0x3ff44 | 0x3ff48 | 0x3ff49 | 0x3ff59 | 0x3ff5e | 0x3ff6c | 0x3ff00) {
++            self.tell_pads();
++        }
++        if matches!(a, 0x3ff4_4130..=0x3ff4_462f | 0x3ff4_9000..=0x3ff4_9fff | 0x3ff4_0014 | 0x3ff5_0014 | 0x3ff6_e014) {
++            let routes = [0, 1, 2].map(|port| self.periph.uart_route(port));
++            self.board.uarts_at(&routes);
++        }
+         // IDF v5.5.4 rtc_cntl_reg.h:247-252,1281-1287: SLEEP_EN and
+         // DIG_PWC.DG_WRAP_PD_EN distinguish deep sleep from light sleep.
+         if a == 0x3ff4_8018 && v & (1 << 31) != 0 {
+@@ -695,8 +703,6 @@ impl Bus for SocBus {
+     fn block_break(&self) -> bool {
+         self.irq_dirty
+     }
+-    // Native only: the WASM backend's memory path on this bus is unmeasured (EX282).
+-    #[cfg(not(target_arch = "wasm32"))]
+     #[inline(always)]
+     fn fast_mem(&mut self) -> Option<xtensa_lx7::bus::FastMem> { Some(self.published()) }
+     fn tick(&mut self, cycles: u32) -> u32 {
+@@ -710,7 +716,9 @@ impl Bus for SocBus {
+         }
+         let irq_changed = self.periph.tick(elapsed);
+         self.irq_dirty |= irq_changed;
+-        if self.deep_sleep { self.timer_wake(); }
++        // A new duty begins with the next period of the timer, and a fade goes on by itself
++        if self.periph.pads_stale { self.tell_pads(); }
++        if self.deep_sleep || self.light_sleep { self.timer_wake(); }
+         self.i2s_step(elapsed);
+         self.flush_rmt();
+         self.flush_gpio();
+@@ -720,6 +728,20 @@ impl Bus for SocBus {
+     }
+ }
+ 
++impl SocBus {
++    /// Tells the board what the program does with every pin now
++    #[inline(never)]
++    fn tell_pads(&mut self) {
++        self.periph.pads_stale = false;
++        let periph = &self.periph;
++        let dac = periph.adc.dac_outputs();
++        self.board.pads_at(self.cycles, &|pin| match dac.iter().find(|&&(p, _)| p == pin) {
++            Some(&(_, mv)) => (4096 + mv as u16, None),
++            None => { let pwm = periph.pwm_output(u32::from(pin)); let drive = periph.gpio.pad(pin as usize).into(); (if drive == 0 && pwm.is_some_and(|p| p.1 >= 65535) { 1 } else { drive }, pwm) }
++        });
++    }
++}
++
+ #[cfg(test)]
+ #[path = "irq_event_tests.rs"]
+ mod irq_event_tests;
+diff --git a/esp32/src/i2s.rs b/esp32/src/i2s.rs
+index d737bf5..06d8fcc 100644
+--- a/esp32/src/i2s.rs
++++ b/esp32/src/i2s.rs
+@@ -32,7 +32,13 @@ pub struct CameraRx {
+     pub reset: bool,
+ }
+ 
++/// What goes out: the list of buffers that the program made, played at the rate that the clock registers say. Banao's addition.
++/// i2s_reg.h: OUT_LINK 0x30 (ADDR [19:0], STOP 28, START 29, RESTART 30), OUT_EOF_DES_ADDR 0x38, INT_RAW OUT_DONE 11, OUT_EOF 12, OUT_TOTAL_EOF 16.
++#[derive(Default)]
++pub struct Playing { desc: u32, running: bool, bytes: f64, pub rate: u32, pub heard: Vec<i16> }
++
+ pub struct ClassicI2s {
++    pub playing: Playing,
+     pub inner: I2s,
+     ram: RegRam,
+     dma: esp_periph::gdma::GdmaInCh,
+@@ -53,7 +59,7 @@ impl ClassicI2s {
+         ram.write(8, CONF_RESET);
+         ram.write(0x24, 64);
+         ram.write(0x60, LC_CONF_RESET);
+-        Self { inner: I2s::new(CPU_HZ), ram, dma: esp_periph::gdma::GdmaInCh { conf1: LC_CONF_RESET & CHECK_OWNER, ..Default::default() }, clock_enabled: false,
++        Self { playing: Playing::default(), inner: I2s::new(CPU_HZ), ram, dma: esp_periph::gdma::GdmaInCh { conf1: LC_CONF_RESET & CHECK_OWNER, ..Default::default() }, clock_enabled: false,
+             #[cfg(test)] step_calls: 0, camera_capable: port == 0, camera: None, camera_mode: false }
+     }
+     /// RXEOF_NUM (0x24) in words: IDF v5.5.4 hal/esp32/include/hal/i2s_ll.h:639-643.
+@@ -131,7 +137,16 @@ impl ClassicI2s {
+         self.dma.int_raw = 0;
+     }
+     /// Whether `i2s_step` moves data with time (it has no deadline).
+-    pub(crate) fn streaming(&self) -> bool { self.clock_enabled && self.dma.running }
++    pub(crate) fn streaming(&self) -> bool { self.clock_enabled && (self.dma.running || self.sends()) }
++    fn sends(&self) -> bool { self.playing.running && self.ram.read(8) & (1 << 4) != 0 }
++    /// Frames in a second, and the bytes of one: TX_FIFO_MOD (FIFO_CONF [15:13]) 0 and 1 are 16 bits, 2 and 3 are 32; odd ones hold one channel.
++    fn out_rate(&self) -> (f64, u32, u32) {
++        let (clock, sample, fifo) = (self.ram.read(0xac), self.ram.read(0xb0), self.ram.read(0x20) >> 13 & 7);
++        let (n, b, a) = (clock & 255, clock >> 8 & 63, clock >> 14 & 63);
++        let div = n as f64 + if a > 0 { b as f64 / a as f64 } else { 0.0 };
++        let (bck, bits) = ((sample & 63).max(1), (sample >> 12 & 63).max(8));
++        (160e6 / div.max(2.0) / bck as f64 / (2 * bits) as f64, if fifo < 2 { 2 } else { 4 }, if fifo & 1 == 0 { 2 } else { 1 })
++    }
+     /// Map the shared channel's GDMA-layout interrupt bits onto classic INT_RAW: IN_DONE 0,
+     /// IN_SUC_EOF 1, IN_DSCR_ERR 3 and IN_DSCR_EMPTY 4 become bits 8, 9, 13 and 15.
+     #[inline]
+@@ -184,6 +199,11 @@ impl Device for ClassicI2s {
+                 if value & (1 << 28) != 0 { self.dma.running = false; }
+                 if value & (3 << 29) != 0 { self.dma.desc = 0x3ff0_0000 | (value & 0xfffff); self.dma.buf_pos = 0; self.dma.rx_eof_pos = 0; self.dma.running = true; }
+             }
++            0x30 => {
++                self.ram.write(off, value & !(1 << 29));
++                if value & (1 << 28) != 0 { self.playing.running = false; }
++                if value & (3 << 29) != 0 { self.playing.desc = 0x3ff0_0000 | (value & 0xfffff); self.playing.bytes = 0.0; self.playing.running = true; }
++            }
+             0x60 => self.dma.conf1 = value & CHECK_OWNER,
+             8 | 0x2c | 0xa8 | 0xac | 0xb0 => self.sync(),
+             _ => {}
+@@ -229,9 +249,40 @@ impl SocBus {
+             i2s.camera = Some(Box::new(crate::camera_dma::Capture::armed(self.cycles)));
+         }
+     }
++    fn i2s_out(&mut self, port: usize, cycles: u64) {
++        let (rate, size, channels) = self.periph.i2s[port].out_rate();
++        self.periph.i2s[port].playing.bytes += cycles as f64 * rate * (size * channels) as f64 / CPU_HZ as f64;
++        // A buffer counts as played when its time is over
++        for _ in 0..64 {
++            let at = self.periph.i2s[port].playing.desc;
++            let words = [0, 4, 8].map(|o| if DramDma::reaches(at + o, 4) { self.dma_read_word(at + o) } else { None });
++            let [Some(head), Some(from), Some(next)] = words else {
++                let i2s = &mut self.periph.i2s[port]; i2s.playing.running = false; i2s.inner.int_raw |= 1 << 14; self.irq_dirty = true; return
++            };
++            let len = head >> 12 & 0xfff;
++            if self.periph.i2s[port].playing.bytes < len as f64 { return; }
++            let mut heard = std::mem::take(&mut self.periph.i2s[port].playing.heard);
++            if heard.len() < 200_000 {
++                for i in 0..len / 4 {
++                    let w = if DramDma::reaches(from + 4 * i, 4) { self.dma_read_word(from + 4 * i).unwrap_or(0) } else { 0 };
++                    let (low, high) = (w as i16, (w >> 16) as i16);
++                    // One sound for both sides: the speaker has only one. The chip sends the upper half of a word first.
++                    match (size, channels) { (2, 2) => heard.push(((low as i32 + high as i32) / 2) as i16), (2, _) => { heard.push(high); heard.push(low); }, (_, 2) if i % 2 == 1 => { let l = heard.pop().unwrap_or(0); heard.push(((l as i32 + high as i32) / 2) as i16); } _ => heard.push(high) }
++                }
++            }
++            let i2s = &mut self.periph.i2s[port];
++            i2s.playing.heard = heard; i2s.playing.rate = rate.round() as u32; i2s.playing.bytes -= len as f64;
++            i2s.inner.int_raw |= 1 << 11;
++            if head & (1 << 30) != 0 { i2s.ram.write(0x38, at); i2s.inner.int_raw |= 1 << 12; }
++            if next == 0 { i2s.playing.running = false; i2s.inner.int_raw |= 1 << 16; }
++            i2s.playing.desc = next; self.irq_dirty = true;
++            if next == 0 || len == 0 { return; }
++        }
++    }
+     #[inline]
+     pub(crate) fn i2s_step(&mut self, cycles: u64) {
+         for port in 0..2 {
++            if self.periph.i2s[port].clock_enabled && self.periph.i2s[port].sends() { self.i2s_out(port, cycles); }
+             if !self.periph.i2s[port].clock_enabled || !self.periph.i2s[port].dma.running { continue; }
+             #[cfg(test)] { self.periph.i2s[port].step_calls += 1; }
+             // Pin-routed sources live on controller 0, as on the other chips.
+diff --git a/esp32/src/lib.rs b/esp32/src/lib.rs
+index f4301c9..3c29bfd 100644
+--- a/esp32/src/lib.rs
++++ b/esp32/src/lib.rs
+@@ -2,7 +2,6 @@
+ pub mod adc;
+ pub mod ble;
+ pub mod bus;
+-#[cfg(not(target_arch = "wasm32"))]
+ mod fast_mem;
+ mod psram;
+ pub mod periph;
+diff --git a/esp32/src/periph.rs b/esp32/src/periph.rs
+index e47da53..6d91968 100644
+--- a/esp32/src/periph.rs
++++ b/esp32/src/periph.rs
+@@ -236,6 +236,8 @@ pub struct ClassicGpio {
+     signal_out: [bool; 256],
+     signal_oe: [bool; 256],
+     rtc_pads: u64,
++    /// Pull-up and pull-down of the low-power pins, once a program sets them in RTC_IO
++    rtc_pulls: [Option<(bool, bool)>; 40],
+     // Derived on pad/configuration changes, never by the IRQ polling path.
+     level_pins: u64,
+     level_status: u64,
+@@ -262,6 +264,7 @@ impl ClassicGpio {
+             signal_out: [false; 256],
+             signal_oe: [false; 256],
+             rtc_pads: 0,
++            rtc_pulls: [None; 40],
+             level_pins: 0,
+             level_status: 0,
+             irq_routes: [0; 4],
+@@ -429,6 +432,10 @@ impl ClassicGpio {
+         self.gpio.release_input(pin);
+         self.refresh_level_status();
+     }
++    /// What the chip does with a pad: 0 low, 1 high, 2 nothing, 3 pull-up, 4 pull-down
++    pub fn pad(&self, pin: usize) -> u8 {
++        match (self.driven(pin), self.pull_level(pin)) { (Some(level), _) => level as u8, (None, Some(true)) => 3, (None, Some(false)) => 4, _ => 2 }
++    }
+     pub fn restore_inputs(&mut self, old: &Self) {
+         for pin in 0..40 { if old.external & (1 << pin) != 0 { self.set_input(pin, old.gpio.input & (1 << pin) != 0); } }
+     }
+@@ -437,6 +444,7 @@ impl ClassicGpio {
+     /// RTC_IO's, not modelled) and on GPIO 34 and up (no pulls).
+     fn pull_level(&self, pin: usize) -> Option<bool> {
+         if pin >= 34 || self.rtc_pads & (1 << pin) != 0 { return None; }
++        if let Some((up, down)) = self.rtc_pulls[pin] { return if up { Some(true) } else if down { Some(false) } else { None }; }
+         let cfg = self.mux(pin);
+         if cfg & (1 << 8) != 0 { Some(true) } else if cfg & (1 << 7) != 0 { Some(false) } else { None }
+     }
+@@ -877,6 +885,10 @@ pub struct Peripherals {
+     pub spi_exec: bool,
+     /// Either MCPWM group has its clock (DPORT PERIP_CLK_EN), so `tick` looks at them.
+     mcpwm_on: bool,
++    /// A circuit outside looks at the pins
++    pub outside: bool,
++    /// PWM changed by itself, and the board has not heard it
++    pub pads_stale: bool,
+     /// Either legacy FRC timer is enabled (`FRC_ENABLE`), so `tick` and `cycles_until_timer` look at `frc`.
+     frc_on: bool,
+     clock: ClockTree<1>,
+@@ -982,7 +994,7 @@ impl Peripherals {
+             timg: [ClassicTimer::new(0), ClassicTimer::new(1)],
+             i2c: [esp_periph::i2c::I2c::new_classic(), esp_periph::i2c::I2c::new_classic()],
+             misc: Misc::new(),
+-            spi_exec: false, mcpwm_on: false, frc_on: false,
++            spi_exec: false, mcpwm_on: false, outside: false, pads_stale: false, frc_on: false,
+             clock: Self::new_clock(),
+             apb_phase: 0,
+             aes: ClassicAes::new(),
+@@ -1002,6 +1014,12 @@ impl Peripherals {
+     pub fn uart_route(&self, port: usize) -> esp_soc::uart::UartRoute {
+         esp_soc::uart::UartPins::ESP32.route(port, &self.gpio.gpio, &self.gpio.route_mux, self.uart[port].classic_baud())
+     }
++    /// The pins that give the sound of this I2S port, 8 bits each from the lowest: data, bit clock, word clock; 255 for none.
++    /// gpio_sig_map.h: I2S0O_DATA_OUT23_IDX 163, I2S1O_DATA_OUT23_IDX 189, BCK_OUT 23 and 24, WS_OUT 25 and 26.
++    pub fn i2s_pins(&self, port: usize) -> u32 {
++        [[163, 189][port], 23 + port as u32, 25 + port as u32].into_iter().enumerate().fold(0, |all, (i, signal)|
++            all | (0..34u32).find(|&pin| self.gpio.gpio.func_out_sel[pin as usize] & 0x1ff == signal).unwrap_or(255) << (8 * i))
++    }
+     pub fn uart_pin_input(&mut self, input: &esp_soc::uart::UartInput) {
+         let routes = std::array::from_fn::<_, 3, _>(|port| self.uart_route(port));
+         // Same routing as esp_soc::uart::uart_pin_input, through ClassicUart::wire_input so pin-driven bytes are also
+@@ -1070,6 +1088,7 @@ impl Peripherals {
+                 let old = self.gpio.driven_levels();
+                 mmio::write32(self, addr, v);
+                 self.gpio.rtc_pads = self.adc.rtc_pad_mask();
++                for (pin, up, down) in self.adc.rtc_pulls(addr & 0xff) { self.gpio.rtc_pulls[pin as usize] = Some((up, down)); self.gpio.sync_pull(pin as usize); }
+                 self.gpio.refresh_level_status();
+                 self.gpio.note_driven(old);
+                 return;
+@@ -1163,6 +1182,8 @@ impl Peripherals {
+     pub fn tick(&mut self, cycles: u64) -> bool {
+         let gpio_before = self.gpio.raw_status();
+         let mut irq_changed = Dispatch::tick(self, cycles);
++        // RTC_CNTL_TOUCH_INT, bit 6 (rtc_cntl_reg.h)
++        if self.adc.touch_due(cycles) { let raw = self.rtc.0.ram.read(0x44); self.rtc.0.ram.write(0x44, raw | 1 << 6); irq_changed = true; }
+         let phase = self.apb_phase + cycles * (6 / self.apb_divider());
+         self.apb_phase = phase % 6;
+         let ticks = phase / 6;
+@@ -1284,6 +1305,7 @@ impl Peripherals {
+     #[inline]
+     fn sync_ledc_outputs(&mut self) {
+         let mut dirty = self.ledc.take_signal_updates();
++        if dirty != 0 { self.pads_stale = self.outside; }
+         while dirty != 0 {
+             let channel = dirty.trailing_zeros() as usize;
+             dirty &= dirty - 1;
+@@ -1304,7 +1326,7 @@ impl Peripherals {
+         }
+         let matrix = self.gpio.gpio.func_out_sel[pin];
+         let Some(mut pwm) = self.ledc.pwm((matrix & 0x1ff) as usize) else {
+-            return self.mcpwm.iter().find_map(|m| m.output(&self.gpio.gpio, pin as u8));
++            return self.mcpwm.iter().find_map(|m| if self.outside { m.wave(&self.gpio.gpio, pin as u8) } else { m.output(&self.gpio.gpio, pin as u8) });
+         };
+         if matrix & (1 << 9) != 0 {
+             pwm.1 = 65535 - pwm.1;
+diff --git a/esp32/src/sleep.rs b/esp32/src/sleep.rs
+index c3822e3..8e038eb 100644
+--- a/esp32/src/sleep.rs
++++ b/esp32/src/sleep.rs
+@@ -8,7 +8,12 @@ impl SocBus {
+     pub(crate) fn enter_deep_sleep(&mut self) {
+         let rtc = &self.periph.rtc.0.ram;
+         if rtc.read(0x84) & (1 << 31) == 0 {
+-            return; // DIG_PWC.DG_WRAP_PD_EN: light sleep is not modeled.
++            // DIG_PWC.DG_WRAP_PD_EN is clear: light sleep. Everything keeps its state.
++            self.light_sleep = true;
++            self.irq_dirty = true;
++            self.ext0_wake();
++            self.timer_wake();
++            return;
+         }
+         // PWC: SLOWMEM PD_EN/FORCE_PU/FORCE_PD = 17/16/15;
+         // FASTMEM = 14/13/12 (rtc_cntl_reg.h:1153-1188).
+@@ -46,23 +51,60 @@ impl SocBus {
+     /// `idle_skip_limit` keeps `IDLE_CHUNK` while `deep_sleep` is set (EX274). Dropping that guard
+     /// needs the timer in `next_deadline` first.
+     pub(crate) fn timer_wake(&mut self) {
+-        if self.deep_sleep && self.periph.rtc.sleep_ticks_left() == Some(0) { self.wake(1 << 3); }
++        if (self.deep_sleep || self.light_sleep) && self.periph.rtc.sleep_ticks_left() == Some(0) { self.wake(1 << 3); }
++        // soc/rtc.h RTC_TOUCH_TRIG_EN bit 8
++        if (self.deep_sleep || self.light_sleep) && self.periph.rtc.0.ram.read(0x34) & (1 << (11 + 8)) != 0 && self.periph.rtc.0.ram.read(0x44) & (1 << 6) != 0 { self.wake(1 << 8); }
+     }
+ 
+     fn wake(&mut self, cause: u32) {
+         let rtc = &mut self.periph.rtc.0;
+         rtc.ram.write(0x34, (rtc.ram.read(0x34) & !0x7ff) | cause);
+         rtc.ram.write(0x18, rtc.ram.read(0x18) & !(1 << 31));
++        if self.light_sleep {
++            // RTC_CNTL_SLP_WAKEUP_INT_RAW, which the IDF waits for
++            rtc.ram.write(0x44, rtc.ram.read(0x44) | 1);
++            self.light_sleep = false;
++            self.light_woke.set(true);
++            self.irq_dirty = true;
++            return;
++        }
+         rtc.reset_cause = 5; // esp_rom/esp32/include/esp32/rom/rtc.h DEEPSLEEP_RESET
+         rtc.sw_reset = true;
+         self.irq_dirty = true;
+     }
+ 
++    /// EXT1: several RTC pins at once. IDF v5.5.4 rtc_cntl_reg.h: EXT_WAKEUP1 0xcc SEL [17:0], STATUS 0xd0; EXT_WAKEUP_CONF 0x60 EXT_WAKEUP1_LV
++    /// bit 31 (0: all of them low, 1: any of them high); soc/rtc.h RTC_EXT1_TRIG_EN bit 1. The bits are RTC pin numbers.
++    fn ext1_wake(&mut self) -> bool {
++        let rtc = &self.periph.rtc.0.ram;
++        let chosen = rtc.read(0xcc) & 0x3ffff;
++        if rtc.read(0x34) & (1 << (11 + 1)) == 0 || chosen == 0 { return false; }
++        let high = (0..18).filter(|&i| chosen & (1 << i) != 0 && crate::adc::rtc_pin(i).is_some_and(|pin| self.periph.gpio.gpio.input & (1 << pin) != 0)).fold(0u32, |all, i| all | 1 << i);
++        let status = if rtc.read(0x60) & (1 << 31) != 0 { high } else if high == 0 { chosen } else { 0 };
++        if status == 0 { return false; }
++        self.periph.rtc.0.ram.write(0xd0, status);
++        self.wake(1 << 1);
++        true
++    }
++
++    /// GPIO wakeup, light sleep only: GPIO_PINn_REG WAKEUP_ENABLE bit 10 with INT_TYPE [9:7] 4 (low) or 5 (high). soc/rtc.h RTC_GPIO_TRIG_EN bit 2.
++    fn gpio_wake(&mut self) -> bool {
++        if self.periph.rtc.0.ram.read(0x34) & (1 << (11 + 2)) == 0 { return false; }
++        for pin in 0..40u32 {
++            let conf = esp_periph::Device::read(&mut self.periph.gpio, 0x88 + 4 * pin);
++            if conf & (1 << 10) == 0 { continue; }
++            let high = self.periph.gpio.gpio.input & (1 << pin) != 0;
++            if matches!((conf >> 7 & 7, high), (4, false) | (5, true)) { self.wake(1 << 2); return true; }
++        }
++        false
++    }
++
+     /// Called only on entry and GPIO input changes, never from tick/dispatch.
+     pub(crate) fn ext0_wake(&mut self) {
+-        if !self.deep_sleep {
++        if !self.deep_sleep && !self.light_sleep {
+             return;
+         }
++        if self.ext1_wake() || self.light_sleep && self.gpio_wake() { return; }
+         let rtc = &mut self.periph.rtc.0;
+         // WAKEUP_ENA[22:11], EXT0 trigger bit 0; WAKEUP_CAUSE[10:0].
+         // rtc_cntl_reg.h:505-529; soc/rtc.h RTC_EXT0_TRIG_EN.
+diff --git a/esp32/src/soc.rs b/esp32/src/soc.rs
+index 20cf5fa..4e63337 100644
+--- a/esp32/src/soc.rs
++++ b/esp32/src/soc.rs
+@@ -55,6 +55,8 @@ impl Soc for Esp32 {
+         bus.periph.all_cpu_lines(out);
+     }
+     fn peripheral_event(bus: &SocBus, cores: &mut [Cpu]) {
++        if bus.light_woke.take() { for core in cores.iter_mut() { core.waiting = false; } }
++        if bus.light_sleep { for core in cores.iter_mut() { core.waiting = true; } }
+         if bus.deep_sleep {
+             // The digital domain loses CPU state; park its snapshots using the existing
+             // idle path. Only an RTC wake/system reset may release them, never a digital
+@@ -145,7 +147,7 @@ impl esp_soc::SocBus for SocBus {
+     /// the chunk while they run. `cycles_until_timer` saturates at `u32::MAX` bus cycles and reads
+     /// that as no timer, so the skip stays below it.
+     fn idle_skip_limit(&self) -> u64 {
+-        if self.deep_sleep || self.periph.untimed_activity() { return 0; }
++        if self.deep_sleep || self.light_sleep || self.periph.untimed_activity() { return 0; }
+         self.cpu_cycles_for_bus(u64::from(u32::MAX >> 1))
+     }
+     fn irq_dirty(&mut self) -> &mut bool {
+@@ -183,6 +185,7 @@ impl esp_soc::SocBus for SocBus {
+     }
+     fn reboot(&mut self, mac: [u8; 6]) -> u32 {
+         self.deep_sleep = false;
++        self.light_sleep = false;
+         self.pif_zero_reads = 0;
+         self.reset_psram();
+         self.ble.restore_flash(&mut self.flash);
+@@ -190,6 +193,7 @@ impl esp_soc::SocBus for SocBus {
+         let cause = self.periph.rtc.0.reset_cause;
+         let mut old = std::mem::replace(&mut self.periph, Peripherals::new(mac));
+         for port in 0..2 { self.periph.i2s[port].inner.keep_rx_input(&mut old.i2s[port].inner); }
++        self.periph.outside = old.outside;
+         self.periph.restore_rtc_analog(old.adc);
+         self.periph.gpio.restore_inputs(&old.gpio);
+         self.periph.spi0.0.jedec = old.spi0.0.jedec;
+@@ -328,7 +332,6 @@ impl esp_soc::SocBus for SocBus {
+     }
+     fn set_flash_size(&mut self, bytes: usize) {
+         self.flash = vec![0xff; bytes];
+-        #[cfg(not(target_arch = "wasm32"))]
+         self.publish_flash();
+         let cap = bytes.trailing_zeros() as u8;
+         self.periph.spi0.0.jedec[2] = cap;
+diff --git a/xtensa-lx7/src/block.rs b/xtensa-lx7/src/block.rs
+index cf39923..a6dba88 100644
+--- a/xtensa-lx7/src/block.rs
++++ b/xtensa-lx7/src/block.rs
+@@ -76,7 +76,7 @@ pub(crate) fn tail_hints(cpu: &mut Cpu, head: u32, k: u32) {
+     cpu.blocks.alias_pc = pc;
+     cpu.blocks.alias_head = (pc, head);
+     // alias-s1: name the decoded resume too, so the next lookup neither misses nor aliases.
+-    if !cpu.price_control && cpu.boundary_bloom & pc_bit(pc) == 0 { cpu.blocks.name_resume(head, k, pc); }
++    if !cpu.price_control && !cpu.stops_at(pc) { cpu.blocks.name_resume(head, k, pc); }
+ }
+ /// memo-s2: the lookup hints a memo'd exit left unwritten, for the dispatch that declined the memo
+ /// (only a dispatch at the memo's PC reads them). `.4`: a copy cut's chunk head, a chunk-head exit's
+@@ -401,7 +401,7 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
+     let (mut pc, mut n, mut last) = (pc0, 0u16, pc0);
+     loop {
+         let i = decode(pc, bytes);
+-        if n > 0 && (must_start_block(&i) || cpu.boundary_bloom & pc_bit(pc) != 0) { break; }
++        if n > 0 && (must_start_block(&i) || cpu.stops_at(pc)) { break; }
+         cpu.blocks.arena.push(BlockInsn { insn: i, max_ar: max_ar(&i), straddle: cpu.price_control && crate::exec::static_target(&i).is_some_and(|t| crate::exec::straddles(bus, t)), off: 0 });
+         n += 1; last = pc;
+         pc = pc.wrapping_add(i.len as u32);
+@@ -626,7 +626,7 @@ fn find_block<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(u32, u32, u32), Tra
+             if e.pc == pc && BlockCache::valid(e, bus.page_versions()) { (ei as u32, e.start, e.start + e.n as u32) }
+             else if let Some(hit) = (VICTIMS != 0).then(|| victim_lookup(cpu, bus.page_versions(), pc)).flatten() { hit }
+             else if let Some(hit) = (ALIAS && cpu.blocks.alias_pc == pc && !cpu.price_control && !cpu.blocks.observed
+-                && cpu.boundary_bloom & pc_bit(pc) == 0).then(|| alias_lookup(cpu, bus.page_versions(), pc).or_else(|| head_lookup(cpu, bus, pc))).flatten() { hit }
++                && !cpu.stops_at(pc)).then(|| alias_lookup(cpu, bus.page_versions(), pc).or_else(|| head_lookup(cpu, bus, pc))).flatten() { hit }
+             else { let (ei, s, n) = build(cpu, bus, pc)?; (ei, s, s + n as u32) }
+         }
+     })
+@@ -887,7 +887,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
+         && cpu.blocks.entries[ei as usize].bridge.wrapping_sub(1) < BRIDGE_CLASS
+         && k - done == cpu.blocks.entries[ei as usize].start
+         // like EX153, a dispatch at a probed PC stays one block long
+-        && !bus.block_break() && cpu.boundary_bloom & (pc_bit(cpu.pc) | pc_bit(cpu.blocks.entries[ei as usize].pc)) == 0
++        && !bus.block_break() && !cpu.stops_at(cpu.pc) && !cpu.stops_at(cpu.blocks.entries[ei as usize].pc)
+     {
+         let nei = BlockCache::index(cpu.pc);
+         let next = &cpu.blocks.entries[nei];
+diff --git a/xtensa-lx7/src/core.rs b/xtensa-lx7/src/core.rs
+index a3809ef..5f40de0 100644
+--- a/xtensa-lx7/src/core.rs
++++ b/xtensa-lx7/src/core.rs
+@@ -38,10 +38,14 @@ impl emu_core::Core for Cpu {
+         self.timer_wake(armed)
+     }
+     fn step<B: Bus>(&mut self, bus: &mut B) -> StepOutcome { crate::exec::step_outcome(self, bus) }
+-    fn run<B: Bus>(&mut self, bus: &mut B, budget: u32) -> (u32, Option<Trap>) { crate::block::run_block(self, bus, budget) }
++    fn run<B: Bus>(&mut self, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
++        if self.below_stack() { return (1, Some(self.raise_debug(DBREAK1))); }
++        crate::block::run_block(self, bus, budget)
++    }
+     #[cfg(target_arch = "wasm32")]
+     fn run_prepared<B: Bus>(&mut self, bus: &mut B, budget: u32) -> Option<(u32, Option<Trap>)> { crate::block::run_memo(self, bus, budget) }
+     fn set_boundaries(&mut self, bloom: u64) { if self.boundary_bloom != bloom { self.blocks.flush(); self.boundary_bloom = bloom; } }
++    fn set_marks(&mut self, pcs: &[u32]) { if self.marks.set(pcs.to_vec()) { self.blocks.flush(); } }
+     fn set_block_observation(&mut self, enabled: bool) { self.blocks.observed = enabled; }
+     fn flush_caches(&mut self) { self.blocks.flush(); }
+     fn set_jit(&mut self, on: bool) { self.blocks.jit_enabled = on; }
+@@ -95,10 +99,21 @@ impl emu_core::Core for Cpu {
+     fn return_address<B: emu_core::Bus>(&self, bus: &mut B) -> u32 { (self.get_ar(self.frame_base(bus)) & 0x3fff_ffff) | (self.pc & 0xc000_0000) }
+ }
+ 
++/// DEBUGCAUSE: a data watchpoint, number 1
++const DBREAK1: u32 = 1 << 2 | 1 << 8;
++/// How far below its watchpoint a stack pointer still belongs to that stack
++const BELOW: u32 = 1024;
++
+ /// INTENABLE/INTERRUPT bits of the three CCOMPARE lines.
+ const TIMER_LINES: u32 = (1 << TIMER_INTERRUPT[0]) | (1 << TIMER_INTERRUPT[1]) | (1 << TIMER_INTERRUPT[2]);
+ 
+ impl Cpu {
++    /// FreeRTOS keeps data watchpoint 1 on the last 32 bytes of the stack of the running task. Stores are not watched here: the stack
++    /// pointer is, once in each stretch of instructions.
++    #[inline(always)]
++    fn below_stack(&self) -> bool {
++        self.dbreakc[1] >> 31 != 0 && self.get_ar(1).wrapping_sub(self.dbreaka[1].wrapping_sub(BELOW)) < BELOW + 32 && !self.excm() && self.intlevel() == 0
++    }
+     /// Cycles until the nearest CCOMPARE match among `armed` (enabled, not yet raised timer lines)
+     /// that PS.INTLEVEL/EXCM does not mask.
+     #[inline(never)]
+diff --git a/xtensa-lx7/src/exec.rs b/xtensa-lx7/src/exec.rs
+index 78a629b..8916fb5 100644
+--- a/xtensa-lx7/src/exec.rs
++++ b/xtensa-lx7/src/exec.rs
+@@ -32,7 +32,7 @@ impl Cpu {
+     pub fn raise_mem(&mut self, cause: u32, vaddr: u32) -> Trap { self.excvaddr = vaddr; self.raise(cause) }
+ 
+     /// Debug exception (BREAK, ICOUNT, IBREAK...). Level 6 on the S3.
+-    fn raise_debug(&mut self, debugcause: u32) -> Trap {
++    pub(crate) fn raise_debug(&mut self, debugcause: u32) -> Trap {
+         self.debugcause = debugcause;
+         self.epc[6] = self.pc;
+         self.eps[6] = self.ps;
+diff --git a/xtensa-lx7/src/jit/wasm.rs b/xtensa-lx7/src/jit/wasm.rs
+index d81d1f5..62c83dd 100644
+--- a/xtensa-lx7/src/jit/wasm.rs
++++ b/xtensa-lx7/src/jit/wasm.rs
+@@ -112,7 +112,8 @@ impl RegionStats {
+ pub static CENSUS: [std::sync::atomic::AtomicU64; 8] = [const { std::sync::atomic::AtomicU64::new(0) }; 8];
+ #[inline(always)]
+ fn census(i: usize, n: u64) { if cfg!(feature = "wasm-cpu-profile") { CENSUS[i].fetch_add(n, std::sync::atomic::Ordering::Relaxed); } }
+-const HOT: u32 = 32;
++/// Making a piece costs about 0.1 ms. Banao runs many short programs, where most code never runs often enough to earn that back.
++const HOT: u32 = 4000;
+ /// EX138: emit control-flow prices into code generated from now on.
+ pub static PRICED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ /// Emit the inline data-cache probe into code generated from now on (a `cache-inline` build that
+@@ -535,7 +536,7 @@ extern "C" fn h_overflow(cpu: *mut Cpu, max_ar: u32, pc: u32) -> u32 {
+ pub fn loop_len<B: Bus>(cc: &CodeCache, code: u32, cpu: &Cpu, bus: &mut B) -> Option<(usize, [u32; 2])> {
+     let r = &cc.recs[code as usize];
+     if cpu.lcount == 0 || cpu.lbeg != r.pc || cpu.blocks.observed
+-        || cpu.boundary_bloom & emu_core::core::pc_bit(r.pc) != 0 {
++        || cpu.stops_at(r.pc) {
+         return None;
+     }
+     // shell-s1: the answer depends only on LEND and this block's immutable instructions.
+@@ -603,7 +604,7 @@ pub unsafe fn run<B: Bus>(
+     decorate!(bus, h);
+     let (tlb, versions) = tables(fm);
+     // A dispatch at a probed PC stays one block long, as the differential suite requires.
+-    let chain = cpu.boundary_bloom & emu_core::core::pc_bit(cpu.pc) == 0;
++    let chain = !cpu.stops_at(cpu.pc);
+     let mut result = unsafe { run_inner(cc, code, cpu, bus, h, budget, entry, tlb, versions) };
+     if chain { result = unsafe { chain_on(cc, cpu, bus, h, budget, result, tlb, versions) }; }
+     #[cfg(feature = "wasm-jit-profile")]
+@@ -639,7 +640,7 @@ unsafe fn chain_on<B: Bus>(cc: &CodeCache, cpu: &mut Cpu, bus: &mut B, h: &Helpe
+         if (exit != CODE_END && exit != CODE_LEFT) || sofar >= budget || cpu.blocks.observed
+             || cpu.jit_helped { break; }
+         let pc = cpu.pc;
+-        if cpu.boundary_bloom & emu_core::core::pc_bit(pc) != 0 { break; }
++        if cpu.stops_at(pc) { break; }
+         let Some((ei, next)) = cpu.blocks.chain_target(pc, bus.page_versions()) else {
+             // EX171: a tiny block the emitter does not admit is interpreted right here when it is
+             // pure register/branch work, instead of ending the chain and costing two dispatches.
+@@ -686,7 +687,7 @@ pub unsafe fn resume<B: Bus>(cc: &CodeCache, cpu: &mut Cpu, bus: &mut B, h: &Hel
+     // lane-s1l: a chunk head admits an active loop of the region's own, as the slow path does.
+     // loop-s1: a copy admits its chunk's own loop, as the Hot path does; these facts are that
+     // chunk's exactly when the copy is theirs.
+-    if !live || hot.fepoch != bus.stable_pages().2 || cpu.boundary_bloom & hot.bloom != 0
++    if !live || hot.fepoch != bus.stable_pages().2 || !cpu.clear_of(hot.bloom)
+         || (cpu.lcount != 0 && cpu.lend.wrapping_sub(hot.lo) <= hot.span && !if param >> 16 == 0 {
+             // SAFETY: the epoch proves the owning region, and so this vector, is live.
+             unsafe { std::slice::from_raw_parts(hot.loops, hot.nloops as usize) }.contains(&(cpu.lend, cpu.lbeg))
+@@ -803,7 +804,7 @@ unsafe fn run_inner<B: Bus>(
+             // EX168 s1: `fits` false with current pages is a proven rejection: while the epoch holds,
+             // the slow lookup below selects this same live chunk and fails the same budget/bloom test.
+             // inner-s1: one bloom test for both the credit and the resume admission.
+-            let clear = cpu.boundary_bloom & hot.bloom == 0;
++            let clear = cpu.clear_of(hot.bloom);
+             let fits = budget >= hot.len && clear;
+             // loop-s1: the chunk's own region loop active is as good as none: its LEND ends a chunk,
+             // where the region takes the backedge itself.
+@@ -954,7 +955,7 @@ unsafe fn run_inner<B: Bus>(
+                 }
+                 if entry == 0
+                     && budget >= r.lens[k as usize]
+-                    && cpu.boundary_bloom & r.bloom == 0
++                    && cpu.clear_of(r.bloom)
+                     && (cpu.lcount == 0
+                         || cpu.lend.wrapping_sub(r.lo) > r.hi.wrapping_sub(r.lo)
+                         || r.loops.contains(&(cpu.lend, cpu.lbeg)))
+diff --git a/xtensa-lx7/src/jit/wasm_region.rs b/xtensa-lx7/src/jit/wasm_region.rs
+index 6332da1..98029c3 100644
+--- a/xtensa-lx7/src/jit/wasm_region.rs
++++ b/xtensa-lx7/src/jit/wasm_region.rs
+@@ -151,7 +151,7 @@ fn chunk<B: Bus>(cpu: &Cpu, bus: &mut B, head: u32, pc0: u32, fast: bool, room:
+         let Ok(bytes) = bus.fetch(pc) else { break };
+         let i = decode(pc, bytes);
+         if i.len == 0 || !(supported_insn(&i, fast) || terminal(i.op)) { break }
+-        if pc != head && (must_start_block(&i) || cpu.boundary_bloom & pc_bit(pc) != 0) { break }
++        if pc != head && (must_start_block(&i) || cpu.stops_at(pc)) { break }
+         v.push(BlockInsn { insn: i, max_ar: max_ar(&i), straddle: cpu.price_control && crate::exec::static_target(&i).is_some_and(|t| crate::exec::straddles(bus, t)), off: v.len() as u32 });
+         // Includes the head: an internal backedge to it would skip a probe there.
+         *bloom |= pc_bit(pc);
+@@ -208,7 +208,7 @@ fn leaf<B: Bus>(cpu: &Cpu, bus: &mut B, fast: bool, target: u32, leaves: &mut Ve
+     loop {
+         if v.len() == LEAF_INSNS { return None }
+         let i = decode(pc, bus.fetch(pc).ok()?);
+-        if i.len == 0 || must_start_block(&i) || cpu.boundary_bloom & pc_bit(pc) != 0 { return None }
++        if i.len == 0 || must_start_block(&i) || cpu.stops_at(pc) { return None }
+         let (mut link, mut next) = (0, pc.wrapping_add(i.len as u32));
+         let e = i.gpr_effects();
+         let (t, w) = (e.touched() as u32, (e.writes | e.conditional_writes | e.unclassified) as u32);
+@@ -308,6 +308,7 @@ fn split_at_loop_ends(chunks: &mut Vec<Chunk>, loops: &[(u32, u32)]) {
+ /// `block` is the head block's own decode: the chunk found in memory must agree with it,
+ /// which is always so for a validated entry and never for a synthetic test block.
+ pub(in crate::jit) fn form<B: Bus>(cpu: &Cpu, bus: &mut B, head: u32, block: &[BlockInsn], fast: bool) -> Option<Formed> {
++    if !cpu.marks.is_empty() && cpu.stops_at(head) { return None }
+     let mut bloom = 0u64;
+     let first = chunk(cpu, bus, head, head, fast, MAX_INSNS, &mut bloom)?;
+     let n = first.len().min(block.len());
+diff --git a/xtensa-lx7/src/state.rs b/xtensa-lx7/src/state.rs
+index 1eef294..0c7134f 100644
+--- a/xtensa-lx7/src/state.rs
++++ b/xtensa-lx7/src/state.rs
+@@ -153,6 +153,7 @@ pub struct Cpu {
+     pub blocks: crate::block::BlockCache,
+     /// pcs that must start a block (the machine's stubs and probes), as a bloom over `block::pc_bit`
+     pub boundary_bloom: u64,
++    pub marks: emu_core::core::Marks,
+     /// trap raised inside native code, handed back to `block::run_block`
+     pub jit_trap: Option<crate::exec::Trap>,
+     /// A helper ran in this CPU's current WASM wrapper call, requiring redispatch.
+@@ -225,7 +226,7 @@ impl Cpu {
+             icache: vec![crate::decode::CacheEntry::EMPTY; crate::decode::ICACHE_SIZE],
+             #[cfg(target_arch = "wasm32")]
+             jit_helped: false,
+-            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(),
++            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, marks: Default::default(), jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(),
+             #[cfg(target_arch = "wasm32")]
+             fetch_ring: [[0; 2]; 64],
+             #[cfg(target_arch = "wasm32")]
+@@ -276,3 +277,12 @@ impl Cpu {
+     /// Register offset of the frame a pending `callN` set up: 4·CALLINC, the rotation its `entry` will apply.
+     pub fn call_window(&self) -> u8 { (self.callinc() * 4) as u8 }
+ }
++
++impl Cpu {
++    /// The machine wants to look before the instruction at `pc`
++    #[inline(always)]
++    pub fn stops_at(&self, pc: u32) -> bool { self.boundary_bloom & emu_core::core::pc_bit(pc) != 0 && (self.marks.is_empty() || self.marks.has(pc)) }
++    /// Whether a region over these places may run: with exact marks, none is ever made over one of them
++    #[inline(always)]
++    pub fn clear_of(&self, bloom: u64) -> bool { !self.marks.is_empty() || self.boundary_bloom & bloom == 0 }
++}

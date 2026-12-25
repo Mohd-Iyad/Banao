@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals'
 import { say, tip } from '../app/bridge'
 import { edit, project } from '../app/store'
+import { putLibrary } from '../libraries/add'
 import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
 import { current, readOnly, saveNow, saveProblem, showFile, snapshot } from './store'
@@ -81,6 +82,7 @@ export async function openText(text: string, at: Spot, evenIfNotSaved = false): 
   return true
 }
 async function openBlob(file: File, at: Spot) {
+  if (/\.zip$/i.test(file.name) && document.querySelector('.stage')) return tell((await putLibrary(file)).say, at)
   if (file.size > LIMITS.bytes) return tell(TOO_BIG, at)
   if (/\.(ino|cpp|c|h)$/i.test(file.name)) return tell('This is only code, not a whole project. Open it with a text program, then copy the code into the code box.', at)
   let text: string

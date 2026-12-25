@@ -5,6 +5,7 @@
 // Changed for Banao on 23 December 2026: compile() also returns the linked ELF file, for its line numbers.
 // Changed again the same day: the boards esp32 and esp8266 (Banao's stand-in chip), headers beside the sketch can be
 // included with < >, and `onStep` is told which step begins. The nano uses the core and library files made for the uno: it has the same chip.
+// Changed on 25 December 2026: `own` holds whole libraries that somebody added. They are built with the sketch, and their object files are kept.
 
 import { preprocessSketch, CTAGS_ARGS } from './preprocess.js'
 
@@ -117,13 +118,17 @@ const C_FLAGS = ['-g', '-Os', '-w', '-std=gnu11', '-ffunction-sections', '-fdata
 const enc = s => new TextEncoder().encode(s)
 const dec = b => new TextDecoder().decode(b)
 
+/** Object files of added libraries, by a short number of everything that goes into them, with the libraries they asked for */
+const ownBuilt = new Map(), OWN_KEPT = 200
+const sum = text => { let a = 5381, b = 52711; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 37) ^ c } return `${text.length}.${a >>> 0}.${b >>> 0}` }
+
 /**
  * Compiles an Arduino sketch like arduino-cli (same preprocessing, same flags, no LTO).
  * @param {string} board  key of BOARDS
  * @param {{files: {name: string, content: string}[], main?: string}} sketch  as module-station-flasher sends it
  * @returns {Promise<{hex: string, elf: Uint8Array, log: string, times: object}>}  throws CompileError(log)
  */
-export async function compile(board, { files, main, onStep = () => {} }) {
+export async function compile(board, { files, main, own = [], onStep = () => {} }) {
   const b = BOARDS[board]
   if (!b) throw new Error(`unknown board ${board}`)
   board = b.like ?? board
@@ -149,7 +154,8 @@ export async function compile(board, { files, main, onStep = () => {} }) {
     for (const [p, data] of Object.entries(await loadBundle(`libs/${f}.${board}.bin.gz`))) libFiles[p] = data
   }
   // a library's include folders, or the ones of this board's own copy (a platform's Wire, SPI, …)
-  const args = () => toolArgs(b, [...(files.some(f => f.name.endsWith('.h')) ? ['/s'] : []), ...found.flatMap(f => manifest.libs[f].incs?.[board] ?? manifest.libs[f].inc)])
+  const ownInc = own.flatMap(l => { const at = `/u/${l.name}/${l.root}`; return [at, ...(Object.keys(l.files).some(p => p.startsWith(`${l.root}utility/`)) ? [`${at}utility`] : [])] }).map(p => p.replace(/\/$/, ''))
+  const args = () => toolArgs(b, [...(files.some(f => f.name.endsWith('.h')) ? ['/s'] : []), ...ownInc, ...found.flatMap(f => manifest.libs[f].incs?.[board] ?? manifest.libs[f].inc)])
   const headers = () => Object.fromEntries(Object.entries(libFiles).filter(([p]) => p.startsWith('/lib/')))
   let log = ''
   const step = async (key, name, args, inputs, outputs) => {
@@ -162,24 +168,27 @@ export async function compile(board, { files, main, onStep = () => {} }) {
   }
   // headers and extra sources next to the sketch, each tagged with where it came from (sketchCopyAdditionalFiles)
   const extra = files.filter(f => !f.name.endsWith('.ino'))
-  const sketchDir = Object.fromEntries(extra.map(f => [`/s/${f.name}`, enc(`#line 1 "${dir}/${f.name}"\n` + f.content)]))
+  const ownFiles = own.flatMap(l => Object.entries(l.files).map(([p, text]) => [`/u/${l.name}/${p}`, `#line 1 "lib/${l.name}/${p}"\n` + text]))
+  const sketchDir = Object.fromEntries([...extra.map(f => [`/s/${f.name}`, enc(`#line 1 "${dir}/${f.name}"\n` + f.content)]), ...ownFiles.map(([p, text]) => [p, enc(text)])])
+  const ownSources = ownFiles.filter(([p]) => /\.(cpp|cc|cxx|c)$/i.test(p)), ownSum = ownSources.length ? sum([board, b.define, ...ownFiles.flat(), ...extra.flatMap(f => [f.name, f.content])].join('\n')) : ''
 
   // Library discovery like arduino-cli: preprocess (always as C++, -E -CC); when a header is missing,
   // add the library that provides it and try again.
-  const discover = async (name, text) => {
+  const discover = async (name, text, at = `/s/${name}`) => {
     for (;;) {
       const a = args(), t = performance.now()
-      const r = await run('cc1plus', ['-E', '-quiet', '-CC', ...a.inc, ...a.defs, `/s/${name}`, '-o', '/pre.cpp',
+      const r = await run('cc1plus', ['-E', '-quiet', '-CC', ...a.inc, ...a.defs, at, '-o', '/pre.cpp',
         ...a.mcu, `-mmcu=${b.arch}`, '-std=gnu++11', '-Wno-error=narrowing', '-w', '-w', '-fpermissive', '-fno-exceptions',
         '-ffunction-sections', '-fdata-sections', '-fno-threadsafe-statics', '-g', '-fworking-directory', '-Os',
         ...a.mcu, '-fno-rtti', '-fno-enforce-eh-specs', '-fno-exceptions'],
-        { ...sys, ...headers(), ...sketchDir, [`/s/${name}`]: enc(text) }, ['/pre.cpp'])
+        { ...sys, ...headers(), ...sketchDir, [at]: enc(text) }, ['/pre.cpp'])
       times.preprocess = (times.preprocess || 0) + Math.round(performance.now() - t)
       const missing = r.code !== 0 && /fatal error: (\S+): No such file or directory/.exec(r.log)?.[1]
       const lib = missing && manifest.headers[missing]
       // a library not there for this board (another platform's HID) stays a missing header, as in arduino-cli
       if (!lib || found.includes(lib) || manifest.libs[lib].missing?.includes(board)) return { code: r.code, log: r.log, out: r.out['/pre.cpp'] ? dec(r.out['/pre.cpp']) : '' }
-      await useLib(lib)
+      // Not here, and an added library asks for it: then the place where it asks says more
+      try { await useLib(lib) } catch (e) { throw /^lib\//m.test(r.log) && !(e instanceof CompileError) ? new CompileError(r.log) : e }
     }
   }
 
@@ -198,6 +207,12 @@ export async function compile(board, { files, main, onStep = () => {} }) {
   if (pre.error !== undefined) throw new CompileError(pre.error)
   for (const f of extra.filter(f => /\.(cpp|c)$/.test(f.name)).sort((x, y) => (x.name < y.name ? -1 : 1))) {
     const r = await discover(f.name, `#line 1 "${dir}/${f.name}"\n` + f.content)
+    if (r.code !== 0) throw new CompileError(r.log)
+  }
+  for (const [path, text] of ownSources) {
+    const kept = ownBuilt.get(ownSum + path)
+    if (kept) { for (const f of kept.libs) if (!found.includes(f)) await useLib(f); continue }
+    const r = await discover(path, text, path)
     if (r.code !== 0) throw new CompileError(r.log)
   }
   // then the libraries' own sources, in the order the libraries were found (precomputed per library)
@@ -219,6 +234,17 @@ export async function compile(board, { files, main, onStep = () => {} }) {
       { ...sys, ...headers(), ...sketchDir, [src]: enc(text) }, [asm])
     const as = await step('as', 'as', [`-mmcu=${b.arch}`, '-mno-skip-bug', '-o', obj, asm], { [asm]: cc.out[asm] }, [obj])
     objects[obj] = as.out[obj]
+  }
+  for (const [src, text] of ownSources) {
+    const asm = `${src}.s`, obj = `${src}.o`, key = ownSum + src, kept = ownBuilt.get(key)
+    if (kept) { objects[obj] = kept.obj; continue }
+    // There is no C compiler here, so files in C go through the one for C++ too
+    const cc = await step('cc1plus', 'cc1plus', ['-quiet', ...a.inc, ...a.defs, src, ...a.mcu, '-quiet', '-dumpbase', src.split('/').at(-1), `-mmcu=${b.arch}`, '-auxbase-strip', obj, ...CPP_FLAGS, '-o', asm],
+      { ...sys, ...headers(), ...sketchDir, [src]: enc(text) }, [asm])
+    const as = await step('as', 'as', [`-mmcu=${b.arch}`, '-mno-skip-bug', '-o', obj, asm], { [asm]: cc.out[asm] }, [obj])
+    objects[obj] = as.out[obj]
+    if (ownBuilt.size >= OWN_KEPT) ownBuilt.clear()
+    ownBuilt.set(key, { obj: as.out[obj], libs: [...found] })
   }
   onStep('join')
   // link order: sketch objects, each library's objects (discovery order), the variant's object, core

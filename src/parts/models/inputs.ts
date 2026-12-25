@@ -4,6 +4,17 @@ import { clamp, slow, watts } from './say'
 
 const OPEN = 1e9, CLOSED = 0.05
 
+/** Eight little switches in one case */
+export const dip: MakeModel = () => {
+  let kit: Kit, all: Branch<Resistor>[] = []; const PINS = [1, 2, 3, 4, 5, 6, 7, 8], set = () => all.forEach((r, i) => { r.dev.ohms = kit.control(`s${i + 1}`) ? CLOSED : OPEN })
+  return {
+    build(k) { kit = k; all = PINS.map(n => k.resistor(`${n}a`, `${n}b`, OPEN)); set() },
+    control() { set(); kit.touch() },
+    read: () => ({ ...Object.fromEntries(PINS.map(n => [`s${n}`, !!kit.control(`s${n}`)])), broken: false }),
+    main: () => all.reduce((a, b) => Math.abs(b.frameAmps) > Math.abs(a.frameAmps) ? b : a),
+  }
+}
+
 export const button: MakeModel = () => {
   let kit: Kit, r: Branch<Resistor>
   const set = () => { r.dev.ohms = kit.control('down') ? CLOSED : OPEN }

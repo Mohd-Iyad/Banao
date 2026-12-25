@@ -2,6 +2,7 @@
 import { refPos } from '../../model/geometry'
 import { type Part, type Project, type Pt, type PropValue, type Ref, ref, type Rot, splitRef, type Wire, type WireColor } from '../../model/types'
 import { PARTS } from '../../parts'
+import type { EspBoard } from '../../compiler/boards'
 import type { Check, CheckStep, Expect, Point, Step } from '../types'
 
 type Fix = Extract<Step, { kind: 'fix' }>
@@ -69,6 +70,12 @@ function route(p: Project, wires: Wire[]): [Wire, Pt[]][] {
     out.push([w, [[a[0], top - 1 - i * LANE], [x, top - 1 - i * LANE], [x, y], [b[0], y]]])
   })
   return out
+}
+
+/** The same, with an ESP board in place of the Uno. Its wires find their own way. */
+export function esp(type: EspBoard, title: string, code: string, parts: Part[], wires: W[]): Project {
+  const p = project(title, code, parts, wires.map(([a, b, color]): W => [a, b, color, []]))
+  return { ...p, parts: p.parts.map(x => x.id === 'uno' ? { id: 'esp', type, at: [4, 8], rot: 0 } : x) }
 }
 
 /** One wire for the student to add. The page points at both ends. */

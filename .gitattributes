@@ -2,6 +2,8 @@
 * text=auto eol=lf
 public/compiler/** -text
 public/programs/** -text
+public/esp/** -text
+*.pack binary
 *.glb binary
 *.woff2 binary
 *.png binary

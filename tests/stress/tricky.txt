@@ -64,7 +64,7 @@ volatile int done=0; void one(void*p){ int id=(int)(intptr_t)p; float x=id; for(
 void setup(){ Serial.begin(115200); for(int i=0;i<12;i++) if(xTaskCreate(one,"t",2048,(void*)(intptr_t)i,1,NULL)!=pdPASS) Serial.println("no room"); }
 void loop(){ if(millis()>1000){ Serial.print("done "); Serial.println(done); delay(5000);} }
 === timer-old-api | esp32 | 1.3
-> old 5
+! timerAlarm(timer, 200000, true, 0); for
 hw_timer_t *t=NULL; portMUX_TYPE mux=portMUX_INITIALIZER_UNLOCKED; volatile uint32_t n=0; void IRAM_ATTR onT(){ portENTER_CRITICAL_ISR(&mux); n++; portEXIT_CRITICAL_ISR(&mux); }
 void setup(){ Serial.begin(115200); t=timerBegin(0,80,true); timerAttachInterrupt(t,&onT,true); timerAlarmWrite(t,200000,true); timerAlarmEnable(t); delay(1100); Serial.printf("old %u\n",n); }
 void loop(){}

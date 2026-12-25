@@ -81,6 +81,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 
 .runbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; background: var(--desk); border-bottom: 1px solid var(--edge) }
 .runbar .run { min-width: 84px }
+.chip-note { width: 100%; margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--warn-t); color: var(--warn); font-size: 14px }
 .status { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.25; flex: 1; min-width: 0; font-variant-numeric: tabular-nums }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--control); flex: none }
 .status.live .dot { background: var(--live) }
@@ -100,6 +101,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 16px; 
 .codebox > .making.wrong { border-top-color: var(--bad) }
 @keyframes making-in { from { transform: translateY(100%) } }
 .making p { margin: 0; font-size: 14px }
+.making .making-more { margin: -6px 0 12px }
 .making .making-now { margin-bottom: 12px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums }
 .making.wrong .making-now { color: var(--bad) }
 .making-steps { display: flex; margin: 0; padding: 0; list-style: none }

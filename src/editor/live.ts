@@ -32,6 +32,8 @@ export const LEAST = 1e-4
 export const dotSpeed = (amps: number) => { const a = Math.abs(amps); return a < LEAST ? 0 : Math.sign(amps) * (10 + 20 * Math.min(4, Math.log10(a / LEAST))) }
 
 const NS = 'http://www.w3.org/2000/svg', GAP = 16
+/** Milliseconds between two steps of the dots, so about 30 a second. Each step paints the whole circuit again, which is hard work for a weak computer. */
+const REST = 30
 const made = (cls: string, d: string) => { const q = document.createElementNS(NS, 'path'); q.setAttribute('class', cls); q.setAttribute('d', d); return q }
 /** Wires with nearly the same speed move as one: so many units apart */
 const APART = 5
@@ -44,6 +46,7 @@ export function startLive(layer: SVGGElement) {
   const under = layer.appendChild(document.createElementNS(NS, 'g')), over = layer.appendChild(document.createElementNS(NS, 'g'))
   const drop = (speed: number) => { const f = groups.get(speed); f?.out.remove(); f?.dot.remove(); groups.delete(speed) }
   const tick = (now: number) => {
+    if (now - then < REST) { raf = requestAnimationFrame(tick); return }
     const dt = Math.min(0.1, (now - then) / 1000); then = now
     for (const [speed, f] of groups) { f.at = (f.at - speed * dt) % GAP; const at = f.at.toFixed(1); f.out.setAttribute('stroke-dashoffset', at); f.dot.setAttribute('stroke-dashoffset', at) }
     raf = groups.size && !still.matches ? requestAnimationFrame(tick) : 0

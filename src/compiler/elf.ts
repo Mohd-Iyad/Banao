@@ -1,5 +1,5 @@
 // Reads three things from the linked program: its bytes (HEX), how much memory it uses, and which line each address came from.
-import type { LineMap, Program } from './types.ts'
+import type { ChipMap, LineMap, Program } from './types.ts'
 
 /** Program bytes from Intel HEX text */
 export function readHex(hex: string): Uint8Array {
@@ -134,3 +134,29 @@ export function lineMap(sections: Map<string, Section>, lineCount: number): Line
 }
 /** The line running at a byte address */
 export function lineAt(map: LineMap, address: number) { let lo = 0, hi = map.length - 1, line = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (map[m][0] <= address) { line = map[m][1]; lo = m + 1 } else hi = m - 1 } return line }
+
+/** Functions of the ESP32 that Banao hears about when a program calls them. The ones after the first six let a safe page (https) work without
+ * keys, and any password fit the practice Wi-Fi. The next four save time while a program waits, then one makes the key of a Wi-Fi password at once, and the rest is Bluetooth serial: tools/esp32-chip/src/lib.rs, which counts on this order. */
+export const CALLS = ['_Z5setupv', 'delay', '__pinMode', '__analogRead', 'esp_wifi_start', 'heap_caps_alloc_failed', 'mbedtls_ssl_set_bio', 'mbedtls_ssl_handshake', 'mbedtls_ssl_get_verify_result',
+  'mbedtls_ssl_close_notify', 'mbedtls_ssl_write', 'mbedtls_ssl_read', 'mbedtls_ssl_get_bytes_avail', 'mbedtls_net_send', 'mbedtls_net_recv', 'lwip_recv', 'esp_wifi_set_config', 'delayMicroseconds', 'micros', 'millis', '__digitalRead', 'pbkdf2_sha1',
+  ...['5beginE6Stringbb', '9availableEv', '4readEv', '4peekEv', '5writeEh', '5writeEPKhj', '9hasClientEv', '9connectedEi', '3endEv', '10disconnectEv', '7isReadyEbi', '8isClosedEv', '6setPinEPKch', '7connectE6String'].map(n => `_ZN15BluetoothSerial${n}`)]
+/** Bluetooth LE: where the program hands over to the radio, for the simulated one. The order is that of `bluetooth` in tools/esp32-chip/src/lib.rs. */
+const BLE = ['esp_bt_controller_init', 'xTaskCreatePinnedToCore', 'vTaskDelay', '_bt_controller_bss_start', '_bt_controller_bss_end', 'esp_bt_controller_enable', 'esp_vhci_host_register_callback', 'esp_vhci_host_check_send_available', 'esp_vhci_host_send_packet', 'esp_bt_controller_get_status',
+  'esp_bt_controller_rom_mem_release', 'esp_bt_controller_disable', 'esp_bt_controller_deinit', 'esp_bt_controller_mem_release', 'esp_bt_mem_release', 'esp_ble_tx_power_get', 'esp_ble_tx_power_set']
+/** The same for the ESP8266, in the order of tools/esp8266-chip/banao.c: waiting, pins, the two-wire bus and measuring; searching for networks; a safe page without
+ * keys; asking for memory. The rest is where the program hands over to its Wi-Fi: the order of `names` in the emulator's net.c. */
+export const CALLS_8266 = ['setup', 'delay', '__pinMode', '__analogRead', 'twi_init', 'twi_writeTo', 'twi_readFrom', 'system_adc_read', 'system_adc_read_fast', 'delayMicroseconds', 'micros', 'millis', '__digitalRead', 'loop', 'wifi_station_scan',
+  'br_ssl_engine_set_buffers_bidi', 'br_ssl_client_reset', 'br_ssl_engine_current_state', 'br_ssl_engine_flush', 'br_ssl_engine_sendapp_buf', 'br_ssl_engine_sendapp_ack', 'br_ssl_engine_sendrec_buf', 'br_ssl_engine_sendrec_ack',
+  'br_ssl_engine_recvrec_buf', 'br_ssl_engine_recvrec_ack', 'br_ssl_engine_recvapp_buf', 'br_ssl_engine_recvapp_ack', 'malloc', 'realloc', 'system_deep_sleep', 'system_deep_sleep_instant', 'system_deep_sleep_local_2',
+  'glue2esp_linkoutput', 'esp2glue_alloc_for_recv', 'esp2glue_ethernet_input', 'esp2glue_pbuf_freed', 'esp2glue_netif_update', 'esp2glue_netif_set_up1down0', 'esp2glue_dhcp_start', 'esp2glue_dhcp_stop', 'glue2esp_ifupdown', 'esp2glue_lwip_init',
+  'wifi_station_connect', 'wifi_station_disconnect', 'wifi_station_get_connect_status', 'wifi_get_ip_info', 'wifi_set_ip_info', 'wifi_set_event_handler_cb', 'wifi_station_dhcpc_start', 'wifi_station_dhcpc_stop', 'wifi_station_dhcpc_status',
+  'wifi_station_get_rssi', 'wifi_get_macaddr', 'wifi_station_get_config', 'wifi_station_set_config', 'wifi_station_set_config_current', 'wifi_get_channel', 'wifi_set_opmode', 'wifi_set_opmode_current', 'wifi_get_opmode']
+/** For the simulated ESP32 or ESP8266: the lines, and where some functions begin. 0: the program does not have it. */
+export function chipMap(elf: Uint8Array, lineCount: number, names = CALLS): ChipMap {
+  const s = readSections(elf), t = s.get('.symtab')!.data, all = s.get('.strtab')!.data, v = new DataView(t.buffer, t.byteOffset, t.byteLength), at = new Map<string, number>(), ble = new Map<string, number>(); let first = 0
+  for (let p = 0; p + 16 <= t.length; p += 16) {
+    const name = text(all, v.getUint32(p, true)), to = v.getUint32(p + 4, true); if ((t[p + 12] & 15) === 2) at.set(name, to)
+    if (names === CALLS && BLE.includes(name)) { ble.set(name, to); if (name === BLE[0]) first = v.getUint32(p + 8, true) }
+  }
+  return { loop: at.get('_Z4loopv') ?? 0, calls: names.map(n => at.get(n) ?? 0), lines: lineMap(s, lineCount), ...(first && { ble: [...BLE.map(n => ble.get(n) ?? 0), first] }) }
+}

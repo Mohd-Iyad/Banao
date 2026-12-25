@@ -10,7 +10,7 @@ import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(51); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(51); expect(EXAMPLE_SKETCHES.length).toBe(42) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(56); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(56); expect(EXAMPLE_SKETCHES.length).toBe(46) })
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
   it('compiles, does something and has no faults', async () => {
@@ -36,6 +36,7 @@ describe('the new parts do what the example says', () => {
   it('plant-watcher', async () => { const { w, after } = await start('plant-watcher'), lit = (f: ReturnType<typeof after>) => ['led1', 'led2'].map(k => Number(f.parts[k].bright) > 0.05); w.control('soil1', 'wet', 0); expect(lit(after(1))).toEqual([true, false]); w.control('soil1', 'wet', 1); expect(lit(after(1))).toEqual([false, true]) })
   it('two-way-motor', async () => { const { after } = await start('two-way-motor'), rpm = [after(1.9), after(1), after(2)].map(f => Number(f.parts.motor1.rpm)); expect(rpm[0]).toBeGreaterThan(300); expect(Math.abs(rpm[1])).toBeLessThan(300); expect(rpm[2]).toBeLessThan(-300) })
   it('wifi-light', async () => { const { after } = await start('wifi-light'); const f = after(1), g = after(2); expect(f.serial).not.toContain('Joined'); expect(g.serial).toContain('Joined! My address is 192.168.1.50'); expect(Number(after(0.5).parts.led1.bright)).toBeGreaterThan(0.05) })
+  it('turntable', async () => { const { after } = await start('turntable'); expect(Number(after(.9).parts.motor1.angle)).toBeCloseTo(90, 0); expect(Number(after(1.2).parts.motor1.angle)).toBeCloseTo(180, 0) })
   it('joy-light', async () => { const { w, after } = await start('joy-light'), at = () => { const v = String(after(1).parts.strip1.rgb).match(/.{6}/g)!.map(c => Math.max(...c.match(/../g)!.map(x => parseInt(x, 16)))); return v.indexOf(Math.max(...v)) }; expect(at()).toBe(3); w.control('joy1', 'x', 1); expect(at()).toBe(7); w.control('joy1', 'x', 0); expect(at()).toBe(0); w.control('joy1', 'down', true); expect(after(0.2).parts.strip1.rgb).toBe('505050'.repeat(8)) })
   it('real-clock', async () => { const p = EXAMPLES.find(e => e.id === 'real-clock')!.project, r = await nodeCompile(p.code[0].text, 'uno'); if (!r.ok) throw Error('no program'); const w = new World(p, r.program, { clock: Date.UTC(2026, 0, 15, 9, 59, 58) }), segs = () => { w.run(w.cycle + HZ); return w.frame().parts.num1.segs }; expect([segs(), segs(), segs()].at(-1)).toMatch(/^06[3b]f3f3f$/) })
   it('stopwatch', async () => { const { w, after } = await start('stopwatch'); expect(after(0.5).parts.num1.segs).toBe('3fbf3f3f'); w.control('btn1', 'down', true); after(0.1); w.control('btn1', 'down', false); after(2); w.control('btn1', 'down', true); const a = after(0.2).parts.num1.segs; w.control('btn1', 'down', false); expect(a).toMatch(/^3fdb/); expect(after(1).parts.num1.segs).toBe(a) })

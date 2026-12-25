@@ -15,6 +15,8 @@ const RULES: Rule[] = [
   { on: ['esp32'], find: /#\s*include\s*[<"](ESP8266WebServer\.h)[>"]/, say: 'ESP8266WebServer.h is for the ESP8266.', help: 'On an ESP32, use WebServer.h, and the name WebServer.', to: 'WebServer.h' },
   { on: ['esp8266'], find: /#\s*include\s*[<"](WebServer\.h)[>"]/, say: 'WebServer.h is for the ESP32.', help: 'On an ESP8266, use ESP8266WebServer.h, and the name ESP8266WebServer.', to: 'ESP8266WebServer.h' },
   { on: ['esp32'], find: /\b(ledcSetup|ledcAttachPin)\s*\(/, say: 'This is the old way to dim on an ESP32.', help: 'New versions use ledcAttach(pin, 5000, 8); once, and then ledcWrite(pin, value); Or use analogWrite(pin, value);' },
+  { on: ['esp32'], find: /\b(timerAlarmWrite|timerAlarmEnable|timerAlarmDisable|timerBegin(?=\s*\([^(),]+,))/, say: 'This is the old way to use a timer of the ESP32.', help: 'New versions use timer = timerBegin(1000000); then timerAttachInterrupt(timer, &tick); and then timerAlarm(timer, 200000, true, 0); for every 0.2 seconds.' },
+  { on: ['esp32'], find: /#\s*include\s*[<"](avr\/pgmspace\.h)[>"]/, say: 'avr/pgmspace.h is for the Uno.', help: 'The ESP32 has its own copy, called pgmspace.h. The rest of your code stays the same.', to: 'pgmspace.h' },
   { on: ['esp32', 'esp8266'], find: /#\s*include\s*[<"](TimerOne\.h)[>"]/, say: 'TimerOne.h does not work on this board.', help: 'On this board, use Ticker.h. For example: Ticker beat; and then beat.attach(0.5, tick);' },
   { on: ['esp8266'], find: /\b(ledc\w+|dacWrite)\s*\(/, say: 'Only the ESP32 can do this.', help: 'On an ESP8266, use analogWrite(pin, value);' },
 ]

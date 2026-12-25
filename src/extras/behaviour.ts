@@ -61,25 +61,29 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
   switch (type) {
     case 'led': return [[id, Math.sqrt(n('bright')), DARK]]
     case 'rgbled': return ['r', 'g', 'b'].map(k => [`${id}.${k}`, Math.sqrt(n(k)), DARK])
+    case 'speaker': return [[id, n('loud') > 0.05 ? 1 : 0, 0.5]]
     case 'buzzer': return [[id, n('loud') > 0.05 ? n('hz') : 0, 20]]
     case 'servo': return [[id, n('angle'), Infinity]]
     case 'motor': return [[id, Math.abs(n('rpm')), 300]]
     case 'relay': return [[id, +!!s.on, 0.5]]
     case 'sevenseg': return ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map(k => [`${id}.${k}`, Math.sqrt(n(k)), DARK])
     case 'oled': return [[`${id}.dots`, [...String(s.dots ?? '')].filter(c => c.charCodeAt(0) !== 256).length, 0.5]]
-    case 'lcd1602': return [[`${id}.light`, +!!s.light, 0.5], [`${id}.text`, String(s.text ?? '').replace(/\s/g, '').length, 0.5]]
+    case 'lcd1602': case 'lcd2004': return [[`${id}.light`, +!!s.light, 0.5], [`${id}.text`, String(s.text ?? '').replace(/\s/g, '').length, 0.5]]
     case 'lcd16': return [[`${id}.light`, Math.sqrt(n('light')), DARK], [`${id}.text`, n('ink') > 0.2 ? String(s.text ?? '').replace(/\s/g, '').length : 0, 0.5]]
     case 'neopixel': return PIXELS.flatMap((_, i) => pixel(s, i).map((v, k): [string, number, number] => [`${id}.${i}${'rgb'[k]}`, Math.sqrt(v), DARK]))
+    case 'neoring': return Array.from({ length: 16 }, (_, i) => pixel(s, i).map((v, k): [string, number, number] => [`${id}.${i}${'rgb'[k]}`, Math.sqrt(v), DARK])).flat()
+    case 'ledbar': return Array.from({ length: 10 }, (_, i): [string, number, number] => [`${id}.b${i + 1}`, Math.sqrt(n(`b${i + 1}`)), DARK])
     case 'matrix': return [[`${id}.dots`, [...String(s.rows ?? '')].reduce((a, c) => a + ones(c), 0), 0.5]]
     case 'fourdigit': return [[`${id}.bars`, n('bright') ? [...String(s.segs ?? '')].reduce((a, c) => a + ones(c), 0) : 0, 0.5]]
-    case 'stepper': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
+    case 'nokia': return [[`${id}.dots`, [...String(s.dots ?? '')].filter(c => c.charCodeAt(0) !== 256).length, 0.5]]
+    case 'stepper': case 'nema': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
     case 'bluetooth': return [[`${id}.said`, String(s.said ?? '').replace(/\s/g, '').length, 0.5]]
     case 'uno': case 'nano': case 'mega': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
     default: return []
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, nano: () => 0.2, mega: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, oled: () => 8, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, nano: () => 0.2, mega: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, lcd2004: () => 2, neoring: () => 0.2, ledbar: () => 0.2, oled: () => 8, nokia: () => 8, nema: () => 7, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 
