@@ -50,7 +50,7 @@ export function SiteNav({ here, names = {}, go }: { here?: Place; names?: Partia
     {box === 'about' && <Info title="About us" close={close}>
       <p>Banao is a circuit simulator that runs in your browser. You wire a circuit, write real code and see what happens. Nothing can break, and nothing has to be bought.</p>
       <section><h3>Who it is for</h3><p>Everyone who wants to learn or teach electronics, IoT and robotics: students, teachers, hobby builders, and people who run workshops.</p></section>
-      <section><h3>Who makes it</h3><p>Designed and developed by Mohd Iyad, assisted by Salsabeel K.</p></section>
+      <section><h3>Who makes it</h3><p>Designed and developed by Mohd Iyad.</p></section>
       <section><h3>Free and open</h3><p>All lessons and the workbench are free. Everyone can read, use and change the <a href="https://github.com/Mohd-Iyad/Banao" target="_blank" rel="noopener noreferrer">source code<span class="sr">, opens in a new tab</span></a>.</p></section>
     </Info>}
     {box === 'contact' && <Contact close={close} />}

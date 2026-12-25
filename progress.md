@@ -366,7 +366,7 @@ There are two real speed changes, both in 3453f01:
 | Build all of it, checked against the design | Mostly done. Open points are in the checklist |
 | Show compile progress, then run | Done, by Sallu-k |
 | Show every mistake in the code | Done, by Sallu-k in 0.4.1 |
-| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Designed & Developed by Mohd Iyad · Assisted by Salsabeel K." |
+| Developer's name in the footer, on the right | Done. Now lighter, without the line under it. It reads "Designed & Developed by Mohd Iyad". The rule for names is in design.md, under Shared layout |
 | Pull the updates, check them against design.md, and write this file | Done |
 | Fix narrow windows | Done, from 360 pixels wide. The home page, the lessons page and the Banao Pro page from 280 |
 | The logo must not move during startup | Done. It keeps one place and size from the first moment to the home page |
@@ -397,6 +397,7 @@ All on 23 December 2026, except the rows that say 24 or 25 December. Newest firs
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 25 December | Sallu-k | No new version | The credit line names only Mohd Iyad now, in the footer, the menu and the Credits page. Both agreed that Salsabeel K. is named as co-developer or not at all. The rule is in design.md and CLAUDE.md |
 | 25 December | Sallu-k | Version 1.5.3 | Joins the work of Sallu-k since 1.5.1, in the rows below, with 1.5.2. It was made as nine local versions, 1.6.0 to 1.14.0, that were never on GitHub. Both sides had made a PCF8574 and a bar of ten LEDs: those of 1.5.2 stay, and the bar also counts in Hide a fault now [src/extras/behaviour.ts] |
 | 25 December | Sallu-k | Part of 1.5.3 | 25 new parts and the libraries they need: sensors, controls, bigger displays and boards that drive motors [src/parts/measuring.ts, src/parts/more-controls.ts, src/parts/drivers.ts]. Five new examples [src/extras/examples-measure.ts, src/extras/examples-drivers.ts]. A warning when the servo board and the current meter share address 0x40 [src/sim/faults.ts]. The new parts were also tried with their real libraries on both simulated ESP chips. The new drawings and 3D shapes follow the old style; Iyad may want to look at them |
 | 25 December | Sallu-k | Part of 1.5.3 | Faster ESP builds, measured on a computer with 32 GB. ESPAsyncWebServer: 36 seconds before, about 16 now, and about 7 after a reload with changed code. 38 of its 56 compiler runs were tries that each found one missing header; now the headers are looked up first [tools/esp/build.mjs], and files are built side by side when there is memory for it [tools/esp/worker.js]. Run builds the real program at the same time as Banao's own compiler looks for mistakes: Blink 7.0 to 5.3 seconds the first time and 2.3 to 2.0 after a change [src/app/actions.ts, src/compiler/realChip.ts]. The 23 programs that were compared came out byte for byte the same. Also fixed: a page of the board that sends JSON, and XMLHttpRequest with more than one listener [src/instruments/WebPage.tsx, src/sim/board/peers.ts] |

@@ -148,6 +148,8 @@ Both pages use the same circuit, code and tools.
 
 The footer has the licence on the left, the version in the middle and the developer on the right. Clicking the version twice opens the list of versions. **[You]**
 
+**The credit line. [You]** Salsabeel K. (Sallu-k) is credited as "Co-developer" or not named at all. No other title, such as "Assisted by", "Helper" or "Contributor". Only Mohd Iyad decides to add the name, and until then the line reads "Designed & Developed by Mohd Iyad". Agreed by both on 25 December 2026. It holds for every place on the site that says who makes Banao.
+
 **Related things stay together. [You]** How **[Call]**:
 
 - **Run**, **Restart**, the speed and the running status sit at the top of the code column, directly above the code. **Run** becomes **Stop** while running, and the status shows the time and speed.
