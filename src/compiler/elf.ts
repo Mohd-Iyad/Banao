@@ -140,6 +140,8 @@ export function lineAt(map: LineMap, address: number) { let lo = 0, hi = map.len
 export const CALLS = ['_Z5setupv', 'delay', '__pinMode', '__analogRead', 'esp_wifi_start', 'heap_caps_alloc_failed', 'mbedtls_ssl_set_bio', 'mbedtls_ssl_handshake', 'mbedtls_ssl_get_verify_result',
   'mbedtls_ssl_close_notify', 'mbedtls_ssl_write', 'mbedtls_ssl_read', 'mbedtls_ssl_get_bytes_avail', 'mbedtls_net_send', 'mbedtls_net_recv', 'lwip_recv', 'esp_wifi_set_config', 'delayMicroseconds', 'micros', 'millis', '__digitalRead', 'pbkdf2_sha1',
   ...['5beginE6Stringbb', '9availableEv', '4readEv', '4peekEv', '5writeEh', '5writeEPKhj', '9hasClientEv', '9connectedEi', '3endEv', '10disconnectEv', '7isReadyEbi', '8isClosedEv', '6setPinEPKch', '7connectE6String'].map(n => `_ZN15BluetoothSerial${n}`)]
+/** More of them, for a program that waits at a serial port. Apart, because the chip of 1.5.3 took everything after CALLS for Bluetooth. They come right after CALLS. */
+const WAITS = ['uartAvailable', 'uartReadBytes', 'yield']
 /** Bluetooth LE: where the program hands over to the radio, for the simulated one. The order is that of `bluetooth` in tools/esp32-chip/src/lib.rs. */
 const BLE = ['esp_bt_controller_init', 'xTaskCreatePinnedToCore', 'vTaskDelay', '_bt_controller_bss_start', '_bt_controller_bss_end', 'esp_bt_controller_enable', 'esp_vhci_host_register_callback', 'esp_vhci_host_check_send_available', 'esp_vhci_host_send_packet', 'esp_bt_controller_get_status',
   'esp_bt_controller_rom_mem_release', 'esp_bt_controller_disable', 'esp_bt_controller_deinit', 'esp_bt_controller_mem_release', 'esp_bt_mem_release', 'esp_ble_tx_power_get', 'esp_ble_tx_power_set']
@@ -158,5 +160,5 @@ export function chipMap(elf: Uint8Array, lineCount: number, names = CALLS): Chip
     const name = text(all, v.getUint32(p, true)), to = v.getUint32(p + 4, true); if ((t[p + 12] & 15) === 2) at.set(name, to)
     if (names === CALLS && BLE.includes(name)) { ble.set(name, to); if (name === BLE[0]) first = v.getUint32(p + 8, true) }
   }
-  return { loop: at.get('_Z4loopv') ?? 0, calls: names.map(n => at.get(n) ?? 0), lines: lineMap(s, lineCount), ...(first && { ble: [...BLE.map(n => ble.get(n) ?? 0), first] }) }
+  return { loop: at.get('_Z4loopv') ?? 0, calls: names.map(n => at.get(n) ?? 0), lines: lineMap(s, lineCount), ...(names === CALLS && { waits: WAITS.map(n => at.get(n) ?? 0) }), ...(first && { ble: [...BLE.map(n => ble.get(n) ?? 0), first] }) }
 }

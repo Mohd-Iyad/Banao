@@ -688,6 +688,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 
 - The time before `setup()` does not count, so a program begins at once, as on the other boards.
 - After each round of `loop()` the chip rests 25 microseconds, so a loop without a `delay` does not keep the computer busy.
+- A program that only waits, with `millis()`, for a pin or for text at the serial port, rests between two looks: up to 10 microseconds for a pin or `micros()`, 20 for `millis()` and 100 at the serial port. A pin with a wire that changes, or a byte that comes in, ends the rest. A program that does more than 120 instructions between two looks works, and does not rest.
 - The practice Wi-Fi takes any password. https goes over a plain connection inside Banao, without a check of certificates.
 - When a warning of the real library or a crash report comes, the student sees it as on a real board.
 - The changes to esp32sim and the way to build it are in `tools/esp32-chip`.

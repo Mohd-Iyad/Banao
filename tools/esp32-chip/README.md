@@ -1,6 +1,6 @@
 # The simulated ESP32
 
-`public/esp/chip/v1/chip.pack` holds a simulated ESP32 and what a real one has in it before a program: its built-in ROM, the bootloader, the table of parts and the file that says where the program starts. It runs the same program that the Arduino IDE puts on a real board. The compiler in `public/esp/v1` makes that program.
+`public/esp/chip/v2/chip.pack` holds a simulated ESP32 and what a real one has in it before a program: its built-in ROM, the bootloader, the table of parts and the file that says where the program starts. It runs the same program that the Arduino IDE puts on a real board. The compiler in `public/esp/v1` makes that program.
 
 The chip is [esp32sim](https://github.com/mikroverk/esp32sim) (MIT), commit `8c40715c6dab566327b8f96c13f387eb8a11d57c`, with changes.
 

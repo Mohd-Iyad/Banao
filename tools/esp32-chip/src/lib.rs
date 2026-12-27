@@ -2,7 +2,7 @@
 //! exact cycle, and asks it for voltages and for the parts on the I2C bus. Everything happens inside `run`, on one thread.
 use esp_periph::i2c::I2cDevice;
 use esp_soc::{board::{BoardEdge, SpiPins}, nat::Nat, uart::{UartInput, UartRoute}, wifi::{sta::StaConfig, ApConfig}, BoardModel, Machine, SocBus, Stop};
-use std::{cell::UnsafeCell, collections::VecDeque, sync::Mutex, sync::atomic::{AtomicU64, Ordering::Relaxed}};
+use std::{cell::UnsafeCell, collections::VecDeque, sync::Mutex, sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}};
 
 mod page;
 use page::{Page, STATION};
@@ -61,8 +61,8 @@ impl Banao {
     fn level(pin: usize) -> u8 { unsafe { std::ptr::read_volatile((LEVELS.0.get() as *const u8).add(pin)) } }
     fn tell(&mut self, pin: usize, drive: u16, cycle: u64) {
         if pin >= PINS || self.drive[pin] == drive { return; }
-        self.drive[pin] = drive; WAITS.store(cycle, Relaxed);
-        unsafe { std::ptr::write_volatile((LEVELS.0.get() as *mut u8).add(PINS), 1) }
+        self.drive[pin] = drive;
+        unsafe { let news = (LEVELS.0.get() as *mut u8).add(PINS); if std::ptr::read_volatile(news) != 1 { std::ptr::write_volatile(news, 2); } }
         unsafe { host_pin(pin as u32, drive as u32, cycle as f64) }
     }
     fn tell_all(&mut self, pins: u64, high: bool, cycle: u64) { let mut left = pins; while left != 0 { self.tell(left.trailing_zeros() as usize, high as u16, cycle); left &= left - 1; } }
@@ -157,7 +157,11 @@ impl BoardModel for Banao {
                     self.wave[pin] = Some(Wave { hz, duty, period, high, begin, edge: (if up { begin + high } else { begin + period }).max(cycle as f64 + 1.0) as u64, up });
                     self.waves |= 1 << pin; self.tell(pin, up as u16, cycle);
                 }
-                None => { self.wave[pin] = None; self.waves &= !(1 << pin); self.tell(pin, drive, cycle); }
+                None => { self.wave[pin] = None; self.waves &= !(1 << pin);
+                    // a program that switches a pin works, it does not wait. PWM and the serial port go on by themselves.
+                    if self.drive[pin] != drive { WAITS.store(cycle, Relaxed); SERIAL_WAITS.store(false, Relaxed); }
+                    self.tell(pin, drive, cycle);
+                }
             }
         }
     }
@@ -296,9 +300,42 @@ const APP_CPU: u32 = 0xabab;
 /// Since when the program does nothing but look at the clock or a pin, and when it last looked. A pin that changes starts this again.
 static WAITS: AtomicU64 = AtomicU64::new(0);
 static LOOKED: AtomicU64 = AtomicU64::new(0);
-/// Cycles between two looks that still are the same waiting, and the longest rest: 50 microseconds
+/// Cycles between two looks that still are the same waiting, and the longest rest: 20 microseconds
 const BUSY: u64 = 1200;
-const LONGEST_REST: u64 = 12_000;
+const LONGEST_REST: u64 = 4800;
+/// A program that asks for microseconds or looks at a pin wants to be exact: 10 of them
+const SHORTEST_REST: u64 = 2400;
+/// A rest is this part of the time waited so far
+const SLOWLY: u64 = 128;
+/// A program that does more than IDLE instructions between two looks works, and only looks up now and then. It does not rest.
+const IDLE: u64 = 120;
+static STEPS: AtomicU64 = AtomicU64::new(0);
+/// The clock of the system interrupts every program 1,000 times a second, and that is no work of the program. One gap up to TICK is let pass, and then none for a while.
+static TICKED: AtomicU64 = AtomicU64::new(0);
+const TICK: u64 = 12_000;
+const TICK_EVERY: u64 = 160_000;
+/// uartAvailable, uartReadBytes and yield. With nothing at the serial port the program waits, and what yield does is no work of the program.
+const SERIAL: usize = 36;
+/// One look there takes about 3,000 cycles, and loop() has a rest of its own, so more may lie between two of them, and a rest may be longer: a byte that comes in ends it
+const SERIAL_BUSY: u64 = 10_000;
+const SERIAL_REST: u64 = 24_000;
+/// What the program did before this look, in instructions
+static SERIAL_DID: AtomicU64 = AtomicU64::new(0);
+/// Reading the clock itself takes up to this many instructions: it waits until the clock is ready
+const CLOCK: u64 = 128;
+static SERIAL_WAITS: AtomicBool = AtomicBool::new(false);
+/// Is this still the same waiting?
+fn same_wait(now: u64) -> bool {
+    let gap = now.saturating_sub(LOOKED.load(Relaxed));
+    if gap <= if SERIAL_WAITS.load(Relaxed) { SERIAL_BUSY } else { BUSY } { return true; }
+    if gap <= TICK && now - TICKED.load(Relaxed).min(now) > TICK_EVERY { TICKED.store(now, Relaxed); return true; }
+    WAITS.store(now, Relaxed); SERIAL_WAITS.store(false, Relaxed); false
+}
+fn rest_a_while(places: &mut esp_soc::machine::Places, now: u64, longest: u64, did: u64) {
+    let longest = if did > IDLE { 0 } else { longest };
+    let began = WAITS.load(Relaxed); if now > began { places.until = places.until.max(now + ((now - began) / SLOWLY).min(longest)); }
+    LOOKED.store(places.until.max(now), Relaxed);
+}
 /// Who waits in delayMicroseconds, by its stack, and until when
 static DELAYS: Mutex<Vec<(u32, u64)>> = Mutex::new(Vec::new());
 static SAFE: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
@@ -342,6 +379,13 @@ fn called(cpu: &mut xtensa_lx7::Cpu, bus: &mut esp32::bus::SocBus, places: &mut 
     let Some(which) = which else {
         // back in the caller, which used call8, the only way the compiler calls
         let got = cpu.get_ar(10) as i32;
+        if cpu.pc == places.mended[4] { if cpu.prid == APP_CPU { STEPS.store(cpu.insn_count().saturating_sub(SERIAL_DID.load(Relaxed)), Relaxed); LOOKED.store(bus.cycles(), Relaxed); } return false; }
+        if places.mended[2..4].contains(&cpu.pc) {
+            let now = bus.cycles(); if cpu.prid != APP_CPU { return false; }
+            SERIAL_WAITS.store(got == 0, Relaxed); STEPS.store(cpu.insn_count(), Relaxed);
+            if got == 0 { rest_a_while(places, now, SERIAL_REST, SERIAL_DID.load(Relaxed)); } else { WAITS.store(now, Relaxed); LOOKED.store(now, Relaxed); }
+            return false;
+        }
         if cpu.pc == places.mended[0] { if got < 0 { cpu.set_ar(10, 0); } } else if got == NET_RECV_FAILED { cpu.set_ar(10, CLOSED as u32); }
         return false;
     };
@@ -383,9 +427,9 @@ fn called(cpu: &mut xtensa_lx7::Cpu, bus: &mut esp32::bus::SocBus, places: &mut 
         }
         // millis, micros or digitalRead again and again: the program waits. The longer it has waited, the longer it rests before it looks again.
         18..=20 if cpu.prid == APP_CPU => {
-            let now = bus.cycles(); let (began, last) = (WAITS.load(Relaxed), LOOKED.load(Relaxed));
-            if now > last + BUSY { WAITS.store(now, Relaxed); } else if now > began { places.until = now + ((now - began) / 64).min(LONGEST_REST); }
-            LOOKED.store(places.until.max(now), Relaxed); false
+            let now = bus.cycles(); let steps = cpu.insn_count(); let did = steps.saturating_sub(STEPS.swap(if which == 20 { steps } else { steps + CLOCK }, Relaxed));
+            if same_wait(now) { rest_a_while(places, now, if which == 19 { LONGEST_REST } else { SHORTEST_REST }, did); } else { LOOKED.store(now, Relaxed); }
+            false
         }
         // The key of a Wi-Fi password takes 4,096 rounds of arithmetic: a second and more on a slow computer. Here it is made in one go.
         21 => {
@@ -395,6 +439,10 @@ fn called(cpu: &mut xtensa_lx7::Cpu, bus: &mut esp32::bus::SocBus, places: &mut 
             let salt: Vec<u8> = (0..salt_len).map_while(|i| bus.read8(b + i).ok()).collect();
             for (i, v) in esp_periph::crypto::pbkdf2_sha1(&password, &salt, rounds, len as usize).into_iter().enumerate() { let _ = bus.write8(to + i as u32, v); }
             Core::return_from_stub(cpu, bus, 0); true
+        }
+        SERIAL.. => {
+            if cpu.prid == APP_CPU { let now = bus.cycles(); same_wait(now); SERIAL_DID.store(cpu.insn_count().saturating_sub(STEPS.load(Relaxed)), Relaxed); LOOKED.store(now, Relaxed); places.mended[2 + (which - SERIAL).min(2)] = Core::return_address(cpu, bus); }
+            false
         }
         SPP_FIRST.. => { let c = cpu.get_ar(first + 2); let got = spp_call(cpu, bus, which - SPP_FIRST, b, c); Core::return_from_stub(cpu, bus, got); true }
         _ => false,
@@ -477,12 +525,17 @@ unsafe fn tell_ble(c: *mut Chip) { while let Some(line) = (*c).m.bus.ble_log_tak
 unsafe fn run(c: *mut Chip, cycle: f64) -> u32 {
     let m: &mut Machine<_> = &mut (*c).m;
     esp_soc::STOP.store(false, std::sync::atomic::Ordering::Relaxed);
-    m.max_cycles = cycle as u64;
-    // something outside has changed: no more resting
-    if (*LEVELS.0.get())[PINS] != 0 { m.places.until = 0; WAITS.store(m.bus.cycles(), Relaxed); }
-    while m.bus.cycles() < m.max_cycles && !esp_soc::STOP.load(std::sync::atomic::Ordering::Relaxed) {
+    let end = cycle as u64; m.max_cycles = end;
+    // Something outside has changed at a pin with a wire: no more resting. Who waits at a serial port hears from the port itself.
+    match (*LEVELS.0.get())[PINS] {
+        0 => {}
+        1 if !SERIAL_WAITS.load(Relaxed) => { m.places.until = 0; WAITS.store(m.bus.cycles(), Relaxed); }
+        // the pins are read after a step, so the first one is short
+        _ => m.max_cycles = end.min(m.bus.cycles() + 1),
+    }
+    while m.bus.cycles() < end && !esp_soc::STOP.load(std::sync::atomic::Ordering::Relaxed) {
         match m.run(u64::MAX) {
-            Stop::Halted | Stop::MaxInsns => return 0,
+            Stop::Halted | Stop::MaxInsns => { if m.max_cycles >= end || esp_soc::STOP.load(std::sync::atomic::Ordering::Relaxed) { return 0; } m.max_cycles = end; }
             Stop::SwReset => { DELAYS.lock().unwrap().clear(); m.reboot(); }
             other => { log(&format!("stopped: {other:?}")); return 1; }
         }

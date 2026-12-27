@@ -1,4 +1,4 @@
-// node tools/esp32-chip/build.mjs: makes public/esp/chip/v1/chip.pack again. README.md says what it needs.
+// node tools/esp32-chip/build.mjs: makes public/esp/chip/v2/chip.pack again. README.md says what it needs.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ run(own ? join(rust, 'cargo/bin/cargo') : 'cargo', ['build', '--release', '--loc
 
 /** What a real board has in it before a program. It never changes, so it comes from the pack that is there. */
 const PARTS = { 'rom.elf': '920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31', 'bootloader.bin': '83e9239d016f18e0b90fb0cac8cbe91cd506fb14852e1b618bc2844579c2a993', 'partitions.bin': '148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1', 'boot_app0.bin': 'f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0' }
-const old = gunzipSync(readFileSync(join(here, '../../public/esp/chip/v1/chip.pack'))), dir = join(HERE, 'chip-parts'); mkdirSync(dir, { recursive: true })
+const old = gunzipSync(readFileSync(join(here, '../../public/esp/chip/v2/chip.pack'))), dir = join(HERE, 'chip-parts'); mkdirSync(dir, { recursive: true })
 let at = 20 + old.readUInt32LE(0)
 Object.entries(PARTS).forEach(([name, sum], i) => {
   const part = old.subarray(at, at += old.readUInt32LE((i + 1) * 4)); if (createHash('sha256').update(part).digest('hex') !== sum) throw new Error(`${name} in chip.pack is not the right one`)

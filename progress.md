@@ -25,7 +25,9 @@ This file says what is built, what is left and what changed. [design.md](design.
 
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
-Nothing is waiting. The last list became version 1.5.3.
+- The simulated ESP32 is much lighter while a program waits: for text at the serial port, with `millis()`, with `yield()` or for a pulse. Such programs ran slower than real life on many computers.
+
+The last list became version 1.5.3.
 
 ## Planned
 
@@ -397,6 +399,7 @@ All on 23 December 2026, except the rows that say 24 or 25 December. Newest firs
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 27 December | Sallu-k | Waits for the next version | Waiting costs less on the simulated ESP32 [tools/esp32-chip/src/lib.rs, src/compiler/elf.ts, src/sim/board/esp32.ts]. A program that waits rests, and the longer it waits, the longer it rests. The clock tick of the chip, 1,000 times a second, started this again each time, a look at the serial port was not seen as waiting, and noise on loose pins ended it too. Milliseconds of computer time for one simulated second, before and after, on a PC with 32 GB: `readStringUntil` 1,097 and 305, `while (!Serial.available())` 964 and 163, the same with `yield()` 1,120 and 258, `millis()` 908 and 331, `pulseIn` 495 and 347. Work between two looks keeps its time. A letter that comes in ends the rest at once. A program that only counts how often it can read the clock counts less than before: 15,000 in 0.2 seconds, not 50,000. The chip is in the new folder `public/esp/chip/v2` |
 | 25 December | Sallu-k | No new version | The credit line names only Mohd Iyad now, in the footer, the menu and the Credits page. Both agreed that Salsabeel K. is named as co-developer or not at all. The rule is in design.md and CLAUDE.md |
 | 25 December | Sallu-k | Version 1.5.3 | Joins the work of Sallu-k since 1.5.1, in the rows below, with 1.5.2. It was made as nine local versions, 1.6.0 to 1.14.0, that were never on GitHub. Both sides had made a PCF8574 and a bar of ten LEDs: those of 1.5.2 stay, and the bar also counts in Hide a fault now [src/extras/behaviour.ts] |
 | 25 December | Sallu-k | Part of 1.5.3 | 25 new parts and the libraries they need: sensors, controls, bigger displays and boards that drive motors [src/parts/measuring.ts, src/parts/more-controls.ts, src/parts/drivers.ts]. Five new examples [src/extras/examples-measure.ts, src/extras/examples-drivers.ts]. A warning when the servo board and the current meter share address 0x40 [src/sim/faults.ts]. The new parts were also tried with their real libraries on both simulated ESP chips. The new drawings and 3D shapes follow the old style; Iyad may want to look at them |

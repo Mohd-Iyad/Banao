@@ -1,4 +1,4 @@
-// node tools/esp8266-chip/build.mjs: makes public/esp/chip/v1/chip8266.pack again. README.md says what it needs.
+// node tools/esp8266-chip/build.mjs: makes public/esp/chip/v2/chip8266.pack again. README.md says what it needs.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,5 +19,5 @@ run(existsSync(own) ? own : 'zig', ['cc', '-target', 'wasm32-wasi', '-mexec-mode
 const net = join(HERE, 'esp32sim/target/banao/wasm32-unknown-unknown/release/banao_net.wasm')
 if (!existsSync(net)) throw new Error('First run node tools/esp32-chip/build.mjs: it also makes the practice Wi-Fi of this chip')
 const parts = [chip, net].map(f => readFileSync(f)), sizes = Buffer.alloc(8); parts.forEach((p, i) => sizes.writeUInt32LE(p.length, i * 4))
-const pack = gzipSync(Buffer.concat([sizes, ...parts]), { level: 9 }); writeFileSync(join(here, '../../public/esp/chip/v1/chip8266.pack'), pack)
+const pack = gzipSync(Buffer.concat([sizes, ...parts]), { level: 9 }); writeFileSync(join(here, '../../public/esp/chip/v2/chip8266.pack'), pack)
 console.log(parts.map(p => p.length).join(' + '), '->', pack.length)

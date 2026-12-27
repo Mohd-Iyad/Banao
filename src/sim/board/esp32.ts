@@ -61,7 +61,7 @@ export interface Esp32 extends Board {
 export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<Program['app']>, host: BoardHost, clock: number, onLine?: (line: number) => void): Esp32 {
   const ids = SPECS.esp32.pins, known = new Set(ids.map(Number)), levels = new Map<number, number>()
   const { lines } = map
-  let w!: Exports, chip = 0, from = 0, bus = 0, booting = true, line = '', hidden = false, radio = false, base = 0, watched: [number, number] = [0, 0]
+  let w!: Exports, chip = 0, from = 0, bus = 0, booting = true, line = '', hidden = false, radio = false, base = 0, watched: [number, number] = [0, 0], wires = new Set<number>()
   const bytes = (at: number, n: number) => new Uint8Array(w.memory.buffer, at, n), words = (at: number, n: number) => new TextDecoder().decode(bytes(at, n)), drives = new Map<number, number>(), cycle = (c: number) => Math.max(0, Math.floor((c - base) / FAST)), now = () => cycle(w.cycles(chip))
   const peers = createPeers(host), phone = createPhone(), enc = new TextEncoder(); let toldAt = -Infinity
   /** The chip may not be asked anything while it runs, so what the phone says goes in afterwards */
@@ -103,7 +103,8 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     host_tcp_end: peers.end, host_tcp_close: peers.close, host_name: (at: number, n: number) => peers.find(words(at, n)), host_visit: peers.visit,
   }
   const driveOf = (n: number): PinDrive => n < VOLTS ? DRIVES[n] : { mode: 'output', high: n - VOLTS > 1650, volts: (n - VOLTS) / 1000 }
-  function put(pin: number, level: number) { const at = bytes(w.levels(), 41); at[pin] = level; at[40] = 1 }
+  /** 1 at the end: a program that waits looks again at once. 2: only a loose pin changed, which picks up noise all the time. */
+  function put(pin: number, level: number) { const at = bytes(w.levels(), 41); if (at[pin] === level) return; at[pin] = level; if (at[40] !== 1) at[40] = wires.has(pin) ? 1 : 2 }
   /** A real chip needs a while before setup(). That time does not count, so a program begins at once, as on the other boards. A library that uses pins before setup() begins then. */
   function start() {
     const from = w.cycles(chip); hidden = true; drives.clear(); while (hidden && w.cycles(chip) < from + LONGEST_START && !w.run_until(chip, from + LONGEST_START));
@@ -129,8 +130,8 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
       for (const [kind, b] of [files.rom, files.boot, files.table, app].entries()) if (!give(b, (at, n) => w.load(chip, kind, at, n))) throw new Error(`the simulated ESP32 did not take part ${kind}`)
       give(files.first, (at, n) => w.load_at(chip, 0xe000, at, n))
       for (const [pin, level] of levels) put(pin, level); w.watch(...watched); if (map.ble) give(new Uint8Array(Uint32Array.from(map.ble).buffer), (at, n) => w.bluetooth(chip, at, n / 4)); w.boot(chip)
-      const starts = lines.filter(([, line]) => line).map(([at]) => at), ranges = lines.filter(([, line], i) => !line !== !(lines[i - 1]?.[1] ?? 0)).map(([at]) => at)
-      give(new Uint8Array(Uint32Array.from([...map.calls, ...starts, ...ranges]).buffer), at => w.places(chip, map.loop, REST, at, map.calls.length, starts.length, ranges.length))
+      const calls = [...map.calls, ...map.waits ?? []], starts = lines.filter(([, line]) => line).map(([at]) => at), ranges = lines.filter(([, line], i) => !line !== !(lines[i - 1]?.[1] ?? 0)).map(([at]) => at)
+      give(new Uint8Array(Uint32Array.from([...calls, ...starts, ...ranges]).buffer), at => w.places(chip, map.loop, REST, at, calls.length, starts.length, ranges.length))
       start()
     },
     reset() { w.reset(chip); start() },
@@ -142,6 +143,6 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     serialIn(b) { give(b, (at, n) => w.serial_in(chip, 0, at, n)) },
     netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith,
     room: () => null, caller: () => 0,
-    show(looked, wired) { const all = [...looked, ...wired].map(Number), of = (from: number) => all.filter(p => p >= from && p < from + 32).reduce((m, p) => (m | 1 << p - from) >>> 0, 0); watched = [of(0), of(32)]; if (chip) w.watch(...watched) },
+    show(looked, wired) { wires = new Set([...wired].map(Number)); const all = [...looked, ...wired].map(Number), of = (from: number) => all.filter(p => p >= from && p < from + 32).reduce((m, p) => (m | 1 << p - from) >>> 0, 0); watched = [of(0), of(32)]; if (chip) w.watch(...watched) },
   }
 }

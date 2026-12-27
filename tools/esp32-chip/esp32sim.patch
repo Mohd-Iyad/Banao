@@ -240,7 +240,7 @@ index e995418..2f3698b 100644
 +/// Ends the current run at the next chance. For a host that learns, inside a callback, that something else comes first.
 +pub static STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 diff --git a/esp-soc/src/machine.rs b/esp-soc/src/machine.rs
-index 5eacad9..8f2251e 100644
+index 5eacad9..be8a581 100644
 --- a/esp-soc/src/machine.rs
 +++ b/esp-soc/src/machine.rs
 @@ -103,7 +103,27 @@ struct WebState { last_push_cycles: u64, /// EX170: `CPU_HZ / display_push_hz()`
@@ -256,7 +256,7 @@ index 5eacad9..8f2251e 100644
 +    /// Functions whose begin the host wants to hear about, on any core: constructors run on the first
 +    pub calls: Vec<u32>,
 +    /// Where calls return to whose answer needs a change. Set by `on_call`.
-+    pub mended: [u32; 2], pub seen: Vec<u32>,
++    pub mended: [u32; 5], pub seen: Vec<u32>,
 +    /// Stop before one of these addresses (in order), other than `line`
 +    pub lines: Vec<u32>, pub stepping: bool, pub line: u32,
 +}

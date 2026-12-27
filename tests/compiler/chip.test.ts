@@ -16,7 +16,7 @@ const PORT = 4809, HTML = `<!doctype html><script type="module">import { realChe
 declare global { interface Window { make(code: string, board: string, libs: Library[]): Promise<{ bytes: string; map: ChipMap } | string> } }
 let server: ViteDevServer, browser: Browser, page: Page, chip: ChipFiles, small: Chip8266Files
 beforeAll(async () => {
-  chip = await openChip(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v1/chip.pack')))); small = await open8266(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v1/chip8266.pack'))))
+  chip = await openChip(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v2/chip.pack')))); small = await open8266(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v2/chip8266.pack'))))
   server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: 'error', plugins: [{ name: 'page', configureServer(s) { s.middlewares.use((q, r, next) => { if (q.url !== '/chip-test.html') return next(); r.setHeader('content-type', 'text/html'); r.end(HTML) }) } }] })
   await server.listen(); browser = await chromium.launch({ channel: 'msedge', headless: true }); page = await browser.newPage(); await page.goto(`http://127.0.0.1:${PORT}/chip-test.html`); await page.waitForFunction(() => 'make' in window)
 }, 120_000)
@@ -46,6 +46,21 @@ test('a function that calls itself without end stops the board, as on a real one
   const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip }); run(w, 0.3); const f = w.frame(); expect(f.serial).toContain('Stack canary watchpoint triggered (loopTask)'); expect(kinds(f)).toContain('memory')
 }, 120_000)
 
+test('a program that waits rests, work between two looks keeps its time, and a letter that comes in ends the rest', async () => {
+  const p = await make(`volatile float x = 1; volatile int r;
+void setup() {
+  Serial.begin(115200); int n = 0; unsigned long t = millis(); while (millis() - t < 100) { Serial.available(); n++; } Serial.println(n);
+  n = 0; t = millis(); while (millis() - t < 100) { Serial.available(); yield(); n++; } Serial.println(n);
+  t = micros(); for (int i = 0; i < 2000; i++) for (int k = 0; k < 40; k++) x = x * 1.01f; unsigned long work = micros() - t;
+  t = micros(); for (int i = 0; i < 2000; i++) { for (int k = 0; k < 40; k++) x = x * 1.01f; r = Serial.available(); } Serial.println(micros() - t - work);
+  t = micros(); while (micros() - t < 5000) {} Serial.println(micros() - t);
+}
+void loop() { while (!Serial.available()) {} Serial.write(Serial.read() + 1); }
+`)
+  const w = createWorld(circuit({ u: 'esp32' }, []), p, { chip }); run(w, .5); const [looks, yields, polls, exact] = w.frame().serial.trim().split('\r\n').map(Number)
+  // Without rests it looks about 7,000 times in 100 ms. A look at the serial port takes about 10 microseconds.
+  expect(looks).toBeLessThan(2500); expect(yields).toBeLessThan(2500); expect(polls).toBeLessThan(24_000); expect(exact).toBeLessThan(5030); w.serial('A'); run(w, .002); expect(w.frame().serial).toBe('B')
+}, 120_000)
 test('Bluetooth LE: a phone finds the board, reads, writes and listens', async () => {
   const p = await make(`#include <BLEDevice.h>
 #include <BLEServer.h>

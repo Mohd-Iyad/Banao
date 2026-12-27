@@ -21,7 +21,7 @@ export async function open8266(file: Uint8Array): Promise<Chip8266Files> {
 }
 const FILE: Record<EspBoard, string> = { esp32: 'chip.pack', esp8266: 'chip8266.pack' }, files = new Map<EspBoard, Promise<AnyChip>>()
 async function load(board: EspBoard) {
-  const r = await fetch(new URL(`esp/chip/v1/${FILE[board]}`, document.baseURI)); if (!r.ok || !r.body) throw new Error(`${FILE[board]}: ${r.status}`)
+  const r = await fetch(new URL(`esp/chip/v2/${FILE[board]}`, document.baseURI)); if (!r.ok || !r.body) throw new Error(`${FILE[board]}: ${r.status}`)
   const all = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return board === 'esp32' ? openChip(all) : open8266(all)
 }
 

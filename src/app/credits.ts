@@ -87,8 +87,8 @@ export const REAL: Credit[] = [
 ]
 /** The simulated ESP32 and ESP8266, which come at the first Run of such a board */
 export const CHIP: Credit[] = [
-  { name: 'esp32sim', what: 'The simulated ESP32. Banao joined it to the circuit', by: 'Joakim Eriksson, Alice (@aliceisjustplaying) and Mattia Fiumara', licence: 'MIT', from: 'https://github.com/mikroverk/esp32sim', files: ['esp/chip/v1/chip.pack', 'esp/chip/LICENCES.txt'] },
-  { name: 'esp8266-emulator', what: 'The simulated ESP8266. Banao joined it to the circuit', by: 'digitake and contributors', licence: 'MIT', from: 'https://github.com/digitake/esp8266-emulator', files: ['esp/chip/v1/chip8266.pack'] },
+  { name: 'esp32sim', what: 'The simulated ESP32. Banao joined it to the circuit', by: 'Joakim Eriksson, Alice (@aliceisjustplaying) and Mattia Fiumara', licence: 'MIT', from: 'https://github.com/mikroverk/esp32sim', files: ['esp/chip/v2/chip.pack', 'esp/chip/LICENCES.txt'] },
+  { name: 'esp8266-emulator', what: 'The simulated ESP8266. Banao joined it to the circuit', by: 'digitake and contributors', licence: 'MIT', from: 'https://github.com/digitake/esp8266-emulator', files: ['esp/chip/v2/chip8266.pack'] },
   { name: 'ESP32 ROM', what: 'What every ESP32 has built in', by: 'Espressif', licence: 'Apache License 2.0', from: 'https://github.com/espressif/esp-rom-elfs' },
   { name: 'Bootloader of ESP-IDF, and the table of parts of the Arduino core', what: 'Start the program on the chip', by: 'Espressif and others', licence: 'Apache License 2.0, and GNU Lesser General Public License 2.1 or later', from: 'https://github.com/espressif/arduino-esp32' },
 ]

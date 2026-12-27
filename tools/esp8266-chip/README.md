@@ -1,6 +1,6 @@
 # The simulated ESP8266
 
-`public/esp/chip/v1/chip8266.pack` holds a simulated ESP8266 and its practice Wi-Fi. It runs the same program that the Arduino IDE puts on a real board. The compiler in `public/esp/v1` makes that program.
+`public/esp/chip/v2/chip8266.pack` holds a simulated ESP8266 and its practice Wi-Fi. It runs the same program that the Arduino IDE puts on a real board. The compiler in `public/esp/v1` makes that program.
 
 The chip is [esp8266-emulator](https://github.com/digitake/esp8266-emulator) (MIT), commit `c4c840d59b6081c01cab56c6079fc089243c294d`, with changes. It has no code of Espressif in it: the built-in ROM is written again in C.
 
