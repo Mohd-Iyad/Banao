@@ -4,12 +4,12 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 
 - **Lessons:** 25 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32, Wi-Fi, interrupts and finding faults.
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
-- **Python:** the ESP32 also runs MicroPython, beside C++.
-- **Boards:** an Uno-compatible board, a Nano-compatible board, a Mega-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
+- **Python:** the ESP32, ESP32-S3 and ESP32-C3 also run MicroPython, beside C++.
+- **Boards:** an Uno-compatible board, a Nano-compatible board, a Mega-compatible board, an ESP32 board (30 pins), an ESP8266 board (NodeMCU style), an ESP32-S3 board (44 pins) and an ESP32-C3 board (30 pins).
 - **Parts:** lights, displays, buttons, a keypad, a joystick, a turning knob with clicks, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module, a 555 timer, logic gate chips, voltage regulators and more.
 - **Blocks:** beginners can snap blocks together on the workbench and see the real code they make.
 - **For groups:** choose lessons on the organiser page, send one link, and print a plan, the answers and certificates.
-- **Examples:** 58 finished circuits to open, run and change.
+- **Examples:** 63 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account, and no server for circuits or code. The compiler runs in the browser too, and work is saved on the device, shared as a link that holds the whole project, or exported as a Banao file, a PDF, a Word document or Arduino code.
@@ -82,7 +82,7 @@ To see if a real board accepts the code too, open **Extras**, **Build it for rea
 
 Run builds the program that a real board gets, with the real libraries, and a simulated ESP32 ([esp32sim](https://github.com/mikroverk/esp32sim), with changes) or ESP8266 ([esp8266-emulator](https://github.com/digitake/esp8266-emulator), with changes) runs it in the browser. The switch on the same page, **Run on a simulated ESP32** or **ESP8266**, turns this off for both, and the stand-in chip runs instead. It starts as off on computers with 4 GB of memory or less, and where the browser is set to save data. What to know about it:
 
-- It downloads about 11 MB once for the ESP32, and about 6 MB for the ESP8266. Building takes a few seconds longer each time the code changes, and it needs a computer that is not too slow.
+- It downloads about 11 MB once for the ESP32, 6 MB for the ESP8266, 10 MB for the ESP32-S3 and 12 MB for the ESP32-C3. Building takes a few seconds longer each time the code changes, and it needs a computer that is not too slow.
 - Code that a real board does not accept does not start, and the real compiler says why.
 - Mistakes show as on a real board. When a function calls itself without end, the Serial monitor shows the crash report and the board starts again.
 - Joining the Wi-Fi takes about three seconds on the ESP32, as the real library needs that long.
@@ -94,6 +94,7 @@ Run builds the program that a real board gets, with the real libraries, and a si
 - **Touch pins** on the ESP32: when the code uses `touchRead` or `touchAttachInterrupt`, buttons for a finger on each touch pin show up under "Sensors and controls".
 - **Sleep:** light sleep and deep sleep work on the ESP32, with a timer, a button (EXT0 and EXT1) or a touch to wake it. What is in `RTC_DATA_ATTR` stays.
 - **Motor control:** the ESP32's motor timers (MCPWM) drive pins, without dead time and carrier, and its pulse counter (PCNT) counts pins.
+- The **ESP32-S3 and ESP32-C3** run on a simulated chip in the same way, with their own pins, a colour light on the board, Wi-Fi, web pages, MQTT and Python. Not there yet on these two: Bluetooth, sound over I2S, touch pins, ESP-NOW, and answering on I2C (`Wire.begin(8)`).
 - There is no camera: `esp_camera.h` needs another board (ESP32-CAM), and that board is not in Banao.
 - Deep sleep works on the simulated ESP8266. Connect D0 to RST, as on a real board, or it does not wake up.
 

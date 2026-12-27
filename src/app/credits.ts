@@ -14,7 +14,7 @@ export const MODELS: Record<string, [Size, string]> = {
   ldr: ['module', IYAD], ir: ['module', IYAD], hcsr04: ['module', IYAD], dht11: ['module', IYAD],
   servo: ['module', IYAD], motor: ['module', IYAD], relay: ['module', IYAD], battery9v: ['module', IYAD], supply: ['module', IYAD],
   npn: ['small', IYAD], pnp: ['small', IYAD], nmos: ['small', IYAD], pmos: ['small', IYAD], diode: ['small', IYAD], capacitor: ['small', IYAD], ecap: ['small', IYAD], inductor: ['small', IYAD], opamp: ['small', IYAD],
-  esp32: ['board', SALLU], esp8266: ['board', SALLU], sevenseg: ['small', SALLU], switch: ['small', SALLU], lm35: ['small', SALLU],
+  esp32: ['board', SALLU], esp8266: ['board', SALLU], esp32s3: ['board', SALLU], esp32c3: ['board', SALLU], sevenseg: ['small', SALLU], switch: ['small', SALLU], lm35: ['small', SALLU],
   lcd1602: ['module', SALLU], oled: ['module', SALLU], pir: ['module', SALLU], soil: ['module', SALLU], gas: ['module', SALLU], l298n: ['module', SALLU],
   keypad: ['module', SALLU], remote: ['module', SALLU], lcd16: ['module', SALLU], neopixel: ['module', SALLU], matrix: ['module', SALLU], stepper: ['module', SALLU], bluetooth: ['module', SALLU],
   joystick: ['module', SALLU], fourdigit: ['module', SALLU], rtc: ['module', SALLU], rfid: ['module', SALLU], tilt: ['module', SALLU],
@@ -85,16 +85,16 @@ export const REAL: Credit[] = [
   { name: 'Brotli', what: 'Unpacks those files', by: 'The Brotli Authors', licence: 'MIT', from: 'https://github.com/google/brotli' },
   { name: 'Libraries for this check', what: 'AccelStepper, Adafruit ADS1X15, BME280, BMP280, BusIO, GFX, ILI9341, INA219, MPU6050, NeoPixel, PCD8544, PWM Servo Driver, SSD1306 and Unified Sensor, ArduinoJson, BH1750, Bounce2, DallasTemperature, DHT sensor library, Encoder, ESP32Servo, EspSoftwareSerial, ezButton, FastLED, HX711, IRremote, Keypad, LedControl, LiquidCrystal, MFRC522, MPU6050, OneWire, PubSubClient, RTClib, Stepper, TinyGPSPlus, TM1637 and U8g2', by: 'Their own authors, named in the list of licences', licence: 'GPL, LGPL, MIT, BSD, Apache or public domain. The list says which' },
 ]
-/** The simulated ESP32 and ESP8266, which come at the first Run of such a board */
+/** The simulated ESP boards, which come at the first Run of such a board */
 export const CHIP: Credit[] = [
-  { name: 'esp32sim', what: 'The simulated ESP32. Banao joined it to the circuit', by: 'Joakim Eriksson, Alice (@aliceisjustplaying) and Mattia Fiumara', licence: 'MIT', from: 'https://github.com/mikroverk/esp32sim', files: ['esp/chip/v2/chip.pack', 'esp/chip/LICENCES.txt'] },
+  { name: 'esp32sim', what: 'The simulated ESP32, ESP32-S3 and ESP32-C3. Banao joined them to the circuit', by: 'Joakim Eriksson, Alice (@aliceisjustplaying) and Mattia Fiumara', licence: 'MIT', from: 'https://github.com/mikroverk/esp32sim', files: ['esp/chip/v2/chip.pack', 'esp/chip/v2/chip-esp32s3.pack', 'esp/chip/v2/chip-esp32c3.pack', 'esp/chip/LICENCES.txt'] },
   { name: 'esp8266-emulator', what: 'The simulated ESP8266. Banao joined it to the circuit', by: 'digitake and contributors', licence: 'MIT', from: 'https://github.com/digitake/esp8266-emulator', files: ['esp/chip/v2/chip8266.pack'] },
-  { name: 'ESP32 ROM', what: 'What every ESP32 has built in', by: 'Espressif', licence: 'Apache License 2.0', from: 'https://github.com/espressif/esp-rom-elfs' },
+  { name: 'ESP32 ROM', what: 'What every ESP32, ESP32-S3 and ESP32-C3 has built in', by: 'Espressif', licence: 'Apache License 2.0', from: 'https://github.com/espressif/esp-rom-elfs' },
   { name: 'Bootloader of ESP-IDF, and the table of parts of the Arduino core', what: 'Start the program on the chip', by: 'Espressif and others', licence: 'Apache License 2.0, and GNU Lesser General Public License 2.1 or later', from: 'https://github.com/espressif/arduino-esp32' },
 ]
-/** Python on the simulated ESP32: it comes at the first Run of a program in Python, and a library when the code asks for it */
+/** Python on the simulated ESP32, ESP32-S3 and ESP32-C3: it comes at the first Run of a program in Python, and a library when the code asks for it */
 export const PYTHON: Credit[] = [
-  { name: 'MicroPython', what: 'Python for small boards. The simulated ESP32 runs the official file for real boards, unchanged', by: 'Damien P. George and others', licence: 'MIT, with parts under Apache License 2.0 and other free licences', from: 'https://micropython.org', files: ['esp/python/v1/esp32.pack', 'esp/python/LICENCES.txt'] },
+  { name: 'MicroPython', what: 'Python for small boards. The simulated ESP32, ESP32-S3 and ESP32-C3 run the official files for real boards, unchanged', by: 'Damien P. George and others', licence: 'MIT, with parts under Apache License 2.0 and other free licences', from: 'https://micropython.org', files: ['esp/python/v1/esp32.pack', 'esp/python/v1/esp32s3.pack', 'esp/python/v1/esp32c3.pack', 'esp/python/LICENCES.txt'] },
   { name: 'ssd1306.py', what: 'The OLED screen in Python', by: 'The MicroPython project', licence: 'MIT', from: 'https://github.com/micropython/micropython-lib' },
   { name: 'lcd_api.py and i2c_lcd.py', what: 'The screen with two lines in Python', by: 'Dave Hylands', licence: 'MIT', from: 'https://github.com/dhylands/python_lcd' },
   { name: 'hcsr04.py', what: 'The distance sensor in Python', by: 'Roberto Sánchez', licence: 'Apache License 2.0', from: 'https://github.com/rsc1975/micropython-hcsr04' },

@@ -1,7 +1,8 @@
 // Writes the Arduino code of a set of blocks. Pure: saved blocks and a board go in, text and line numbers come out.
 // Kinds of numbers: `int` for everyday numbers, `long` where a result may not fit in 16 bits, and `float` as soon as a number has a point.
 // A division always keeps the numbers after the point (7 / 2.0), because 7 / 2 = 3 surprises everybody who has not met integer division yet.
-import type { BoardType } from '../compiler/boards'
+import { type BoardType, is32, isEsp } from '../compiler/boards'
+import { SPECS } from '../sim/board/specs'
 import type { Workspace } from './clean'
 import { type Arg, defOf, type Saved } from './defs'
 import { cppName, namer } from './names'
@@ -81,7 +82,8 @@ class Maker {
   }
   private choice(b: Saved, name: string) { return String(this.field(b, name)) }
   private pin(b: Saved, name = 'PIN', mode?: Mode) {
-    const pin = this.choice(b, name)
+    // The light of the newer boards takes colours. Only under its own name does on and off work.
+    const chosen = this.choice(b, name), pin = b.type === 'pin_set' && SPECS[this.board].rgb && chosen === SPECS[this.board].light ? 'LED_BUILTIN' : chosen
     if (mode) { const m = this.modes.get(pin), ids = m?.ids ?? new Set<string>(); ids.add(b.id ?? ''); this.modes.set(pin, { mode: m && RANK[m.mode] > RANK[mode] ? m.mode : mode, ids }) }
     return pin
   }
@@ -132,7 +134,7 @@ class Maker {
       case 'var_get': { const { id, name } = this.box(b), type = this.types.get(id) ?? 'int'; return call(name, type, type === 'bool' ? 1 : type === 'int' ? USUAL_MOST : Infinity, true) }
       case 'pin_button': return { code: `digitalRead(${this.pin(b, 'PIN', 'INPUT_PULLUP')}) == LOW`, holds: SAME, type: 'bool', most: 1, calm: false }
       case 'pin_read': return { code: `digitalRead(${this.pin(b, 'PIN', 'INPUT')}) == HIGH`, holds: SAME, type: 'bool', most: 1, calm: false }
-      case 'pin_measure': { const pin = this.pin(b); this.measured.add(pin); return call(`analogRead(${pin})`, 'int', this.board === 'esp32' ? 4095 : 1023) }
+      case 'pin_measure': { const pin = this.pin(b); this.measured.add(pin); return call(`analogRead(${pin})`, 'int', is32(this.board) ? 4095 : 1023) }
       case 'compare': {
         const op = this.choice(b, 'OP'), holds = op === '==' || op === '!=' ? SAME : LESS, a = this.number(b, 'A'), c = this.number(b, 'B')
         return { code: `${tight(a, PLUS)} ${op} ${tight(c, PLUS)}`, holds, type: 'bool', most: 1, calm: a.calm && c.calm }
@@ -262,7 +264,7 @@ class Maker {
       case 'tone': { const note = this.number(b, 'NOTE'); return this.say(`tone(${this.pin(b, 'PIN', 'OUTPUT')}, ${note.code});`) }
       case 'tone_stop': return this.say(`noTone(${this.pin(b, 'PIN', 'OUTPUT')});`)
       case 'servo': {
-        const pin = this.pin(b); this.include(this.board === 'esp32' ? 'ESP32Servo.h' : 'Servo.h', b.id)
+        const pin = this.pin(b); this.include(is32(this.board) ? 'ESP32Servo.h' : 'Servo.h', b.id)
         const name = this.object(`servo${pin}`, `servo${pin}`, b, n => `Servo ${n};`, n => [`${n}.attach(${pin});`])
         return this.say(`${name}.write(${this.number(b, 'ANGLE').code});`)
       }
@@ -309,7 +311,7 @@ class Maker {
     return this.out
   }
   private seed(): string[] {
-    if (!this.dice.size || this.board === 'esp32' || this.board === 'esp8266') return []
+    if (!this.dice.size || isEsp(this.board)) return []
     const wires = this.objects.has('lcd') || this.objects.has('oled') ? ['A4', 'A5'] : [], free = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'].find(p => !this.measured.has(p) && !this.modes.has(p) && !wires.includes(p)) ?? 'A0'
     return [`  randomSeed(analogRead(${free}));  // other random numbers after each start`]
   }

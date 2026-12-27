@@ -51,7 +51,7 @@ export default function Credits() {
       <p><a href="esp/v1/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a> · <a href="esp/README.md" target="_blank" rel="noopener noreferrer">More about these files and their source code<span class="sr">, opens in a new tab</span></a></p></Part>
     <Part title="The simulated ESP32 and ESP8266"><p>They come at the first Run of such a board, unless you switched that off on the page Build it for real.</p><List of={CHIP} />
       <p><a href="esp/chip/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a></p></Part>
-    <Part title="Python on the ESP32"><p>It comes at the first Run of a program in Python.</p><List of={PYTHON} />
+    <Part title="Python on the ESP32 boards"><p>It comes at the first Run of a program in Python.</p><List of={PYTHON} />
       <p><a href="esp/python/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a></p></Part>
     <Part title="The board and its code"><List of={BOARD} />
       <p><a href="compiler/README.md" target="_blank" rel="noopener noreferrer">More about the compiler and its licences<span class="sr">, opens in a new tab</span></a></p></Part>

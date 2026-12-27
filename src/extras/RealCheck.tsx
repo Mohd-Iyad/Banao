@@ -1,18 +1,17 @@
 // On the page "Build it for real", for ESP boards: does the compiler of the real board accept this code?
 import { useEffect, useState } from 'preact/hooks'
 import { chipNote, onChip, setOnChip } from '../app/chip'
-import type { EspBoard } from '../compiler/boards'
+import { ESP_NAME, type EspBoard } from '../compiler/boards'
 import { project } from '../app/store'
 import { librariesOf } from '../libraries/library'
 import { REAL_SIZE, type RealResult, realCheck } from '../compiler/real'
 
-const NAME: Record<EspBoard, string> = { esp32: 'ESP32', esp8266: 'ESP8266' }
 /** Megabytes at the first Run: the compiler and the chip */
-const RUN_SIZE: Record<EspBoard, number> = { esp32: 11, esp8266: 6 }
+const RUN_SIZE: Record<EspBoard, number> = { esp32: 11, esp8266: 6, esp32s3: 10, esp32c3: 12 }
 const share = (a: number, b: number) => `${Math.max(1, Math.round(a / b * 100))}%`
 
 export function RealCheck({ code, board }: { code: string; board: EspBoard }) {
-  const [mb, setMb] = useState<number | null>(null), [r, setR] = useState<RealResult | null>(null), name = NAME[board]
+  const [mb, setMb] = useState<number | null>(null), [r, setR] = useState<RealResult | null>(null), name = ESP_NAME[board]
   useEffect(() => setR(null), [code, board])
   const start = async () => { if (mb !== null) return; setR(null); setMb(0); const answer = await realCheck(code, board, n => setMb(n / 1e6), undefined, await librariesOf(project.peek())); setMb(null); setR(answer) }
   return <div class="rb-check">

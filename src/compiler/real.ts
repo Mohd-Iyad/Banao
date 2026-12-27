@@ -6,8 +6,8 @@ import { brokenLibrary, explain, parseLog } from './explain'
 import type { ChipMap, CodeProblem, Program } from './types'
 
 /** Megabytes that the first check downloads. tests/compiler/real.test.ts keeps them true. */
-export const REAL_SIZE: Record<EspBoard, number> = { esp32: 10, esp8266: 6 }
-const BOARD: Record<EspBoard, string> = { esp32: 'esp32dev', esp8266: 'nodemcu' }
+export const REAL_SIZE: Record<EspBoard, number> = { esp32: 10, esp8266: 6, esp32s3: 9, esp32c3: 11 }
+const BOARD: Record<EspBoard, string> = { esp32: 'esp32dev', esp8266: 'nodemcu', esp32s3: 'esp32-s3', esp32c3: 'esp32-c3' }
 
 interface Size { flash: number; flashMax: number; ram: number; ramMax: number }
 interface Answer { ok: boolean; log: string; size?: Size; /** The program, and what the simulated chip needs to know about it */ app?: Uint8Array; map?: ChipMap; missing?: { header: string; line: number | null }[] }

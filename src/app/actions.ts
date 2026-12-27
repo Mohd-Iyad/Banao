@@ -1,6 +1,6 @@
 // Run, Stop and Restart. Everything that starts the circuit goes through here.
 import { effect, signal, untracked } from '@preact/signals'
-import { type BoardType, type EspBoard, isEsp } from '../compiler/boards'
+import { type BoardType, ESP_NAME, type EspBoard, isEsp } from '../compiler/boards'
 import { compile, preloadCompiler } from '../compiler/client'
 import { forChip, runsOnChip } from '../compiler/realChip'
 import type { AnyChip, CodeProblem, Program } from '../compiler/types'
@@ -26,9 +26,9 @@ let ticket = 0
 const ROOMY = ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 8 && (navigator.hardwareConcurrency ?? 2) >= 4
 
 const HERE = 'Your code runs on the stand-in chip now.'
-/** The program for the simulated ESP32 or ESP8266. Null: the stand-in chip runs it, and `chipNote` says why. */
+/** The program for a simulated ESP board. Null: the stand-in chip runs it, and `chipNote` says why. */
 async function onRealChip(code: string, board: EspBoard, wanted: () => boolean): Promise<{ app: NonNullable<Program['app']>; chip: AnyChip } | { problems: CodeProblem[] } | null> {
-  const it = `The simulated ${board === 'esp32' ? 'ESP32' : 'ESP8266'}`, say = (why: string) => { if (wanted()) chipNote.value = `${why} ${HERE}`; return null }
+  const it = `The simulated ${ESP_NAME[board]}`, say = (why: string) => { if (wanted()) chipNote.value = `${why} ${HERE}`; return null }
   const libs = await librariesOf(project.value); if (!runsOnChip(code, libs)) return say(`${it} only knows the memory card library SD.h.`)
   const r = await forChip(code, board, n => { if (wanted()) chipMb.value = n / 1e6 }, wanted, libs)
   if ('without' in r) return say(`${it} does not have ${r.without}.`)
@@ -94,8 +94,8 @@ async function build(mine: number, show: ReturnType<typeof presenter>, text: str
 /** MicroPython reads the code by itself on the board, so nothing is built. A mistake shows when the program gets there. */
 async function buildPython(mine: number, show: ReturnType<typeof presenter>, text: string, board: BoardType, id?: string): Promise<Made | null> {
   const stop = (why: string) => { if (id) showBoard(id); run.value = 'stopped'; making.value = null; runNote.value = why; return null }
-  if (!speaksPython(board)) return stop('Python runs only on an ESP32 here. Change to C++ above the code.')
-  chipMb.value = 0; show.step('python'); const r = await forPython(text, n => { if (mine === ticket) chipMb.value = n / 1e6 }); await show.shown()
+  if (!speaksPython(board)) return stop('Python runs only on the ESP32 boards here. Change to C++ above the code.')
+  chipMb.value = 0; show.step('python'); const r = await forPython(text, board, n => { if (mine === ticket) chipMb.value = n / 1e6 }); await show.shown()
   if (mine !== ticket) return null
   return 'failed' in r ? stop('MicroPython did not arrive. Check the internet, then click Run again.') : { ...r, warnings: [] }
 }

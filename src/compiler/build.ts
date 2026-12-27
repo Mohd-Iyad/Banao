@@ -2,7 +2,7 @@
 import { allMistakes } from './all.ts'
 import { headersOf, includesOf, type Library, rootOf, usedBy } from '../libraries/library.ts'
 import { avrMistakes } from './avr.ts'
-import { type BoardType, isEsp, type Prepared, widen } from './boards.ts'
+import { type BoardType, is32, isEsp, type Prepared, widen } from './boards.ts'
 import { lineMap, memoryOf, ramUsed, readHex, readSections } from './elf.ts'
 import { espMistakes } from './esp.ts'
 import { silentMistakes, tooBig } from './explain.ts'
@@ -49,7 +49,7 @@ async function run(tools: Toolchain, sketch: string, board: BoardType, wide: Pre
   const beside: Record<string, string> = { ...(isEsp(board) ? espHeaders(board, code) : board === 'mega' ? megaHeaders() : {}), ...(/LiquidCrystal_I2C/.test(code) ? { 'LiquidCrystal_I2C.h': LCD } : {}), ...(/Adafruit_(SSD1306|GFX|PCD8544)/.test(code) ? OLED : {}), ...u8g2Headers(code), ...moreHeaders(code), ...moduleHeaders(code), ...shineHeaders(code), ...gearHeaders(code), ...cardHeaders(code), ...glideHeaders(code), ...measureHeaders(code), ...driverHeaders(code), ...(await bigHeaders(code)) }
   for (const h of used.flatMap(headersOf)) delete beside[h]
   try {
-    const { hex, elf, times } = await tools.compile(board, { files: [{ name: 'sketch.ino', content: !wide ? sketch : useStd(usesTasks(sketch) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], ...(used.length && { own: used.map(l => ({ name: l.name, root: rootOf(l), files: l.files })) }), onStep })
+    const { hex, elf, times } = await tools.compile(isEsp(board) && is32(board) ? 'esp32' : board, { files: [{ name: 'sketch.ino', content: !wide ? sketch : useStd(usesTasks(sketch) ? withTurns(wide.code) : wide.code) }, ...Object.entries(beside).map(([name, content]) => ({ name, content }))], ...(used.length && { own: used.map(l => ({ name: l.name, root: rootOf(l), files: l.files })) }), onStep })
     const bytes = readHex(hex), sections = readSections(elf)
     return { program: { bytes, lines: lineMap(sections, sketch.split('\n').length), flashUsed: bytes.length, ramUsed: ramUsed(sections), memory: memoryOf(elf, sections) }, times }
   } catch (e) {

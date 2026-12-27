@@ -2,10 +2,10 @@
 // The program talks to the pins through a few registers of our own. Their addresses are also in src/compiler/headers/esp.ts.
 import { callerLine } from './caller'
 import { AVREEPROM, AVRIOPort, AVRTWI, CPU, EEPROMMemoryBackend, portBConfig, portDConfig, twiConfig } from 'avr8js'
-import type { EspBoard } from '../../compiler/boards'
+import { type EspBoard, is32 } from '../../compiler/boards'
 import { joinBus } from './bus'
 import { createCore, type Core, roomOf } from './core'
-import { ESP8266_GPIO, espPin, SPECS } from './specs'
+import { espNumber, espPin, SPECS } from './specs'
 import { createTimers } from './timer'
 import type { Board, BoardHost, PinDrive } from './types'
 import { createUsart, type Usart } from './usart'
@@ -16,7 +16,7 @@ const PERIOD = 0xe0, HIGH_FOR = 0xe4, LASTS = 0xe8, PULSE = 0xec
 /** Flag and switch of the pin interrupt, and its place in the table (SPM_READY, which nothing else uses) */
 const FLAG = 0xed, ALLOW = 0xee, VECTOR = 0x32
 /** Alarms arrive like changes of pins 40 to 47, which do not exist. 0 is off, 1 is once, 2 is again and again. */
-const ALARM = 0xef, FIRST_ALARM = 40, ALARMS = 8
+const ALARM = 0xef, FIRST_ALARM = 64, ALARMS = 8
 /** Web pages: words go out, an order (1 open a page, 2 answer a visitor, 3 forget the page), how the page is doing (0 none, 1 waiting, 2 here), is there a visitor, the page, the visitor */
 const NET_OUT = 0xf0, NET_DO = 0xf1, NET_PAGE = 0xf2, NET_VISIT = 0xf3, NET_READ = 0xf4, NET_READ_VISIT = 0xf5, NET_MESSAGE = 0xf6, NET_READ_MESSAGE = 0xf7
 /** Longest answer of the board, and most visitors that wait */
@@ -32,10 +32,10 @@ interface Chip { cpu: CPU; core: Core; usart: Usart; pins: (Pin | undefined)[]; 
 export interface Esp extends Board { /** Pin ids the program uses for the two-wire bus */ readonly wire: [sda: string, scl: string]; stop(): void }
 
 export function createEsp(type: EspBoard, host: BoardHost): Esp {
-  const flash = new Uint16Array(FLASH_BYTES / 2).fill(0xffff), ids = SPECS[type].pins, numberOf = (id: string) => type === 'esp32' ? +id : ESP8266_GPIO[id], top = type === 'esp32' ? 4095 : 1023
+  const flash = new Uint16Array(FLASH_BYTES / 2).fill(0xffff), ids = SPECS[type].pins, numberOf = (id: string) => espNumber(type, id), top = is32(type) ? 4095 : 1023
   const names = new Map(ids.map(id => [numberOf(id), id])), levels = new Map<string, boolean>()
   /** The serial port sends on this pin */
-  const sender = 1
+  const sender = type === 'esp32s3' ? 43 : type === 'esp32c3' ? 21 : 1
   let bits = false, twoWire = false, running = false, dataEnd = 0, stopped = false, again = false, lasting = new EEPROMMemoryBackend(LASTING_BYTES)
   let chip = build(0)
 
@@ -50,7 +50,7 @@ export function createEsp(type: EspBoard, host: BoardHost): Esp {
     const usart: Usart = createUsart(cpu, byte => host.onSerial(byte, cpu.cycles), () => rest(), undefined, high => { if (bits) put(sender, { mode: 'output', high }) }, () => !bits), twi = new AVRTWI(cpu, twiConfig, HZ); new AVREEPROM(cpu, lasting)
     joinBus(cpu, twi, host, { get on() { return twoWire }, set(sda, scl) { [sda, scl].forEach((high, i) => put(wire[i], !twoWire || sda && scl ? null : high ? { mode: 'pullup', high: true } : { mode: 'output', high: false })) } })
     const pins: (Pin | undefined)[] = []; for (const id of ids) pins[numberOf(id)] = { id, n: numberOf(id), mode: 'input', high: false, level: levels.get(id) ?? false, listen: 0, job: null }
-    const wire: [number, number] = type === 'esp32' ? [21, 22] : [4, 5], changed: number[] = []
+    const wire: [number, number] = type === 'esp32' ? [21, 22] : type === 'esp8266' ? [4, 5] : [8, 9], changed: number[] = []
     const interrupt = { address: VECTOR, flagRegister: FLAG, flagMask: 1, enableRegister: ALLOW, enableMask: 1 }
     data[ALLOW] = 1
     const u32 = (at: number) => (data[at] | data[at + 1] << 8 | data[at + 2] << 16 | data[at + 3] << 24) >>> 0

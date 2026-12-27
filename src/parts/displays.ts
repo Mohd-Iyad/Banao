@@ -21,8 +21,8 @@ export const lcd1602: PartDef = {
   pins: [
     { id: 'GND', name: 'GND (ground)', help: 'Connect it to GND on the board.', at: [1, 5], role: 'ground' },
     { id: 'VCC', name: 'VCC (power)', help: 'Power for the screen. It needs 5 volts: 5V, or VIN on an ESP board.', at: [1, 6], role: 'power' },
-    { id: 'SDA', name: 'SDA (data)', help: 'The letters come in here. Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.', at: [1, 7], role: 'signal' },
-    { id: 'SCL', name: 'SCL (clock)', help: 'Keeps time for the data. Connect it to A5 on an Uno, 22 on an ESP32, or D1 on an ESP8266.', at: [1, 8], role: 'signal' },
+    { id: 'SDA', name: 'SDA (data)', help: 'The letters come in here. Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.', at: [1, 7], role: 'signal' },
+    { id: 'SCL', name: 'SCL (clock)', help: 'Keeps time for the data. Connect it to A5 on an Uno, 22 on an ESP32 (9 on an S3 or C3), or D1 on an ESP8266.', at: [1, 8], role: 'signal' },
   ],
   props: [], controls: [], stateKeys: ['text', 'glyphs', 'light', 'broken'],
   draw: () => pcb(18, 4, 288, 132, 5, GREEN) + [[27, 13], [297, 13], [27, 127], [297, 127]].map(([x, y]) => mountHole(x, y, 4)).join('') + headerSide(['GND', 'VCC', 'SDA', 'SCL'], 10, 22, 50) +
@@ -41,8 +41,8 @@ export const oled: PartDef = {
   pins: [
     { id: 'GND', name: 'GND (ground)', help: 'Connect it to GND on the board.', at: [6, 1], role: 'ground' },
     { id: 'VCC', name: 'VCC (power)', help: 'Power for the screen. It works with 3.3 volts and with 5 volts.', at: [7, 1], role: 'power' },
-    { id: 'SCL', name: 'SCL (clock)', help: 'Keeps time for the data. Connect it to A5 on an Uno, 22 on an ESP32, or D1 on an ESP8266.', at: [8, 1], role: 'signal' },
-    { id: 'SDA', name: 'SDA (data)', help: 'The picture comes in here. Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.', at: [9, 1], role: 'signal' },
+    { id: 'SCL', name: 'SCL (clock)', help: 'Keeps time for the data. Connect it to A5 on an Uno, 22 on an ESP32 (9 on an S3 or C3), or D1 on an ESP8266.', at: [8, 1], role: 'signal' },
+    { id: 'SDA', name: 'SDA (data)', help: 'The picture comes in here. Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.', at: [9, 1], role: 'signal' },
   ],
   props: [], controls: [], stateKeys: ['dots', 'dim', 'broken'],
   draw: () => pcb(1, 18, 148, 116, 5, BLUE) + [[10, 28], [140, 28], [10, 126.5], [140, 126.5]].map(([x, y]) => mountHole(x, y, 3)).join('') + headerUp(['GND', 'VCC', 'SCL', 'SDA'], 60, 21, 10) +

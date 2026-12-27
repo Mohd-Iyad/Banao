@@ -31,7 +31,7 @@ export interface BoardModel extends Model {
   /** Set by the world: is a program running? */
   running: boolean
   seed: number
-  lights: { TX: number; RX: number; L: number }
+  lights: { TX: number; RX: number; L: number; /** A light with colours, as "rrggbb" */ rgb?: string }
 }
 
 /** A repeatable random number from 0 to 1 */

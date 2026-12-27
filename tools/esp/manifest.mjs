@@ -17,6 +17,8 @@ export function manifest(board) {
   delete m.rebuild; delete m.pch; delete m.tools.cc1 // Banao code is always C++
   const index = json(m.headerIndex.file); index.files = index.files.filter(([d, p]) => !NO_FILES.test(`${index.dirs[d]}/${p}`) && !NOT_OURS(`${index.dirs[d]}/${p}`))
   const dir = join(HERE, 'libs', board), extra = readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f))))
+  // A newer one takes the place of the one that arduino-wasm brings
+  const old = m.libraries.filter(l => extra.some(x => x.entry.name === l.name)), gone = p => old.some(l => p.startsWith(`${l.scan.root}/`)); index.files = index.files.filter(([d, p]) => !gone(`${index.dirs[d]}/${p}`)); m.libraries = m.libraries.filter(l => !old.includes(l))
   for (const l of extra) {
     const root = l.entry.scan.root; index.dirs.push(...l.entry.includeDirs.filter(d => !index.dirs.includes(d)))
     const list = l.objects.map(o => ({ path: o.path, ...add(readFileSync(join(dir, o.bin)), o.path.endsWith('.a') ? 'a' : 'o') }))
@@ -30,5 +32,5 @@ export function manifest(board) {
   })
   m.libraries = [...m.libraries.filter(l => !NO_LIBRARIES.includes(l.name)), ...extra.map(l => l.entry), ...own]
   m.headerIndex = add(JSON.stringify(index), 'json'); over.set(`boards/${board}.json`, Buffer.from(JSON.stringify(m)))
-  return { m, index, over, read: name => over.get(name) ?? plain(name) }
+  return { m, index, over, gone, read: name => over.get(name) ?? plain(name) }
 }

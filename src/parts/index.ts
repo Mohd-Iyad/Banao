@@ -1,7 +1,7 @@
 import type { PartDef } from './def'
 import { uno } from './uno'
 import { mega, nano } from './avr-boards'
-import { esp32, esp8266 } from './esp'
+import { esp32, esp32c3, esp32s3, esp8266 } from './esp'
 import { breadboard, breadboard63 } from './breadboard'
 import { led, ledbar, rgbled } from './lights'
 import { capacitor, diode, ecap, inductor, resistor, zener } from './basic'
@@ -31,7 +31,7 @@ import { l298n, nmos, npn, opamp, pmos, pnp, relay } from './switching'
 
 /** Every kind of part, by type */
 export const PARTS: Record<string, PartDef> = {
-  uno, nano, mega, esp32, esp8266, breadboard, breadboard63, led, rgbled, ledbar, neopixel, neoring, sevenseg, fourdigit, matrix, lcd1602, lcd16, lcd2004, oled, nokia, resistor, button, switch: slideSwitch, dip, potentiometer, slidepot, encoder, joystick, keypad, remote, bluetooth, ldr, ir, hcsr04, dht11, dht22, lm35, ds18b20, thermistor, bme280, lightmeter, pir, touch, magnet, vibration, force, pulse, sound, flame, rain, water, soil, gas, loadcell, currentmeter, gps, tilt, rtc, rfid, sdcard, buzzer, speaker, servo, stepper, nema,
+  uno, nano, mega, esp32, esp32s3, esp32c3, esp8266, breadboard, breadboard63, led, rgbled, ledbar, neopixel, neoring, sevenseg, fourdigit, matrix, lcd1602, lcd16, lcd2004, oled, nokia, resistor, button, switch: slideSwitch, dip, potentiometer, slidepot, encoder, joystick, keypad, remote, bluetooth, ldr, ir, hcsr04, dht11, dht22, lm35, ds18b20, thermistor, bme280, lightmeter, pir, touch, magnet, vibration, force, pulse, sound, flame, rain, water, soil, gas, loadcell, currentmeter, gps, tilt, rtc, rfid, sdcard, buzzer, speaker, servo, stepper, nema,
   battery9v, supply, siggen, wordgen, reg7805, lm317, motor, l298n, a4988, pca9685, relay, npn, pnp, nmos, pmos, diode, zener, capacitor, ecap, inductor, timer555, hc08, hc32, hc04, hc00, hc86, opamp, l293d, hc595, hc165, pcf8574, ads1115,
   hilo, switches8, clock, hc02, hc74, hc73, hc161, cd4017, cd4511, hc283,
 }

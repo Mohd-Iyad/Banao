@@ -95,7 +95,7 @@ export const pca9685: PartDef = {
   help: 'Works up to 16 servos with only two wires of the board. The servos get their power from their own supply on V+.',
   size: [22, 15], anchor: [0, 0], mount: 'base',
   pins: [
-    pin('GND', [1, 4], 'GND (ground)', ground, 'ground'), pin('OE', [1, 5], 'OE (all off)', 'HIGH switches all outputs off. You can leave it empty.'), pin('SCL', [1, 6], BUS[0][1], BUS[0][2]), pin('SDA', [1, 7], 'SDA (data)', 'The orders come in here. Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.'),
+    pin('GND', [1, 4], 'GND (ground)', ground, 'ground'), pin('OE', [1, 5], 'OE (all off)', 'HIGH switches all outputs off. You can leave it empty.'), pin('SCL', [1, 6], BUS[0][1], BUS[0][2]), pin('SDA', [1, 7], 'SDA (data)', 'The orders come in here. Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.'),
     pin('VCC', [1, 8], 'VCC (power for the chip)', EITHER, 'power'), pin('V+', [1, 9], 'V+ (power for the servos)', 'Joined to the screw V+. For more than one small servo, use the screws and a supply of 5 volts.', 'power'),
     pin('V+.2', [10, 1], 'V+ (servo power, screw)', 'The + of a supply of 5 to 6 volts for the servos.', 'power'), pin('GND.2', [12, 1], 'GND (servo power, screw)', 'The - of the supply for the servos. It is joined to GND.', 'ground'),
     ...many(n => pin(`S${n}`, [n + 5, 11], `PWM ${n} (signal)`, `The signal for servo ${n}. Connect the orange wire of a servo.`, 'digital')), ...many(n => pin(`V${n}`, [n + 5, 12], `V+ of servo ${n}`, 'Power for this servo. Connect its red wire.', 'power')), ...many(n => pin(`G${n}`, [n + 5, 13], `GND of servo ${n}`, 'Ground for this servo. Connect its brown wire.', 'ground')),

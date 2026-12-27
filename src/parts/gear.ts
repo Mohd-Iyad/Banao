@@ -6,7 +6,7 @@ import { num, set, show, showBroken } from './live'
 
 const share = (v: unknown) => Math.min(1, Math.max(0, num(v as number, .5)))
 const side = (id: string, y: number, name: string, help: string, role: PinDef['role']): PinDef => ({ id, name, help, at: [1, y], role })
-const ground = 'Connect it to GND on the board.', SDA = 'Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.', SCL = 'Connect it to A5 on an Uno, 22 on an ESP32, or D1 on an ESP8266.'
+const ground = 'Connect it to GND on the board.', SDA = 'Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.', SCL = 'Connect it to A5 on an Uno, 22 on an ESP32 (9 on an S3 or C3), or D1 on an ESP8266.'
 
 /** Middle of the stick, and how far it goes to each side */
 export const JOY = { x: 92, y: 60, reach: 15 }
@@ -85,10 +85,10 @@ export const rfid: PartDef = {
   help: 'Reads the number of a card that is held close, through the air. Every card has a different number. It needs 3.3 volts, not 5.',
   size: [30, 15], anchor: [0, 0], mount: 'base',
   pins: [
-    side('SDA', 4, 'SDA (choose)', 'LOW while the board talks to the reader. Connect it to 10 on an Uno, 5 on an ESP32, or D8 on an ESP8266.', 'signal'),
-    side('SCK', 5, 'SCK (clock)', 'Keeps time for the data. Connect it to 13 on an Uno, 18 on an ESP32, or D5 on an ESP8266.', 'signal'),
-    side('MOSI', 6, 'MOSI (data in)', 'The board talks here. Connect it to 11 on an Uno, 23 on an ESP32, or D7 on an ESP8266.', 'signal'),
-    side('MISO', 7, 'MISO (data out)', 'The reader answers here. Connect it to 12 on an Uno, 19 on an ESP32, or D6 on an ESP8266.', 'digital'),
+    side('SDA', 4, 'SDA (choose)', 'LOW while the board talks to the reader. Connect it to 10 on an Uno, 5 on an ESP32 (10 on an S3, 7 on a C3), or D8 on an ESP8266.', 'signal'),
+    side('SCK', 5, 'SCK (clock)', 'Keeps time for the data. Connect it to 13 on an Uno, 18 on an ESP32 (12 on an S3, 4 on a C3), or D5 on an ESP8266.', 'signal'),
+    side('MOSI', 6, 'MOSI (data in)', 'The board talks here. Connect it to 11 on an Uno, 23 on an ESP32 (11 on an S3, 6 on a C3), or D7 on an ESP8266.', 'signal'),
+    side('MISO', 7, 'MISO (data out)', 'The reader answers here. Connect it to 12 on an Uno, 19 on an ESP32 (13 on an S3, 5 on a C3), or D6 on an ESP8266.', 'digital'),
     side('IRQ', 8, 'IRQ (news)', 'Goes LOW when a card answers, if the code asks for it. Connect it to a pin that can interrupt, like 2 on an Uno, with INPUT_PULLUP. You can leave it empty.', 'signal'), side('GND', 9, 'GND (ground)', ground, 'ground'),
     side('RST', 10, 'RST (start again)', 'LOW switches the reader off. Connect it to a digital pin, like 9.', 'signal'), side('3V3', 11, '3.3V (power)', 'Power for the reader. Connect it to 3V3. With 5V it breaks.', 'power'),
   ],

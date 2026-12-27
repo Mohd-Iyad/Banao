@@ -1,6 +1,6 @@
 // A program for the simulated ESP32 or ESP8266: the compiler of the real board makes it, and the chip itself comes with it. Both only come when somebody asks.
 import { headersOf, type Library, usedBy } from '../libraries/library'
-import type { EspBoard } from './boards'
+import { type EspBoard, is32 } from './boards'
 import type { AnyChip, Chip8266Files, ChipFiles, CodeProblem, Program } from './types'
 import { realCheck, type RealResult } from './real'
 
@@ -19,10 +19,10 @@ export async function open8266(file: Uint8Array): Promise<Chip8266Files> {
   const n = new DataView(file.buffer, file.byteOffset).getUint32(0, true), [chip, net] = await Promise.all([file.slice(8, 8 + n), file.slice(8 + n)].map(b => WebAssembly.compile(b)))
   return { chip, net }
 }
-const FILE: Record<EspBoard, string> = { esp32: 'chip.pack', esp8266: 'chip8266.pack' }, files = new Map<EspBoard, Promise<AnyChip>>()
+const FILE: Record<EspBoard, string> = { esp32: 'chip.pack', esp8266: 'chip8266.pack', esp32s3: 'chip-esp32s3.pack', esp32c3: 'chip-esp32c3.pack' }, files = new Map<EspBoard, Promise<AnyChip>>()
 async function load(board: EspBoard) {
   const r = await fetch(new URL(`esp/chip/v2/${FILE[board]}`, document.baseURI)); if (!r.ok || !r.body) throw new Error(`${FILE[board]}: ${r.status}`)
-  const all = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return board === 'esp32' ? openChip(all) : open8266(all)
+  const all = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return is32(board) ? openChip(all) : open8266(all)
 }
 
 /** The simulated chip of a board. It is downloaded once. */

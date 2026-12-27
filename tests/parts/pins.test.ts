@@ -21,6 +21,7 @@ const PLAN: Record<string, string[]> = {
   opamp: ['1OUT', '1IN-', '1IN+', 'V-', '2IN+', '2IN-', '2OUT', 'V+'], relay: ['VCC', 'GND', 'IN', 'COM', 'NO', 'NC'],
   esp32: ['VIN', '3V3', 'EN', 'GND.1', 'GND.2', ...['1', '2', '3', '4', '5', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '23', '25', '26', '27', '32', '33', '34', '35', '36', '39']],
   esp8266: [...to(8, 'D', 0), 'A0', 'RX', 'TX', 'VIN', '3V3', '3V3.2', '3V3.3', ...to(4, 'GND.'), 'EN', 'RST', 'CLK', 'CMD', ...to(3, 'SD', 0), 'RSV.1', 'RSV.2'],
+  esp32s3: [...to(21, '', 0), ...to(42, '', 35), ...to(48, '', 43), 'VIN', '3V3', '3V3.2', 'RST', ...to(4, 'GND.')], esp32c3: [...to(10, '', 0), ...to(21, '', 18), 'VIN', 'VIN.2', '3V3', '3V3.2', 'RST', ...to(10, 'GND.')],
   lcd1602: ['GND', 'VCC', 'SDA', 'SCL'], oled: ['GND', 'VCC', 'SCL', 'SDA'], sevenseg: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP', 'COM.1', 'COM.2'], switch: ['1', '2', '3'],
   pir: ['VCC', 'OUT', 'GND'], soil: ['GND', 'VCC', 'AO'], gas: ['VCC', 'GND', 'DO', 'AO'], lm35: ['VCC', 'OUT', 'GND'],
   l298n: ['12V', 'GND', '5V', 'ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB', 'OUT1', 'OUT2', 'OUT3', 'OUT4'],
@@ -135,9 +136,10 @@ test('breadboard columns, lines and part insides are joined correctly', () => {
 })
 
 test('boards have a code pin where the drawing has one, and joined pins are really joined', () => {
-  for (const type of ['uno', 'nano', 'mega', 'esp32', 'esp8266']) for (const pin of SPECS[type as 'uno'].pins) expect(PARTS[type].pins.map(p => p.id), type).toContain(pin)
+  for (const type of ['uno', 'nano', 'mega', 'esp32', 'esp8266', 'esp32s3', 'esp32c3']) for (const pin of SPECS[type as 'uno'].pins) expect(PARTS[type].pins.map(p => p.id), type).toContain(pin)
   const n = buildNets({ ...emptyProject(), parts: [{ id: 'e', type: 'esp8266', at: [0, 0] }] }, PARTS)
   expect(n.joined('e:3V3', 'e:3V3.3')).toBe(true); expect(n.joined('e:GND.1', 'e:GND.4')).toBe(true); expect(n.joined('e:VIN', 'e:3V3')).toBe(false)
+  for (const [type, grounds] of [['esp32s3', 4], ['esp32c3', 10]] as const) { const m = buildNets({ ...emptyProject(), parts: [{ id: 'e', type, at: [0, 0] }] }, PARTS); expect(m.joined('e:3V3', 'e:3V3.2')).toBe(true); expect(m.joined('e:VIN', 'e:3V3')).toBe(false); expect(m.joined('e:GND.1', `e:GND.${grounds}`)).toBe(true) }
 })
 
 test('the board matches the agreed layout', () => {

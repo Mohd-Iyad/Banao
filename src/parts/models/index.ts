@@ -37,7 +37,7 @@ import { avrBoard } from './uno'
 export const MODELS: Record<string, MakeModel> = {
   uno: avrBoard('uno'), nano: avrBoard('nano'), mega: avrBoard('mega'), led, rgbled, resistor, diode, capacitor, ecap, inductor, button, potentiometer, ldr, ir, hcsr04, dht11,
   buzzer, speaker, servo, motor, battery9v, supply, siggen, wordgen, npn, pnp, nmos, pmos, opamp, relay,
-  esp32: esp('esp32'), esp8266: esp('esp8266'), lcd1602, oled, sevenseg, switch: slideSwitch, pir, soil, gas, lm35, l298n,
+  esp32: esp('esp32'), esp8266: esp('esp8266'), esp32s3: esp('esp32s3'), esp32c3: esp('esp32c3'), lcd1602, oled, sevenseg, switch: slideSwitch, pir, soil, gas, lm35, l298n,
   keypad, remote, lcd16, neopixel, matrix, stepper, bluetooth, joystick, fourdigit, rtc, rfid, tilt, hc595, sdcard, encoder, dht22, touch, sound, flame, rain,
   ledbar, pcf8574, hilo, switches8, clock, hc74, hc73, hc161, cd4017, cd4511, hc283,
   zener, timer555, reg7805, lm317, ...gates,

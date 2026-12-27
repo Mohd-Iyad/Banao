@@ -14,9 +14,9 @@ This file says what is built, what is left and what changed. [design.md](design.
 |---|---|
 | Version | 1.5.3. It stays the same until the owner asks for a new one: see [Waiting for the next version](#waiting-for-the-next-version) |
 | Lessons | 25, in 4 groups, and 5 challenges |
-| Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
-| Parts | 107, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
-| Example circuits | 58 |
+| Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266. ESP32-S3 and ESP32-C3 wait for the next version |
+| Parts | 109, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
+| Example circuits | 63 |
 | Type check and build | Pass, on version 1.5.3 |
 | Tests | All 4,821 pass on version 1.5.3. 49 more are always skipped. On the simulated chips, 10 tests on the ESP32 and 3 on the ESP8266 still differ from the stand-in |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
@@ -29,6 +29,7 @@ The owner decides when the version number goes up. Until then updates are commit
 - The simulated ESP32 and ESP8266 use the SPI mode and bit order that the program sets. Before, they always sent in mode 0, and the ESP32 always with the highest bit first. The clock also rests at the right level before the first byte.
 - **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial, SoftwareSerial and I2C (`Wire.begin(8)`, `onReceive`, `onRequest`), and SPI (`SPI.transfer` on one board, `SPI.attachInterrupt()` or `SPDR` on the other; an ESP board can send but not answer). Both boards may be an ESP32 or ESP8266, and then ESP-NOW works between them, in both directions. On Wi-Fi the second one is 192.168.1.51: one board can open the web page of the other, and both can talk over MQTT. Two new examples: Two boards talk, and Light without a wire.
 - **Needs the owner's yes before it goes out**: the ESP32 can be programmed in Python. A choice above the code changes between C++ and Python. It is the official MicroPython on the simulated ESP32, with suggestions, help for words, mistakes in plain words at their line, the Python prompt on the Serial monitor, Wi-Fi, web pages, and libraries for the screens, the distance sensor, the number display and the weather sensor. Three new examples. Run needs 2 MB the first time and no compiler. The folder `esp` on the server grows by 1.2 MB, to about 39 of its 40 MB
+- **Needs the owner's yes before it goes out**, because it needs more room on the server: two new boards, ESP32-S3 and ESP32-C3, each with its own pins, colour light, real compiler and simulated chip, in C++ and Python. Two new examples. The files of the two together are 56 MB, so `tools/check-build.ts` has a limit of 60 MB for them, beside the 40 MB for the older boards. A student downloads only those of the board in the circuit, about 10 MB for the S3 and 12 MB for the C3. Not there yet: Bluetooth, sound, touch pins, ESP-NOW, and answering on I2C. The drawings and 3D models follow the old style; Iyad may want to look at them.
 - On the simulated ESP32, a wire that several parts pull down (open drain) can be read while it is let go, and light sticks get their first colour right the first time.
 
 The last list became version 1.5.3.
@@ -403,6 +404,7 @@ All on 23 December 2026, except the rows that say 24 or 25 December. Newest firs
 
 | Time | Who | Commit | What changed |
 |---|---|---|---|
+| 27 December | Sallu-k | Waits for the next version | ESP32-S3 and ESP32-C3 [src/sim/board, src/parts/esp-layout.ts, tools/esp, tools/esp32-chip/new, src/extras/examples-newer.ts, tests/compiler/newer.test.ts, tests/python/newer.test.ts]. On its own local branch `new-esp-boards`, made from `esp-python`. The rules are in section 15 of design.md. The library ESP32Servo 3.2.1 hangs on the simulated ESP32-S3, and by its code on a real one too (not tried); Banao has 6.0.0 for that board, which works |
 | 27 December | Sallu-k | Waits for the next version | Python on the ESP32 [src/python, src/sim/board/python.ts, tools/micropython, tests/python]. On its own local branch `esp-python`. The rules are in section 15 of design.md. The pins of the simulated chip that are open drain, and pixels sent with RMT, are fixed [tools/esp32-chip] |
 | 27 December | Sallu-k | Waits for the next version | Waiting costs less on the simulated ESP32 [tools/esp32-chip/src/lib.rs, src/compiler/elf.ts, src/sim/board/esp32.ts]. A program that waits rests, and the longer it waits, the longer it rests. The clock tick of the chip, 1,000 times a second, started this again each time, a look at the serial port was not seen as waiting, and noise on loose pins ended it too. Milliseconds of computer time for one simulated second, before and after, on a PC with 32 GB: `readStringUntil` 1,097 and 305, `while (!Serial.available())` 964 and 163, the same with `yield()` 1,120 and 258, `millis()` 908 and 331, `pulseIn` 495 and 347. Work between two looks keeps its time. A letter that comes in ends the rest at once. A program that only counts how often it can read the clock counts less than before: 15,000 in 0.2 seconds, not 50,000. The chip is in the new folder `public/esp/chip/v2` |
 | 25 December | Sallu-k | No new version | The credit line names only Mohd Iyad now, in the footer, the menu and the Credits page. Both agreed that Salsabeel K. is named as co-developer or not at all. The rule is in design.md and CLAUDE.md |

@@ -134,3 +134,19 @@ describe('the program', () => {
     const uno = time(() => u.run(500)), esp = time(() => t.run(500)); expect(esp).toBeLessThan(uno * 2 + 20)
   })
 })
+
+describe.each([['esp32s3', { light: '48', in: '4', out: '5', knob: '1', serial: [16, 15] }], ['esp32c3', { light: '8', in: '10', out: '1', knob: '0', serial: [19, 18] }]] as const)('the stand-in for the %s', (board, B) => {
+  test('has its own pins and light, and knows which board it is', async () => {
+    const t = await table(say(`#ifdef CONFIG_IDF_TARGET_${board.toUpperCase()}\n  Serial.print("mine ");\n#endif\n  Serial.println(sizeof(int)); pinMode(${B.in}, INPUT_PULLUP); pinMode(LED_BUILTIN, OUTPUT); digitalWrite(LED_BUILTIN, HIGH);`), board); t.run(20)
+    expect(t.text).toBe('mine 4\r\n'); expect(last(t, B.in).mode).toBe('pullup')
+    const up = t.edges[B.light].filter((e, i, a) => e.high && !a[i - 1]?.high); expect(up.length).toBe(24) // the message for a light with three colours
+  })
+  test('measures with 12 bits, and only on the pins that can', async () => {
+    const t = await table(say(`  Serial.print(analogRead(${B.knob})); analogRead(${board === 'esp32s3' ? 47 : 7});`), board); t.volts[B.knob] = 1.65; t.run(5)
+    expect(+t.text).toBeGreaterThan(2000); expect(+t.text).toBeLessThan(2100); expect(t.cannot).toEqual([`${board === 'esp32s3' ? 47 : 7} analog`])
+  })
+  test('makes pulses, hears interrupts and keeps time', async () => {
+    const t = await table(`volatile int n = 0;\nvoid IRAM_ATTR hit() { n++; }\nvoid setup() { Serial.begin(115200); ledcAttach(${B.out}, 5000, 8); ledcWrite(${B.out}, 64); pinMode(${B.in}, INPUT_PULLUP); attachInterrupt(${B.in}, hit, FALLING); delay(50); Serial.print(n); Serial.print(" "); Serial.print(millis()); }\nvoid loop() {}`, board); t.esp.setLevel(B.in, true); t.run(5)
+    for (let i = 0; i < 3; i++) { t.esp.setLevel(B.in, false); t.run(1); t.esp.setLevel(B.in, true); t.run(1) } t.run(50); const w = wave(t.edges[B.out]); expect(w.hz).toBeCloseTo(5000, -2); expect(w.duty).toBeCloseTo(.25, 1); expect(t.text).toMatch(/^3 5[01]$/)
+  })
+})

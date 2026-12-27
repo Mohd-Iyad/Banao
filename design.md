@@ -78,7 +78,7 @@ The earlier 1 MB limit is dropped because it is too small for a flexible simulat
 | First visit | Loading screen while the simulator, stage 1 parts and models download | 5 MB; 5 to 10 seconds on good Wi-Fi (10 Mbps or more) **[You: time]** |
 | Straight after opening | The 6.1 MB Arduino compiler **always** downloads in the background **[You]** | 6.5 MB |
 | Only after a click on **Check my code** | The compiler of the real ESP boards | 10 MB, and more for some libraries |
-| At the first Run of an ESP32 or ESP8266, unless the switch **Run on a simulated ESP32** (or **ESP8266**) is off | The same compiler, and the chip | 10 MB, and 1 MB for the chip. ESP8266: 6 MB, and 0.1 MB |
+| At the first Run of an ESP32 or ESP8266, unless the switch **Run on a simulated ESP32** (or **ESP8266**) is off | The same compiler, and the chip | 10 MB, and 1 MB for the chip. ESP8266: 6 MB, and 0.1 MB. ESP32-S3: 10 MB, and ESP32-C3: 12 MB, with the chip |
 | Later visits | Loaded from the device | Under 3 seconds on the reference laptop |
 | Opening the Workbench (stage 2) | Instruments and extra parts | 1 MB |
 | Each model | | 15 KB small part, 40 KB module, 80 KB board |
@@ -719,6 +719,14 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 - **Build it for real** gives the steps with Thonny. **Line by line**, blocks and **Hide a fault** work with C++ only.
 - The ESP8266 and the Arduino boards have C++ only. Lessons stay in C++.
 
+**ESP32-S3 and ESP32-C3 [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. The boards are the DevKits of Espressif: ESP32-S3-DevKitC-1 and ESP32-C3-DevKitM-1. Rules:
+
+- They work as the ESP32 does: C++ or Python, the real compiler, and a simulated chip. Each has the pins, limits and start-up pins of its own chip.
+- The light on the board is a colour light, as on the real ones, and needs `rgbLedWrite` or a light strip library.
+- Not there yet: Bluetooth, sound, touch pins, ESP-NOW, and answering on I2C.
+- Their files have a limit of their own on the server, 60 MB, beside the 40 MB for the older boards. A student only gets those of the board on the table: 10 MB for the S3 and 12 MB for the C3.
+- The 3D models follow the old style. Iyad may want to change them.
+
 **The simulated ESP8266 [Call].** Since version 1.5.3 the same switch and the same rules count for the ESP8266. Its chip is much smaller: 0.1 MB. The changes to it are in `tools/esp8266-chip`. In deep sleep it wakes only when D0 is connected to RST, as a real board does.
 
 **Bluetooth, sound and touch [Call].** Since version 1.5.3, on the simulated ESP32 only:
@@ -763,7 +771,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 
 **Lessons.** Lesson 17 introduces the ESP32 and lesson 18 its Wi-Fi.
 
-**Out of scope for now [Call]:** the missing network features named above, the camera (it needs the ESP32-CAM board), an I2S microphone, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
+**Out of scope for now [Call]:** the missing network features named above, the camera (it needs the ESP32-CAM board), an I2S microphone, other ESP32 kinds (S2, C6), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

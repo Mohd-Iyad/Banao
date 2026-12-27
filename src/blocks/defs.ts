@@ -1,5 +1,5 @@
 // Every block: its words, its places and its colour. Plain data, so the tests and the generator can read it without Blockly.
-import type { BoardType } from '../compiler/boards'
+import { type BoardType, is32 } from '../compiler/boards'
 import { type PinJob, type PinUse, usualPin } from './pins'
 
 export type Kind = 'basic' | 'pins' | 'loops' | 'logic' | 'numbers' | 'variables' | 'text' | 'sound' | 'motors' | 'sensors' | 'screen'
@@ -108,7 +108,7 @@ export const DEFS: Def[] = [
 ]
 const byType = new Map(DEFS.map(d => [d.type, d]))
 export const defOf = (type: string) => byType.get(type)
-export const tipFor = (d: Def, board: BoardType) => typeof d.tip === 'string' ? d.tip : d.tip[board as 'uno'] ?? d.tip.uno!
+export const tipFor = (d: Def, board: BoardType) => typeof d.tip === 'string' ? d.tip : d.tip[(is32(board) ? 'esp32' : board) as 'uno'] ?? d.tip.uno!
 
 /** What each category holds. A few blocks are in two of them, where a beginner looks for them. `#`: a heading. */
 export const DRAWERS: [Kind, string[]][] = [

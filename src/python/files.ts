@@ -1,6 +1,7 @@
 // Which language a board is programmed in, and the change from one to the other. The ending of the file says it: main.py is Python.
 import { codeOf, fileOf } from '../model/code'
 import { emptyProject, type CodeFile, type Project } from '../model/types'
+import { is32 } from '../compiler/boards'
 import { typeOf } from '../parts/boards'
 
 export type Lang = 'c' | 'python'
@@ -9,7 +10,7 @@ export const langOf = (p: Project, board?: string): Lang => isPy(fileOf(p, board
 /** Is any program of this project in Python? */
 export const anyPython = (p: Project) => p.code.some(isPy)
 /** Boards that Python runs on here */
-export const speaksPython = (type: string) => type === 'esp32'
+export const speaksPython = (type: string) => is32(type)
 export const FRESH_PYTHON = 'from machine import Pin\nfrom time import sleep\n\nwhile True:\n    sleep(1)\n'
 
 /** Changes the language of one board. The program in the other language is kept in the file, so changing back brings it back. */

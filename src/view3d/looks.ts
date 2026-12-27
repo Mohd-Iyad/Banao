@@ -180,4 +180,8 @@ export const LOOKS: Record<string, Look> = {
 }
 LOOKS.pmos = LOOKS.nmos
 LOOKS.esp8266 = LOOKS.esp32
+LOOKS.esp32s3 = LOOKS.esp32c3 = (p, s) => {
+  lamp(p, 'ON', seen(s.on), true); const c = pixel(s, 0), top = Math.max(...c), on = seen(s.L), mix = new Vector3(...(top > 0 ? c.map(v => Math.sqrt(v / top)) : [1, 1, 1]) as [number, number, number])
+  p.light('state_L', mix, on); p.glow('state_L', mix, on * .8)
+}
 LOOKS.nano = LOOKS.mega = LOOKS.uno

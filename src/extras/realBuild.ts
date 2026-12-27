@@ -3,7 +3,7 @@ import { langOf } from '../python/files'
 import { filesOf, importsOf } from '../python/libs'
 import { boardIds, codeOf } from '../model/code'
 import { partName } from '../editor/words'
-import { isAvr } from '../compiler/boards'
+import { is32, isAvr } from '../compiler/boards'
 import { buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
@@ -35,6 +35,8 @@ function need(x: Part): Omit<Need, 'count'>[] {
     case 'nano': return [{ name: 'Nano board', detail: 'An Arduino Nano, or a board that works like it, with its pins soldered on' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'mega': return [{ name: 'Mega 2560 board', detail: 'An Arduino Mega 2560, or a board that works like it' }, { name: 'USB cable that fits the board' }]
     case 'esp32': return [{ name: 'ESP32 dev board, 30 pins', detail: 'Often sold as DevKit V1' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
+    case 'esp32s3': return [{ name: 'ESP32-S3 dev board, 44 pins', detail: 'Often sold as ESP32-S3-DevKitC-1' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
+    case 'esp32c3': return [{ name: 'ESP32-C3 dev board, 30 pins', detail: 'Often sold as ESP32-C3-DevKitM-1' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'esp8266': return [{ name: 'ESP8266 dev board', detail: 'Often sold as NodeMCU' }, { name: 'USB cable that fits the board', detail: 'It must carry data, not only charge' }]
     case 'breadboard': return [{ name: 'Breadboard', detail: 'Half size, 400 holes' }]
     case 'breadboard63': return [{ name: 'Breadboard, full size', detail: '830 holes, 63 columns' }]
@@ -149,7 +151,7 @@ function needs(p: Project): Need[] {
   const own = ownWires(p); let plain = 0, socket = 0
   for (const w of p.wires) {
     if (own.has(w.id)) continue
-    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid', 'sdcard', 'loadcell', 'lcd2004', 'neoring', 'nema', 'pca9685', 'nokia'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
+    if ([w.from, w.to].some(r => ['esp32', 'esp8266', 'esp32s3', 'esp32c3', 'lcd1602', 'oled', 'lcd16', 'matrix', 'stepper', 'bluetooth', 'remote', 'neopixel', 'joystick', 'fourdigit', 'rtc', 'rfid', 'sdcard', 'loadcell', 'lcd2004', 'neoring', 'nema', 'pca9685', 'nokia'].includes(type(p, r)) || (type(p, r) === 'relay' && ['VCC', 'GND', 'IN'].includes(splitRef(r)[1])) || (type(p, r) === 'l298n' && /^(IN|EN)/.test(splitRef(r)[1])))) socket++; else plain++
   }
   add({ name: 'Jumper wire, pin to pin' }, plain); add({ name: 'Jumper wire, pin to socket' }, socket)
   return out
@@ -184,6 +186,8 @@ function how(x: Part, p: Project): string {
     case 'battery9v': return 'It stays on the table. Clip it on last.'
     case 'supply': case 'siggen': return 'It stays on the table, switched off.'
     case 'esp32': return 'Put it down with the USB socket on the left. It may print D4 where Banao says 4, and VP, VN, RX0, TX0, RX2, TX2 for pins 36, 39, 3, 1, 16 and 17.'
+    case 'esp32s3': return 'Put it down with the USB sockets on the left. It has two: use the one that says UART. It prints 5V where Banao says VIN, and TX and RX for pins 43 and 44.'
+    case 'esp32c3': return 'Put it down with the USB socket on the left. It prints 5V where Banao says VIN, and TX and RX for pins 21 and 20.'
     case 'esp8266': return 'Put it down with the USB socket on the left, and read the names printed beside the pins.'
     case 'oled': return 'It stays on the table. Read the names of the pins: on some screens GND and VCC have changed places.'
     case 'lcd1602': case 'lcd2004': return 'It stays on the table. If you see no letters, turn the small screw on its back.'
@@ -258,7 +262,7 @@ function joints(p: Project): RealBuild['joints'] {
 
 function warnings(p: Project): string[] {
   const has = (...t: string[]) => p.parts.some(x => t.includes(x.type)), nets = buildNets(p, PARTS), out: string[] = [], legs = (x: Part) => PARTS[x.type].pins.map(q => nets.groups[nets.of(`${x.id}:${q.id}`)])
-  const uno = !!boardOf(p), esp = has('esp32', 'esp8266'), battery = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen')
+  const uno = !!boardOf(p), esp = has('esp32', 'esp8266', 'esp32s3', 'esp32c3'), battery = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen')
   out.push(`Unplug the ${uno ? 'USB cable' : 'battery'}${uno && battery ? ` and the ${short(p, battery.id)}` : ''} before you move a wire or a part.`)
   const pinned = p.parts.find(x => x.type === 'motor' && legs(x).some(g => g.some(r => codePin(type(p, r), splitRef(r)[1]))))
   if (pinned) out.push('Do not build this as it is. The motor is wired straight to a pin of the board, and that can damage the board. It needs a MOSFET or a relay.')
@@ -288,12 +292,12 @@ function warnings(p: Project): string[] {
   if (has('servo')) out.push('A servo that has to push hard needs more than USB can give. If the board restarts, give the servo its own 5 V supply and join the two GNDs.')
   if (has('reg7805', 'lm317')) out.push('A regulator can get very hot. Do not touch its metal side while it works.')
   if (has('ecap')) out.push('A capacitor with + and - can burst if it is the wrong way round. Check its stripe.')
-  if (p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
+  if (p.wires.some(w => [w.from, w.to].some(r => (isAvr(type(p, r) ?? '') && ['0', '1'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32' && ['1', '3'].includes(splitRef(r)[1])) || (type(p, r) === 'esp8266' && ['TX', 'RX'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32s3' && ['43', '44'].includes(splitRef(r)[1])) || (type(p, r) === 'esp32c3' && ['20', '21'].includes(splitRef(r)[1]))))) out.push('Take the wires off pins ' + SERIAL[boardOf(p)!.type] + ' while you upload. The USB cable uses those pins too.')
   return out
 }
 
-const SERIAL: Record<string, string> = { uno: '0 and 1', nano: '0 and 1', mega: '0 and 1', esp32: '1 and 3', esp8266: 'TX and RX' }
-const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', nano: 'Arduino Nano', mega: 'Arduino Mega or Mega 2560', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)' }
+const SERIAL: Record<string, string> = { uno: '0 and 1', nano: '0 and 1', mega: '0 and 1', esp32: '1 and 3', esp8266: 'TX and RX', esp32s3: '43 and 44', esp32c3: '20 and 21' }
+const BOARD_NAME: Record<string, string> = { uno: 'Arduino Uno', nano: 'Arduino Nano', mega: 'Arduino Mega or Mega 2560', esp32: 'DOIT ESP32 DEVKIT V1', esp8266: 'NodeMCU 1.0 (ESP-12E Module)', esp32s3: 'ESP32S3 Dev Module', esp32c3: 'ESP32C3 Dev Module' }
 /** Libraries that do not come with the Arduino IDE: the header, and the name in the Library Manager */
 const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and install it with everything it asks for'], [/[<"]LiquidCrystal_I2C\.h/, '"LiquidCrystal I2C" and install it'], [/[<"]Adafruit_SSD1306\.h/, '"Adafruit SSD1306" and install it with everything it asks for'], [/[<"]U8[gx][28]lib\.h/, '"U8g2" by oliver and install it'], [/[<"]Bounce2\.h/, '"Bounce2" and install it'], [/[<"]ezButton\.h/, '"ezButton" and install it'], [/[<"]TimerOne\.h/, '"TimerOne" and install it'], [/[<"]NewPing\.h/, '"NewPing" and install it'], [/[<"]ESP32Servo\.h/, '"ESP32Servo" and install it'],
   [/[<"]OneWire\.h/, '"OneWire" by Paul Stoffregen and install it'], [/[<"]DallasTemperature\.h/, '"DallasTemperature" by Miles Burton and install it with everything it asks for'], [/[<"]Adafruit_BME280\.h/, '"Adafruit BME280" and install it with everything it asks for'], [/[<"]Adafruit_BMP280\.h/, '"Adafruit BMP280" and install it with everything it asks for'], [/[<"]HX711\.h/, '"HX711 Arduino Library" by Bogdan Necula and install it'],
@@ -302,20 +306,20 @@ const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and inst
   [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'], [/[<"]Encoder\.h/, '"Encoder" by Paul Stoffregen and install it'],
   [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
 /** For a real board with MicroPython. Thonny also puts MicroPython on a new board. */
-function uploadPython(code: string): string[] {
+function uploadPython(code: string, board: string): string[] {
   const own = importsOf(code).flatMap(filesOf)
   return [
     `Click Save as .py on this page.${own.length ? ` You also get ${own.map(n => `${n}.py`).join(' and ')}: libraries that your code needs.` : ''}`,
     'Get the free program Thonny from thonny.org and open it. Plug in the USB cable.',
-    'Only the first time: in Thonny open Tools, Options, Interpreter. Choose MicroPython (ESP32), then click Install or update MicroPython. Choose your port, ESP32 and "Espressif ESP32 / WROOM", and click Install.',
+    'Only the first time: in Thonny open Tools, Options, Interpreter. Choose MicroPython (ESP32), then click Install or update MicroPython. Choose your port, ' + { esp32: 'ESP32 and "Espressif ESP32 / WROOM"', esp32s3: 'ESP32-S3 and "Espressif ESP32-S3"', esp32c3: 'ESP32-C3 and "Espressif ESP32-C3"' }[board as 'esp32'] + ', and click Install.',
     ...own.length ? [`Open ${own.map(n => `${n}.py`).join(' and ')} in Thonny. Click File, Save as, MicroPython device, and keep the same name.`] : [],
     'Open your code in Thonny. Click File, Save as, MicroPython device, and call it main.py. With this name it starts each time the board gets power.',
     'Click the green Run button. What the program prints shows at the bottom.',
   ]
 }
 function upload(code: string, board: string, python = false): string[] {
-  if (python) return uploadPython(code)
-  const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = board === 'esp32' ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
+  if (python) return uploadPython(code, board)
+  const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = is32(board) ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
   const rate = /Serial\.begin\s*\(\s*(\d+)/.exec(code)?.[1]
   return [
     'Click Save as .ino on this page. Open the file in the Arduino IDE, and say OK when it wants to make a folder.',

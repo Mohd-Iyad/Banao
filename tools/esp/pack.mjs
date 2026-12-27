@@ -1,24 +1,24 @@
-// Makes the folder that the browser downloads from: node pack.mjs <out>
+// Makes the folder that the browser downloads from: node pack.mjs <out> [one of the newer boards]
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
-import { HERE } from './common.mjs'
+import { BOARDS as NAMES, HERE, NEWER } from './common.mjs'
 import { manifest, NOT_OURS } from './manifest.mjs'
 import { trim } from './reach.mjs'
-const out = resolve(process.argv[2]), BOARDS = ['esp32dev', 'nodemcu'], squeeze = promisify(brotliCompress); mkdirSync(out, { recursive: true }); mkdirSync(join(HERE, 'squeezed'), { recursive: true })
+const out = resolve(process.argv[2]), only = process.argv[3], BOARDS = only ? [only] : Object.keys(NAMES).filter(b => !NEWER.includes(b)), squeeze = promisify(brotliCompress); mkdirSync(out, { recursive: true }); mkdirSync(join(HERE, 'squeezed'), { recursive: true })
 const hash = b => createHash('sha256').update(b).digest('hex'), short = f => f.replace(/^files\//, '')
 const files = new Map(), alone = {}, packs = [], needs = {}, paths = {}, firstNames = {}
 const awb = list => { const t = Buffer.from(JSON.stringify(list.map(([p, d]) => ({ p, n: d.length })))), n = Buffer.alloc(4); n.writeUInt32LE(t.length); return Buffer.concat([Buffer.from('AWB1'), n, t, ...list.map(x => x[1])]) }
 const unawb = b => { const n = b.readUInt32LE(4), list = JSON.parse(b.subarray(8, 8 + n)); let at = 8 + n; return list.map(e => [e.p, b.subarray(at, at += e.n)]) }
 for (const board of BOARDS) {
-  const { m, index, over, read } = manifest(board), B = board === 'esp32dev' ? 'esp32' : 'esp8266'
+  const { m, index, over, gone, read } = manifest(board), B = NAMES[board]
   const add = (data, ext) => { const b = Buffer.from(data), sha256 = hash(b), file = `files/${sha256.slice(0, 32)}.${ext}`; over.set(file, b); return { file, size: b.length, sha256 } }
   const tried = Object.assign({}, ...readdirSync(join(HERE, 'collect')).filter(f => f.startsWith(board)).map(f => JSON.parse(readFileSync(join(HERE, 'collect', f)))))
   // Headers: a small bundle with what every sketch opens. The rest is found by name.
   const known = new Map(index.files.map(([d, p, h, s]) => [`${index.dirs[d]}/${p}`, h])), data = new Map()
-  for (const ref of m.headers) for (const [p, d] of unawb(read(ref.file))) if (!NOT_OURS(p)) data.set(p, d)
+  for (const ref of m.headers) for (const [p, d] of unawb(read(ref.file))) if (!NOT_OURS(p) && !gone(p)) data.set(p, d)
   const root = index.dirs.push('') - 1; for (const [p, d] of data) if (!known.has(p)) { const r = add(d, 'h'); index.files.push([root, p.slice(1), r.sha256.slice(0, 32), r.size]); known.set(p, r.sha256.slice(0, 32)) }
   // Banao tells students to choose DOIT ESP32 DEVKIT V1. It is the same as the general board, and also names its light.
   if (B === 'esp32') { const p = [...data.keys()].find(p => p.endsWith('/variants/esp32/pins_arduino.h')); data.set(p, Buffer.from(data.get(p).toString().replace(/#include <stdint.h>/, '$&\nstatic const uint8_t LED_BUILTIN = 2;\n#define BUILTIN_LED LED_BUILTIN\n#define LED_BUILTIN LED_BUILTIN'))); if (!data.get(p).includes('LED_BUILTIN = 2')) throw new Error('no place for LED_BUILTIN') }
@@ -29,7 +29,7 @@ for (const board of BOARDS) {
   for (const p of core) for (const [, n] of text(p).toString('latin1').matchAll(/__has_include(?:_next)?\s*\(\s*[<"]([^>"]+)[>"]/g)) for (const q of ends.get(n) ?? []) core.add(q)
   m.headers = [add(awb([...core].filter(p => data.has(p) || known.has(p)).sort().map(p => [p, text(p)])), 'awb')]
   // Linking: whole libraries that no sketch of ours can reach are left out of the index
-  const lazy = JSON.parse(read(m.link.lazy.index.file)); const cut = trim(lazy, m, read); m.link.lazy.index = add(JSON.stringify(lazy), 'json')
+  const lazy = JSON.parse(read(m.link.lazy.index.file)); const cut = trim(lazy, m, read, board); m.link.lazy.index = add(JSON.stringify(lazy), 'json')
   const names = [...new Set(Object.values(tried).flatMap((_, i, all) => all[i].opened.filter(p => p.startsWith('/')).map(real)))].filter(p => known.has(p) && !core.has(p)), number = new Map(names.map((p, i) => [p, i]))
   paths[board] = names.map(p => p.slice(1)); needs[board] = Object.fromEntries(Object.keys(tried).filter(k => k && k !== '+').map(k => [k, opened(k).filter(p => number.has(p)).map(p => number.get(p))]))
   m.headerIndex = add(JSON.stringify(index), 'json'); m.packVersion = `banao-1-${hash(JSON.stringify(m)).slice(0, 8)}`
@@ -64,7 +64,8 @@ for (const file of ['u8g2_fonts.c', 'u8x8_fonts.c']) for (const part of readFile
 const sizes = {}, sums = {}, write = async (name, b) => { const kept = join(HERE, 'squeezed', hash(b)), z = existsSync(kept) ? readFileSync(kept) : await squeeze(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }); writeFileSync(kept, z); sizes[name] = z.length; sums[name] = hash(z).slice(0, 8); writeFileSync(join(out, name), z) }
 await Promise.all([...Object.entries(alone).map(([n, to]) => write(to, files.get(n))), ...packs.map(p => write(p.name, Buffer.concat(p.list.map(n => files.get(n))))), ...[...fontPacks].map(([n, p]) => write(n, Buffer.concat(p.list)))])
 const first = Object.fromEntries(BOARDS.map(b => [b, firstNames[b].reduce((n, f) => n + sizes[f], 0)]))
-await write('list.pack', Buffer.from(JSON.stringify({ first, alone, sums, packs: packs.map(p => ({ name: p.name, files: p.list.map(n => [n, files.get(n).length]) })), needs, paths, fonts })))
+const LIST = only ? `list-${NAMES[only]}.pack` : 'list.pack'
+await write(LIST, Buffer.from(JSON.stringify({ first, alone, sums, packs: packs.map(p => ({ name: p.name, files: p.list.map(n => [n, files.get(n).length]) })), needs, paths, fonts })))
 for (const b of BOARDS) console.log(b, 'first program', (first[b] / 1e6).toFixed(2), 'MB:', firstNames[b].map(f => `${f} ${(sizes[f] / 1e6).toFixed(2)}`).join(', '))
-console.log('list', sizes['list.pack'], Object.entries(sizes).filter(([n]) => !Object.values(firstNames).flat().includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([n, s]) => `${n} ${(s / 1e6).toFixed(2)}`).join(', '))
+console.log('list', sizes[LIST], Object.entries(sizes).filter(([n]) => !Object.values(firstNames).flat().includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([n, s]) => `${n} ${(s / 1e6).toFixed(2)}`).join(', '))
 console.log(Object.keys(sizes).length, 'files', (Object.values(sizes).reduce((a, b) => a + b) / 1e6).toFixed(1), 'MB in all')

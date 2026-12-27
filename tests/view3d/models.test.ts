@@ -22,7 +22,7 @@ const MODULES = ['switches8', 'breadboard', 'ldr', 'ir', 'hcsr04', 'dht11', 'ser
 const MOVING: Record<string, string[]> = {
   uno: ['ON', 'L', 'TX', 'RX'], led: ['lens'], rgbled: ['lens'], button: ['cap'], potentiometer: ['knob'], servo: ['horn'], motor: ['shaft'], relay: ['arm', 'on'], supply: ['display', 'output', 'limiting'], siggen: ['display', 'output', 'cut'], wordgen: ['display', 'd0', 'd7', 'clk'],
   resistor: ['band1', 'band2', 'band3', 'band4'], buzzer: ['sound'], speaker: ['sound'], ldr: ['on'], ir: ['on'],
-  nano: ['ON', 'L', 'TX', 'RX'], mega: ['ON', 'L', 'TX', 'RX'], esp32: ['ON', 'L'], esp8266: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
+  nano: ['ON', 'L', 'TX', 'RX'], mega: ['ON', 'L', 'TX', 'RX'], esp32: ['ON', 'L'], esp8266: ['ON', 'L'], esp32s3: ['ON', 'L'], esp32c3: ['ON', 'L'], lcd1602: ['screen', 'display'], oled: ['display'], sevenseg: ['display'], switch: ['knob'], pir: ['move'], soil: ['soil', 'wet'], gas: ['gas', 'on'], l298n: ['on'],
   keypad: ['k1', 'kD'], remote: ['k0', 'send', 'eye'], lcd16: ['screen', 'display'], neopixel: ['p0', 'p7'], matrix: ['display'], stepper: ['shaft', 'c1', 'c4'], bluetooth: ['display', 'on', 'air', 'kF'],
   hilo: ['knob', 'on'], clock: ['display', 'on', 'slot', 'knob'], switches8: ['display'], ledbar: ['display'], hc74: ['display'], cd4017: ['display'],
   joystick: ['stick'], fourdigit: ['display'], rtc: ['on'], rfid: ['card', 'tag', 'on'], sdcard: ['card', 'display'], tilt: ['arrow'], encoder: ['knob'], touch: ['touch', 'on'], sound: ['loud', 'on'], flame: ['fire', 'on'], rain: ['drop0', 'drop7', 'on'],
@@ -33,7 +33,7 @@ const MOVING: Record<string, string[]> = {
 describe.each(Object.values(PARTS).map(d => [d.type, d] as const))('%s model', (type, def) => {
   it('exists, is small enough and stands alone', () => {
     expect(existsSync(file(type))).toBe(true)
-    const { bytes, text, json } = read(type), limit = type === 'mega' ? MEGA : ['uno', 'nano', 'esp32', 'esp8266'].includes(type) ? BOARD : type === 'remote' ? REMOTE : type === 'breadboard63' ? LONG : MODULES.includes(type) ? MODULE : SMALL
+    const { bytes, text, json } = read(type), limit = type === 'mega' ? MEGA : ['uno', 'nano', 'esp32', 'esp8266', 'esp32s3', 'esp32c3'].includes(type) ? BOARD : type === 'remote' ? REMOTE : type === 'breadboard63' ? LONG : MODULES.includes(type) ? MODULE : SMALL
     expect(json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].indices].count / 3, 0)).toBeLessThanOrEqual(limit.triangles)
     expect(bytes / 1024).toBeLessThanOrEqual(limit.kb)
     expect(json.buffers.some(b => b.uri)).toBe(false); expect(json.images ?? json.textures).toBeUndefined(); expect(text).not.toMatch(/https?:|file:|arduino/i)

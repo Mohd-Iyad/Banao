@@ -11,7 +11,15 @@ Before the first time, put these into `.scratch/node_modules/esp`, or into anoth
 | `brotli` | `js/decode.js` and `LICENSE` of version 1.1.0 | https://github.com/google/brotli |
 | `libraries/<folder>` | Each library in `libraries.json`, unpacked. Compare the checksum first | the `url` in that file |
 
-It also needs the ESP32 boards of the Arduino IDE (version 3.3.3), for `objcopy` and `nm`.
+It also needs the ESP32 boards of the Arduino IDE (version 3.3.3), for `objcopy` and `nm`: `esp-x32`, and `esp-rv32` for the ESP32-C3.
+
+## The ESP32-S3 and ESP32-C3
+
+- Each has a list of files of its own, and packs with its name in front, so nobody downloads them for another board.
+- `ONLY=esp32-s3 node tools/esp/build.mjs` makes only that board again and keeps the rest. `ONLY=esp32-c3` does the same for the other.
+- The ESP32-S3 gets ESP32Servo 6.0.0 in place of the 3.2.1 of arduino-wasm: the old one hangs on that board. `LIBS` in `libs.mjs` says which library is made for which board.
+
+## The scripts
 
 | Script | What it does |
 |---|---|

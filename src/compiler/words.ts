@@ -1,5 +1,5 @@
 // Words the board knows, used for "Did you mean" and for saying what goes in the brackets.
-import { type BoardType, isAvr } from './boards.ts'
+import { type BoardType, is32, isAvr } from './boards.ts'
 
 /** name: [fewest things, most things, what to put in the brackets] */
 export const FUNCTIONS: Record<string, [number, number, string]> = {
@@ -10,18 +10,20 @@ export const FUNCTIONS: Record<string, [number, number, string]> = {
   random: [1, 2, 'one or two numbers'], randomSeed: [1, 1, 'a number'], tone: [2, 3, 'a pin and a note number'], noTone: [1, 1, 'a pin'],
   pulseIn: [2, 3, 'a pin and HIGH or LOW'], sqrt: [1, 1, 'a number'], pow: [2, 2, 'two numbers'], attachInterrupt: [3, 3, 'an interrupt, the name of a part, and when'], shiftOut: [4, 4, 'two pins, an order and a number'], digitalPinToInterrupt: [1, 1, 'a pin'], detachInterrupt: [1, 1, 'an interrupt'], interrupts: [0, 0, 'nothing'], noInterrupts: [0, 0, 'nothing'],
 }
+const ON_32: typeof FUNCTIONS = {
+  ledcAttach: [3, 3, 'a pin, a speed like 5000 and the number 8'], ledcWrite: [2, 2, 'a pin and a number'], ledcWriteTone: [2, 2, 'a pin and a note number'], ledcDetach: [1, 1, 'a pin'],
+  analogReadMilliVolts: [1, 1, 'a pin'], analogReadResolution: [1, 1, 'a number of bits'], analogWriteResolution: [2, 2, 'a pin and a number of bits'], analogWriteFrequency: [2, 2, 'a pin and a speed'], detachInterrupt: [1, 1, 'a pin'],
+}
+const LIGHT: typeof FUNCTIONS = { rgbLedWrite: [4, 4, 'RGB_BUILTIN, and how much red, green and blue'] }
 /** Only on the ESP boards */
 const ESP_FUNCTIONS: Record<BoardType, typeof FUNCTIONS> = {
   uno: {}, nano: {}, mega: {},
-  esp32: {
-    ledcAttach: [3, 3, 'a pin, a speed like 5000 and the number 8'], ledcWrite: [2, 2, 'a pin and a number'], ledcWriteTone: [2, 2, 'a pin and a note number'], ledcDetach: [1, 1, 'a pin'], dacWrite: [2, 2, 'pin 25 or 26 and a number from 0 to 255'],
-    analogReadMilliVolts: [1, 1, 'a pin'], analogReadResolution: [1, 1, 'a number of bits'], analogWriteResolution: [2, 2, 'a pin and a number of bits'], analogWriteFrequency: [2, 2, 'a pin and a speed'], detachInterrupt: [1, 1, 'a pin'],
-  },
+  esp32: { ...ON_32, dacWrite: [2, 2, 'pin 25 or 26 and a number from 0 to 255'] }, esp32s3: { ...ON_32, ...LIGHT }, esp32c3: { ...ON_32, ...LIGHT },
   esp8266: { analogReadMilliVolts: [1, 1, 'a pin'], analogWriteRange: [1, 1, 'a number'], analogWriteResolution: [1, 1, 'a number of bits'], analogWriteFreq: [1, 1, 'a speed'], detachInterrupt: [1, 1, 'a pin'] },
 }
 export const functionsOf = (b: BoardType) => isAvr(b) ? FUNCTIONS : { ...FUNCTIONS, ...ESP_FUNCTIONS[b] }
 export const CONSTANTS = ['HIGH', 'LOW', 'OUTPUT', 'INPUT', 'INPUT_PULLUP', 'LED_BUILTIN', 'true', 'false', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'RISING', 'FALLING', 'CHANGE']
-export const constantsOf = (b: BoardType) => b === 'uno' ? CONSTANTS : isAvr(b) ? [...CONSTANTS, 'A6', 'A7', ...(b === 'mega' ? ['A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'Serial1', 'Serial2', 'Serial3'] : [])] : [...CONSTANTS.filter(c => !/^A\d$/.test(c)), 'INPUT_PULLDOWN', 'WL_CONNECTED', ...(b === 'esp8266' ? ['A0', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'] : [])]
+export const constantsOf = (b: BoardType) => b === 'uno' ? CONSTANTS : isAvr(b) ? [...CONSTANTS, 'A6', 'A7', ...(b === 'mega' ? ['A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'Serial1', 'Serial2', 'Serial3'] : [])] : [...CONSTANTS.filter(c => !/^A\d$/.test(c)), 'INPUT_PULLDOWN', 'WL_CONNECTED', ...(b === 'esp8266' ? ['A0', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'] : b === 'esp32' ? [] : ['RGB_BUILTIN', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'])]
 export const TYPES = ['void', 'int', 'long', 'float', 'double', 'bool', 'boolean', 'byte', 'char', 'unsigned', 'const', 'static', 'String', 'short', 'volatile', 'word', 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'size_t']
 export const NUMBER_TYPES = ['int', 'long', 'float', 'double', 'bool', 'boolean', 'byte', 'unsigned', 'short', 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t']
 export const KEYWORDS = ['if', 'else', 'while', 'for', 'return', 'break', 'continue', 'do', 'switch', 'case', 'default']
@@ -104,7 +106,7 @@ export const HEADER_OF: Record<string, string> = { Servo: 'Servo.h', DHT: 'DHT.h
   RTC_DS3231: 'RTClib.h', RTC_DS1307: 'RTClib.h', DateTime: 'RTClib.h', TimeSpan: 'RTClib.h', TM1637Display: 'TM1637Display.h', MFRC522: 'MFRC522.h', MPU6050: 'MPU6050.h', Adafruit_MPU6050: 'Adafruit_MPU6050.h', FastLED: 'FastLED.h', CRGB: 'FastLED.h', CHSV: 'FastLED.h', AccelStepper: 'AccelStepper.h', Encoder: 'Encoder.h', HTTPClient: 'HTTPClient.h', WebServer: 'WebServer.h', PubSubClient: 'PubSubClient.h', ESP8266WebServer: 'ESP8266WebServer.h',
 }
 /** The ESP boards have their own servo and Wi-Fi files */
-export const headersOf = (b: BoardType): Record<string, string> => isAvr(b) ? HEADER_OF : { ...HEADER_OF, Servo: b === 'esp32' ? 'ESP32Servo.h' : 'Servo.h', WiFi: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h', WL_CONNECTED: b === 'esp32' ? 'WiFi.h' : 'ESP8266WiFi.h', HTTPClient: b === 'esp32' ? 'HTTPClient.h' : 'ESP8266HTTPClient.h' }
+export const headersOf = (b: BoardType): Record<string, string> => isAvr(b) ? HEADER_OF : { ...HEADER_OF, Servo: is32(b) ? 'ESP32Servo.h' : 'Servo.h', WiFi: is32(b) ? 'WiFi.h' : 'ESP8266WiFi.h', WL_CONNECTED: is32(b) ? 'WiFi.h' : 'ESP8266WiFi.h', HTTPClient: is32(b) ? 'HTTPClient.h' : 'ESP8266HTTPClient.h' }
 /** Library files Banao really has */
 export const HEADERS = ['Servo.h', 'DHT.h', 'Wire.h', 'LiquidCrystal_I2C.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'U8g2lib.h', 'U8x8lib.h', 'ESP32Servo.h', 'WiFi.h', 'ESP8266WiFi.h', 'WiFiClient.h', 'WiFiClientSecure.h', 'HTTPClient.h', 'ESP8266HTTPClient.h', 'WebServer.h', 'ESP8266WebServer.h', 'PubSubClient.h', 'Adafruit_Sensor.h', 'DHT_U.h', 'OneWire.h', 'DallasTemperature.h', 'Adafruit_BME280.h', 'Adafruit_BMP280.h', 'HX711.h', 'BH1750.h', 'Adafruit_INA219.h', 'TinyGPSPlus.h', 'TinyGPS++.h', 'Adafruit_PWMServoDriver.h', 'Adafruit_ADS1X15.h', 'Adafruit_PCD8544.h', 'EEPROM.h', 'NewPing.h', 'Bounce2.h', 'ezButton.h', 'TimerOne.h', 'Keypad.h', 'LiquidCrystal.h', 'Stepper.h', 'SoftwareSerial.h', 'Adafruit_NeoPixel.h', 'LedControl.h', 'SPI.h', 'SD.h', 'FS.h', 'IRremote.h', 'IRremote.hpp', 'ArduinoJson.h', 'RTClib.h', 'TM1637Display.h', 'MFRC522.h', 'MPU6050.h', 'Adafruit_MPU6050.h', 'FastLED.h', 'AccelStepper.h', 'Encoder.h', 'Preferences.h', 'Ticker.h', 'Arduino.h', 'math.h', 'stdlib.h', 'string.h', 'stdio.h']
 /** Packed library files Banao has, by their name in public/compiler/v1/libs */

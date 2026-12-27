@@ -12,7 +12,8 @@ import { codeOf } from '../model/code'
 import { joinedPins, strangePins } from './joined'
 import { type BoardModel, type BoardPin, hash } from '../parts/models/uno'
 import type { OnBus, Trouble } from '../parts/models/types'
-import { isAvr, isEsp } from '../compiler/boards'
+import { is32, isAvr, isEsp } from '../compiler/boards'
+import { createGlow, type Glow } from './board/glow'
 import { createEsp } from './board/esp'
 import { createEsp32, type Esp32 } from './board/esp32'
 import { createEsp8266 } from './board/esp8266'
@@ -55,6 +56,8 @@ const CLOSE = US
 /** So long after the last bit on SPI the boards stay close */
 const TALK = 1000 * US
 /** One board on the table, and the program in it */
+/** Pins that can measure, also while the Wi-Fi is on */
+const MEASURES = { esp32: 'pin 32, 33, 34 or 35', esp32s3: 'one of the pins 1 to 10', esp32c3: 'one of the pins 0 to 4' }
 class Unit {
   board: Board | null = null
   /** The same board, when it is a simulated ESP32 or ESP8266 and not the stand-in chip */
@@ -78,6 +81,8 @@ class Unit {
   /** When memory last ran out, and if the program ran over its own variables */
   fullAt = -Infinity; over = false; heap = 0
   messages: MessageServer
+  /** The colour light on a newer ESP board */
+  glow: Glow | null = null
   /** What the phone shows when this board is on the screen */
   view: PhoneView | null = null
   readonly spec: BoardSpec
@@ -166,9 +171,9 @@ export class World {
       onMessage: b => { this.telling = u; u.messages.hear(new TextDecoder().decode(b)); this.telling = null }, onPhone: options.phone && (v => { u.view = v; if (u === this.net) options.phone!(v) }), onSocket: options.socket, onFull: () => { u.fullAt = this.t; u.over = true },
     }
     const { app } = program, clock = (this.clock + new Date().getTimezoneOffset() * 60_000) / 1000, hear = (line: number) => u.lines?.put(line), { type } = u.spec
-    const real = u.real = !app || !chip ? null : 'net' in chip ? createEsp8266(chip, app, host, clock, hear) : createEsp32(chip, app, host, clock, hear)
+    const real = u.real = !app || !chip ? null : 'net' in chip ? createEsp8266(chip, app, host, clock, hear) : createEsp32(chip, app, host, clock, hear, type as 'esp32')
     const plain = code.replace(/\/\*[^]*?\*\/|\/\/.*/g, ''), wants = (what: RegExp) => isEsp(type) && what.test(plain)
-    u.answersAlone = !real && wants(/\bWire1?\s*\.\s*on(Receive|Request)\s*\(/); u.answersLate = !!real && type === 'esp32' && wants(/\bWire1?\s*\.\s*onRequest\s*\(/) && !wants(/\bslaveWrite\s*\(/)
+    u.answersAlone = !real && wants(/\bWire1?\s*\.\s*on(Receive|Request)\s*\(/); u.answersLate = !!real && is32(type) && wants(/\bWire1?\s*\.\s*onRequest\s*\(/) && !wants(/\bslaveWrite\s*\(/)
     if (real) { u.lines = new Lines([]); u.sendsAlone = wants(/\besp_now_send\s*\(/) }
     const b = u.board = real ? real : isEsp(type) ? createEsp(type, host) : createUno(host, isAvr(type) ? type : 'uno')
     this.idleLevels(); for (const id of u.spec.pins) b.setLevel(id, u.model.pin(id).level)
@@ -263,6 +268,7 @@ export class World {
   // ---- What the board asks for ----
 
   private onPin(u: Unit, pin: string, d: PinDrive, cycle: number) {
+    if (u.spec.rgb && pin === u.spec.light) (u.glow ??= createGlow(u.board?.hz ?? 16e6)).pin(d.mode === 'output' && d.high, cycle)
     // The answer on SPI goes out at the moment of the other board's clock, not in this board's own time
     if (this.shifting === u) { const x = u.pins[pin]; x.drive = d; if (x.high) x.up += Math.max(0, this.at - x.since); x.since = Math.max(x.since, this.at); x.high = d.mode === 'input' ? u.model.pin(pin).level : d.high; u.model.drive(pin, d); this.shifted = true; return }
     const uno = u.model, x = u.pins[pin], c = cycle + u.lag, wired = !!uno.pin(pin).out
@@ -374,7 +380,7 @@ export class World {
       : { symptom: 'The memory of the board is almost full.', explain: 'Soon the program loses text or does strange things, as on a real board. Look for a String that grows each time, such as text += "x" in loop, and make it empty again: text = "".' }) }, this.t)
     for (const [pin, why] of u.cannot) this.troubles.add(u.part, {
       kind: 'wrong-pin', level: 'warn', pin, ...(why === 'output' ? { symptom: `Pin ${pin} cannot switch anything.`, explain: `Pin ${pin} of this board can only listen. Move the wire to another pin, like 4 or 5, and change the number in the code.` }
-        : why === 'analog' ? { symptom: `Pin ${pin} cannot measure.`, explain: `analogRead does not work on pin ${pin}. Use ${u.spec.type === 'esp8266' ? 'A0' : 'pin 32, 33, 34 or 35'} instead.` }
+        : why === 'analog' ? { symptom: `Pin ${pin} cannot measure.`, explain: `analogRead does not work on pin ${pin}. Use ${MEASURES[u.spec.type as 'esp32'] ?? 'A0'} instead.` }
           : { symptom: `Pin ${pin} cannot measure now.`, explain: `Wi-Fi uses the same part of the chip, so analogRead gives 0 on this pin. Use pin 32, 33, 34 or 35 instead.` }),
     }, this.t)
   }
@@ -557,7 +563,7 @@ export class World {
     for (const u of this.units) {
       const pins: Record<string, PinState> = {}; all.set(u.part.id, pins)
       for (const id of u.spec.pins) { const x = u.pins[id]; if (x.high) x.up += Math.max(0, now - x.since); x.since = Math.max(x.since, now); pins[id] = { mode: x.drive.mode, high: x.high, duty: Math.min(1, x.up / span) }; x.up = 0 }
-      const l = pins[u.spec.light]; u.model.lights.L = l.mode === 'output' ? u.spec.lit ? l.duty : 1 - l.duty : 0; u.model.lights.TX = u.bytes.length ? 1 : 0; u.model.lights.RX = u.heard ? 1 : 0
+      const l = pins[u.spec.light]; if (u.glow) { u.model.lights.L = u.glow.level; u.model.lights.rgb = u.glow.colour } else u.model.lights.L = l.mode === 'output' ? u.spec.lit ? l.duty : 1 - l.duty : 0; u.model.lights.TX = u.bytes.length ? 1 : 0; u.model.lights.RX = u.heard ? 1 : 0
     }
     for (const x of c.placed) { parts[x.part.id] = x.model.read(); const m = x.model.main?.(); if (m) amps[x.part.id] = m.frameAmps }
     const into = new Map<Ref, number>()

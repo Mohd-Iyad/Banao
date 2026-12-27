@@ -12,7 +12,7 @@ import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(61); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(61); expect(EXAMPLE_SKETCHES.length).toBe(48) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(63); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(63); expect(EXAMPLE_SKETCHES.length).toBe(48) })
 // Circuits with two boards have their own tests: below, and in tests/compiler/chip.test.ts. Those in Python: tests/python/parts.test.ts
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
@@ -39,6 +39,10 @@ describe('the new parts do what the example says', () => {
   const bars = (s: Record<string, unknown>) => [...'abcdefg'].filter(k => Number(s[k]) > 0.05).join('')
   it('hello-screen', async () => { const { after } = await start('hello-screen'); expect(after(2.5).parts.lcd1.text).toBe('Hello!'.padEnd(16) + 'Seconds: 2'.padEnd(16)) })
   it('esp32-weather', async () => { const { w, after } = await start('esp32-weather'); w.control('dht1', 'temp', 31); w.control('dht1', 'hum', 60); expect(after(4.5).parts.lcd1.text).toBe('Heat: 31.0 C'.padEnd(16) + 'Damp: 60 %'.padEnd(16)) })
+  it('s3-colour-wheel and c3-warm-light', async () => {
+    const wheel = await start('s3-colour-wheel'), at = (turn: number) => { wheel.w.control('pot1', 'turn', turn); return String(wheel.after(.2).parts.esp.rgb) }; expect([0, 1 / 3, 2 / 3].map(at).map(c => 'rgb'[[0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)).reduce((m, v, i, a) => v > a[m] ? i : m, 0)])).toEqual(['r', 'g', 'b'])
+    const warm = await start('c3-warm-light'), heat = (t: number) => { warm.w.control('dht1', 'temp', t); return warm.after(2.2).parts.esp.rgb }; expect([10, 22, 35].map(heat)).toEqual(['000050', '005000', '500000'])
+  })
   it('digit-counter', async () => { const { after } = await start('digit-counter'), seen: string[] = []; for (let i = 0; i < 10; i++) { after(0.5); seen.push(bars(after(0.1).parts.num1)); after(0.4) } expect(seen).toEqual(['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg']) })
   it('motion-alarm', async () => { const { w, after } = await start('motion-alarm'); expect(after(1).parts.buz1.hz).toBe(0); w.control('pir1', 'move', true); expect(after(0.1).parts.buz1.hz).toBeGreaterThan(20) })
   it('plant-watcher', async () => { const { w, after } = await start('plant-watcher'), lit = (f: ReturnType<typeof after>) => ['led1', 'led2'].map(k => Number(f.parts[k].bright) > 0.05); w.control('soil1', 'wet', 0); expect(lit(after(1))).toEqual([true, false]); w.control('soil1', 'wet', 1); expect(lit(after(1))).toEqual([false, true]) })

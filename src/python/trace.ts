@@ -21,7 +21,7 @@ const WORDS: [RegExp, (m: RegExpExecArray, line: string, before: string) => [tit
   [/^OSError: \[Errno 19\] ENODEV|^OSError: ENODEV/, () => ['talks to a part on I2C that does not answer.', 'Check SDA, SCL, power and GND. i2c.scan() shows which addresses answer.']],
   [/^OSError: \[Errno 116\] ETIMEDOUT/, () => ['waited too long for an answer.', 'Check the wires of the sensor, and its power and GND.']],
   [/^OSError: \[Errno 2\] ENOENT/, () => ['wants to open a file that is not there.', 'Check the name of the file. A file that is written first is there afterwards.']],
-  [/^ValueError: invalid pin/, () => ['uses a pin that the board does not have.', 'Look at the numbers on the board. Pins 34 to 39 can only listen.']],
+  [/^ValueError: invalid pin/, () => ['uses a pin that the board does not have.', 'Look at the numbers on the board. On the ESP32, pins 34 to 39 can only listen.']],
   [/^ValueError: pin can only be input/, () => ['uses a pin that can only listen as an output.', 'Pins 34 to 39 of the ESP32 can only listen. Choose another pin.']],
 ]
 /** Names that a program must import first */

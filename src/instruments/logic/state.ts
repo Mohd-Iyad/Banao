@@ -101,6 +101,7 @@ export function startLogic() {
 const PINS: Record<string, Record<Exclude<Kind, 'off'>, string[]>> = {
   uno: { serial: ['1'], i2c: ['A4', 'A5'], spi: ['13', '11', '10'] }, nano: { serial: ['1'], i2c: ['A4', 'A5'], spi: ['13', '11', '10'] }, mega: { serial: ['1'], i2c: ['20', '21'], spi: ['52', '51', '53'] },
   esp32: { serial: ['1'], i2c: ['21', '22'], spi: ['18', '23', '5'] }, esp8266: { serial: ['TX'], i2c: ['D2', 'D1'], spi: ['D5', 'D7', 'D8'] },
+  esp32s3: { serial: ['43'], i2c: ['8', '9'], spi: ['12', '11', '10'] }, esp32c3: { serial: ['21'], i2c: ['8', '9'], spi: ['4', '6', '7'] },
 }
 /** Choose what to read. While no line is picked yet, the usual pins of the board are picked. */
 export function choose(kind: Kind) {

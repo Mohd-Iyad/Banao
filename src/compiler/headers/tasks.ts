@@ -76,7 +76,7 @@ inline long xSemaphoreGiveFromISR(SemaphoreHandle_t s, BaseType_t *w = 0) { if (
 
 /** Alarms that the chip itself keeps. They arrive as pin interrupts of pins that do not exist (src/sim/board/esp.ts). */
 export const ALARMS = `
-inline void bzAlarm(uint8_t slot, uint32_t cycles, uint8_t how, BzCall f) { BzLock l; bzCalls[40 + slot] = f; BZ8(0xD0) = 40 + slot; BZ32(0xE0) = cycles; BZ8(0xEF) = how; }
+inline void bzAlarm(uint8_t slot, uint32_t cycles, uint8_t how, BzCall f) { BzLock l; bzCalls[64 + slot] = f; BZ8(0xD0) = 64 + slot; BZ32(0xE0) = cycles; BZ8(0xEF) = how; }
 #ifdef ESP32
 struct hw_timer_t { uint32_t hz; uint64_t count; bool again; BzCall f; };
 static hw_timer_t bzTimers[4]; static uint8_t bzTimerCount;

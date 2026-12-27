@@ -34,7 +34,7 @@ test('the places in the firmware begin functions', () => {
   // Every function of this chip begins with the instruction entry a1, n. The parts of the program and where they go: esp_image_format.h
   const { app } = openFirmware(new Uint8Array(gunzipSync(readFileSync('public/esp/python/v1/esp32.pack')))), v = new DataView(app.buffer, app.byteOffset, app.length); expect(app[0]).toBe(0xe9)
   const parts: [number, number, number][] = []; for (let i = 0, at = 24; i < app[1]; i++) { const n = v.getUint32(at + 4, true); parts.push([v.getUint32(at, true), n, at + 8]); at += 8 + n }
-  for (const [, to] of CALLS_AT) { const [base, , at] = parts.find(([b, n]) => to >= b && to < b + n)!; expect(app[at + to - base] & 15 | app[at + to - base + 1] << 8 & 0xf00, to.toString(16)).toBe(0x106 & 0xf0f) }
+  for (const [, to] of CALLS_AT.esp32) { const [base, , at] = parts.find(([b, n]) => to >= b && to < b + n)!; expect(app[at + to - base] & 15 | app[at + to - base + 1] << 8 & 0xf00, to.toString(16)).toBe(0x106 & 0xf0f) }
 })
 test('hide a fault says why it does not go with Python', async () => { expect(await studyOriginal(blink, {}, {} as never)).toEqual({ ok: false, why: SAY.python }) })
 test('the steps for a real board are those for Python', () => {

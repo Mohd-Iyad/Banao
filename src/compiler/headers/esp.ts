@@ -1,8 +1,9 @@
 // What ESP code can use on Banao's stand-in chip. Written for Banao: the names are the ones the ESP cores use, the code is ours.
 // The chip has a few extra registers (src/sim/board/esp.ts) for its pins; the addresses must match the ones there.
 import { netHeaders } from './net.ts'
-import type { EspBoard } from '../boards.ts'
-import { PORTS, usesPorts } from './modules.ts'
+import { type EspBoard, is32 } from '../boards.ts'
+import { ports, usesPorts } from './modules.ts'
+import { PULSES } from './shine.ts'
 import { STD, STD_NAMES } from './std.ts'
 import { ALARMS, PREFERENCES, TASKS, TICKER } from './tasks.ts'
 
@@ -55,6 +56,30 @@ const PINS: Record<EspBoard, string> = {
 #define SCK 14L
 #define TX 1L
 #define RX 3L`,
+  esp32s3: `#define CONFIG_IDF_TARGET_ESP32S3 1
+#define LED_BUILTIN 97
+#define RGB_BUILTIN 97
+${Array.from({ length: 20 }, (_, i) => `#define A${i} ${i + 1}L`).join('\n')}
+#define SDA 8L
+#define SCL 9L
+#define SS 10L
+#define MOSI 11L
+#define MISO 13L
+#define SCK 12L
+#define TX 43L
+#define RX 44L`,
+  esp32c3: `#define CONFIG_IDF_TARGET_ESP32C3 1
+#define LED_BUILTIN 30
+#define RGB_BUILTIN 30
+${Array.from({ length: 6 }, (_, i) => `#define A${i} ${i}L`).join('\n')}
+#define SDA 8L
+#define SCL 9L
+#define SS 7L
+#define MOSI 6L
+#define MISO 5L
+#define SCK 4L
+#define TX 21L
+#define RX 20L`,
 }
 
 const common = (board: EspBoard) => `#pragma once
@@ -101,17 +126,17 @@ inline uint8_t bzShiftIn(uint8_t d, uint8_t c, uint8_t order) { uint8_t v = 0; f
 #define shiftOut bzShiftOut
 #define shiftIn bzShiftIn
 /** The chip always measures with all its bits; a sketch can ask for fewer or more */
-static uint8_t bzReadBits = ${board === 'esp32' ? 12 : 10};
-inline long bzAnalogScaled(uint8_t p) { long v = bzAnalogRead(p); return bzReadBits <= ${board === 'esp32' ? 12 : 10} ? v >> (${board === 'esp32' ? 12 : 10} - bzReadBits) : v << (bzReadBits - ${board === 'esp32' ? 12 : 10}); }
-inline long analogReadMilliVolts(uint8_t p) { return bzAnalogRead(p) * 3300L / ${board === 'esp32' ? 4095 : 1023}L; }
+static uint8_t bzReadBits = ${is32(board) ? 12 : 10};
+inline long bzAnalogScaled(uint8_t p) { long v = bzAnalogRead(p); return bzReadBits <= ${is32(board) ? 12 : 10} ? v >> (${is32(board) ? 12 : 10} - bzReadBits) : v << (bzReadBits - ${is32(board) ? 12 : 10}); }
+inline long analogReadMilliVolts(uint8_t p) { return bzAnalogRead(p) * 3300L / ${is32(board) ? 4095 : 1023}L; }
 
 typedef void (*BzCall)(void);
-static BzCall bzCalls[48];
+static BzCall bzCalls[72];
 /** Which pin changed. The chip keeps a list; 255 is the end of it. */
 #ifdef BANAO_INTERRUPTS
 ISR(SPM_READY_vect) { uint8_t was = BZ8(0xD0), p; while ((p = BZ8(0xD9)) != 255) { BzCall f = bzCalls[p]; if (f) f(); } BZ8(0xD0) = was; }
 #endif
-inline void bzAttach(uint8_t p, BzCall f, uint8_t when) { if (p > 39) return; BzLock l; bzCalls[p] = f; BZ8(0xD0) = p; BZ8(0xD8) = when; }
+inline void bzAttach(uint8_t p, BzCall f, uint8_t when) { if (p > 48) return; BzLock l; bzCalls[p] = f; BZ8(0xD0) = p; BZ8(0xD8) = when; }
 inline void bzDetach(uint8_t p) { BzLock l; BZ8(0xD0) = p; BZ8(0xD8) = 0; }
 #define attachInterrupt bzAttach
 #define detachInterrupt bzDetach
@@ -194,8 +219,8 @@ struct BzChip { uint32_t getFreeHeap() { return (char *)SP - (__brkval ? __brkva
 static BzChip ESP;
 `
 
-const ONLY: Record<EspBoard, string> = {
-  esp32: `typedef uint8_t portMUX_TYPE;
+/** `last`: the highest pin that can be an output */
+const newer = (last: number) => `typedef uint8_t portMUX_TYPE;
 #define portMUX_INITIALIZER_UNLOCKED 0
 static uint8_t bzDeep, bzWas;
 inline void portENTER_CRITICAL(portMUX_TYPE *) { uint8_t s = SREG; cli(); if (!bzDeep++) bzWas = s; }
@@ -206,7 +231,7 @@ inline void portEXIT_CRITICAL(portMUX_TYPE *) { if (!--bzDeep) SREG = bzWas; }
 inline int64_t esp_timer_get_time() { return micros(); }
 static long bzFreq = 1000, bzBits = 8;
 struct BzLedc { long hz; uint8_t bits; };
-static BzLedc bzLedc[40];
+static BzLedc bzLedc[${last + 1}];
 inline void analogReadResolution(uint8_t bits) { if (bits >= 1 && bits <= 16) bzReadBits = bits; }
 /** The only range Banao has, and the usual one: 0 to about 3.3 volts */
 #define ADC_11db 3
@@ -217,12 +242,23 @@ inline void analogWriteFrequency(uint8_t, uint32_t hz) { bzFreq = hz; }
 inline void bzDuty(uint8_t p, long hz, uint8_t bits, uint32_t v) { uint32_t all = F_CPU / hz, top = 1UL << bits; bzPulse(p, all, v >= top - 1 ? all : (uint32_t)((float)all * v / top)); }
 inline void bzAnalogWrite(uint8_t p, long v) { bzDuty(p, bzFreq, bzBits, v < 0 ? 0 : v); }
 #define analogWrite bzAnalogWrite
-inline bool ledcAttach(uint8_t p, uint32_t hz, uint8_t bits) { if (p > 33 || !hz || !bits || bits > 14) return false; bzLedc[p].hz = hz; bzLedc[p].bits = bits; bzPulse(p, F_CPU / hz, 0); return true; }
-inline bool ledcWrite(uint8_t p, uint32_t v) { if (p > 33 || !bzLedc[p].hz) return false; bzDuty(p, bzLedc[p].hz, bzLedc[p].bits, v); return true; }
-inline uint32_t ledcWriteTone(uint8_t p, uint32_t hz) { if (p > 33 || !bzLedc[p].hz) return 0; if (hz) bzTone(p, hz); else bzNoTone(p); return hz; }
-inline bool ledcDetach(uint8_t p) { if (p > 33) return false; bzLedc[p].hz = 0; bzNoTone(p); return true; }
-inline bool dacWrite(uint8_t p, uint8_t v) { if (p != 25 && p != 26) return false; BzLock l; BZ8(0xD0) = p; BZ8(0xDB) = v; return true; }
-`,
+inline bool ledcAttach(uint8_t p, uint32_t hz, uint8_t bits) { if (p > ${last} || !hz || !bits || bits > 14) return false; bzLedc[p].hz = hz; bzLedc[p].bits = bits; bzPulse(p, F_CPU / hz, 0); return true; }
+inline bool ledcWrite(uint8_t p, uint32_t v) { if (p > ${last} || !bzLedc[p].hz) return false; bzDuty(p, bzLedc[p].hz, bzLedc[p].bits, v); return true; }
+inline uint32_t ledcWriteTone(uint8_t p, uint32_t hz) { if (p > ${last} || !bzLedc[p].hz) return 0; if (hz) bzTone(p, hz); else bzNoTone(p); return hz; }
+inline bool ledcDetach(uint8_t p) { if (p > ${last}) return false; bzLedc[p].hz = 0; bzNoTone(p); return true; }
+`
+const DAC = `inline bool dacWrite(uint8_t p, uint8_t v) { if (p != 25 && p != 26) return false; BzLock l; BZ8(0xD0) = p; BZ8(0xDB) = v; return true; }
+`
+/** The colour light on the newer boards. LED_BUILTIN is not a pin there, but another name for this light. */
+const light = (pin: number) => `${PULSES}
+inline void rgbLedWrite(uint8_t p, uint8_t r, uint8_t g, uint8_t b) { if (p == LED_BUILTIN) p = ${pin}; uint8_t all[3] = {g, r, b}; BZ8(0xD0) = p; BZ8(0xD1) = OUTPUT; BzLock l; BzPulses(p).send(all, 3); }
+#define neopixelWrite rgbLedWrite
+inline void bzLightOr(uint8_t p, uint8_t v) { if (p == LED_BUILTIN) { uint8_t n = v ? 64 : 0; rgbLedWrite(p, n, n, n); delayMicroseconds(300); } else bzDigitalWrite(p, v); }
+#undef digitalWrite
+#define digitalWrite bzLightOr
+`
+const ONLY: Record<EspBoard, string> = {
+  esp32: newer(33) + DAC, esp32s3: newer(48) + light(48), esp32c3: newer(21) + light(8),
   esp8266: `static long bzFreq = 1000, bzTop = 255;
 inline void analogWriteRange(uint32_t top) { bzTop = top; }
 inline void analogWriteResolution(int bits) { bzTop = (1L << bits) - 1; }
@@ -341,10 +377,10 @@ export const usesTasks = (code: string) => /\b(xTask|vTask|xQueue|xSemaphore|tas
 /** Files that lie beside the student's sketch while it is compiled for this board */
 export function espHeaders(board: EspBoard, code: string): Record<string, string> {
   return {
-    'banao_esp.h': (/attachInterrupt|\bEncoder\.h|Ticker|timerBegin|hw_timer_t|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin|hw_timer_t/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (board === 'esp32' && usesPorts(code) ? PORTS : ''),
+    'banao_esp.h': (/attachInterrupt|\bEncoder\.h|Ticker|timerBegin|hw_timer_t|SoftwareSerial|IRremote|\bSerial[12]\b/.test(code) ? '#define BANAO_INTERRUPTS\n' : '') + common(board) + ONLY[board] + (/Ticker|timerBegin|hw_timer_t/.test(code) ? ALARMS : '') + (usesTasks(code) ? TASKS : '') + (is32(board) && usesPorts(code) ? ports(board) : ''),
     ...(STD_NAMES.test(code) && STD), ...(/Ticker\.h/.test(code) && { 'Ticker.h': TICKER }), ...(/Preferences\.h/.test(code) && { 'Preferences.h': PREFERENCES }),
     'DHT.h': DHT, 'Wire.h': WIRE, 'pgmspace.h': '#include <avr/pgmspace.h>\n',
-    ...(board === 'esp32' ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI + CLIENT_TOO } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI + CLIENT_TOO }),
+    ...(is32(board) ? { 'ESP32Servo.h': SERVO(544, 2400), 'WiFi.h': WIFI + CLIENT_TOO } : { 'Servo.h': SERVO(1000, 2000), 'ESP8266WiFi.h': WIFI + CLIENT_TOO }),
     ...(/HTTPClient|WebServer|WiFiClient|PubSubClient/.test(code) ? netHeaders(board) : { 'WiFiClient.h': '#pragma once\n' }),
   }
 }

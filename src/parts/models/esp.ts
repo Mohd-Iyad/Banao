@@ -1,6 +1,6 @@
 // The ESP boards as electrical parts: power from USB or VIN, a 3.3 V supply, and pins that must never get more than 3.3 V.
 import type { EspBoard } from '../../compiler/boards'
-import { espPin, ESP8266_GPIO, SPECS } from '../../sim/board/specs'
+import { espNumber, espPin, SPECS } from '../../sim/board/specs'
 import type { PinDrive } from '../../sim/board/types'
 import type { Diode, Resistor, Source } from '../../sim/circuit/types'
 import type { Branch, Kit, Model } from './types'
@@ -12,11 +12,11 @@ const USB_VOLTS = 5, USB_AMPS = 0.5, V3_AMPS = 0.5
 /** The board itself uses this much, mostly for its radio */
 const OWN_AMPS = 0.08
 /** What one pin can give */
-const PIN_AMPS: Record<EspBoard, number> = { esp32: 0.04, esp8266: 0.012 }
+const PIN_AMPS: Record<EspBoard, number> = { esp32: 0.04, esp8266: 0.012, esp32s3: 0.04, esp32c3: 0.04 }
 const GUARD = { is: 1e-12, n: 1, rs: 5 }
 
 export const esp = (type: EspBoard) => (): Model => {
-  const spec = SPECS[type], top = spec.volts, limit = PIN_AMPS[type], number = (id: string) => type === 'esp32' ? +id : ESP8266_GPIO[id]
+  const spec = SPECS[type], top = spec.volts, limit = PIN_AMPS[type], number = (id: string) => espNumber(type, id)
   let kit: Kit, usb: Branch<Source>, v3: Branch<Source>, load: Branch<Resistor>
   let broken = false, why = '', held = false, blocked = '', first = true, sagging = false
   const pins = new Map<string, BoardPin>(spec.pins.map(id => [id, { id, drive: { mode: 'input', high: false } as PinDrive, out: null, level: false, worst: 0, worstVolts: 0 }])), all = [...pins.values()]
@@ -36,6 +36,8 @@ export const esp = (type: EspBoard) => (): Model => {
   const starts = (): string => {
     const wrong = (id: string, bad: 'low' | 'high') => kit.used(id) && !kit.floating(id) && (bad === 'low' ? kit.volts(id) < spec.low : kit.volts(id) > spec.high)
     if (type === 'esp32') return wrong('12', 'high') ? '12' : ''
+    if (type === 'esp32s3') return wrong('0', 'low') ? '0' : wrong('45', 'high') ? '45' : ''
+    if (type === 'esp32c3') return wrong('9', 'low') ? '9' : ''
     return ['D3', 'D4', 'TX'].find(id => wrong(id, 'low')) ?? (wrong('D8', 'high') ? 'D8' : '')
   }
   const model: BoardModel = {
@@ -49,7 +51,7 @@ export const esp = (type: EspBoard) => (): Model => {
       k.diode(plug, 'VIN', { is: 1e-6, n: 1, rs: 0.1 })
       v3 = k.source('3V3', 'GND.1', top, 0.1, V3_AMPS); v3.dev.on = !broken
       load = k.resistor('VIN', 'GND.1', USB_VOLTS / OWN_AMPS)
-      for (const q of ['EN', 'RST']) if (k.used(q) && (type === 'esp8266' || q === 'EN')) k.resistor(q, '3V3', 10_000)
+      for (const q of ['EN', 'RST']) if (k.used(q) && (type !== 'esp32' || q === 'EN')) k.resistor(q, '3V3', 10_000)
       // The boards have these resistors, to start in the right way
       if (type === 'esp8266') { for (const q of ['D3', 'D4', 'TX']) if (k.used(q)) k.resistor(q, '3V3', 10_000); if (k.used('D8')) k.resistor('D8', 'GND.1', 10_000) }
       wired = []
@@ -63,7 +65,7 @@ export const esp = (type: EspBoard) => (): Model => {
     react() {
       const m = model as { rail: number; powered: boolean }, v = broken ? 0 : kit.volts('3V3')
       if (first) { first = false; blocked = starts() }
-      held = (['EN', 'RST'] as const).some(q => (type === 'esp8266' || q === 'EN') && kit.used(q) && kit.volts(q) < 0.8)
+      held = (['EN', 'RST'] as const).some(q => (type !== 'esp32' || q === 'EN') && kit.used(q) && kit.volts(q) < 0.8)
       m.powered = v > 2.7
       let changed = false
       // The 3.3 V supply needs about a volt more than it gives
@@ -78,7 +80,7 @@ export const esp = (type: EspBoard) => (): Model => {
     },
     tick(dt) {
       if (broken) return kit.trouble({ kind: 'burned', level: 'part', symptom: 'The board is damaged.', explain: `${why} Click Replace part, and check the wires before you run again.` })
-      if (blocked) kit.trouble({ kind: 'start-pin', level: 'part', pin: blocked, symptom: 'The board does not start.', explain: `Pin ${blocked} is held at ${blocked === '12' || blocked === 'D8' ? '3.3 V' : '0 V'} while the board starts, and then the program does not run. Move that wire to another pin.` })
+      if (blocked) kit.trouble({ kind: 'start-pin', level: 'part', pin: blocked, symptom: 'The board does not start.', explain: `Pin ${blocked} is held at ${['12', '45', 'D8'].includes(blocked) ? '3.3 V' : '0 V'} while the board starts, and then the program does not run. Move that wire to another pin.` })
       if (type === 'esp8266') { const q = ['CLK', 'CMD', 'SD0', 'SD1', 'SD2', 'SD3'].find(q => kit.used(q)); if (q) kit.trouble({ kind: 'start-pin', level: 'warn', pin: q, symptom: `Something is connected to ${q}.`, explain: 'The board uses that pin for its own memory. A real board would stop. Move the wire to one of the pins D1 to D7.' }) }
       let total = 0; const sagged = sagging; sagging = false
       for (const p of wired) {
@@ -114,7 +116,7 @@ export const esp = (type: EspBoard) => (): Model => {
       if (Math.abs(want / load.dev.ohms - 1) > 0.03) { load.dev.ohms = want; kit.touch() }
     },
     noise: (id, us) => wander(spec.pins.indexOf(id) + model.seed * 31, us) * top / 5,
-    read: () => ({ on: !broken && model.rail > 2.5, L: broken ? 0 : model.lights.L, broken }),
+    read: () => ({ on: !broken && model.rail > 2.5, L: broken ? 0 : model.lights.L, ...(spec.rgb && { rgb: broken ? '000000' : model.lights.rgb ?? '000000' }), broken }),
     main: () => usb,
     repair() { broken = false; strain.clear(); over.clear(); hurt.clear(); usb.dev.on = v3.dev.on = true; (model as { rail: number }).rail = top; all.forEach(set); kit.touch() },
   }

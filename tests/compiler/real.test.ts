@@ -21,17 +21,16 @@ declare global { interface Window { check: Check } }
 let server: ViteDevServer, browser: Browser, page: Page
 
 describe('the files', () => {
-  const list = JSON.parse(brotliDecompressSync(readFileSync(`${DIR}list.pack`)).toString()) as { first: Record<string, number>; alone: Record<string, string>; packs: { name: string }[]; fonts: Record<string, [string]> }
+  const LISTS = ['list.pack', 'list-esp32s3.pack', 'list-esp32c3.pack'], lists = LISTS.map(n => JSON.parse(brotliDecompressSync(readFileSync(DIR + n)).toString()) as { first: Record<string, number>; alone: Record<string, string>; packs: { name: string }[]; fonts: Record<string, [string]> })
   it('are the ones in SHA256SUMS', () => {
     const rows = readFileSync(`${DIR}SHA256SUMS`, 'utf8').trim().split('\n').map(l => l.split('  ')); expect(rows.map(r => r[1]).sort()).toEqual(readdirSync(DIR).filter(f => /\.(pack|js)$/.test(f)).sort())
     for (const [sum, name] of rows) expect(createHash('sha256').update(readFileSync(DIR + name)).digest('hex'), name).toBe(sum)
   })
-  it('are all there', () => { for (const f of new Set([...Object.values(list.alone), ...list.packs.map(p => p.name), ...Object.values(list.fonts).map(f => f[0])])) expect(existsSync(DIR + f), f).toBe(true) })
+  it.each(lists)('are all there', list => { for (const f of new Set([...Object.values(list.alone), ...list.packs.map(p => p.name), ...Object.values(list.fonts).map(f => f[0])])) expect(existsSync(DIR + f), f).toBe(true) })
   it('are as large as the page says', () => {
-    const other = ['list.pack', 'worker.js', 'tool.js', 'unpack.js'].reduce((n, f) => n + statSync(DIR + f).size, 0)
-    for (const [board, id] of [['esp32', 'esp32dev'], ['esp8266', 'nodemcu']] as const) { const mb = (list.first[id] + other) / 1e6; expect(mb).toBeLessThanOrEqual(REAL_SIZE[board]); expect(mb).toBeGreaterThan(REAL_SIZE[board] - 1) }
+    for (const [board, id, at] of [['esp32', 'esp32dev', 0], ['esp8266', 'nodemcu', 0], ['esp32s3', 'esp32-s3', 1], ['esp32c3', 'esp32-c3', 2]] as const) { const mb = [LISTS[at], 'worker.js', 'tool.js', 'unpack.js'].reduce((n, f) => n + statSync(DIR + f).size, lists[at].first[id]) / 1e6; expect(mb).toBeLessThanOrEqual(REAL_SIZE[board]); expect(mb).toBeGreaterThan(REAL_SIZE[board] - 1) }
   })
-  it('leave the two libraries out whose licence is not clear', () => { const names = list.packs.map(p => p.name).join(' '); expect(names).not.toMatch(/lib-(NewPing|LiquidCrystal_I2C)/) })
+  it('leave the two libraries out whose licence is not clear', () => { const names = lists.flatMap(l => l.packs.map(p => p.name)).join(' '); expect(names).not.toMatch(/lib-(NewPing|LiquidCrystal_I2C)/) })
 })
 describe('its answers in plain words', () => {
   const code = 'void setup() {\n  Serial.begin(115200)\n}\nvoid loop() {}\n'

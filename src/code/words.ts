@@ -293,6 +293,15 @@ const ESP32: Word[] = [
   w('dacWrite', 'give any voltage', 'Makes pin 25 or 26 give a steady voltage, from 0 (0 volts) to 255 (3.3 volts).', 'dacWrite(25, 128);'),
   w('analogReadMilliVolts', 'measure in millivolts', 'Measures the voltage at a pin, and 1000 means one volt.', 'int mv = analogReadMilliVolts(34);'),
 ]
+const RGB = (pin: number): Word[] => [
+  w('LED_BUILTIN', 'the small light on the board', `The small light on the board, on pin ${pin}. HIGH makes it white. It only works with this name, because the light takes colours.`, 'pinMode(LED_BUILTIN, OUTPUT);'),
+  w('RGB_BUILTIN', 'the colour light on the board', 'The small light on the board, for rgbLedWrite.', 'rgbLedWrite(RGB_BUILTIN, 30, 0, 0);'),
+  w('rgbLedWrite', 'any colour, 0 to 255 each', 'Gives the small light a colour: how much red, green and blue, from 0 to 255. About 30 is bright enough.', 'rgbLedWrite(RGB_BUILTIN, 0, 30, 0);'),
+]
+const measure = (pin: number, pins: string): Word[] => [
+  w('analogRead', 'measure a pin, 0 to 4095', `Measures the voltage at pins ${pins} and gives a number from 0 (0 volts) to 4095 (3.3 volts).`, `int value = analogRead(${pin});`),
+  w('analogReadMilliVolts', 'measure in millivolts', 'Measures the voltage at a pin, and 1000 means one volt.', `int mv = analogReadMilliVolts(${pin});`),
+]
 const ESP8266: Word[] = [
   w('analogRead', 'measure pin A0, 0 to 1023', 'Measures the voltage at pin A0 and gives a number from 0 (0 volts) to 1023 (3.3 volts).', 'int value = analogRead(A0);'),
   w('LED_BUILTIN', 'the small light on the board', 'The pin of the small blue light, which is D4, and this light is on when the pin is LOW.', 'pinMode(LED_BUILTIN, OUTPUT);'),
@@ -305,7 +314,9 @@ const MEGA: Word[] = [
   w('Serial2', 'talk to another board', 'A third way to send and receive messages, with TX on pin 16 and RX on pin 17.', 'Serial2.begin(9600);'),
   w('Serial3', 'talk to another board', 'A fourth way to send and receive messages, with TX on pin 14 and RX on pin 15.', 'Serial3.begin(9600);'),
 ]
-const FOR: Record<BoardType, Word[]> = { uno: WORDS, nano: over(WORDS, NANO), mega: over(WORDS, MEGA), esp32: over(WORDS, ESP, ESP32), esp8266: over(WORDS, ESP, ESP8266) }
+const NEWER = ESP32.filter(x => x.word !== 'dacWrite')
+const FOR: Record<BoardType, Word[]> = { uno: WORDS, nano: over(WORDS, NANO), mega: over(WORDS, MEGA), esp32: over(WORDS, ESP, ESP32), esp8266: over(WORDS, ESP, ESP8266),
+  esp32s3: over(WORDS, ESP, NEWER, measure(1, '1 to 20'), RGB(48)), esp32c3: over(WORDS, ESP, NEWER, measure(0, '0 to 4'), RGB(8)) }
 const LOOKUP = Object.fromEntries(Object.entries(FOR).map(([b, list]) => [b, new Map(list.map(x => [x.word, x]))])) as Record<BoardType, Map<string, Word>>
 /** The words of this board. Some mean something else on another one: HIGH is 5 volts or 3.3 volts. */
 export const wordsOf = (b: BoardType) => FOR[b]

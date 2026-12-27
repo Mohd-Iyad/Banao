@@ -1,5 +1,6 @@
 // Libraries for the keypad, the screen with 16 pins, the stepper motor and the Bluetooth module, for every board.
 // Written for Banao with the names people know from the real ones.
+import type { EspBoard } from '../boards.ts'
 
 /** A plain int on this board: 16 bits on the Uno, 32 on an ESP */
 const INT = `#ifdef BANAO_ESP
@@ -231,16 +232,16 @@ const SOFTWARE = `#pragma once
 #define SWSERIAL_8N1 6
 ${SOFT}`
 
-/** An ESP32 has two more serial ports, which can use almost any pins */
+/** An ESP32 has two more serial ports, which can use almost any pins. The C3 has one. */
 export const usesPorts = (code: string) => /\bSerial[12]\b/.test(code)
-export const PORTS = `#ifndef BZ_PORTS
+const PORT_PINS: Partial<Record<EspBoard, string[]>> = { esp32s3: ['15, 16', '19, 20'], esp32c3: ['18, 19'] }
+export const ports = (board: EspBoard) => { const [one, two] = PORT_PINS[board] ?? ['26, 27', '16, 17']; return `#ifndef BZ_PORTS
 #define BZ_PORTS
 #include "SoftwareSerial.h"
-static SoftwareSerial bzSerial1(26, 27), bzSerial2(16, 17);
+static SoftwareSerial bzSerial1(${one});
 #define Serial1 bzSerial1
-#define Serial2 bzSerial2
-#endif
-`
+${two ? `static SoftwareSerial bzSerial2(${two});\n#define Serial2 bzSerial2\n` : ''}#endif
+` }
 
 /** The files that this code asks for */
 export const moduleHeaders = (code: string): Record<string, string> => ({

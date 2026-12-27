@@ -85,5 +85,5 @@ const port = (i: number) => out(`P${i}`, `P${i} (pin ${i})`, 'Gives a strong LOW
 export const pcf8574 = chip('pcf8574', 'PCF8574', 'Chips', 'Pin expander (8 more pins)', ['expander', 'i2c', 'wire', 'port', 'more pins', 'gpio', 'io'],
   'Gives the board 8 more pins over the two wires SDA and SCL. Each can switch something or read a button.', [
     ...[0, 1, 2].map(address), ...[0, 1, 2, 3].map(port), ground(), ...[4, 5, 6, 7].map(port), leg('INT', 'INT (news)', 'Goes LOW when an input has changed. It needs a 10 kΩ resistor to VCC. You can leave it empty.', 'digital'),
-    leg('SCL', 'SCL (clock)', 'Connect it to A5 on an Uno, 22 on an ESP32, or D1 on an ESP8266.'), leg('SDA', 'SDA (data)', 'Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.'), power('2.5 to 6 volts'),
+    leg('SCL', 'SCL (clock)', 'Connect it to A5 on an Uno, 22 on an ESP32 (9 on an S3 or C3), or D1 on an ESP8266.'), leg('SDA', 'SDA (data)', 'Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.'), power('2.5 to 6 volts'),
   ])

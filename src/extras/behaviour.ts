@@ -79,11 +79,12 @@ function signals(id: string, type: string, s: PartState): [string, number, numbe
     case 'stepper': case 'nema': { const a = n('angle') * Math.PI / 180; return [[`${id}.x`, 90 * Math.cos(a), Infinity], [`${id}.y`, 90 * Math.sin(a), Infinity]] }
     case 'bluetooth': return [[`${id}.said`, String(s.said ?? '').replace(/\s/g, '').length, 0.5]]
     case 'uno': case 'nano': case 'mega': case 'esp32': case 'esp8266': return [[`${id}.L`, Math.sqrt(n('L')), DARK]]
+    case 'esp32s3': case 'esp32c3': return pixel(s, 0).map((v, k) => [`${id}.L${'rgb'[k]}`, Math.sqrt(v), DARK])
     default: return []
   }
 }
 const room: Record<string, (v: number) => number> = {
-  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, nano: () => 0.2, mega: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, lcd2004: () => 2, neoring: () => 0.2, ledbar: () => 0.2, oled: () => 8, nokia: () => 8, nema: () => 7, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
+  led: () => 0.2, rgbled: () => 0.2, uno: () => 0.2, nano: () => 0.2, mega: () => 0.2, esp32: () => 0.2, esp8266: () => 0.2, esp32s3: () => 0.2, esp32c3: () => 0.2, sevenseg: () => 0.2, lcd1602: () => 2, lcd2004: () => 2, neoring: () => 0.2, ledbar: () => 0.2, oled: () => 8, nokia: () => 8, nema: () => 7, lcd16: () => 2, neopixel: () => 0.2, matrix: () => 2, fourdigit: () => 2, stepper: () => 7, bluetooth: () => 2, relay: () => 0.4, buzzer: v => 5 + v * 0.05, servo: () => 7, motor: v => 300 + v * 0.1,
 }
 const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0
 

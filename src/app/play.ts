@@ -17,7 +17,7 @@ function working(type: string, t: number, p: number): PartState {
     case 'motor': return { rpm: still ? 0 : 400 * p, angle: t * 900 * p }
     case 'servo': return { angle: still ? 90 : 90 + 60 * p * Math.sin(t * 2.6) }
     case 'buzzer': return { hz: 440, loud: p * (still || t % .8 < .3 ? 1 : 0) }
-    case 'uno': case 'esp32': return { on: p, L: p * (still || t % .8 < .5 ? 1 : 0) }
+    case 'uno': case 'esp32': case 'esp32s3': case 'esp32c3': return { on: p, L: p * (still || t % .8 < .5 ? 1 : 0) }
     default: return {}
   }
 }

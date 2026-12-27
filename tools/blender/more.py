@@ -8,7 +8,8 @@ GREEN_LIGHT = "#5BE38F"
 
 
 def esp(m, data):
-    e, n, T = data["esp"], m.body, TABLE
+    e, n, T = data["esp"][m.type], m.body, TABLE
+    count, own_light = len(e["pins"][0]), m.type in ("esp32s3", "esp32c3")
     b = e["board"]; pcb = board(n, b["x"], b["y"], b["w"], b["h"], b["r"], T - 5, T, "navy", holes=[(x, y, 4) for x, y in e["mountHoles"]])
     on_can = lambda t: t["x"] > e["can"]["x"] and 45 < t["y"] < 80
     # Pin names stay out of the shadow of the tall pins
@@ -27,12 +28,12 @@ def esp(m, data):
         it.mark(rrect(x + i*8 + 1.2, y + (6.8 if i % 2 == 0 else 36.8), 5.6, 2.4), z, "yellow.dark")
     q = e["can"]; z = T + 9; it = n.item(); it.box(q["x"], q["y"], q["w"], q["h"], T, z, "metal", r=2, n=2, bevel=1); m.words(it, z, on_can)
     for y in (e["top"], e["bottom"]):
-        it = n.item(); it.box(e["first"] - 4.6, y - 4, 149.2, 8, T, T + 4.5, "plastic", bevel=.6); g = n.item()
-        for i in range(15):
+        it = n.item(); it.box(e["first"] - 4.6, y - 4, count*10 - .8, 8, T, T + 4.5, "plastic", bevel=.6); g = n.item()
+        for i in range(count):
             g.box(e["first"] + i*10 - 1.6, y - 1.6, 3.2, 3.2, T + 4.5, T + 11, "yellow")
     for k, l in e["lights"].items():
-        lamp(m, k, l["x"], l["y"], l["w"], l["h"], T, "lamp_on" if k == "ON" else "sky.dark")
-    m.pins_at(T + 11); m.extras["glow"] = {"ON": GREEN_LIGHT, "L": "#4F8DFF"}
+        lamp(m, k, l["x"], l["y"], l["w"], l["h"], T, "lamp_on" if k == "ON" else "cream" if own_light else "sky.dark")
+    m.pins_at(T + 11); m.extras["glow"] = {"ON": GREEN_LIGHT, "L": "#FFFFFF" if own_light else "#4F8DFF"}
 
 
 def side_pins(m, ids, y0, T):
@@ -146,4 +147,4 @@ def l298n(m, data):
     m.pins_at(T + 5.4); m.extras["glow"] = {"on": GREEN_LIGHT}
 
 
-PARTS = dict(esp32=esp, esp8266=esp, lcd1602=lcd1602, oled=oled, sevenseg=sevenseg, switch=switch, pir=pir, soil=soil, gas=gas, lm35=to92, l298n=l298n)
+PARTS = dict(esp32=esp, esp8266=esp, esp32s3=esp, esp32c3=esp, lcd1602=lcd1602, oled=oled, sevenseg=sevenseg, switch=switch, pir=pir, soil=soil, gas=gas, lm35=to92, l298n=l298n)

@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { rolldown } from 'rolldown'
-import { HERE } from './common.mjs'
-const here = import.meta.dirname, out = resolve(process.argv[2] ?? join(here, '../../public/esp/v1')), BOARDS = { esp32dev: 5, nodemcu: 3 }
+import { BOARDS, HERE, NEWER } from './common.mjs'
+const here = import.meta.dirname, out = resolve(process.argv[2] ?? join(here, '../../public/esp/v1')), PARTS = { esp32dev: 5, nodemcu: 3, 'esp32-s3': 5, 'esp32-c3': 5 }
+/** ONLY=esp32-s3: only the packs of this board. The two older boards are always made together, because they share a list. */
+const WANTED = Object.keys(BOARDS).filter(b => !process.env.ONLY || process.env.ONLY.split(',').includes(b)), OLDER = WANTED.filter(b => !NEWER.includes(b))
 const alias = { 'arduino-wasm': join(HERE, 'aw/src'), brotli: join(HERE, 'brotli') }
 /** The only changes to arduino-wasm: every tool, the linker too, can run in a worker of its own, a file can come without being copied,
     a header that asks for the next one with its own name (#include_next) does not get itself, what was made of added libraries stays in the
@@ -39,11 +41,14 @@ const run = (script, ...args) => new Promise((done, fail) => spawn(process.execP
 // ONLY_JS=1: only the scripts, when no pack changed
 if (!process.env.ONLY_JS) {
   await bundle(join(here, 'whole.ts'), join(HERE, 'whole.mjs'), 'node', false)
-  if (!process.env.KEEP_LIBS) await Promise.all(Object.keys(BOARDS).map(b => run('libs.mjs', b)))
-  if (existsSync(join(HERE, 'collect'))) rmSync(join(HERE, 'collect'), { recursive: true })
-  await Promise.all(Object.entries(BOARDS).flatMap(([b, n]) => Array.from({ length: n }, (_, i) => run('collect.mjs', b, String(i), String(n)))))
-  if (existsSync(out)) for (const f of readdirSync(out)) if (/\.(pack|js)$|^SHA256SUMS$/.test(f)) rmSync(join(out, f))
-  await run('pack.mjs', out)
+  if (!process.env.KEEP_LIBS) await Promise.all(WANTED.map(b => run('libs.mjs', b)))
+  for (const b of WANTED) { const dir = join(HERE, 'collect'); if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.startsWith(`${b}-`)) rmSync(join(dir, f)) }
+  // The older boards first: more than ten at a time need too much memory
+  for (const some of [OLDER, WANTED.filter(b => NEWER.includes(b))]) await Promise.all(some.flatMap(b => Array.from({ length: PARTS[b] }, (_, i) => run('collect.mjs', b, String(i), String(PARTS[b])))))
+  const mine = f => WANTED.some(b => f.startsWith(`${BOARDS[b]}-`) || f === `${BOARDS[b]}.pack` || f === `list-${BOARDS[b]}.pack`) || OLDER.length && f === 'list.pack'
+  if (existsSync(out)) for (const f of readdirSync(out)) if (mine(f)) rmSync(join(out, f))
+  if (OLDER.length) await run('pack.mjs', out)
+  for (const b of WANTED) if (NEWER.includes(b)) await run('pack.mjs', out, b)
   await run('licences.mjs', out)
 }
 for (const name of ['worker', 'tool', 'unpack']) await bundle(join(here, `${name}.js`), join(out, `${name}.js`), 'browser', true)

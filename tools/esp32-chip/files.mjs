@@ -1,2 +1,2 @@
-// Banao's own parts for esp32sim: the folder there, the folder here, and the files. `banao-net` is only the practice Wi-Fi, for the ESP8266.
-export const OURS = [['banao', '.', ['Cargo.toml', 'build.rs', 'src/lib.rs', 'src/page.rs', 'src/wires.rs']], ['banao-net', 'net', ['Cargo.toml', 'src/lib.rs']]]
+// Banao's own parts for esp32sim: the folder there, the folder here, and the files. `banao-new` is the same for the ESP32-S3 and ESP32-C3, and `banao-net` is only the practice Wi-Fi, for the ESP8266.
+export const OURS = [['banao', '.', ['Cargo.toml', 'build.rs', 'src/lib.rs', 'src/page.rs', 'src/wires.rs']], ['banao-new', 'new', ['Cargo.toml', 'build.rs', 'src/lib.rs', 'src/s3.rs', 'src/c3.rs']], ['banao-net', 'net', ['Cargo.toml', 'src/lib.rs']]]

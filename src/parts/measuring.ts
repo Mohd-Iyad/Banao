@@ -5,7 +5,7 @@ import { cable, chipResistor, circ, glow, group, headerDown, headerSide, lamp, l
 import { num, set, show, showBroken } from './live'
 
 const share = (v: unknown) => Math.min(1, Math.max(0, num(v as number)))
-export const ground = 'Connect it to GND on the board.', SDA = 'Connect it to A4 on an Uno, 21 on an ESP32, or D2 on an ESP8266.', SCL = 'Connect it to A5 on an Uno, 22 on an ESP32, or D1 on an ESP8266.', EITHER = 'Connect it to 5V on an Uno, or to 3V3 on an ESP board.'
+export const ground = 'Connect it to GND on the board.', SDA = 'Connect it to A4 on an Uno, 21 on an ESP32 (8 on an S3 or C3), or D2 on an ESP8266.', SCL = 'Connect it to A5 on an Uno, 22 on an ESP32 (9 on an S3 or C3), or D1 on an ESP8266.', EITHER = 'Connect it to 5V on an Uno, or to 3V3 on an ESP board.'
 export type Leg = [id: string, name: string, help: string, role: PinDef['role']]
 export const GND: Leg = ['GND', 'GND (ground)', ground, 'ground'], VCC: Leg = ['VCC', 'VCC (power)', 'Power for the sensor. ' + EITHER, 'power']
 export const BUS: Leg[] = [['SCL', 'SCL (clock)', 'Keeps time for the data. ' + SCL, 'signal'], ['SDA', 'SDA (data)', 'The numbers come out here. ' + SDA, 'signal']]

@@ -24,8 +24,9 @@ function unpacker(onBytes) {
 }
 
 /** `base`: address of the folder, ending in /. `onBytes(n)`: hears what arrives. */
-async function openPack(base, onBytes) {
-  const get = unpacker(onBytes), list = json(await get({ url: `${base}list.pack` }))
+async function openPack(base, listName, onBytes) {
+  // The compiler keeps some answers by address, so each list has an address of its own
+  const own = `${base}${listName}/`, get = unpacker(onBytes), list = json(await get({ url: `${base}${listName}` }))
   const file = (name, program) => get({ url: `${base}${name}?${list.sums[name]}`, keep: true, program })
   /** File name -> [the pack it is in, first byte, length] */
   const inside = new Map(), packs = new Map()
@@ -34,7 +35,7 @@ async function openPack(base, onBytes) {
   const part = async (name, at, length) => new Uint8Array(await pack(name), at, length)
   /** Looks like the answer of a server to arduino-wasm, without the copies that a real one makes */
   const fetch = async url => {
-    const name = url.slice(base.length).replace(/^files\//, ''), place = inside.get(name), alone = list.alone[name], ok = { ok: true, headers: new Headers() }
+    const name = url.slice(own.length).replace(/^files\//, ''), place = inside.get(name), alone = list.alone[name], ok = { ok: true, headers: new Headers() }
     if (name === 'index.json') return { ...ok, json: async () => ({ boards: Object.fromEntries(Object.keys(list.needs).map(b => [b, `boards/${b}.json`])) }) }
     if (alone) return name.endsWith('.wasm') ? { ...ok, program: await file(alone, true) } : { ...ok, all: new Uint8Array(await file(alone)) }
     if (!place) return { ok: false, status: 404 }
@@ -52,7 +53,7 @@ async function openPack(base, onBytes) {
     const hint = used.length ? `\n// ${used.map(i => `__has_include(<${list.paths[board][i]}>)`).join(' ')}` : ''
     // Added libraries. There is no C compiler here, so files in C go through the one for C++ too.
     const added = libs.flatMap(l => Object.entries(l.files).map(([p, content]) => ({ path: `lib/${l.name}/${p.replace(/\.c$/i, '.c.cpp')}`, content })))
-    return compileFirmware({ board, files: [{ path: 'sketch.ino', content: code + hint }, ...added, ...await fonts(board, code)] }, { packBaseUrl: base, fetch, usePch: false, cacheStorage: false, keepIntermediates: true, executor: pool })
+    return compileFirmware({ board, files: [{ path: 'sketch.ino', content: code + hint }, ...added, ...await fonts(board, code)] }, { packBaseUrl: own, fetch, usePch: false, cacheStorage: false, keepIntermediates: true, executor: pool })
   }
 }
 
@@ -86,16 +87,17 @@ async function run({ name, module, js }, argv, opts) {
 }
 
 /** For the simulated ESP32 and ESP8266: which line each part of the program came from */
-const mapOf = (files, code, board) => { const elf = [...files].find(([name]) => name.endsWith('/firmware.elf'))?.[1]; return elf && chipMap(elf, code.split('\n').length, board === 'esp32dev' ? CALLS : CALLS_8266) }
+const mapOf = (files, code, board) => { const elf = [...files].find(([name]) => name.endsWith('/firmware.elf'))?.[1]; return elf && chipMap(elf, code.split('\n').length, board === 'nodemcu' ? CALLS_8266 : CALLS) }
 
 // Built libraries stay in the browser. A long list of them starts again.
 const BUILT = 'arduino-wasm-objects-v1', MOST_BUILT = 600
 void globalThis.caches?.open(BUILT).then(c => c.keys()).then(k => k.length > MOST_BUILT && caches.delete(BUILT)).catch(() => {})
-let got = 0; const opened = openPack(new URL('./', import.meta.url).href, n => { got += n; postMessage({ got }) })
-opened.catch(() => {})
+/** The newer boards have a list of files each */
+const LISTS = { 'esp32-s3': 'list-esp32s3.pack', 'esp32-c3': 'list-esp32c3.pack' }
+let got = 0; const open = new Map(), opened = board => { const name = LISTS[board] ?? 'list.pack'; if (!open.has(name)) open.set(name, openPack(new URL('./', import.meta.url).href, name, n => { got += n; postMessage({ got }) })); return open.get(name) }
 onmessage = async ({ data: { board, code, libs = [] } }) => {
   try {
-    const r = await (await opened)(board, code, libs), app = [...r.files].sort((a, b) => b.data.length - a.data.length)[0]
+    const r = await (await opened(board))(board, code, libs), app = [...r.files].sort((a, b) => b.data.length - a.data.length)[0]
     // Trouble without a line of code and without a word from the tools is trouble of the check itself, such as a lost connection
     const ours = !r.ok && !r.log && !r.missingHeaders?.length
     postMessage(ours ? { failed: r.errors[0]?.message ?? 'no answer' } : { ok: r.ok, map: r.ok ? mapOf(r.intermediates, code, board) : undefined, log: [r.log, ...r.errors.filter(e => !e.file).map(e => e.message)].join('\n'), size: r.size, missing: r.missingHeaders?.map(h => ({ header: h.header, line: h.line })), app: app?.data })

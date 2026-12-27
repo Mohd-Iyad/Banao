@@ -1,6 +1,6 @@
 // Web pages for the ESP boards: HTTPClient opens a page of the internet, WebServer answers to a page that somebody opens in Banao.
 // The words go through a few registers of our own (src/sim/board/esp.ts). The page itself is fetched by the browser (src/sim/net.ts).
-import type { EspBoard } from '../boards.ts'
+import { type EspBoard, is32 } from '../boards.ts'
 
 const CLIENT = `#pragma once
 #include <Arduino.h>
@@ -130,6 +130,6 @@ public:
   }
 };
 `
-export const netHeaders = (board: EspBoard): Record<string, string> => board === 'esp32'
+export const netHeaders = (board: EspBoard): Record<string, string> => is32(board)
   ? { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'HTTPClient.h': HTTP('WiFi.h'), 'WebServer.h': SERVER('WiFi.h', 'WebServer'), 'PubSubClient.h': MQTT('WiFi.h') }
   : { 'WiFiClient.h': CLIENT, 'WiFiClientSecure.h': CLIENT, 'ESP8266HTTPClient.h': HTTP('ESP8266WiFi.h'), 'ESP8266WebServer.h': SERVER('ESP8266WiFi.h', 'ESP8266WebServer'), 'PubSubClient.h': MQTT('ESP8266WiFi.h') }

@@ -1,5 +1,5 @@
 // Turns what gcc says into plain words for students, pointing at the line where the mistake really is.
-import { type BoardType, isAvr, ROOM } from './boards.ts'
+import { type BoardType, is32, isAvr, ROOM } from './boards.ts'
 import { bracketProblem } from './brackets.ts'
 import { checks, swap, type Found } from './checks.ts'
 import { scan, type Name, type Scan, type Token } from './scan.ts'
@@ -232,7 +232,7 @@ class Explainer {
   }
 
   library(name: string): Known | null {
-    const other = this.board === 'esp32' && name === 'ESP8266WebServer' ? 'WebServer' : this.board === 'esp8266' && name === 'WebServer' ? 'ESP8266WebServer' : ''
+    const other = is32(this.board) && name === 'ESP8266WebServer' ? 'WebServer' : this.board === 'esp8266' && name === 'WebServer' ? 'ESP8266WebServer' : ''
     if (other) return { line: this.m.line, title: `Line ${this.m.line}: this board has another name for ${name}.`, help: `Here it is called ${other}.`, alone: true, word: name, ...(this.t.v === name && { fix: swap(this.s, this.t, other, `Change to ${other}`) }) }
     const header = this.libs[name]; if (!header || this.s.tokens.some(t => t.k === '#' && t.v.includes(header))) return null
     const L = this.m.line, lib = header.replace('.h', '')

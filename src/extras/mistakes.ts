@@ -7,12 +7,12 @@ import type { Hint } from '../lessons/types'
 import { type Part, type Project, type Pt, type Ref, ref, splitRef, type Wire } from '../model/types'
 import { PARTS } from '../parts'
 import { ohmsText } from '../parts/resistor-code'
-import type { BoardType } from '../compiler/boards'
+import { type BoardType, is32, isEsp } from '../compiler/boards'
 import { boardOf, codePin, isBoard, isBread } from '../parts/boards'
-import { ESP } from '../parts/esp-layout'
+import { espLayout } from '../parts/esp-layout'
 import { MEGA } from '../parts/avr-layout'
 import { UNO } from '../parts/uno-layout'
-import { SPECS } from '../sim/board/specs'
+import { espPin, SPECS } from '../sim/board/specs'
 import { cap, end as endOf, the } from './say'
 
 export type Kind = 'wire-hole' | 'wire-pin' | 'wire-gone' | 'turned' | 'swapped' | 'resistor' | 'code-pin' | 'code-level' | 'code-compare' | 'code-delay'
@@ -42,11 +42,11 @@ const COLUMN = /^([a-j])(\d+)$/
 const typeOf = (p: Project, r: Ref) => p.parts.find(x => x.id === splitRef(r)[0])?.type
 /** Pins that lie side by side on a board. Pins for the computer and for the board's own memory are never the wrong place. */
 function strips(type: string | undefined): string[][] {
-  if (type === 'esp32' || type === 'esp8266') return ESP.pins[type].map(s => s.map(q => codePin(type, q) || /^(3V3|VIN|GND)/.test(q) ? q : ''))
+  if (type && isEsp(type)) return espLayout(type).pins.map(s => s.map(q => codePin(type, q) || /^(3V3|VIN|GND)/.test(q) ? q : ''))
   if (type === 'mega') return [...MEGA.sockets.map(s => s.pins), ...[0, 1].map(k => MEGA.end.pins.filter((_, i) => i % 2 === k))]
   return type === 'uno' ? UNO.sockets.map(s => s.pins) : []
 }
-const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], nano: ['0', '1'], mega: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'] }
+const COMPUTER: Record<string, string[]> = { uno: ['0', '1'], nano: ['0', '1'], mega: ['0', '1'], esp32: ['1', '3'], esp8266: ['TX', 'RX'], esp32s3: ['43', '44'], esp32c3: ['20', '21'] }
 /** "hole **a5**", "**pin 13**", "the **red wire (+)** of the motor" */
 const name = (p: Project, r: Ref) => {
   const alone = p.parts.filter(x => isBread(x.type)).length < 2, [id, pin] = splitRef(r), def = PARTS[p.parts.find(x => x.id === id)?.type ?? '']
@@ -123,7 +123,7 @@ function parts(p: Project): Mistake[] {
 const PIN_FIRST = new Set(['pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'tone', 'noTone', 'pulseIn', 'attach'])
 /** The pin numbers before and after this one, of the same sort */
 function neighbours(type: BoardType, v: string, used: Set<string>): string[] {
-  const sort = (q: string) => q[0] === 'A' || (type === 'esp32' && +q > 33), all = SPECS[type].pins.filter(q => !COMPUTER[type].includes(q) && sort(q) === sort(v)), i = all.indexOf(v)
+  const sort = (q: string) => q[0] === 'A' || (type === 'esp32' ? +q > 33 : is32(type) && espPin(type, +q).analog), all = SPECS[type].pins.filter(q => !COMPUTER[type].includes(q) && sort(q) === sort(v)), i = all.indexOf(v)
   return i < 0 ? [] : [all[i - 1], all[i + 1]].filter(q => q && !used.has(q))
 }
 const OPPOSITE: Record<string, string> = { '<': '>', '>': '<', '<=': '>=', '>=': '<=', '==': '!=', '!=': '==' }

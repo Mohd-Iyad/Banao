@@ -1,7 +1,8 @@
-MicroPython for the simulated ESP32: esp32.pack in the folder v1, and the Python libraries of Banao
+MicroPython for the simulated ESP32, ESP32-S3 and ESP32-C3: the files in the folder v1, and the Python libraries of Banao
 ==================================================================================================
 
 esp32.pack is a gzip file. In it is ESP32_GENERIC-20260824-v1.29.0.bin, the official file from https://micropython.org/download/ESP32_GENERIC/, unchanged and only cut into its three parts: the first program of the board, the table of parts, and MicroPython.
+esp32s3.pack and esp32c3.pack are the same with ESP32_GENERIC_S3-20260824-v1.29.0.bin and ESP32_GENERIC_C3-20260824-v1.29.0.bin, from https://micropython.org/download/ESP32_GENERIC_S3/ and https://micropython.org/download/ESP32_GENERIC_C3/.
 
 1. MicroPython. MIT, text below. Copyright (c) 2013-2026 Damien P. George, and others who are named in its files.
    https://github.com/micropython/micropython

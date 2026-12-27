@@ -1,13 +1,13 @@
-The simulated ESP32 and ESP8266: chip.pack and chip8266.pack in the folder v1
+The simulated ESP32, ESP32-S3, ESP32-C3 and ESP8266: the files in the folder v2
 ============================================================================
 
-chip.pack is a gzip file with five parts in it.
+chip.pack is a gzip file with five parts in it. chip-esp32s3.pack and chip-esp32c3.pack are made the same way, for the ESP32-S3 and the ESP32-C3.
 
 1. The chip. esp32sim with changes for Banao, made into WebAssembly. MIT, text below.
    https://github.com/mikroverk/esp32sim, commit 8c40715c6dab566327b8f96c13f387eb8a11d57c
    The changes are in tools/esp32-chip of Banao: https://github.com/Mohd-Iyad/Banao
    It has the standard library of Rust in it, by The Rust Project Developers: MIT or Apache License 2.0.
-2. The ROM of the ESP32, esp32_rev300_rom.elf, release 20260528, unchanged. By Espressif. Apache License 2.0, text below.
+2. The ROM of the ESP32, esp32_rev300_rom.elf (ESP32-S3: esp32s3_rev0_rom.elf, ESP32-C3: esp32c3_rev3_rom.elf), release 20260528, unchanged. By Espressif. Apache License 2.0, text below.
    https://github.com/espressif/esp-rom-elfs
 3. The bootloader of ESP-IDF, unchanged. By Espressif. Apache License 2.0.
    https://github.com/espressif/esp-idf

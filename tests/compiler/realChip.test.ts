@@ -20,8 +20,8 @@ describe('the file of the chip', () => {
     const c = await open8266(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v2/chip8266.pack')))), names = (m: WebAssembly.Module) => WebAssembly.Module.exports(m).map(x => x.name)
     expect(names(c.chip)).toEqual(expect.arrayContaining(['create', 'boot', 'run_until', 'places_at'])); expect(names(c.net)).toEqual(expect.arrayContaining(['create', 'packet', 'poll']))
   })
-  it('that the site has is whole', async () => {
-    const c = await openChip(new Uint8Array(gunzipSync(readFileSync('public/esp/chip/v2/chip.pack')))), out = WebAssembly.Module.exports(c.module).map(e => e.name)
+  it.each(['chip', 'chip-esp32s3', 'chip-esp32c3'])('that the site has is whole: %s', async name => {
+    const c = await openChip(new Uint8Array(gunzipSync(readFileSync(`public/esp/chip/v2/${name}.pack`)))), out = WebAssembly.Module.exports(c.module).map(e => e.name)
     expect(out).toEqual(expect.arrayContaining(['create', 'load', 'boot', 'run_until', 'places'])); expect([...c.rom.subarray(0, 4)]).toEqual([0x7f, 0x45, 0x4c, 0x46]); expect(c.boot[0]).toBe(0xe9); expect([c.table.length, c.first.length].every(n => n > 1000)).toBe(true)
   })
 })

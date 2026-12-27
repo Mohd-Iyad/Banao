@@ -1,11 +1,12 @@
 // Pieces that match NO_FILES stay in the link list when anything outside them needs them
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { binutil } from './common.mjs'
 import { NO_FILES } from './manifest.mjs'
-const NM = join(homedir(), 'AppData/Local/Arduino15/packages/esp32/tools/esp-x32/2507/bin/xtensa-esp32-elf-nm.exe')
-export function trim(lazy, m, read) {
+export function trim(lazy, m, read, board) {
+  const NM = binutil(board, 'nm')
   const names = lazy.strings, dir = mkdtempSync(join(tmpdir(), 'nm-')), needed = new Set([...lazy.roots, ...lazy.wraps])
   const objects = [...m.libraries.flatMap(l => [...l.objects ?? [], ...l.archive ? [l.archive] : []])].filter(r => /\.(o|a)$/.test(r.file))
   objects.forEach((o, i) => writeFileSync(join(dir, `${i}.bin`), read(o.file)))
