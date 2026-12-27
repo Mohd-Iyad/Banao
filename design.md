@@ -194,6 +194,7 @@ One program runs, so a circuit has one board. Picking a second one asks which bo
 - Blocks belong to the first board only.
 - The boards share one circuit. What one does reaches the other 10 millionths of a second later, always the same, so a run can be repeated.
 - Without a shared GND the pins between them read random values, and a warning says why. Real boards may work by luck then; a student should not learn to count on that.
+- On I2C the program of the other board does the answering, in its own time, and the board that asks waits for it. An Uno, Nano or Mega can ask and answer. An ESP board can only ask; when its code wants to answer, a warning says so.
 - A file keeps the code of the second board with the id of that board. An older Banao opens the file and asks which board stays.
 
 ### Pages with little on them [You]

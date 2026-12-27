@@ -65,6 +65,64 @@ describe('two boards', () => {
     const seen: (number | null)[] = []; for (let i = 0; i < 6; i++) { w.run(w.cycle + 16e6, true); seen.push(w.line) } expect(seen.slice(-4).sort()).toEqual([6, 6, 7, 7])
   })
 })
+const BUS = ['a:A4 - b:A4', 'a:A5 - b:A5', 'a:GND.1 - b:GND.1']
+const ANSWERS = `#include <Wire.h>
+char got[33]; int n = 0; volatile bool fresh = false;
+void hear(int count) { int i = 0; while (Wire.available()) got[i++] = Wire.read(); got[i] = 0; fresh = true; }
+void say() { n++; Wire.write("No "); Wire.write((byte)('0' + n % 10)); }
+void setup() { Serial.begin(115200); Wire.begin(8); Wire.onReceive(hear); Wire.onRequest(say); }
+void loop() { if (fresh) { fresh = false; Serial.println(got); } }`
+const ASKS = (speed = 100000) => `#include <Wire.h>
+void setup() { Serial.begin(115200); Wire.begin(); Wire.setClock(${speed}); delay(20); }
+int n = 0;
+void loop() { Wire.beginTransmission(8); Wire.print("x is "); Wire.print(++n); int e = Wire.endTransmission(); Wire.requestFrom(8, 4); String s; while (Wire.available()) s += (char)Wire.read(); Serial.print(e); Serial.print(" "); Serial.println(s); delay(10); }`
+const words = (s: string) => s.trim().split('\r\n')
+describe('I2C between two boards', () => {
+  const both = async (ask: string, answer = ANSWERS, wires = BUS, types: ['uno' | 'nano' | 'mega', 'uno' | 'nano' | 'mega'] = ['uno', 'uno']) => createWorld(circuit({ a: types[0], b: types[1] }, wires), await build(ask, types[0]), { others: { b: { program: await build(answer, types[1]) } } })
+  for (const speed of [100000, 400000]) it(`one asks and the other answers, at ${speed / 1000} kHz`, async () => {
+    const w = await both(ASKS(speed)); run(w, .2); const f = w.frame(), a = words(f.boards!.a.serial), b = words(f.boards!.b.serial)
+    expect(a.slice(0, 5)).toEqual(['0 No 1', '0 No 2', '0 No 3', '0 No 4', '0 No 5']); expect(b.slice(0, 5)).toEqual(['x is 1', 'x is 2', 'x is 3', 'x is 4', 'x is 5']); expect(a.length).toBeGreaterThan(8)
+  })
+  it('between a Mega and a Nano, each with its own pins', async () => {
+    const w = await both(ASKS(), ANSWERS, ['a:20 - b:A4', 'a:21 - b:A5', 'a:GND.1 - b:GND.1'], ['mega', 'nano']); run(w, .1); expect(words(w.frame().boards!.a.serial).slice(0, 2)).toEqual(['0 No 1', '0 No 2'])
+  })
+  it('a byte takes as long as on real wires', async () => {
+    const w = await both(`#include <Wire.h>
+void setup() { Serial.begin(115200); Wire.begin(); delay(20); Wire.beginTransmission(8); for (int i = 0; i < 20; i++) Wire.write(i); unsigned long t = micros(); Wire.endTransmission(); Serial.println(micros() - t); } void loop() {}`); run(w, .1)
+    const us = Number(words(w.frame().boards!.a.serial)[0]); expect(us).toBeGreaterThan(1890); expect(us).toBeLessThan(2400)
+  })
+  it('an ESP32 asks an Uno, and Banao says that it cannot answer yet', async () => {
+    const wires = ['a:21 - b:A4', 'a:22 - b:A5', 'a:GND.1 - b:GND.1'], w = createWorld(circuit({ a: 'esp32', b: 'uno' }, wires), await build(ASKS(), 'esp32'), { others: { b: { program: await build(ANSWERS) } } })
+    run(w, .2); expect(words(w.frame().boards!.a.serial).slice(0, 3)).toEqual(['0 No 1', '0 No 2', '0 No 3']); expect(kinds(w.frame())).not.toContain('alone')
+    const p = circuit({ a: 'esp32', b: 'uno' }, wires), code = 'void hear(int) {} void setup() { Wire.begin(8); Wire.onReceive(hear); }', x = createWorld({ ...p, code: [{ name: 'sketch.ino', text: code }] }, await build('void setup() {} void loop() {}', 'esp32'), { others: { b: { program: await build(ASKS()) } } }); run(x, .3)
+    expect(x.frame().faults.find(f => f.kind === 'alone')?.symptom).toBe('This board does not hear the other one on I2C.')
+  })
+  it('gives 255 after the last byte', async () => {
+    const w = await both('#include <Wire.h>\nvoid setup() { Serial.begin(115200); Wire.begin(); delay(20); Wire.requestFrom(8, 4); while (Wire.available()) { Serial.print(Wire.read()); Serial.print(" "); } } void loop() {}', '#include <Wire.h>\nvoid say() { Wire.write("AB"); }\nvoid setup() { Wire.begin(8); Wire.onRequest(say); } void loop() {}')
+    run(w, .1); expect(w.frame().boards!.a.serial).toBe('65 66 255 255 ')
+  })
+  it('a sleepy board makes the other one wait, and one without power says nothing', async () => {
+    const w = await both(ASKS(), ANSWERS.replace('void say() {', 'void say() { delayMicroseconds(3000);')); run(w, .2); const a = words(w.frame().boards!.a.serial); expect(a.slice(0, 3)).toEqual(['0 No 1', '0 No 2', '0 No 3']); expect(a.length).toBeLessThan(13)
+    const off = await both(ASKS(), ANSWERS, [...BUS, 'b:RESET - b:GND.2']); run(off, .1); expect(words(off.frame().boards!.a.serial)[0].trim()).toBe('2')
+  })
+  it('nobody answers with crossed wires, another address or no shared GND', async () => {
+    const one = async (wires: string[], ask = ASKS()) => { const w = await both(ask, ANSWERS, wires); run(w, .1); return words(w.frame().boards!.a.serial)[0].trim() }
+    expect(await one(['a:A4 - b:A5', 'a:A5 - b:A4', 'a:GND.1 - b:GND.1'])).toBe('2'); expect(await one(BUS.slice(0, 2))).toBe('2'); expect(await one(BUS, ASKS().replace('beginTransmission(8)', 'beginTransmission(9)').replace('requestFrom(8', 'requestFrom(9'))).toBe('2')
+  })
+  it('both can ask and answer, in turns', async () => {
+    const turn = (me: number, you: number, at: number) => `#include <Wire.h>
+volatile int got = 0; void hear(int) { while (Wire.available()) got = Wire.read(); }
+void setup() { Serial.begin(115200); Wire.begin(${me}); Wire.onReceive(hear); delay(${at}); }
+void loop() { Wire.beginTransmission(${you}); Wire.write(${me * 10}); int e = Wire.endTransmission(); delay(20); Serial.print(e); Serial.print(" "); Serial.println(got); }`
+    const w = await both(turn(3, 4, 20), turn(4, 3, 30)); run(w, .2); const f = w.frame(); expect(words(f.boards!.a.serial)[2]).toBe('0 40'); expect(words(f.boards!.b.serial)[2]).toBe('0 30')
+  })
+  it('a sensor on the same wires still answers, and Restart starts the talk again', async () => {
+    const scan = `#include <Wire.h>
+void setup() { Serial.begin(115200); Wire.begin(); delay(20); for (int i = 1; i < 120; i++) { Wire.beginTransmission(i); if (!Wire.endTransmission()) { Serial.print(i); Serial.print(" "); } } } void loop() {}`
+    const w = createWorld(circuit({ a: 'uno', b: 'uno', lcd: 'lcd1602' }, [...BUS, 'lcd:SDA - a:A4', 'lcd:SCL - a:A5', 'lcd:VCC - a:5V', 'lcd:GND - a:GND.2']), await build(scan), { others: { b: { program: await build(ANSWERS) } } })
+    run(w, .2); expect(w.frame().boards!.a.serial.trim()).toBe('8 39'); w.reset(); run(w, .2); expect(w.frame().boards!.a.serial.trim()).toBe('8 39')
+  })
+})
 describe('code of each board', () => {
   it('the first file is that of the first board, as before', () => {
     let p = circuit({ a: 'uno', b: 'nano' }, []); p = { ...p, code: [{ name: 'sketch.ino', text: 'one' }] }; expect(codeOf(p)).toBe('one'); expect(codeOf(p, 'a')).toBe('one'); expect(codeOf(p, 'b')).toContain('void setup()')

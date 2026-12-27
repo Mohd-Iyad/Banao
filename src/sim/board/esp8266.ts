@@ -62,7 +62,7 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     },
     host_i2c_open: (_: number, address: number, read: number) => +(host.bus?.open(address, !read) ?? false),
     host_i2c_write(byte: number) { host.bus?.write(byte); return 1 },
-    host_i2c_read: () => host.bus?.read() ?? 255, host_i2c_stop() {},
+    host_i2c_read: () => host.bus?.read() ?? 255, host_i2c_stop() { host.bus?.end?.() },
     host_packet(at: number, n: number, tick: number, own: number) { const b = bytes(w, at, n).slice(), to = net.alloc(n); bytes(net, to, n).set(b); net.packet(air, to, n, tick / 160, own); net.release(to, n) },
     host_packets(tick: number) { net.poll(air, tick / 160) },
   }

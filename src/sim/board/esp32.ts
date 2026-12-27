@@ -95,7 +95,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     host_i2c_open(which: number, address: number, read: number) { bus = which; return +(host.bus?.open(address, !read) ?? false) },
     host_i2c_write(byte: number) { host.bus?.write(byte); return 1 },
     host_i2c_read: () => host.bus?.read() ?? 255,
-    host_i2c_stop() {},
+    host_i2c_stop() { host.bus?.end?.() },
     host_sound(pins: number, rate: number, at: number, count: number) { host.onSound?.([0, 8, 16].map(s => pins >> s & 255).map(p => known.has(p) ? String(p) : ''), rate, new Int16Array(w.memory.buffer, at, count).slice()) },
     host_tcp_open: peers.open, host_tcp_state: peers.state,
     host_tcp_read(id: number, at: number, n: number) { const b = peers.read(id, n); if (!b) return -1; bytes(at, b.length).set(b); return b.length },

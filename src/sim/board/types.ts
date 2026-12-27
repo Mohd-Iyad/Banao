@@ -1,5 +1,6 @@
 // One interface for every board. The simulator never needs to know which board it has.
 
+import type { Answerer } from './answer'
 import type { PhoneDo, PhoneView } from '../phone'
 import type { SocketDo, SocketSays } from '../socket'
 /** `volts`: a pin that gives any voltage (the ESP32's two DAC pins) */
@@ -12,6 +13,17 @@ export interface Bus {
   open(address: number, write: boolean): boolean
   write(byte: number): void
   read(): number
+  /** The bus is let go, or begins anew */
+  end?(): void
+  /** Another board with this address that listens on the same two wires. Its answers come later. */
+  other?(address: number): Talk | null
+}
+/** A talk with another board. `at`: cycles from now until the bits of this step are through. */
+export interface Talk {
+  call(address: number, write: boolean, at: number, reply: (yes: boolean) => void): void
+  write(byte: number, at: number, reply: (yes: boolean) => void): void
+  read(more: boolean, bit: number, reply: (byte: number) => void): void
+  end(): void
 }
 export interface BoardHost {
   /** The board changed how it drives a pin. Called at the exact cycle, before the program goes on. */
@@ -52,6 +64,8 @@ export interface Board {
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
+  /** The side of the two-wire bus that answers other boards */
+  readonly answers?: Answerer
   /** ESP boards: the page that was asked for (1), a visitor for the board's own page (2), or a message (4) */
   netIn?(what: 1 | 2 | 4, bytes: Uint8Array): void
   /** The real ESP boards: a visitor who sends something else than a form, such as JSON */

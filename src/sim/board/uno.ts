@@ -6,6 +6,7 @@ import {
   type ADCMuxInput, type AVRClock,
 } from 'avr8js'
 import type { AvrBoard } from '../../compiler/boards'
+import type { Answerer } from './answer'
 import { joinBus } from './bus'
 import { CHIPS } from './chips'
 import { createCore, type Core, roomOf } from './core'
@@ -44,6 +45,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
   let running = false
   let resetCause = 0
   let dataEnd = 0, stopped = false
+  let answers: Answerer | null = null
   let chip = build(POWER_ON, 0)
 
   /** A reset builds the chip again, so no register or half-finished job can survive it */
@@ -70,7 +72,8 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
     /** The levels of the two-wire bus while it is talking, or null */
     let lines: boolean[] | null = null
     const wires = WIRE.map(id => PLACES.get(id)!), moved = () => new Set(wires.map(w => w.port)).forEach(i => reports[i]())
-    joinBus(cpu, new AVRTWI(cpu, plan.twi, HZ), host, { get on() { return twoWire }, set(sda, scl) { lines = twoWire && !(sda && scl) ? [sda, scl] : null; moved() } })
+    answers?.drop()
+    answers = joinBus(cpu, new AVRTWI(cpu, plan.twi, HZ), host, { get on() { return twoWire }, set(sda, scl) { lines = twoWire && !(sda && scl) ? [sda, scl] : null; moved() } })
     new AVRSPI(cpu, plan.spi, HZ)
     new AVRWatchdog(cpu, plan.watchdog, { frequency: HZ } as AVRClock)
 
@@ -182,6 +185,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
       if (at) chip.ports[at.port].setPin(at.bit, high)
       plan.usarts.forEach(({ rx }, n) => { if (n && rx === pin) chip.usarts[n].hear(high) })
     },
+    get answers() { return answers! },
     serialIn(bytes) { chip.usarts[0].receive(bytes) },
     show(looked, wired) { const b = looked.has(SENDER) || wired.has(SENDER), t = WIRE.some(id => looked.has(id)); if (b === bits && t === twoWire) return; bits = b; twoWire = t; chip.look() },
   }
