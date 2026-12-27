@@ -4,6 +4,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 
 - **Lessons:** 25 short lessons and 5 challenges, from a first LED to motors, a screen, the ESP32, Wi-Fi, interrupts and finding faults.
 - **Workbench:** build anything you like, in 2D or 3D, with a meter, an oscilloscope, a power supply and a circuit diagram.
+- **Python:** the ESP32 also runs MicroPython, beside C++.
 - **Boards:** an Uno-compatible board, a Nano-compatible board, a Mega-compatible board, an ESP32 board (30 pins) and an ESP8266 board (NodeMCU style).
 - **Parts:** lights, displays, buttons, a keypad, a joystick, a turning knob with clicks, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module, a 555 timer, logic gate chips, voltage regulators and more.
 - **Blocks:** beginners can snap blocks together on the workbench and see the real code they make.

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { edit, project, saved } from '../app/store'
+import { edit, lang, project, saved } from '../app/store'
 import { dropping, fileNotes, newProject, openFile } from './actions'
 import { Dialog } from './Dialog'
 import Export from './Export'
@@ -75,8 +75,8 @@ export default function FileMenu() {
           {item('Rename this project', project.value.meta.title || 'Untitled project', () => setPanel('rename'))}
           <hr />
           {item('Share with a link', 'Others get their own copy', () => setPanel('share'))}
-          {item('Export project', 'As Banao, PDF, Word or Arduino code', () => { from.current = at(); setPanel('export') })}
-          {item('Save the code as .ino', 'For a real board', () => { from.current = at(); setPanel('sketch') })}
+          {item('Export project', `As Banao, PDF, Word or ${lang.value === 'python' ? 'Python' : 'Arduino'} code`, () => { from.current = at(); setPanel('export') })}
+          {item(`Save the code as .${lang.value === 'python' ? 'py' : 'ino'}`, 'For a real board', () => { from.current = at(); setPanel('sketch') })}
           <hr />
           {item('Prepare for workshop', 'Make Banao work without internet', () => setPanel('prepare'))}
         </div>

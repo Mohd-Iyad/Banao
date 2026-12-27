@@ -1,5 +1,5 @@
 import { useComputed, useSignal } from '@preact/signals'
-import { code, run, serialText } from '../app/store'
+import { code, lang, run, serialText } from '../app/store'
 import { sim } from '../sim/client'
 import { SerialGraph } from './Graph'
 import { lastReadings, type Reading } from './serial'
@@ -28,7 +28,7 @@ function Send() {
 }
 
 export function SerialArea({ volts }: { volts?: Volts }) {
-  const graph = useSignal(false), empty = useComputed(() => !serialText.value), silent = useComputed(() => { const c = run.value === 'running' ? blank(code.value) : ''; return /\bSerial\s*\.\s*(print|write)/.test(c) && !/\bSerial\s*\.\s*begin\b/.test(c) }), v = volts?.value
+  const graph = useSignal(false), empty = useComputed(() => !serialText.value), silent = useComputed(() => { const c = run.value === 'running' && lang.value === 'c' ? blank(code.value) : ''; return /\bSerial\s*\.\s*(print|write)/.test(c) && !/\bSerial\s*\.\s*begin\b/.test(c) }), v = volts?.value
   return <section class="serial" data-guide="serial" aria-labelledby="serial-name">
     <div class="code-bar"><h2 id="serial-name">Serial monitor</h2>
       <div class="code-seg" role="group" aria-label="Show as"><button type="button" aria-pressed={!graph.value} onClick={() => { graph.value = false }}>Text</button><button type="button" aria-pressed={graph.value} onClick={() => { graph.value = true }}>Graph</button></div>
@@ -39,7 +39,7 @@ export function SerialArea({ volts }: { volts?: Volts }) {
       <LastNumber />
     </div>}
     <div class="serial-body">
-      {graph.value ? <SerialGraph /> : empty.value ? <p class="serial-empty">{silent.value ? <>Your code prints with Serial, but setup() has no <code>Serial.begin(9600);</code> So nothing can show up here.</> : <>{run.value === 'running' ? 'Nothing printed yet. ' : ''}Text shows up here when your code runs a line with <code>Serial.println</code></>}</p> : <SerialText />}
+      {graph.value ? <SerialGraph /> : empty.value ? <p class="serial-empty">{silent.value ? <>Your code prints with Serial, but setup() has no <code>Serial.begin(9600);</code> So nothing can show up here.</> : <>{run.value === 'running' ? 'Nothing printed yet. ' : ''}Text shows up here when your code runs a line with <code>{lang.value === 'python' ? 'print' : 'Serial.println'}</code></>}</p> : <SerialText />}
     </div>
     <Send />
   </section>

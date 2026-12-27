@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks'
+import { board, edit, lang } from '../app/store'
+import { type Lang, withLang } from '../python/files'
 import { answer, asking, showBlocks, showCode, side } from '../blocks/side'
 
 /** The head of the code panel on the workbench */
@@ -7,6 +9,15 @@ export function Switch() {
   return <div class="seg code-switch" role="group" aria-label="Write the program with">
     <button type="button" aria-pressed={on === 'code'} title="Type the code yourself" onClick={showCode}>Code</button>
     <button type="button" aria-pressed={on === 'blocks'} title="Build the program from blocks" onClick={showBlocks}>Blocks</button>
+  </div>
+}
+
+/** C++ or Python, for a board that can run both. The program in the other language stays, and changing back brings it back. */
+export function LangSwitch() {
+  const to = (l: Lang) => edit(p => withLang(p, l, board.value))
+  return <div class="seg code-switch code-lang" role="group" aria-label="Write the program in">
+    <button type="button" aria-pressed={lang.value === 'c'} title="The language of the Arduino IDE" onClick={() => to('c')}>C++</button>
+    <button type="button" aria-pressed={lang.value === 'python'} title="MicroPython: Python for small boards" onClick={() => to('python')}>Python</button>
   </div>
 }
 

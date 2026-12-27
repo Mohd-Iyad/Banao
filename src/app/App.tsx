@@ -6,7 +6,7 @@ import { Guide } from '../guide/Guide'
 import { watchLessons } from '../lessons/controller'
 import { lesson } from '../lessons/state'
 import { LessonsPage } from '../lessons/LessonsPage'
-import { toggleRun, watchCode } from './actions'
+import { toggleRun, watchCode, watchPython } from './actions'
 import { Loading } from './Loading'
 import { loadAll } from './load'
 import { Piece } from './pieces'
@@ -25,7 +25,7 @@ export function App() {
   const start = () => setOpen(was => { if (!was) { begin(); watchLinks(); setTimeout(() => setCurtain(false), FADE); setTimeout(preloadCompiler, FADE) } return true })
   useEffect(() => { loadAll().then(start, () => {}) }, [])
   useEffect(() => {
-    const stops = [watchCode(), watchLessons(), watchClass()]
+    const stops = [watchCode(), watchPython(), watchLessons(), watchClass()]
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.repeat || screen.peek() !== 'lesson' && screen.peek() !== 'bench') return
       e.preventDefault(); e.stopPropagation(); toggleRun()

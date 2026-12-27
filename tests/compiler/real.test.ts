@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EspBoard } from '../../src/compiler/boards'
 import { isEsp } from '../../src/compiler/boards'
 import { readAnswer, REAL_SIZE } from '../../src/compiler/real'
+import { anyPython } from '../../src/python/files'
 import { EXAMPLES } from '../../src/extras/examples'
 import { LESSONS } from '../../src/lessons/data'
 import { boardType } from '../../src/parts/boards'
@@ -77,7 +78,7 @@ describe('in the browser', { timeout: 120_000 }, () => {
   })
   const all = new Map<string, [string, EspBoard]>(), add = (code: string, board: EspBoard, name: string) => { if (![...all.values()].some(([c]) => c === code)) all.set(name, [code, board]) }
   for (const l of LESSONS) { const b = boardType(l.start); if (b && isEsp(b)) { add(codeOf(l.start), b, `${l.id} start`); for (const s of stages(l)) add(codeOf(s.answer), b, `${s.name} answer`) } }
-  for (const e of EXAMPLES) { const b = boardType(e.project); if (b && isEsp(b)) for (const f of e.project.code) add(f.text, b, `example ${e.id}`) }
+  for (const e of EXAMPLES) { const b = boardType(e.project); if (b && isEsp(b) && !anyPython(e.project)) for (const f of e.project.code) add(f.text, b, `example ${e.id}`) }
   it('there are lessons and examples to check', () => { expect(all.size).toBeGreaterThan(12) })
   for (const [name, [code, board]] of all) it(name, () => fine(code, board))
 })

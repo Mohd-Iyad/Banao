@@ -5,6 +5,7 @@ import type { ChipFiles, Program } from '../../compiler/types'
 import { createPhone } from '../phone'
 import { createPeers } from './peers'
 import { espPin, SPECS } from './specs'
+import { putFiles, readable } from './python'
 import type { Ask } from './answer'
 import type { Board, BoardHost, PinDrive } from './types'
 
@@ -36,7 +37,7 @@ interface Exports extends WebAssembly.Exports {
   boot(c: number): void; reset(c: number): void; run_until(c: number, cycle: number): number; cycles(c: number): number; pc(c: number, core: number): number
   serial_in(c: number, port: number, at: number, n: number): void; touch(c: number, pin: number, on: number): void; wire(c: number, bus: number): number; i2c_listens(c: number, address: number): number; i2c_hear(c: number, bus: number, what: number, value: number): number
   bluetooth(c: number, at: number, n: number): number; ble(c: number, at: number, n: number): number; spp(kind: number, at: number, n: number): void
-  places(c: number, loop: number, rest: number, at: number, calls: number, lines: number, ranges: number): void; sketch_pc(c: number): number; step_line(c: number, on: number): void; stepping(c: number): number; line(c: number): number
+  places(c: number, loop: number, rest: number, at: number, calls: number, lines: number, ranges: number): void; sketch_pc(c: number): number; step_line(c: number, on: number): void; python(on: number): void; stepping(c: number): number; line(c: number): number
 }
 /** Parts of the program that run often become WebAssembly themselves */
 function fastBlocks(w: () => Exports) {
@@ -61,10 +62,10 @@ export interface Esp32 extends Board {
   toLine(cycle: number): number
 }
 /** `clock`: seconds since 1970, for programs that ask the internet for the time */
-export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<Program['app']>, host: BoardHost, clock: number, onLine?: (line: number) => void): Esp32 {
+export function createEsp32(files: ChipFiles, { bytes: app, map, python }: NonNullable<Program['app']>, host: BoardHost, clock: number, onLine?: (line: number) => void): Esp32 {
   const ids = SPECS.esp32.pins, known = new Set(ids.map(Number)), levels = new Map<number, number>()
   const { lines } = map
-  let w!: Exports, chip = 0, from = 0, bus = 0, booting = true, line = '', hidden = false, radio = false, base = 0, watched: [number, number] = [0, 0], wires = new Set<number>()
+  let w!: Exports, chip = 0, from = 0, bus = 0, booting = true, line = '', hidden = false, radio = false, /** What Python says while its files go in, before the program starts */ said: string | null = null, /** The words that end this, and whether they were there */ awaited = '', heard = false, base = 0, watched: [number, number] = [0, 0], wires = new Set<number>()
   const bytes = (at: number, n: number) => new Uint8Array(w.memory.buffer, at, n), words = (at: number, n: number) => new TextDecoder().decode(bytes(at, n)), drives = new Map<number, number>(), cycle = (c: number) => Math.max(0, Math.floor((c - base) / FAST)), now = () => cycle(w.cycles(chip))
   const peers = createPeers(host), phone = createPhone(), enc = new TextEncoder(); let toldAt = -Infinity
   /** What another board on the two-wire bus waits for, and when it gets it. `called`: the controller that it speaks to. */
@@ -76,7 +77,10 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     if (host.onPhone && now() - toldAt >= PHONE_EVERY && phone.fresh()) { toldAt = now(); host.onPhone(phone.view) }
   }
   const give = <T>(b: Uint8Array, use: (at: number, n: number) => T): T => { const at = w.alloc(b.length); bytes(at, b.length).set(b); try { return use(at, b.length) } finally { w.release(at, b.length) } }
+  const plain = readable(byte => host.onSerial(byte, now()))
   const serial = (byte: number, c: number) => {
+    if (said !== null) { said += String.fromCharCode(byte); if (awaited && said.endsWith(awaited)) { heard = true; w.stop() } return }
+    if (python && !booting) { plain(byte); return }
     if (byte === 10) { if (booting) booting = !LAST_BOOT_LINE.test(line); else { if (LOST.test(line)) host.onFull?.(); host.onSerial(byte, c) } line = ''; return }
     if (line.length < 200) line += String.fromCharCode(byte); if (!booting) host.onSerial(byte, c)
   }
@@ -114,8 +118,20 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
   function put(pin: number, level: number) { const at = bytes(w.levels(), 41); if (at[pin] === level) return; at[pin] = level; if (at[40] !== 1) at[40] = wires.has(pin) ? 1 : 2 }
   /** A real chip needs a while before setup(). That time does not count, so a program begins at once, as on the other boards. A library that uses pins before setup() begins then. */
   function start() {
+    if (python) return startPython(python)
     const from = w.cycles(chip); hidden = true; drives.clear(); while (hidden && w.cycles(chip) < from + LONGEST_START && !w.run_until(chip, from + LONGEST_START));
     hidden = false; base += w.cycles(chip) - from; for (const id of ids) host.onPin(id, driveOf(drives.get(+id) ?? 2), now())
+  }
+
+  /** MicroPython needs a while too, and then it gets its files, as Thonny gives them to a real board. That time does not count. */
+  function startPython(files: NonNullable<typeof python>) {
+    const from = w.cycles(chip); hidden = true; drives.clear(); said = ''
+    const run = (ms: number) => { const end = w.cycles(chip) + ms * (HZ / 1000) * FAST; while (!heard && w.cycles(chip) < end) w.run_until(chip, end) }
+    putFiles(files, {
+      send(text, ms) { give(enc.encode(text), (at, n) => w.serial_in(chip, 0, at, n)); heard = false; awaited = ''; if (ms) run(ms) },
+      until(words, ms) { awaited = words; heard = said!.endsWith(words); run(ms); const all = said!; said = ''; if (!heard) throw new Error(`MicroPython did not say ${JSON.stringify(words)}: ${all.slice(-200)}`); return all },
+    })
+    said = null; booting = false; hidden = false; base += w.cycles(chip) - from; for (const id of ids) host.onPin(id, driveOf(drives.get(+id) ?? 2), now())
   }
 
   return {
@@ -140,10 +156,11 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
       give(files.first, (at, n) => w.load_at(chip, 0xe000, at, n))
       for (const [pin, level] of levels) put(pin, level); w.watch(...watched); if (map.ble) give(new Uint8Array(Uint32Array.from(map.ble).buffer), (at, n) => w.bluetooth(chip, at, n / 4)); w.boot(chip)
       const calls = [...map.calls, ...map.waits ?? []], starts = lines.filter(([, line]) => line).map(([at]) => at), ranges = lines.filter(([, line], i) => !line !== !(lines[i - 1]?.[1] ?? 0)).map(([at]) => at)
-      give(new Uint8Array(Uint32Array.from([...calls, ...starts, ...ranges]).buffer), at => w.places(chip, map.loop, REST, at, calls.length, starts.length, ranges.length))
+      give(new Uint8Array(Uint32Array.from([...calls, ...starts, ...ranges]).buffer), at => w.places(chip, map.loop, REST, at, calls.length, starts.length, ranges.length)); w.python(+!!python)
       start()
     },
-    reset() { w.reset(chip); start() },
+    // A real board with Python starts main.py by itself, after a while
+    reset() { w.reset(chip); if (!python) start() },
     runUntil(c) {
       const to = (at: number) => { w.run_until(chip, Math.ceil(at) * FAST + base) }
       while (due.length && due[0].at < c) { to(due[0].at); if (now() < due[0].at) return handOver(); due.shift()!.do() }
@@ -166,7 +183,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     phone(what) { const said = phone.act(what); if (said) give(said[1], (at, n) => w.spp(said[0], at, n)); handOver() },
     stop() { w?.stop() },
     setLevel(id, high) { levels.set(+id, +high); if (chip) put(+id, +high) },
-    serialIn(b) { give(b, (at, n) => w.serial_in(chip, 0, at, n)) },
+    serialIn(b) { if (python) b = b.map(x => x === 10 ? 13 : x); give(b, (at, n) => w.serial_in(chip, 0, at, n)) },
     netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith, called: peers.called,
     room: () => null, caller: () => 0,
     show(looked, wired) { wires = new Set([...wired].map(Number)); const all = [...looked, ...wired].map(Number), of = (from: number) => all.filter(p => p >= from && p < from + 32).reduce((m, p) => (m | 1 << p - from) >>> 0, 0); watched = [of(0), of(32)]; if (chip) w.watch(...watched) },

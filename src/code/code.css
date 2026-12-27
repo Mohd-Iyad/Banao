@@ -13,6 +13,8 @@
 .code-boards button:focus-visible { outline-offset: -2px; box-shadow: none }
 .code-switch { margin-right: auto }
 .code-switch button { min-width: 84px }
+.code-lang button { min-width: 64px }
+.code-switch + .code-lang { margin-right: 0 }
 .code-ask { position: absolute; z-index: 8; inset: 48px 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 2px solid var(--action); background: var(--panel); box-shadow: 0 8px 18px rgb(20 26 44 / .18) }
 .code-ask h3 { width: 100%; margin: 0; font: 600 17px/1.3 var(--ui) }
 .code-ask p { width: 100% }

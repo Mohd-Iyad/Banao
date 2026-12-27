@@ -19,6 +19,8 @@ Banao wrote only a small part. `v1` is a pinned copy; a newer one goes into a ne
 
 The folder `chip` holds the simulated ESP32 (`chip.pack`, about 1 MB) and the simulated ESP8266 (`chip8266.pack`, 0.1 MB). Their licences are in `chip/LICENCES.txt`. `tools/esp32-chip` and `tools/esp8266-chip` in the repository of Banao make them again.
 
+The folder `python` holds the official file of MicroPython 1.29.0 for the ESP32, unchanged and packed smaller (1.2 MB). It comes at the first Run of a program in Python, with the simulated ESP32 but without the compiler. Its licences are in `python/LICENCES.txt`. `tools/micropython` makes it again.
+
 The board for the ESP32 is DOIT ESP32 DEVKIT V1, for the ESP8266 NodeMCU 1.0.
 
 ## What Banao changed

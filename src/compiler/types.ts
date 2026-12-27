@@ -16,7 +16,7 @@ export interface CodeProblem {
 }
 /** [first byte address, line], sorted by address. Addresses outside the student's code map to line 0. */
 export type LineMap = [address: number, line: number][]
-export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number; /** Addresses: the end of the variables, and the place that says how far the rest has grown (0 if there is none) */ memory?: { end: number; heap: number }; /** For an ESP board: what goes on a real one. The simulated chip runs it. */ app?: { bytes: Uint8Array; map: ChipMap } }
+export interface Program { bytes: Uint8Array; lines: LineMap; flashUsed: number; ramUsed: number; /** Addresses: the end of the variables, and the place that says how far the rest has grown (0 if there is none) */ memory?: { end: number; heap: number }; /** For an ESP board: what goes on a real one. The simulated chip runs it. */ app?: { bytes: Uint8Array; map: ChipMap; /** `bytes` is MicroPython, and these files go beside it: libraries, and the program as main.py */ python?: { name: string; text: string }[] } }
 /** Of a program on a simulated ESP board: where loop() begins, where the functions of CALLS or CALLS_8266 (elf.ts) begin, and its lines */
 export interface ChipMap { loop: number; calls: number[]; lines: LineMap; /** Functions that a program calls while it waits at a serial port. ESP32 only. */ waits?: number[]; /** Where the Bluetooth of an ESP32 program is, in the order of BLE (elf.ts). Only when it has any. */ ble?: number[] }
 /** What every program needs on the simulated ESP32: the chip, and what a real board has in it before the program */

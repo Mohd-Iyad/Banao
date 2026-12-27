@@ -6,16 +6,17 @@ import { refPos } from '../../src/model/geometry'
 import { onlyOne } from '../../src/editor/ops'
 import { PARTS } from '../../src/parts'
 import { fromFile, toFile } from '../../src/save/file'
+import { anyPython } from '../../src/python/files'
 import { boardIds } from '../../src/model/code'
 import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(58); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(58); expect(EXAMPLE_SKETCHES.length).toBe(48) })
-// Circuits with two boards have their own tests: below, and in tests/compiler/chip.test.ts
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(61); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(61); expect(EXAMPLE_SKETCHES.length).toBe(48) })
+// Circuits with two boards have their own tests: below, and in tests/compiler/chip.test.ts. Those in Python: tests/python/parts.test.ts
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
-  if (boardIds(p).length < 2) it('compiles, does something and has no faults', async () => {
+  if (boardIds(p).length < 2 && !anyPython(p)) it('compiles, does something and has no faults', async () => {
     const built = await nodeCompile(p.code[0].text, boardType(p)), program = built.ok ? built.program : null; expect(program).not.toBeNull()
     const r = record(p, boardOf(p) ? program : null, script(p)); expect(r.troubles).toEqual([]); expect(r.danger).toBe(false); expect(r.alive).toBe(true)
   })

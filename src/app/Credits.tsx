@@ -11,18 +11,20 @@ import avr8js from '../../node_modules/avr8js/LICENSE?raw'
 import json from '../compiler/vendor/ArduinoJson.LICENSE.txt?raw'
 import meshopt from '../../node_modules/meshoptimizer/LICENSE.md?raw'
 import lezerCpp from '../../node_modules/@lezer/cpp/LICENSE?raw'
+import python from '../../node_modules/@codemirror/lang-python/LICENSE?raw'
+import lezerPython from '../../node_modules/@lezer/python/LICENSE?raw'
 import styleMod from '../../node_modules/style-mod/LICENSE?raw'
 import keyname from '../../node_modules/w3c-keyname/LICENSE?raw'
 import crelt from '../../node_modules/crelt/LICENSE?raw'
 import cluster from '../../node_modules/@marijn/find-cluster-break/LICENSE?raw'
 import blockly from '../../node_modules/blockly/LICENSE?raw'
 import { PARTS } from '../parts'
-import { BOARD, CHIP, type Credit, MODELS, OURS, PAGE, REAL } from './credits'
+import { BOARD, CHIP, type Credit, MODELS, OURS, PAGE, PYTHON, REAL } from './credits'
 import { TopRow } from './Back'
 
 /** The licence of each package. The build checks that the notice of every shipped package is on this page. */
 const TEXT: Record<string, string> = { Blockly: `Copyright 2012 Google LLC\n\n${blockly}`,
-  'Atkinson Hyperlegible Next': next, 'Atkinson Hyperlegible Mono': mono, Preact: preact, 'Preact Signals': signals, 'Three.js': three, meshoptimizer: meshopt, CodeMirror: codemirror, Lezer: [lezer, lezerCpp].join('\n\n'),
+  'Atkinson Hyperlegible Next': next, 'Atkinson Hyperlegible Mono': mono, Preact: preact, 'Preact Signals': signals, 'Three.js': three, meshoptimizer: meshopt, CodeMirror: [codemirror, python].join('\n\n'), Lezer: [lezer, lezerCpp, lezerPython].join('\n\n'),
   'style-mod, w3c-keyname, crelt and find-cluster-break': [styleMod, keyname, crelt, cluster].join('\n\n'), avr8js, ArduinoJson: json,
 }
 const List = ({ of, children }: { of: Credit[]; children?: ComponentChildren }) => <ul class="credit-list">{children}{of.map(c => <li key={c.name}>
@@ -49,6 +51,8 @@ export default function Credits() {
       <p><a href="esp/v1/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a> · <a href="esp/README.md" target="_blank" rel="noopener noreferrer">More about these files and their source code<span class="sr">, opens in a new tab</span></a></p></Part>
     <Part title="The simulated ESP32 and ESP8266"><p>They come at the first Run of such a board, unless you switched that off on the page Build it for real.</p><List of={CHIP} />
       <p><a href="esp/chip/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a></p></Part>
+    <Part title="Python on the ESP32"><p>It comes at the first Run of a program in Python.</p><List of={PYTHON} />
+      <p><a href="esp/python/LICENCES.txt" target="_blank" rel="noopener noreferrer">All its licences<span class="sr">, opens in a new tab</span></a></p></Part>
     <Part title="The board and its code"><List of={BOARD} />
       <p><a href="compiler/README.md" target="_blank" rel="noopener noreferrer">More about the compiler and its licences<span class="sr">, opens in a new tab</span></a></p></Part>
   </main>

@@ -1,5 +1,6 @@
 import { boardOf, boardType } from '../../src/parts/boards'
 import { describe, expect, it } from 'vitest'
+import { anyPython } from '../../src/python/files'
 import { EXAMPLES } from '../../src/extras/examples'
 import { hide, type Original, repaired, SAY, studyOriginal } from '../../src/extras/hideFault'
 import { apply, mistakes, reverse } from '../../src/extras/mistakes'
@@ -24,7 +25,7 @@ describe('only a working circuit can hide a fault', () => {
 })
 
 describe('every change can be taken back', () => {
-  for (const e of EXAMPLES) it(e.id, () => { const all = mistakes(e.project); expect(all.length).toBeGreaterThan(5); for (const m of all) { const b = apply(e.project, m.edits); expect(b).not.toEqual(e.project); expect(apply(b, reverse(m.edits))).toEqual(e.project) } })
+  for (const e of EXAMPLES.filter(e => !anyPython(e.project))) it(e.id, () => { const all = mistakes(e.project); expect(all.length).toBeGreaterThan(5); for (const m of all) { const b = apply(e.project, m.edits); expect(b).not.toEqual(e.project); expect(apply(b, reverse(m.edits))).toEqual(e.project) } })
 })
 
 describe('any correct repair counts', () => {

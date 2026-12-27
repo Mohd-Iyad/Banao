@@ -34,7 +34,7 @@ class Message extends WidgetType {
     box.append(el('b', this.problem.title), el('p', this.problem.help))
     const { fix } = this; if (this.problem.fix && fix) { const b = el('button', this.problem.fix.label, 'code-btn') as HTMLButtonElement; b.type = 'button'; b.onclick = () => fix(view, this.problem); row.append(b) }
     if (this.problem.raw) {
-      const b = el('button', 'What the compiler said', 'code-link') as HTMLButtonElement, raw = el('pre', this.problem.raw); b.type = 'button'; raw.hidden = true; b.setAttribute('aria-expanded', 'false')
+      const b = el('button', this.problem.raw.startsWith('Traceback') ? 'What Python said' : 'What the compiler said', 'code-link') as HTMLButtonElement, raw = el('pre', this.problem.raw); b.type = 'button'; raw.hidden = true; b.setAttribute('aria-expanded', 'false')
       b.onclick = () => { raw.hidden = !raw.hidden; b.setAttribute('aria-expanded', String(!raw.hidden)); view.requestMeasure() }
       row.append(b); box.append(row, raw)
     } else if (row.childElementCount) box.append(row)

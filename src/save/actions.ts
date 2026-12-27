@@ -3,6 +3,8 @@ import { signal } from '@preact/signals'
 import { say, tip } from '../app/bridge'
 import { board, edit, project } from '../app/store'
 import { codeOf } from '../model/code'
+import { langOf } from '../python/files'
+import { filesFor } from '../python/libs'
 import { putLibrary } from '../libraries/add'
 import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
@@ -38,7 +40,7 @@ export function saveCopy(): string {
 }
 
 export type Kind = 'banao' | 'pdf' | 'docx' | 'ino'
-export const exportName = (title: string, kind: Kind) => `${kind === 'ino' ? sketchName(title) : fileName(title)}.${kind}`
+export const exportName = (title: string, kind: Kind) => `${kind === 'ino' ? sketchName(title) : fileName(title)}.${kind === 'ino' && langOf(project.value, board.value) === 'python' ? 'py' : kind}`
 /** Saves the project as a file with this name, and says so. The name becomes the title too, unless the file cannot be changed or no name was typed.
  *  Throws if a PDF or Word file could not be made. `stopped` is asked just before saving: true if people closed the window meanwhile. */
 export async function exportAs(kind: Kind, typed: string, at: Spot, done: () => void, stopped = () => false): Promise<void> {
@@ -56,8 +58,13 @@ export async function exportAs(kind: Kind, typed: string, at: Spot, done: () => 
   download(name, bytes, kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); done()
   tell(`Saved as ${name} in your downloads.${drawn ? '' : ' The picture of the circuit could not be drawn, so it is not in the file.'}`, at)
 }
-/** The code of the board on screen, or of this one */
-export function exportSketch(at: Spot, name = exportName(project.value.meta.title, 'ino'), id = board.value) {
+/** The code of the board on screen, or of this one. For Python the libraries that MicroPython does not have come along. */
+export function exportSketch(at: Spot, name?: string, id = board.value) {
+  const title = project.value.meta.title, py = langOf(project.value, id) === 'python'; name ??= `${sketchName(title)}.${py ? 'py' : 'ino'}`
+  if (py) {
+    const code = codeOf(project.value, id), main = name; download(main, code, 'text/plain')
+    return void filesFor(code).then(files => { for (const f of files) download(f.name, f.text, 'text/plain'); tell(`Saved your code as ${main}${files.length ? `, and beside it ${files.map(f => f.name).join(' and ')},` : ''} in your downloads.`, at) }, () => tell(`Saved your code as ${main} in your downloads.`, at))
+  }
   download(name, codeOf(project.value, id), 'text/plain'); tell(`Saved your code as ${name} in your downloads.`, at)
 }
 

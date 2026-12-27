@@ -7,7 +7,8 @@ import { restart, runNote, setSpeed, started, toggleRun } from './actions'
 import { making } from './making'
 import { hasBuzzer, setSound, soundOn } from './sound'
 import { statusOf } from './status'
-import { compiler, frame, run, speed } from './store'
+import { compiler, frame, project, run, speed } from './store'
+import { anyPython } from '../python/files'
 
 const SPEEDS: [Speed, string, string][] = [[2, '2x', '2 times faster'], [1.5, '1.5x', '1.5 times faster'], [1, '1x', 'Real speed'], [0.1, '1/10', '10 times slower'], [0.01, '1/100', '100 times slower'], ['line', 'Line by line', 'Stop after every code line']]
 
@@ -33,7 +34,7 @@ export function RunRow() {
     <div class={`status ${s.tone}`}><span class="dot" /><span>{s.text}</span></div>
     <span class="sr" role="status">{run.value === 'compiling' && compiler.value.phase !== 'loading' ? 'Checking and building your code' : s.text.replace(/\d+:\d+|\d+%/, '')}</span>
     <div class="speed"><span id="speed-name">Speed</span>
-      <div class="seg small" role="group" aria-labelledby="speed-name" data-guide="speed">{SPEEDS.map(([v, name, about]) => <button type="button" key={name} title={about} aria-pressed={speed.value === v} onClick={() => setSpeed(v)}>{name}</button>)}</div>
+      <div class="seg small" role="group" aria-labelledby="speed-name" data-guide="speed">{SPEEDS.filter(([v]) => v !== 'line' || !anyPython(project.value)).map(([v, name, about]) => <button type="button" key={name} title={about} aria-pressed={speed.value === v} onClick={() => setSpeed(v)}>{name}</button>)}</div>
       {speed.value === 'line' && <button type="button" class="btn small" disabled={run.value !== 'running'} onClick={() => sim.nextLine()}>Next line</button>}
       {hasBuzzer.value && speed.value !== 'line' && <SoundButton />}</div>
     {on && chipNote.value && <p class="chip-note" role="status">{chipNote.value}</p>}

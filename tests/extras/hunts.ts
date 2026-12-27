@@ -1,6 +1,7 @@
 // For one circuit: five hidden faults with fixed seeds, each proven to be visible, safe and undone by the reverse change
 import { describe, expect, it } from 'vitest'
 import { isPlainlyDifferent, isSame, record } from '../../src/extras/behaviour'
+import { anyPython } from '../../src/python/files'
 import { EXAMPLES } from '../../src/extras/examples'
 import { SAY, GOAL, hide, type Original, studyOriginal } from '../../src/extras/hideFault'
 import { apply, type Level, reverse } from '../../src/extras/mistakes'
@@ -12,7 +13,7 @@ import { stages } from '../lessons/walk'
 import { compile, tools } from './proof'
 
 export const CIRCUITS: Record<string, Project> = {
-  ...Object.fromEntries(EXAMPLES.map(e => [`example ${e.id}`, e.project])),
+  ...Object.fromEntries(EXAMPLES.filter(e => !anyPython(e.project)).map(e => [`example ${e.id}`, e.project])),
   ...Object.fromEntries(LESSONS.map(l => [`lesson ${l.id}`, stages(l).at(-1)!.answer])),
 }
 const LEVEL: Level[] = ['easy', 'medium', 'medium', 'hard', 'hard']

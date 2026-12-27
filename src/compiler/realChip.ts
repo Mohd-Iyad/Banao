@@ -25,6 +25,9 @@ async function load(board: EspBoard) {
   const all = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return board === 'esp32' ? openChip(all) : open8266(all)
 }
 
+/** The simulated chip of a board. It is downloaded once. */
+export function chipFiles(board: EspBoard) { const mine = files.get(board) ?? load(board); files.set(board, mine); mine.catch(() => { if (files.get(board) === mine) files.delete(board) }); return mine }
+
 export type ForChip = { app: NonNullable<Program['app']>; chip: AnyChip } | { problems: CodeProblem[] } | { failed: 'memory' | 'other' } | /** The real compiler here does not have this library, but the stand-in chip does */ { without: string }
 let last: { code: string; board: EspBoard; libs: Library[]; app: NonNullable<Program['app']> } | null = null
 /** The build that is under way. Who asks for the same program again waits for this one. */
@@ -38,7 +41,7 @@ function build(code: string, board: EspBoard, libs: Library[], onBytes?: (n: num
 /** `onBytes` hears how much has arrived. The newest program is kept, so running it again needs no new build. */
 export async function forChip(code: string, board: EspBoard, onBytes?: (n: number) => void, wanted?: () => boolean, all: Library[] = []): Promise<ForChip> {
   const libs = usedBy(code, all)
-  const mine = files.get(board) ?? load(board); files.set(board, mine); mine.catch(() => { if (files.get(board) === mine) files.delete(board) })
+  const mine = chipFiles(board)
   if (last?.code !== code || last.board !== board || !sameLibs(last.libs, libs)) {
     const r = await build(code, board, libs, onBytes, wanted)
     if ('failed' in r) return r

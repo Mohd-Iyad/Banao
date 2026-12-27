@@ -708,6 +708,17 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 - When a warning of the real library or a crash report comes, the student sees it as on a real board.
 - The changes to esp32sim and the way to build it are in `tools/esp32-chip`.
 
+**Python on the ESP32 [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. Above the code of an ESP32 there is a choice: C++ or Python. Rules:
+
+- It is the official MicroPython, unchanged, on the simulated ESP32. The program is `main.py`, as on a real board. It needs 2 MB at the first Run and no compiler, so Run starts within about two seconds.
+- Starting MicroPython and copying the files does not count as time.
+- A change of language keeps the other program. Changing back brings it back.
+- A mistake shows when the program gets to it, as in Python everywhere. The code box marks the line and says in plain words what is wrong; the real words of Python stay on the Serial monitor.
+- After the program ends, the Serial monitor is the prompt of Python, as in Thonny.
+- Six libraries that MicroPython does not have come along when the code asks for them, and are saved with the program: `ssd1306`, `i2c_lcd` with `lcd_api`, `hcsr04`, `tm1637`, `bme280`.
+- **Build it for real** gives the steps with Thonny. **Line by line**, blocks and **Hide a fault** work with C++ only.
+- The ESP8266 and the Arduino boards have C++ only. Lessons stay in C++.
+
 **The simulated ESP8266 [Call].** Since version 1.5.3 the same switch and the same rules count for the ESP8266. Its chip is much smaller: 0.1 MB. The changes to it are in `tools/esp8266-chip`. In deep sleep it wakes only when D0 is connected to RST, as a real board does.
 
 **Bluetooth, sound and touch [Call].** Since version 1.5.3, on the simulated ESP32 only:

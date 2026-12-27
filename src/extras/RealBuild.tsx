@@ -34,10 +34,10 @@ export function RealBuild() {
 
     {b.joints.length > 0 && <section><h3>2. Connect the wires</h3>{b.joints.map(g => <div key={g.title} class="rb-group"><h4>{g.title}</h4><p class="rb-note">{g.note}</p><ul class="rb-list wires">{g.list.map(j => <li key={j.id}><label><input type="checkbox" {...tick(`w ${j.id}`)} /><i class="rb-num">{j.n}</i><i class="rb-color" style={{ background: `var(--w-${color(j.id)})` }} /><span>{j.text}</span></label></li>)}</ul></div>)}</section>}
 
-    {b.code !== null && <section><h3>3. Put the code on the board</h3><ol class="rb-steps">{b.upload.map((s, i) => <li key={s}>{s}{i === 0 && <button type="button" class="btn small rb-save" onClick={e => exportSketch(e.currentTarget, undefined, first)}>Save as .ino</button>}</li>)}</ol>
-      {board && isEsp(board) && <RealCheck code={b.code} board={board} />}
+    {b.code !== null && <section><h3>3. Put the code on the board</h3><ol class="rb-steps">{b.upload.map((s, i) => <li key={s}>{s}{i === 0 && <button type="button" class="btn small rb-save" onClick={e => exportSketch(e.currentTarget, undefined, first)}>Save as .{b.python ? 'py' : 'ino'}</button>}</li>)}</ol>
+      {board && isEsp(board) && !b.python && <RealCheck code={b.code} board={board} />}
       <pre class="rb-code"><code>{b.code}</code></pre>
-      {b.more.map(m => <div key={m.id}><h4>The code for the {m.name}</h4><p class="rb-note">Unplug the first board and connect this one. Then do the same steps with this code.</p><ol class="rb-steps">{m.upload.map((s, i) => <li key={s}>{s}{i === 0 && <button type="button" class="btn small rb-save" onClick={e => exportSketch(e.currentTarget, `${m.id}.ino`, m.id)}>Save as .ino</button>}</li>)}</ol>
+      {b.more.map(m => <div key={m.id}><h4>The code for the {m.name}</h4><p class="rb-note">Unplug the first board and connect this one. Then do the same steps with this code.</p><ol class="rb-steps">{m.upload.map((s, i) => <li key={s}>{s}{i === 0 && <button type="button" class="btn small rb-save" onClick={e => exportSketch(e.currentTarget, `${m.id}.${m.python ? 'py' : 'ino'}`, m.id)}>Save as .{m.python ? 'py' : 'ino'}</button>}</li>)}</ol>
         <pre class="rb-code"><code>{m.code}</code></pre></div>)}</section>}
 
     <section class="rb-help"><h3>If it does not work</h3><dl>{b.trouble.map(([see, check]) => <div key={see}><dt>{see}</dt><dd>{check}</dd></div>)}</dl></section>

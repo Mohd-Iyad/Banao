@@ -8,12 +8,15 @@ import { librariesOf, usedBy } from '../libraries/library'
 import { boardIds, codeOf } from '../model/code'
 import type { Project } from '../model/types'
 import { typeOf } from '../parts/boards'
+import { anyPython, langOf, speaksPython } from '../python/files'
+import { forPython } from '../python/firmware'
+import { readTrace } from '../python/trace'
 import { sim } from '../sim/client'
 import type { Speed } from '../sim/protocol'
 import { codeBridge } from './bridge'
 import { chipMb, chipNote, onChip } from './chip'
 import { making, presenter } from './making'
-import { board, compiler, faults, forgetText, frame, problems, project, redo, run, showBoard, speed, undo } from './store'
+import { board, compiler, faults, forgetText, frame, problems, project, redo, run, serialText, showBoard, speed, undo } from './store'
 
 /** What is running now, or ran last. `n` goes up with every start. */
 export const started = signal<{ n: number; project: Project; program: Program } | null>(null)
@@ -46,6 +49,8 @@ export async function startRun() {
   if (run.value === 'running') sim.stop()
   run.value = 'compiling'; problems.value = []; faults.value = []; forgetText(); frame.value = null; runNote.value = null; chipNote.value = null
   if (compiler.value.phase === 'failed') preloadCompiler()
+  // Python runs from line to line inside MicroPython, so there are no lines to stop at
+  if (speed.value === 'line' && anyPython(p)) speed.value = 1
   for (const id of ids.length ? ids : [undefined]) { const m = await build(mine, show, codeOf(p, id), typeOf(p, id), id); if (!m) return; made.push(m) }
   show.step('start'); await show.shown()
   if (mine !== ticket) return
@@ -59,6 +64,7 @@ export async function startRun() {
 interface Made { program: Program; chip?: AnyChip; warnings: CodeProblem[] }
 /** The program of one board. Null: something is wrong with it, and that is on screen now, or another Run has begun. */
 async function build(mine: number, show: ReturnType<typeof presenter>, text: string, board: BoardType, id?: string): Promise<Made | null> {
+  if (langOf(project.value, id) === 'python') return buildPython(mine, show, text, board, id)
   const simulated = isEsp(board) && onChip.value
   // A computer with room builds the real program at the same time as Banao's own compiler looks for mistakes
   if (simulated && ROOMY) void librariesOf(project.value).then(libs => mine === ticket && runsOnChip(text, libs) ? forChip(text, board, undefined, () => mine === ticket, libs) : null).catch(() => {})
@@ -85,6 +91,19 @@ async function build(mine: number, show: ReturnType<typeof presenter>, text: str
   if (real && 'problems' in real) { if (id) showBoard(id); run.value = 'stopped'; problems.value = real.problems; show.wrong(real.problems); return null }
   return { program: real ? { ...result.program, app: real.app } : result.program, chip: real?.chip, warnings: result.warnings ?? [] }
 }
+/** MicroPython reads the code by itself on the board, so nothing is built. A mistake shows when the program gets there. */
+async function buildPython(mine: number, show: ReturnType<typeof presenter>, text: string, board: BoardType, id?: string): Promise<Made | null> {
+  const stop = (why: string) => { if (id) showBoard(id); run.value = 'stopped'; making.value = null; runNote.value = why; return null }
+  if (!speaksPython(board)) return stop('Python runs only on an ESP32 here. Change to C++ above the code.')
+  chipMb.value = 0; show.step('python'); const r = await forPython(text, n => { if (mine === ticket) chipMb.value = n / 1e6 }); await show.shown()
+  if (mine !== ticket) return null
+  return 'failed' in r ? stop('MicroPython did not arrive. Check the internet, then click Run again.') : { ...r, warnings: [] }
+}
+/** When a program in Python stops with a mistake, it says so on the Serial monitor. The code box shows it at its line. */
+export const watchPython = () => effect(() => {
+  if (run.value !== 'running') return; const text = serialText.value
+  untracked(() => { if (langOf(project.value, board.value) !== 'python') return; const p = readTrace(text, codeOf(project.value, board.value)), old = problems.value[0]; if (p ? old?.raw !== p.raw : old) problems.value = p ? [p] : [] })
+})
 export function stopRun() {
   ticket++; making.value = null; if (run.value === 'stopped') return
   if (run.value === 'running') sim.stop()

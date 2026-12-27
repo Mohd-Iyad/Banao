@@ -97,6 +97,24 @@ index 6b331f9..28cbc58 100644
          let raw = self.raw.get(&pin).copied().unwrap_or_else(|| match self.pins.get(&pin) {
              Some(AnalogSource::RawStream(stream)) => stream.sample(now, self.cpu_hz),
              source => code(self.source_volts(source, now)) as u16,
+diff --git a/esp-periph/src/gpspi.rs b/esp-periph/src/gpspi.rs
+index c7a5909..70f8dce 100644
+--- a/esp-periph/src/gpspi.rs
++++ b/esp-periph/src/gpspi.rs
+@@ -46,6 +46,13 @@ pub struct GpSpi { pub regs: RegRam, pub w: [u32; 16], pub int_raw: u32, pub int
+ impl Default for GpSpi { fn default() -> Self { Self::new() } }
+ 
+ impl GpSpi {
++    /// The clock's resting level, whether a bit is read at the second edge, and whether the lowest bit goes first (out, in).
++    /// spi_reg.h of the S3 and C3: MISC 0x20 CK_IDLE_EDGE bit 29, USER 0x10 CK_OUT_EDGE bit 9, CTRL 0x08 WR_BIT_ORDER from bit 25 and
++    /// RD_BIT_ORDER from bit 23 (S3, two bits each), or bits 26 and 25 (C3).
++    pub fn mode(&self, two_bits: bool) -> (bool, bool, (bool, bool)) {
++        let (rest, out, order) = (self.regs.read(0x20) & (1 << 29) != 0, self.regs.read(0x10) & (1 << 9) != 0, self.regs.read(0x08));
++        (rest, out, if two_bits { (order >> 25 & 3 != 0, order >> 23 & 3 != 0) } else { (order & 1 << 26 != 0, order & 1 << 25 != 0) })
++    }
+     pub fn new() -> Self { GpSpi { regs: RegRam::new(), w: [0; 16], int_raw: 0, int_ena: 0, transfers: 0, log: false, host: 2, dma_tx_pending: None, pending: None, dma_rx: None, dma_rx_divert: false, int_raw_writable: false } }
+     /// The same block as GP-SPI `host` (2 or 3), for its log lines.
+     pub fn with_host(host: u8) -> Self { GpSpi { host, ..Self::new() } }
 diff --git a/esp-periph/src/i2c.rs b/esp-periph/src/i2c.rs
 index efdec51..686bbd3 100644
 --- a/esp-periph/src/i2c.rs
@@ -181,6 +199,36 @@ index efdec51..686bbd3 100644
              0x58..=0x74 => self.program.cmd[((off - 0x58) / 4) as usize] = v & !(1 << 31),
              0x78..=0x94 if $n == 16 => self.program.cmd[((off - 0x58) / 4) as usize] = v & !(1 << 31),
              _ => self.regs.write(off, v),
+diff --git a/esp-periph/src/ledc.rs b/esp-periph/src/ledc.rs
+index 484cdd5..0a3bc90 100644
+--- a/esp-periph/src/ledc.rs
++++ b/esp-periph/src/ledc.rs
+@@ -30,6 +30,8 @@ pub struct Ledc<const CLASSIC: bool = false> {
+     fade: [Fade; 8],
+     /// bit n: channel n runs a fade
+     fading: u8,
++    /// A duty changed with a period of its timer. For a circuit outside, which takes this back.
++    pub moved: bool,
+     // Phase units cancel the divider's factor of 256, so even C6's maximum period fits u64.
+     phase: [u64; 4],
+     /// The rate of the ticks `tick` counts / 256 (phase units per tick at divider 1.0): the Apb
+@@ -104,7 +106,7 @@ macro_rules! ledc_impl { ($classic:literal) => {
+ impl Ledc<$classic> {
+     fn with_layout(layout: LedcLayout) -> Self {
+         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
+-            fade: [Fade::default(); 8], fading: 0, phase: [0; 4],
++            fade: [Fade::default(); 8], fading: 0, moved: false, phase: [0; 4],
+             tick_unit: (if matches!(layout, LedcLayout::P4) { 40_000_000 } else { APB_HZ }) / 256, active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true }
+     }
+     fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4) { 8 } else { 6 } }
+@@ -170,6 +172,7 @@ impl Ledc<$classic> {
+         };
+         self.phase[n] = phase;
+         self.raw |= 1 << n;
++        self.moved |= self.fading != 0 || self.pending.contains(&true);
+         for ch in 0..self.channels() {
+             let off = ch as u32 * 0x14;
+             if self.pending[ch] && self.regs.read(off) & 3 == n as u32 {
 diff --git a/esp-periph/src/mcpwm.rs b/esp-periph/src/mcpwm.rs
 index 62a7677..1fa4df1 100644
 --- a/esp-periph/src/mcpwm.rs
@@ -232,6 +280,44 @@ index 62a7677..1fa4df1 100644
      pub fn output(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
          let route = *gpio.func_out_sel.get(pin as usize)?;
          if gpio.enable & (1u64 << pin) == 0 { return None; }
+diff --git a/esp-periph/src/rtc_cntl.rs b/esp-periph/src/rtc_cntl.rs
+index cdadf12..164af3c 100644
+--- a/esp-periph/src/rtc_cntl.rs
++++ b/esp-periph/src/rtc_cntl.rs
+@@ -154,7 +154,9 @@ impl RtcCntl {
+                 let adc2 = off == 0x830;
+                 let atten = (self.ram.read(if adc2 { 0x838 } else { 0x814 }) >> (2 * ch)) & 3;
+                 if ch >= 10 { 0 } else {
++                    let straight = self.analog.host.is_some();
+                     self.analog.convert(ch as u8 + if adc2 { 11 } else { 1 }, self.now_cycles, |v| {
++                        if straight { return crate::sar_adc::straight_code(v, atten); }
+                         if adc2 { crate::sar_adc::voltage_code(v, atten, crate::sar_adc::Calibration::S3Adc2) }
+                         else { Self::s3_adc_code(v, atten) }
+                     })
+diff --git a/esp-periph/src/sar_adc.rs b/esp-periph/src/sar_adc.rs
+index 8572f3e..61cc988 100644
+--- a/esp-periph/src/sar_adc.rs
++++ b/esp-periph/src/sar_adc.rs
+@@ -83,6 +83,9 @@ pub fn voltage_code(volts: f32, atten: u32, calibration: Calibration) -> u32 {
+     (0..4096).min_by_key(|&raw| (i64::from(millivolts(raw, atten, calibration) as i32) - want).abs()).unwrap()
+ }
+ 
++/// For a circuit outside (Banao): an even scale, without the bends of the real part
++pub fn straight_code(volts: f32, atten: u32) -> u32 { ((volts.max(0.0) / [0.95, 1.25, 1.75, 3.3][atten as usize & 3] * 4096.0 + 1e-3) as u32).min(4095) }
++
+ pub struct SarAdc {
+     pub analog: AnalogInputs,
+     pub now_cycles: u64,
+@@ -119,7 +122,9 @@ impl Device for SarAdc {
+                     };
+                     if let Some(pin) = pin.filter(|_| value & (1 << (31 - unit)) != 0) {
+                         let calibration = if self.c6 { Calibration::C6 } else { Calibration::C3 };
++                        let straight = self.analog.host.is_some();
+                         let raw = self.analog.convert(pin, self.now_cycles, |v| {
++                            if straight { return straight_code(v, value >> 23); }
+                             voltage_code(v, (value >> 23) & 3, calibration)
+                         });
+                         self.ram.write(0x2c + 4 * unit, raw);
 diff --git a/esp-soc/src/ble/peer.rs b/esp-soc/src/ble/peer.rs
 index 2a2538d..940b81d 100644
 --- a/esp-soc/src/ble/peer.rs
@@ -554,6 +640,37 @@ index 288337d..69b693a 100644
      /// Host senders new at the `--hostfwd udp:` ports, at most `max`: each one's flow, the guest
      /// address and the guest port. Their datagrams, the first included, come from `udp_recv`, and
      /// `udp_send` answers them from the forwarded port. The NAT asks once every poll, when it knows
+diff --git a/esp-soc/src/pins.rs b/esp-soc/src/pins.rs
+index b20d6fc..bfc3e61 100644
+--- a/esp-soc/src/pins.rs
++++ b/esp-soc/src/pins.rs
+@@ -41,6 +41,26 @@ impl PinRoutes<'_> {
+         let enabled = (self.gpio.enable & (1u64 << pin) != 0) ^ (route & (signal * 8) != 0);
+         enabled.then(|| (self.gpio.out & (1u64 << pin) != 0) ^ (route & (signal * 2) != 0))
+     }
++    /// What the chip does with a pad, for a circuit outside: 0 low, 1 high, 2 nothing, 3 pull-up, 4 pull-down.
++    /// A pad that a peripheral drives rests low, but the clocks in `rest` (signal, IO_MUX function and pin, level) have a level of their own.
++    /// io_mux_reg.h: FUN_WPD bit 7, FUN_WPU bit 8. gpio_reg.h: PINn_PAD_DRIVER bit 2 is an open drain.
++    pub fn pad(&self, pin: usize, rest: &[(u32, (u32, usize), bool)]) -> u8 {
++        if !self.valid_pin(pin) { return 2; }
++        let mux = self.mux(pin);
++        let loose = if mux & (1 << 8) != 0 { 3 } else if mux & (1 << 7) != 0 { 4 } else { 2 };
++        let open = self.gpio.pin[pin] & 4 != 0;
++        let drive = |high: bool| if high && open { loose } else { high as u8 };
++        if let Some(r) = rest.iter().find(|r| r.1.1 == pin && self.function(pin, r.1.0)) { return drive(r.2); }
++        if !self.function(pin, 1) { return loose; }
++        let bits = self.chip.output_mask + 1; let gpio = bits / 4; let route = self.gpio.func_out_sel[pin];
++        let (signal, turned) = (route & (gpio * 2 - 1), route & (gpio * 2) != 0);
++        // OEN_SEL: the enable bit of the GPIO decides, and not the peripheral
++        if (signal == gpio || route & (gpio * 4) != 0) && (self.gpio.enable & (1 << pin) != 0) == (route & (gpio * 8) != 0) { return loose; }
++        if signal == gpio { return drive((self.gpio.out & (1 << pin) != 0) != turned); }
++        // Nobody pulls an open drain while its peripheral rests, as on a two-wire bus
++        if open { return loose; }
++        drive(rest.iter().any(|r| r.0 == signal && r.2) != turned)
++    }
+     pub fn valid_pin(&self, pin: usize) -> bool { pin < 64 && self.chip.valid & (1u64 << pin) != 0 }
+     fn mux(&self, pin: usize) -> u32 { self.mux.read(4 + 4 * pin as u32) }
+     pub fn function(&self, pin: usize, function: u32) -> bool { self.valid_pin(pin) && self.mux(pin) & (7 << 12) == function << 12 }
 diff --git a/esp-soc/src/wifi.rs b/esp-soc/src/wifi.rs
 index 8a25b76..9d8dcca 100644
 --- a/esp-soc/src/wifi.rs
@@ -726,7 +843,7 @@ index c7aa89e..46135c9 100644
      }
  }
 diff --git a/esp32/src/bus.rs b/esp32/src/bus.rs
-index 580f2eb..5d75820 100644
+index 580f2eb..94f6e6d 100644
 --- a/esp32/src/bus.rs
 +++ b/esp32/src/bus.rs
 @@ -68,13 +68,15 @@ pub struct SocBus {
@@ -836,7 +953,7 @@ index 580f2eb..5d75820 100644
 +        let dac = periph.adc.dac_outputs();
 +        self.board.pads_at(self.cycles, &|pin| match dac.iter().find(|&&(p, _)| p == pin) {
 +            Some(&(_, mv)) => (4096 + mv as u16, None),
-+            None => { let pwm = periph.pwm_output(u32::from(pin)); let drive = periph.gpio.pad(pin as usize).into(); (if drive == 0 && pwm.is_some_and(|p| p.1 >= 65535) { 1 } else { drive }, pwm) }
++            None => { let pwm = periph.pwm_output(u32::from(pin)); let drive = periph.pad(pin as usize).into(); (if drive == 0 && pwm.is_some_and(|p| p.1 >= 65535) { 1 } else { drive }, pwm) }
 +        });
 +    }
 +}
@@ -955,7 +1072,7 @@ index f4301c9..3c29bfd 100644
  mod psram;
  pub mod periph;
 diff --git a/esp32/src/periph.rs b/esp32/src/periph.rs
-index e47da53..7f9377d 100644
+index e47da53..1dadd7d 100644
 --- a/esp32/src/periph.rs
 +++ b/esp32/src/periph.rs
 @@ -236,6 +236,8 @@ pub struct ClassicGpio {
@@ -983,18 +1100,30 @@ index e47da53..7f9377d 100644
          for pin in 0..40 { gpio.sync_pull(pin); }
          gpio.gpio.input_changes.clear();   // the levels the pulls settle are not edges
          gpio
-@@ -429,6 +434,10 @@ impl ClassicGpio {
+@@ -352,8 +357,10 @@ impl ClassicGpio {
+         oe ^= cfg & (1 << 11) != 0;
+         oe.then_some(level)
+     }
++    /// The level that the chip gives the wire. An open drain (PINn_PAD_DRIVER, bit 2 in gpio_reg.h) only pulls down.
++    fn held(&self, pin: usize) -> Option<bool> { self.driven(pin).filter(|&high| !(high && self.gpio.pin[pin] & 4 != 0)) }
+     fn pad_level(&self, pin: usize) -> bool {
+-        self.driven(pin)
++        self.held(pin)
+             .unwrap_or(self.gpio.input & (1 << pin) != 0)
+     }
+     fn driven_levels(&self) -> [Option<bool>; 40] {
+@@ -429,6 +436,10 @@ impl ClassicGpio {
          self.gpio.release_input(pin);
          self.refresh_level_status();
      }
 +    /// What the chip does with a pad: 0 low, 1 high, 2 nothing, 3 pull-up, 4 pull-down
 +    pub fn pad(&self, pin: usize) -> u8 {
-+        match (self.driven(pin), self.pull_level(pin)) { (Some(level), _) => level as u8, (None, Some(true)) => 3, (None, Some(false)) => 4, _ => 2 }
++        match (self.held(pin), self.pull_level(pin)) { (Some(level), _) => level as u8, (None, Some(true)) => 3, (None, Some(false)) => 4, _ => 2 }
 +    }
      pub fn restore_inputs(&mut self, old: &Self) {
          for pin in 0..40 { if old.external & (1 << pin) != 0 { self.set_input(pin, old.gpio.input & (1 << pin) != 0); } }
      }
-@@ -437,6 +446,7 @@ impl ClassicGpio {
+@@ -437,6 +448,7 @@ impl ClassicGpio {
      /// RTC_IO's, not modelled) and on GPIO 34 and up (no pulls).
      fn pull_level(&self, pin: usize) -> Option<bool> {
          if pin >= 34 || self.rtc_pads & (1 << pin) != 0 { return None; }
@@ -1002,7 +1131,7 @@ index e47da53..7f9377d 100644
          let cfg = self.mux(pin);
          if cfg & (1 << 8) != 0 { Some(true) } else if cfg & (1 << 7) != 0 { Some(false) } else { None }
      }
-@@ -877,6 +887,10 @@ pub struct Peripherals {
+@@ -877,6 +889,10 @@ pub struct Peripherals {
      pub spi_exec: bool,
      /// Either MCPWM group has its clock (DPORT PERIP_CLK_EN), so `tick` looks at them.
      mcpwm_on: bool,
@@ -1013,7 +1142,7 @@ index e47da53..7f9377d 100644
      /// Either legacy FRC timer is enabled (`FRC_ENABLE`), so `tick` and `cycles_until_timer` look at `frc`.
      frc_on: bool,
      clock: ClockTree<1>,
-@@ -982,7 +996,7 @@ impl Peripherals {
+@@ -982,7 +998,7 @@ impl Peripherals {
              timg: [ClassicTimer::new(0), ClassicTimer::new(1)],
              i2c: [esp_periph::i2c::I2c::new_classic(), esp_periph::i2c::I2c::new_classic()],
              misc: Misc::new(),
@@ -1022,7 +1151,7 @@ index e47da53..7f9377d 100644
              clock: Self::new_clock(),
              apb_phase: 0,
              aes: ClassicAes::new(),
-@@ -1002,6 +1016,12 @@ impl Peripherals {
+@@ -1002,6 +1018,12 @@ impl Peripherals {
      pub fn uart_route(&self, port: usize) -> esp_soc::uart::UartRoute {
          esp_soc::uart::UartPins::ESP32.route(port, &self.gpio.gpio, &self.gpio.route_mux, self.uart[port].classic_baud())
      }
@@ -1035,7 +1164,7 @@ index e47da53..7f9377d 100644
      pub fn uart_pin_input(&mut self, input: &esp_soc::uart::UartInput) {
          let routes = std::array::from_fn::<_, 3, _>(|port| self.uart_route(port));
          // Same routing as esp_soc::uart::uart_pin_input, through ClassicUart::wire_input so pin-driven bytes are also
-@@ -1070,6 +1090,7 @@ impl Peripherals {
+@@ -1070,6 +1092,7 @@ impl Peripherals {
                  let old = self.gpio.driven_levels();
                  mmio::write32(self, addr, v);
                  self.gpio.rtc_pads = self.adc.rtc_pad_mask();
@@ -1043,7 +1172,7 @@ index e47da53..7f9377d 100644
                  self.gpio.refresh_level_status();
                  self.gpio.note_driven(old);
                  return;
-@@ -1163,6 +1184,8 @@ impl Peripherals {
+@@ -1163,6 +1186,8 @@ impl Peripherals {
      pub fn tick(&mut self, cycles: u64) -> bool {
          let gpio_before = self.gpio.raw_status();
          let mut irq_changed = Dispatch::tick(self, cycles);
@@ -1052,7 +1181,7 @@ index e47da53..7f9377d 100644
          let phase = self.apb_phase + cycles * (6 / self.apb_divider());
          self.apb_phase = phase % 6;
          let ticks = phase / 6;
-@@ -1246,6 +1269,11 @@ impl Peripherals {
+@@ -1246,6 +1271,11 @@ impl Peripherals {
      }
      /// Cycles (of `tick`) until queued host UART input or a receive timeout is due, so an idle core is not
      /// fast-forwarded past it.
@@ -1064,7 +1193,15 @@ index e47da53..7f9377d 100644
      pub fn uart_input_deadline(&self) -> Option<u64> {
          if !self.uart.iter().any(|u| u.needs_time()) { return None; }
          let hz = CPU_HZ;
-@@ -1284,6 +1312,7 @@ impl Peripherals {
+@@ -1281,9 +1311,15 @@ impl Peripherals {
+         }
+         best.min(u64::from(u32::MAX)) as u32
+     }
++    /// What the chip does with a pad, as `Gpio::pad`, with a pad that RMT sends on at rest
++    pub fn pad(&self, pin: usize) -> u8 {
++        let to = self.gpio.gpio.func_out_sel[pin]; let now = self.gpio.pad(pin);
++        match ((to & 0x1ff) as usize).checked_sub(crate::rmt::SIGNAL0).and_then(|n| self.rmt.sending(n)) { Some(rest) if now < 2 => (rest ^ (to & 1 << 9 != 0)) as u8, _ => now }
++    }
      #[inline]
      fn sync_ledc_outputs(&mut self) {
          let mut dirty = self.ledc.take_signal_updates();
@@ -1072,7 +1209,7 @@ index e47da53..7f9377d 100644
          while dirty != 0 {
              let channel = dirty.trailing_zeros() as usize;
              dirty &= dirty - 1;
-@@ -1304,7 +1333,7 @@ impl Peripherals {
+@@ -1304,7 +1340,7 @@ impl Peripherals {
          }
          let matrix = self.gpio.gpio.func_out_sel[pin];
          let Some(mut pwm) = self.ledc.pwm((matrix & 0x1ff) as usize) else {
@@ -1081,6 +1218,19 @@ index e47da53..7f9377d 100644
          };
          if matrix & (1 << 9) != 0 {
              pwm.1 = 65535 - pwm.1;
+diff --git a/esp32/src/rmt.rs b/esp32/src/rmt.rs
+index b98527e..e5f74c4 100644
+--- a/esp32/src/rmt.rs
++++ b/esp32/src/rmt.rs
+@@ -75,6 +75,8 @@ impl ClassicRmt {
+     fn conf1(&self, n: usize) -> u32 {
+         self.regs.read(0x24 + n as u32 * 8)
+     }
++    /// The level that a channel rests at, while it sends. Its bits reach the board all together at the end (`done`), so a half-sent one may not show.
++    pub fn sending(&self, n: usize) -> Option<bool> { self.ch.get(n).filter(|c| c.running).map(|_| self.conf1(n) & IDLE_LEVEL != 0) }
+     fn words(&self, n: usize) -> usize {
+         ((self.regs.read(0x20 + n as u32 * 8) >> 24) & 15) as usize * WORDS
+     }
 diff --git a/esp32/src/sleep.rs b/esp32/src/sleep.rs
 index c3822e3..8e038eb 100644
 --- a/esp32/src/sleep.rs
@@ -1290,6 +1440,164 @@ index 887e6d9..211bdc3 100644
          assert_eq!(w.read(0xcc8), 1);
          assert_eq!(w.read(0xc48), EVENT_TX);
          assert_eq!(w.read(0xd20) >> 30, 0);
+diff --git a/esp32c3/src/bus.rs b/esp32c3/src/bus.rs
+index 86d8b7a..cfbb9cd 100644
+--- a/esp32c3/src/bus.rs
++++ b/esp32c3/src/bus.rs
+@@ -88,6 +88,8 @@ impl esp_periph::gdma::OutMemory for CodeOut<'_> {
+ }
+ 
+ pub struct SocBus {
++    /// Banao: a circuit outside hears about every pin
++    pub outside: bool,
+     pub ble: esp_soc::ble::vhci::Ble,
+     pub sram: Vec<u8>,
+     pub irom: Vec<u8>,
+@@ -129,7 +131,7 @@ impl SocBus {
+             mmu: [MMU_INVALID; MMU_ENTRIES],
+             code_ver: vec![CODE_EPOCH.fetch_add(1 << 20, std::sync::atomic::Ordering::Relaxed); CODE_PAGES],
+             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false, board_edges: false, pins_active: false,
+-            cycles: 0, last_fault: None, irq_dirty: true, ena_latency: Default::default(), uart_busy: false, gpio_events: None, debug: Default::default(),
++            outside: false, cycles: 0, last_fault: None, irq_dirty: true, ena_latency: Default::default(), uart_busy: false, gpio_events: None, debug: Default::default(),
+         }
+     }
+ 
+@@ -231,6 +233,7 @@ impl SocBus {
+         if matches!(a & !0xfff, 0x6000_4000 | 0x6000_9000) && self.board.uses_gpio_waveform() {
+             self.board.gpio_waveform_at(self.cycles, esp_soc::pins::ChipPins::C3.routes(&self.periph.gpio, &self.periph.io_mux));
+         }
++        if self.outside { self.tell_circuit(a); }
+         if self.periph.sha.dma_pending { self.sha_dma_write(a); }
+         if drive != (self.periph.gpio.enable, self.periph.gpio.out) {
+             self.deliver_gpio_output();
+@@ -349,6 +352,7 @@ impl SocBus {
+     fn deliver_spi2_transfer(&mut self) {
+         let Some(transfer) = self.periph.spi2.take_transfer() else { return };
+         let rx = if self.board.uses_spi_pins() {
++            let (rest, late, low_first) = self.periph.spi2.mode(false); self.board.spi_mode(rest, late, low_first);
+             self.board.spi_transfer_pins(2, self.periph.spi2_pins(), &transfer.tx, transfer.rx_len)
+         } else {
+             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
+@@ -734,6 +738,7 @@ impl Bus for SocBus {
+     }
+     fn tick(&mut self, cycles: u32) -> u32 {
+         self.cycles += cycles as u64;
++        if self.outside && self.periph.ledc.moved { self.tell_pads(); }
+         if self.uart_busy && self.ena_latency.tick(cycles as u64) { self.irq_dirty = true; }
+         if self.pins_active { return self.tick_with_pins(cycles); }
+         self.devices(cycles);
+@@ -746,6 +751,30 @@ impl Bus for SocBus {
+     fn block_break(&self) -> bool { self.irq_dirty }
+ }
+ 
++/// For a circuit outside (Banao)
++impl SocBus {
++    /// After a write to `a`: tells the board what it changed at the pins
++    #[inline(never)]
++    fn tell_circuit(&mut self, a: u32) {
++        if matches!(a >> 12, 0x60004 | 0x60009 | 0x60019 | 0x60024) { self.tell_pads(); }
++        if matches!(a, 0x6000_4154..=0x6000_4614 | 0x6000_9000..=0x6000_9fff) || matches!(a & 0xfff, 0x14 | 0x78) && matches!(a >> 12, 0x60000 | 0x60010) {
++            let routes: [_; 2] = std::array::from_fn(|port| self.periph.uart_route(port));
++            self.board.uarts_at(&routes);
++        }
++    }
++    #[inline(never)]
++    fn tell_pads(&mut self) {
++        self.periph.ledc.moved = false;
++        let periph = &self.periph; let routes = esp_soc::pins::ChipPins::C3.routes(&periph.gpio, &periph.io_mux);
++        // gpio_sig_map.h: the clocks of the SPI ports; io_mux_reg.h: their own pin
++        let rest = [(63, (2, 6), periph.spi2.mode(false).0)];
++        self.board.pads_at(self.cycles, &|pin| {
++            let pwm = periph.ledc.output(&periph.gpio, pin);
++            let drive = routes.pad(pin as usize, &rest) as u16; (if pwm.is_some_and(|p| p.1 >= 65535) { 1 } else { drive }, pwm)
++        });
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/esp32s3/src/bus.rs b/esp32s3/src/bus.rs
+index c6626ad..f41a417 100644
+--- a/esp32s3/src/bus.rs
++++ b/esp32s3/src/bus.rs
+@@ -42,6 +42,8 @@ const _: () = {
+ };
+ 
+ pub struct SocBus {
++    /// Banao: a circuit outside hears about every pin
++    pub outside: bool,
+     pub ble: esp_soc::ble::vhci::Ble,
+     pub sram: Vec<u8>,
+     pub irom: Vec<u8>,
+@@ -198,7 +200,7 @@ impl SocBus {
+             ble: Default::default(),
+             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
+             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
+-            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, last_fault: None, spi2_dma_fault: None, irq_dirty: false, ena_latency: Default::default(), uart_busy: false, gpio_events: None, debug: Default::default(), board_edges: true,
++            outside: false, mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, last_fault: None, spi2_dma_fault: None, irq_dirty: false, ena_latency: Default::default(), uart_busy: false, gpio_events: None, debug: Default::default(), board_edges: true,
+             spi2_timing: false, spi2_scheduled: None, spi_tx_fifo: Default::default(), spi2_pins: None, spi3_dma_fault: None, spi3_pins: None,
+             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
+             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
+@@ -592,6 +594,7 @@ impl SocBus {
+             self.spi3_pins = self.board.uses_spi_pins().then(|| self.periph.spi3_pins());
+         }
+         self.periph.write32(a, v);
++        if self.outside { self.tell_circuit(a); }
+         // Only an SDMMC register write starts a command, only a USB-OTG one can make the cable's work due.
+         if matches!(a >> 12, 0x60028 | 0x60080) && (self.periph.sdmmc.pending() || self.periph.usb_otg.pending()) { self.run_dma_hosts(); }
+         if matches!(a & !0xfff, 0x6000_4000 | 0x6000_9000) && self.board.uses_gpio_waveform() {
+@@ -1003,6 +1006,7 @@ impl SocBus {
+         // Reads may flush before the periodic backstop. Refresh for either edge
+         // of a clocked source, without breaking every block that polls MMIO.
+         self.irq_dirty |= self.periph.tick(cycles as u64);
++        if self.outside && self.periph.ledc.moved { self.tell_pads(); }
+         if self.uart_busy { self.pace_uart_input(cycles); }
+         if self.uart_pins {
+             for input in self.board.uart_rx(self.cycles) {
+@@ -1092,6 +1096,30 @@ mod dma_tests;
+ #[cfg(test)]
+ #[path = "bus/memory_origin_tests.rs"]
+ mod memory_origin_regressions;
++/// For a circuit outside (Banao)
++impl SocBus {
++    /// After a write to `a`: tells the board what it changed at the pins
++    #[inline(never)]
++    fn tell_circuit(&mut self, a: u32) {
++        if matches!(a >> 12, 0x60004 | 0x60009 | 0x60019 | 0x60024 | 0x60025 | 0x6001e | 0x6002c) { self.tell_pads(); }
++        if matches!(a, 0x6000_4154..=0x6000_4614 | 0x6000_9000..=0x6000_9fff) || matches!(a & 0xfff, 0x14 | 0x78) && matches!(a >> 12, 0x60000 | 0x60010 | 0x6002e) {
++            let routes: [_; 3] = std::array::from_fn(|port| self.periph.uart_route(port));
++            self.board.uarts_at(&routes);
++        }
++    }
++    #[inline(never)]
++    fn tell_pads(&mut self) {
++        self.periph.ledc.moved = false;
++        let periph = &self.periph; let routes = esp_soc::pins::ChipPins::S3.routes(&periph.gpio, &periph.io_mux);
++        // gpio_sig_map.h: the clocks of the SPI ports; io_mux_reg.h: their own pin
++        let rest = [(101, (4, 12), periph.spi2.mode(true).0), (66, (99, 99), periph.spi3.mode(true).0)];
++        self.board.pads_at(self.cycles, &|pin| {
++            let pwm = periph.ledc.output(&periph.gpio, pin).or_else(|| periph.mcpwm.iter().find_map(|m| m.wave(&periph.gpio, pin)));
++            let drive = routes.pad(pin as usize, &rest) as u16; (if pwm.is_some_and(|p| p.1 >= 65535) { 1 } else { drive }, pwm)
++        });
++    }
++}
++
+ #[cfg(test)]
+ #[path = "bus/usb_sd_tests.rs"]
+ mod usb_sd_tests;
+diff --git a/esp32s3/src/bus/dma.rs b/esp32s3/src/bus/dma.rs
+index c6bdc8b..00d8c5b 100644
+--- a/esp32s3/src/bus/dma.rs
++++ b/esp32s3/src/bus/dma.rs
+@@ -229,6 +229,7 @@ impl SocBus {
+         }
+         let pins = if host == 2 { self.spi2_pins.take() } else { self.spi3_pins.take() };
+         let rx = if let Some(pins) = pins {
++            let (rest, late, low_first) = self.periph.gpspi(host).mode(true); self.board.spi_mode(rest, late, low_first);
+             self.board.spi_transfer_pins(host, pins, &transfer.tx, transfer.rx_len)
+         } else {
+             self.board.spi_transfer(host, &transfer.tx, transfer.rx_len)
 diff --git a/xtensa-lx7/src/block.rs b/xtensa-lx7/src/block.rs
 index cf39923..a6dba88 100644
 --- a/xtensa-lx7/src/block.rs

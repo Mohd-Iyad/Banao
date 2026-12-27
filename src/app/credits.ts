@@ -61,8 +61,8 @@ export const PAGE: Credit[] = [
   { name: 'Preact Signals', what: 'Keeps every part of the page up to date', by: 'Preact Team', licence: 'MIT', from: 'https://preactjs.com', packages: ['@preact/signals', '@preact/signals-core'] },
   { name: 'Three.js', what: 'Draws the 3D view', by: 'three.js authors', licence: 'MIT', from: 'https://threejs.org', packages: ['three'] },
   { name: 'meshoptimizer', what: 'Unpacks the 3D models', by: 'Arseny Kapoulkine', licence: 'MIT', from: 'https://github.com/zeux/meshoptimizer', packages: ['meshoptimizer'] },
-  { name: 'CodeMirror', what: 'The code box', by: MARIJN, licence: 'MIT', from: 'https://codemirror.net', packages: ['codemirror', ...['autocomplete', 'commands', 'lang-cpp', 'language', 'lint', 'search', 'state', 'view'].map(p => `@codemirror/${p}`)] },
-  { name: 'Lezer', what: 'Colours the words in the code', by: MARIJN, licence: 'MIT', from: 'https://lezer.codemirror.net', packages: ['common', 'cpp', 'highlight', 'lr'].map(p => `@lezer/${p}`) },
+  { name: 'CodeMirror', what: 'The code box', by: MARIJN, licence: 'MIT', from: 'https://codemirror.net', packages: ['codemirror', ...['autocomplete', 'commands', 'lang-cpp', 'lang-python', 'language', 'lint', 'search', 'state', 'view'].map(p => `@codemirror/${p}`)] },
+  { name: 'Lezer', what: 'Colours the words in the code', by: MARIJN, licence: 'MIT', from: 'https://lezer.codemirror.net', packages: ['common', 'cpp', 'highlight', 'lr', 'python'].map(p => `@lezer/${p}`) },
   { name: 'style-mod, w3c-keyname, crelt and find-cluster-break', what: 'Small helpers of the code box', by: MARIJN, licence: 'MIT', from: 'https://code.haverbeke.berlin/marijn', packages: ['style-mod', 'w3c-keyname', 'crelt', '@marijn/find-cluster-break'] },
   { name: 'Blockly', what: 'The blocks that fit together', by: 'Google and the Blockly contributors', licence: 'Apache License 2.0', from: 'https://www.blockly.com', packages: ['blockly'] },
 ]
@@ -92,4 +92,13 @@ export const CHIP: Credit[] = [
   { name: 'ESP32 ROM', what: 'What every ESP32 has built in', by: 'Espressif', licence: 'Apache License 2.0', from: 'https://github.com/espressif/esp-rom-elfs' },
   { name: 'Bootloader of ESP-IDF, and the table of parts of the Arduino core', what: 'Start the program on the chip', by: 'Espressif and others', licence: 'Apache License 2.0, and GNU Lesser General Public License 2.1 or later', from: 'https://github.com/espressif/arduino-esp32' },
 ]
-export const ALL = [...OURS, ...PAGE, ...BOARD, ...REAL, ...CHIP]
+/** Python on the simulated ESP32: it comes at the first Run of a program in Python, and a library when the code asks for it */
+export const PYTHON: Credit[] = [
+  { name: 'MicroPython', what: 'Python for small boards. The simulated ESP32 runs the official file for real boards, unchanged', by: 'Damien P. George and others', licence: 'MIT, with parts under Apache License 2.0 and other free licences', from: 'https://micropython.org', files: ['esp/python/v1/esp32.pack', 'esp/python/LICENCES.txt'] },
+  { name: 'ssd1306.py', what: 'The OLED screen in Python', by: 'The MicroPython project', licence: 'MIT', from: 'https://github.com/micropython/micropython-lib' },
+  { name: 'lcd_api.py and i2c_lcd.py', what: 'The screen with two lines in Python', by: 'Dave Hylands', licence: 'MIT', from: 'https://github.com/dhylands/python_lcd' },
+  { name: 'hcsr04.py', what: 'The distance sensor in Python', by: 'Roberto Sánchez', licence: 'Apache License 2.0', from: 'https://github.com/rsc1975/micropython-hcsr04' },
+  { name: 'tm1637.py', what: 'The number display in Python', by: 'Mike Causer', licence: 'MIT', from: 'https://github.com/mcauser/micropython-tm1637' },
+  { name: 'bme280.py', what: 'The weather sensor in Python', by: 'Paul Cunnane, Peter Dahlberg, Tony DiCola and Adafruit Industries', licence: 'MIT', from: 'https://github.com/robert-hh/BME280' },
+]
+export const ALL = [...OURS, ...PAGE, ...BOARD, ...REAL, ...CHIP, ...PYTHON]

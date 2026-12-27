@@ -1,4 +1,6 @@
 // Everything a person needs to build the circuit on a real table, worked out from the project itself
+import { langOf } from '../python/files'
+import { filesOf, importsOf } from '../python/libs'
 import { boardIds, codeOf } from '../model/code'
 import { partName } from '../editor/words'
 import { isAvr } from '../compiler/boards'
@@ -17,7 +19,7 @@ export interface Joint { n: number; id: string; from: Ref; to: Ref; text: string
 export interface RealBuild {
   title: string; needs: Need[]; places: Placed[]
   joints: { title: string; note: string; list: Joint[] }[]
-  warnings: string[]; code: string | null; upload: string[]; /** The boards after the first one */ more: { id: string; name: string; type: string; code: string; upload: string[] }[]; trouble: [see: string, check: string][]
+  warnings: string[]; code: string | null; upload: string[]; python: boolean; /** The boards after the first one */ more: { id: string; name: string; type: string; code: string; upload: string[]; python: boolean }[]; trouble: [see: string, check: string][]
 }
 
 /** These come with wires of their own */
@@ -299,7 +301,20 @@ const EXTRA: [RegExp, string][] = [[/[<"]DHT\.h/, '"DHT sensor library" and inst
   [/[<"]BH1750\.h/, '"BH1750" by Christopher Laws and install it'], [/[<"]Adafruit_INA219\.h/, '"Adafruit INA219" and install it with everything it asks for'], [/[<"]TinyGPS(Plus|\+\+)\.h/, '"TinyGPSPlus" by Mikal Hart and install it'],
   [/[<"]RTClib\.h/, '"RTClib" by Adafruit and install it with everything it asks for'], [/[<"]TM1637Display\.h/, '"TM1637" by Avishay Orpaz and install it'], [/[<"]MFRC522\.h/, '"MFRC522" and install it'], [/[<"]MPU6050\.h/, '"MPU6050" by Electronic Cats and install it'], [/[<"]Adafruit_MPU6050\.h/, '"Adafruit MPU6050" and install it with everything it asks for'], [/[<"]FastLED\.h/, '"FastLED" and install it'], [/[<"]AccelStepper\.h/, '"AccelStepper" and install it'], [/[<"]Encoder\.h/, '"Encoder" by Paul Stoffregen and install it'],
   [/[<"]Keypad\.h/, '"Keypad" by Mark Stanley and install it'], [/[<"]IRremote\.h/, '"IRremote" and install it'], [/[<"]Adafruit_NeoPixel\.h/, '"Adafruit NeoPixel" and install it'], [/[<"]LedControl\.h/, '"LedControl" and install it'], [/[<"]ArduinoJson\.h/, '"ArduinoJson" and install it']]
-function upload(code: string, board: string): string[] {
+/** For a real board with MicroPython. Thonny also puts MicroPython on a new board. */
+function uploadPython(code: string): string[] {
+  const own = importsOf(code).flatMap(filesOf)
+  return [
+    `Click Save as .py on this page.${own.length ? ` You also get ${own.map(n => `${n}.py`).join(' and ')}: libraries that your code needs.` : ''}`,
+    'Get the free program Thonny from thonny.org and open it. Plug in the USB cable.',
+    'Only the first time: in Thonny open Tools, Options, Interpreter. Choose MicroPython (ESP32), then click Install or update MicroPython. Choose your port, ESP32 and "Espressif ESP32 / WROOM", and click Install.',
+    ...own.length ? [`Open ${own.map(n => `${n}.py`).join(' and ')} in Thonny. Click File, Save as, MicroPython device, and keep the same name.`] : [],
+    'Open your code in Thonny. Click File, Save as, MicroPython device, and call it main.py. With this name it starts each time the board gets power.',
+    'Click the green Run button. What the program prints shows at the bottom.',
+  ]
+}
+function upload(code: string, board: string, python = false): string[] {
+  if (python) return uploadPython(code)
   const libraries = EXTRA.filter(([r]) => r.test(code)).map(([, s]) => ` Open Library Manager, find ${s}.`).join(''), maker = board === 'esp32' ? 'esp32 by Espressif' : board === 'esp8266' ? 'esp8266' : ''
   const rate = /Serial\.begin\s*\(\s*(\d+)/.exec(code)?.[1]
   return [
@@ -396,6 +411,6 @@ function trouble(p: Project): RealBuild['trouble'] {
 }
 
 export function realBuild(p: Project): RealBuild {
-  const board = boardOf(p), code = board ? p.code[0]?.text ?? '' : null
-  return { title: p.meta.title.trim() || 'Untitled project', needs: needs(p), places: places(p), joints: joints(p), warnings: warnings(p), code, upload: code === null ? [] : upload(code, board!.type), more: boardIds(p).slice(1).map(id => { const own = codeOf(p, id), kind = p.parts.find(x => x.id === id)!.type; return { id, name: partName(p, PARTS, id), type: kind, code: own, upload: upload(own, kind) } }), trouble: trouble(p) }
+  const board = boardOf(p), code = board ? p.code[0]?.text ?? '' : null, python = langOf(p) === 'python'
+  return { title: p.meta.title.trim() || 'Untitled project', needs: needs(p), places: places(p), joints: joints(p), warnings: warnings(p), code, upload: code === null ? [] : upload(code, board!.type, python), python, more: boardIds(p).slice(1).map(id => { const own = codeOf(p, id), py = langOf(p, id) === 'python', kind = p.parts.find(x => x.id === id)!.type; return { id, name: partName(p, PARTS, id), type: kind, code: own, python: py, upload: upload(own, kind, py) } }), trouble: trouble(p) }
 }

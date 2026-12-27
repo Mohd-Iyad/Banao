@@ -39,7 +39,7 @@ export function toFile(p: Project): string {
     format: 'banao', formatVersion: VERSION, meta: ordered(p.meta, ['title', 'author', 'notes', 'goal']),
     parts: p.parts.map(part => ordered({ ...part, leads: part.leads && ordered(part.leads, []), props: part.props && ordered(part.props, []) }, ['id', 'type', 'at', 'rot', 'leads', 'props'])),
     wires: p.wires.map(w => ordered(w, ['id', 'from', 'to', 'color', 'bends'])),
-    code: p.code.map(c => ordered(c, ['name', 'board', 'text'])), view: ordered(p.view, ['mode', 'center', 'zoom']), ...(p.blocks && { blocks: p.blocks }),
+    code: p.code.map(c => ordered(c, ['name', 'board', 'text', 'other'])), view: ordered(p.view, ['mode', 'center', 'zoom']), ...(p.blocks && { blocks: p.blocks }),
   }, '', true) + '\n'
 }
 
@@ -196,9 +196,9 @@ class Reader {
     if (name !== raw.name) this.note(`${called} had a name that cannot be used, so it is called ${name} now.`)
     if (names.has(name)) refuse(`${called} has the same name as another one, ${name}.`)
     names.add(name)
-    const text = this.text(raw.text, 'code', LIMITS.bytes), board = raw.board
-    if (typeof board !== 'string' || !boards.delete(board)) return { name, text }
-    return { name, text, board }
+    const text = this.text(raw.text, 'code', LIMITS.bytes), board = raw.board, other = typeof raw.other === 'string' && { other: this.text(raw.other, 'code', LIMITS.bytes) }
+    if (typeof board !== 'string' || !boards.delete(board)) return { name, text, ...other }
+    return { name, text, board, ...other }
   }
 
   list(v: unknown, what: string, most: number): Raw[] {

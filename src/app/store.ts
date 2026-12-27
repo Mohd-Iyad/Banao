@@ -6,6 +6,7 @@ import { boardIds, codeOf, withCode } from '../model/code'
 import { buildNets } from '../model/nets'
 import { emptyProject, type Project } from '../model/types'
 import { PARTS } from '../parts'
+import { langOf } from '../python/files'
 import type { Talk } from '../sim/mqtt'
 import type { Fault, Frame, ScopeSettings, Speed } from '../sim/protocol'
 
@@ -20,6 +21,8 @@ const picked = signal<string | null>(null)
 /** The board whose code and serial text are on screen, and the first one. Only the first one can have blocks. */
 export const boards = computed(() => boardIds(project.value))
 export const board = computed(() => boards.value.find(id => id === picked.value) ?? boards.value[0])
+/** The language of the code on screen */
+export const lang = computed(() => langOf(project.value, board.value))
 export const code = computed(() => codeOf(project.value, board.value))
 export const view = signal<'2d' | '3d'>('2d')
 /** Ids of selected parts and wires */

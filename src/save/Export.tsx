@@ -1,6 +1,6 @@
 // Asks for the name and the kind of file before anything is saved
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { project } from '../app/store'
+import { lang, project } from '../app/store'
 import { exportAs, exportName, type Kind } from './actions'
 import { Dialog } from './Dialog'
 
@@ -25,7 +25,7 @@ export default function Export({ first, from, close }: { first: Kind; from: Elem
       <form class="save-export" onSubmit={e => { e.preventDefault(); void go() }}>
         <label class="save-field"><b>Project name</b><input ref={input} value={name} maxLength={120} readOnly={busy} autocomplete="off" onInput={e => { setName(e.currentTarget.value); change() }} /></label>
         <fieldset disabled={busy}><legend>Kind of file</legend>
-          {KINDS.map(k => <label key={k.id} class="save-kind"><input type="radio" name="kind" value={k.id} checked={kind === k.id} onChange={() => { setKind(k.id); change() }} /><span><b>{k.name} <i>.{k.id}</i></b><small>{k.about}</small></span></label>)}
+          {KINDS.map(x => x.id === 'ino' && lang.value === 'python' ? { ...x, name: 'Python code', end: 'py' } : { ...x, end: x.id }).map(k => <label key={k.id} class="save-kind"><input type="radio" name="kind" value={k.id} checked={kind === k.id} onChange={() => { setKind(k.id); change() }} /><span><b>{k.name} <i>.{k.end}</i></b><small>{k.about}</small></span></label>)}
         </fieldset>
         <p class="save-as">It will be saved as <b>{exportName(name, kind)}</b></p>
         {state === 'failed' && <p class="save-bad" role="alert"><b>The file could not be made.</b> Your work is safe. Click Try again. If that does not help, check the internet connection.</p>}
