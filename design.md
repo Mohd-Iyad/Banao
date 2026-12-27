@@ -187,7 +187,7 @@ The footer has the licence on the left, the version in the middle and the develo
 
 One program runs, so a circuit has one board. Picking a second one asks which board to use, before any code is written. The new board takes the place of the old one, and wires move to the same pins where both boards are of the same family. The same question comes for a pasted board or a file with two.
 
-**Two boards on the workbench [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. If the owner says no, the rule above stays as it is. Lessons keep one board either way.
+**Two boards on the workbench [built by Salsabeel, the owner has not confirmed it yet].** In version 1.6.0, since 27 December 2026. If the owner says no, the rule above stays as it is. Lessons keep one board either way.
 
 - Picking a second board asks: keep only the first, add the new one as a second board, or change to it. At most two boards, of any kind.
 - Each board has its own code. Two tabs above the code choose the board; the code, the serial monitor and the marked line all belong to that board. Run starts both, Restart starts both.
@@ -711,7 +711,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 - When a warning of the real library or a crash report comes, the student sees it as on a real board.
 - The changes to esp32sim and the way to build it are in `tools/esp32-chip`.
 
-**Python on the ESP32 [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. Above the code of an ESP32 there is a choice: C++ or Python. Rules:
+**Python on the ESP32 [built by Salsabeel, the owner has not confirmed it yet].** In version 1.6.0, since 27 December 2026. Above the code of an ESP32 there is a choice: C++ or Python. Rules:
 
 - It is the official MicroPython, unchanged, on the simulated ESP32. The program is `main.py`, as on a real board. It needs 2 MB at the first Run and no compiler, so Run starts within about two seconds.
 - Starting MicroPython and copying the files does not count as time.
@@ -722,7 +722,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 - **Build it for real** gives the steps with Thonny. **Line by line**, blocks and **Hide a fault** work with C++ only.
 - The ESP8266 and the Arduino boards have C++ only. Lessons stay in C++.
 
-**ESP32-S3 and ESP32-C3 [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. The boards are the DevKits of Espressif: ESP32-S3-DevKitC-1 and ESP32-C3-DevKitM-1. Rules:
+**ESP32-S3 and ESP32-C3 [built by Salsabeel, the owner has not confirmed it yet].** In version 1.6.0, since 27 December 2026. The boards are the DevKits of Espressif: ESP32-S3-DevKitC-1 and ESP32-C3-DevKitM-1. Rules:
 
 - They work as the ESP32 does: C++ or Python, the real compiler, and a simulated chip. Each has the pins, limits and start-up pins of its own chip.
 - The light on the board is a colour light, as on the real ones, and needs `rgbLedWrite` or a light strip library.

@@ -4,6 +4,16 @@ import { version } from '../../package.json'
 
 interface Version { n: string; date: string; news: string[] }
 export const VERSIONS: Version[] = [
+  { n: '1.6.0', date: '27 December 2026', news: [
+    'Two boards in one circuit: put a second board on the Workbench. Each has its own code, its own Serial monitor and its own line beside Run',
+    'The two boards can talk to each other: over wires with pins, Serial, I2C and SPI, and without wires between two ESP boards with ESP-NOW, web pages and MQTT',
+    'Python: the ESP32 now runs MicroPython too. Choose C++ or Python above the code. Mistakes are explained in plain words at their line. It starts without the compiler',
+    'Two new boards, ESP32-S3 and ESP32-C3, in C++ and Python, each with a colour light on the board. They do not have Bluetooth, sound, touch pins, ESP-NOW and answering on I2C yet',
+    'Teachers: a task of your own can check itself. Give Banao the finished circuit, and it tells each student if their circuit does the same, and what is still different. For now it works with one board and with C++',
+    'Seven new examples: Two boards talk, Light without a wire, three in Python, and one for each new board',
+    'A program on the simulated ESP32 that waits, for text or for a button, needs much less of your computer',
+    'ESP32 and ESP8266: SPI follows the mode and the bit order of your program, and a light stick shows its first colour right',
+  ] },
   { n: '1.5.3', date: '25 December 2026', news: [
     'ESP32 and ESP8266: Run now uses a simulated chip, with the same program that a real board gets and with the real libraries. The first time, it downloads 6 to 11 MB. You can switch it off in Extras, Build it for real. On computers with 4 GB of memory or less it stays off until you switch it on',
     'Extras, Build it for real, can check your ESP code with the compiler of the real board before you use the Arduino IDE',
