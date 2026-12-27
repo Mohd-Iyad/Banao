@@ -112,6 +112,19 @@ test('ESP-NOW with one board: Banao says that nobody hears it', async () => {
   const code = 'void setup() {}\nvoid loop() { esp_now_send(0, 0, 0); }', p = await make('void setup() {}\nvoid loop() {}\n'), c = circuit({ u: 'esp32' }, []), see = (text: string) => { const w = createWorld({ ...c, code: [{ name: 'sketch.ino', text }] }, p, { chip }); run(w, 1.5); return w.frame().faults.map(f => f.kind) }
   expect(see(code)).toContain('alone'); expect(see('// esp_now_send(\n')).not.toContain('alone')
 }, 120_000)
+// ESP-NOW between two boards: to the address of the other one, to everybody, and to an address that nobody has. The other one answers ten times the number.
+const NOW = {
+  esp32: { mac: ['24:6F:28:00:11:22', '24:6F:28:00:11:33'], top: '#include <WiFi.h>\n#include <esp_now.h>\n', sent: 'const wifi_tx_info_t *i, esp_now_send_status_t s', got: 'const esp_now_recv_info *i, const uint8_t *d, int n', from: 'i->src_addr', ready: '', add: 'if (!esp_now_is_peer_exist(a)) { esp_now_peer_info_t p = {}; memcpy(p.peer_addr, a, 6); esp_now_add_peer(&p); }' },
+  esp8266: { mac: ['18:FE:34:EE:B0:01', '18:FE:34:EE:B0:12'], top: '#include <ESP8266WiFi.h>\n#include <espnow.h>\n', sent: 'uint8_t *a, uint8_t s', got: 'uint8_t *from, uint8_t *d, uint8_t n', from: 'from', ready: 'esp_now_set_self_role(ESP_NOW_ROLE_COMBO);', add: 'esp_now_add_peer(a, ESP_NOW_ROLE_COMBO, 1, NULL, 0);' },
+}
+test.each([['esp32', 'esp32'], ['esp32', 'esp8266'], ['esp8266', 'esp32'], ['esp8266', 'esp8266']] as const)('ESP-NOW from an %s to an %s and back', async (a, b) => {
+  const [x, y] = [NOW[a], NOW[b]], bytes = (mac: string) => `{ ${mac.split(':').map(h => '0x' + h).join(', ')} }`, begin = (k: typeof x) => `Serial.begin(115200); WiFi.mode(WIFI_STA); esp_now_init(); ${k.ready} esp_now_register_recv_cb(got); delay(100); Serial.println(WiFi.macAddress());`, there = y.mac[1]
+  const asks = `${x.top}uint8_t to[3][6] = { ${bytes(there)}, { 255, 255, 255, 255, 255, 255 }, { 2, 2, 2, 2, 2, 2 } };\nvoid sent(${x.sent}) { Serial.println(s == 0 ? "delivered" : "lost"); }\nvoid got(${x.got}) { int v; memcpy(&v, d, 4); Serial.printf("got %d\\n", v); }\nvoid add(uint8_t *a) { ${x.add} }\nvoid setup() { ${begin(x)} esp_now_register_send_cb(sent); for (auto &t : to) add(t); delay(400); for (int v = 1; v < 4; v++) { esp_now_send(to[v - 1], (uint8_t *)&v, 4); delay(150); } }\nvoid loop() {}\n`
+  const answers = `${y.top}void add(uint8_t *a) { ${y.add} }\nvoid got(${y.got}) { int v; memcpy(&v, d, 4); Serial.printf("heard %d\\n", v); v *= 10; add((uint8_t *)${y.from}); esp_now_send((uint8_t *)${y.from}, (uint8_t *)&v, 4); }\nvoid setup() { ${begin(y)} }\nvoid loop() {}\n`
+  const files = (t: string) => t === 'esp32' ? chip : small, w = createWorld({ ...circuit({ a, b }, []), code: [{ name: 'sketch.ino', text: asks }] }, await make(asks, a), { chip: files(a), others: { b: { program: await make(answers, b), chip: files(b) } } }); let one = '', two = ''
+  for (let i = 0; i < 26; i++) { run(w, .05); const f = w.frame(); one += f.boards!.a.serial; two += f.boards!.b.serial; expect(f.faults).toEqual([]) }
+  expect(one.split('\n').map(l => l.trim()).filter(Boolean)).toEqual([x.mac[0], 'delivered', 'got 10', 'delivered', 'got 20', 'lost']); expect(two.split('\n').map(l => l.trim()).filter(Boolean)).toEqual([there, 'heard 1', 'heard 2'])
+}, 180_000)
 
 test('ESP8266: a light, a button, a knob, and the line that runs', async () => {
   const p = await make('const int LED = D1, BUTTON = D2;\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n}\nvoid loop() {\n  digitalWrite(LED, !digitalRead(BUTTON));\n  Serial.println(analogRead(A0));\n  delay(20);\n}\n', 'esp8266')

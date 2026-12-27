@@ -34,6 +34,10 @@ export interface BoardHost {
   bus?: Bus
   /** An ESP board asks for a page of the internet (1), or answers somebody who opened its own page (2) */
   onNet?(what: 1 | 2, bytes: Uint8Array): void
+  /** Which of the ESP boards in the circuit this is: 0, 1. Its radio address and its place on the Wi-Fi follow from that. */
+  nth?: number
+  /** ESP boards: a radio frame for another board (ESP-NOW). True: a board with that address heard it. */
+  onAir?(frame: Uint8Array, cycle: number): boolean
   /** ESP boards: what the board says to a page that keeps a line open */
   onSocket?(says: SocketSays): void
   /** ESP boards: something for the message server */
@@ -78,6 +82,10 @@ export interface Board {
   visitWith?(text: string, type: string): void
   /** The real ESP boards: a page of the board keeps a line open */
   socket?(what: SocketDo, id: number, text?: string | Uint8Array, port?: number): void
+  /** The real ESP boards: another board sent this radio frame */
+  air?(frame: Uint8Array): void
+  /** Is this its radio address, with the radio on? */
+  hears?(address: Uint8Array): boolean
   /** ESP32: a finger on a touch pin */
   touch?(pin: number, on: boolean): void
   /** ESP32: something that a person does on the phone */

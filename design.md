@@ -35,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- More than two boards in one circuit, two ESP boards together, and the camera of the ESP32-CAM
+- More than two boards in one circuit, and the camera of the ESP32-CAM
 - Any online storage of projects. Since 0.8.0 there is one small server, only for live classes **[You]**
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
@@ -189,13 +189,14 @@ One program runs, so a circuit has one board. Picking a second one asks which bo
 
 **Two boards on the workbench [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. If the owner says no, the rule above stays as it is. Lessons keep one board either way.
 
-- Picking a second board asks: keep only the first, add the new one as a second board, or change to it. At most two boards, and at most one of them an ESP.
+- Picking a second board asks: keep only the first, add the new one as a second board, or change to it. At most two boards, of any kind.
 - Each board has its own code. Two tabs above the code choose the board; the code, the serial monitor and the marked line all belong to that board. Run starts both, Restart starts both.
 - Blocks belong to the first board only.
 - The boards share one circuit. What one does reaches the other 10 millionths of a second later, always the same, so a run can be repeated.
 - Without a shared GND the pins between them read random values, and a warning says why. Real boards may work by luck then; a student should not learn to count on that.
 - On I2C the program of the other board does the answering, in its own time, and the board that asks waits for it. An Uno, Nano or Mega can ask and answer. An ESP board can only ask; when its code wants to answer, a warning says so.
 - On SPI bits move at the moment of the clock, whichever board is a little ahead. An Uno, Nano or Mega can send and answer, in all four modes, with either bit first. An ESP board can only send. While bits come, the boards stay within 1 microsecond of each other, so that an answer is ready for the next byte.
+- Two ESP boards hear each other over ESP-NOW, the ESP32 and the ESP8266 too. Each has its own radio address. A message to an address that no board has comes back as not delivered, as on real boards.
 - A file keeps the code of the second board with the id of that board. An older Banao opens the file and asks which board stays.
 
 ### Pages with little on them [You]
@@ -748,7 +749,7 @@ The owner asked for both boards in revision 5. **[You]** The owner uses the ESP3
 
 **Lessons.** Lesson 17 introduces the ESP32 and lesson 18 its Wi-Fi.
 
-**Out of scope for now [Call]:** the missing network features named above, a second board (ESP-NOW), the camera (it needs the ESP32-CAM board), an I2S microphone, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
+**Out of scope for now [Call]:** the missing network features named above, the camera (it needs the ESP32-CAM board), an I2S microphone, other ESP32 kinds (S2, S3, C3), lessons for the ESP8266, and ready-made ESP programs, so the first Run of an ESP sketch waits for the compiler.
 
 ## 16. Audit before building, 23 December 2026
 

@@ -5,7 +5,7 @@ use esp_soc::{board::{BoardEdge, SpiPins}, nat::Nat, uart::{UartInput, UartRoute
 use std::{cell::UnsafeCell, collections::VecDeque, sync::Mutex, sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}};
 
 mod page;
-use page::{Page, STATION};
+use page::{station, Page, NTH};
 
 #[link(wasm_import_module = "env")]
 extern "C" {
@@ -18,6 +18,8 @@ extern "C" {
     fn host_i2c_open(bus: u32, address: u32, read: u32) -> u32;
     /// The chip starts again
     fn host_reset();
+    /// A radio frame for another board (ESP-NOW). 1: a board with that address heard it.
+    fn host_air(ptr: *const u8, len: usize, cycle: f64) -> u32;
     /// One of the functions that `places` names begins: its first two arguments, and the place in the sketch that led to it (0: none)
     fn host_call(which: u32, a: u32, b: u32, from: u32);
     fn host_i2c_write(byte: u32) -> u32;
@@ -94,6 +96,7 @@ impl Banao {
 impl BoardModel for Banao {
     fn name(&self) -> &'static str { "banao" }
     fn uses_uart_pins(&self) -> bool { true }
+    fn air(&mut self, frame: &[u8], cycle: u64) -> bool { unsafe { host_air(frame.as_ptr(), frame.len(), cycle as f64) != 0 } }
     fn uses_spi_pins(&self) -> bool { true }
     fn uarts_at(&mut self, routes: &[UartRoute]) {
         self.senders = routes.iter().fold(0, |all, r| all | r.tx_pins);
@@ -244,16 +247,17 @@ pub struct Chip { m: esp32::Machine }
 #[no_mangle] pub extern "C" fn levels() -> *mut u8 { LEVELS.0.get() as *mut u8 }
 #[no_mangle] pub extern "C" fn watch(low: u32, high: u32) { WATCHED.store(low as u64 | (high as u64) << 32, Relaxed); }
 #[no_mangle] pub extern "C" fn stop() { esp_soc::STOP.store(true, Relaxed); }
-#[no_mangle] pub extern "C" fn create(jit: u32, seconds: f64, cpi: u32, quantum: u32) -> *mut Chip {
+#[no_mangle] pub extern "C" fn create(jit: u32, seconds: f64, cpi: u32, quantum: u32, nth: u32) -> *mut Chip {
+    NTH.store(nth as u8, Relaxed);
     std::panic::set_hook(Box::new(|info| log(&format!("panic: {info}"))));
-    let mut m = esp32::machine([0x24, 0x6f, 0x28, 0, 0x11, 0x22], 4 << 20);
+    let mut m = esp32::machine([0x24, 0x6f, 0x28, 0, 0x11, 0x22 + 0x11 * nth as u8], 4 << 20);
     m.bus.board = Box::new(Banao::new());
     m.bus.periph.outside = true;
     m.bus.periph.adc.analog.host = Some(|pin| unsafe { host_volts(pin as u32) });
     m.bus.attach_board_devices();
     m.bus.set_flash_size(4 << 20);
     m.rt.enabled = false; m.console.mask = 0;
-    let wifi = ApConfig { ssid: "Banao-WiFi".into(), psk: Some(PASSWORD.into()), epoch_s: Some(seconds as u64), sta_ip: Some(STATION), ..ApConfig::parse("").unwrap() };
+    let wifi = ApConfig { ssid: "Banao-WiFi".into(), psk: Some(PASSWORD.into()), epoch_s: Some(seconds as u64), sta_ip: Some(station()), ..ApConfig::parse("").unwrap() };
     let _ = m.bus.attach_wifi(wifi, None);
     let _ = m.bus.attach_nat(Some(Nat::with_transport(false, Box::new(Page { own: false }))), true);
     for core in &mut m.cores { xtensa_lx7::Core::set_jit(core, jit != 0); }
@@ -511,6 +515,16 @@ unsafe fn tell_ble(c: *mut Chip) { while let Some(line) = (*c).m.bus.ble_log_tak
 /// # Safety
 /// `c` comes from `create`
 #[no_mangle] pub unsafe extern "C" fn line(c: *mut Chip) -> u32 { (*c).m.places.line }
+/// Another board sent this radio frame
+/// # Safety
+/// `c` comes from `create`, `p` from `alloc`
+#[no_mangle] pub unsafe extern "C" fn air(c: *mut Chip, p: *const u8, len: usize) {
+    (*c).m.bus.periph.wifi.hear(std::slice::from_raw_parts(p, len));
+}
+/// Is this the address of the board, with its radio on?
+/// # Safety
+/// `c` comes from `create`, `p` from `alloc`: 6 bytes
+#[no_mangle] pub unsafe extern "C" fn answers(c: *const Chip, p: *const u8) -> u32 { (*c).m.bus.periph.wifi.answers(std::slice::from_raw_parts(p, 6)) as u32 }
 /// A finger on a touch pin
 /// # Safety
 /// `c` comes from `create`

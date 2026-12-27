@@ -2,7 +2,7 @@
 #[path = "../../banao/src/page.rs"]
 mod page;
 use esp_soc::{nat::Nat, net::VirtualNet};
-use page::{Page, STATION};
+use page::{station, Page, NTH};
 
 #[link(wasm_import_module = "env")]
 extern "C" { fn host_packet_in(at: *const u8, len: usize, own: u32); }
@@ -18,8 +18,9 @@ const ARP: [u8; 10] = [8, 6, 0, 1, 8, 0, 6, 4, 0, 1];
 /// # Safety
 /// `p` comes from `alloc` with the same length
 #[no_mangle] pub unsafe extern "C" fn release(p: *mut u8, len: usize) { drop(Vec::from_raw_parts(p, len.max(1), len.max(1))); }
-#[no_mangle] pub extern "C" fn create(seconds: f64) -> *mut Air {
-    let mut net = VirtualNet::new(false); net.set_station_ip(STATION); net.epoch_us = Some((seconds * 1e6) as u64); net.local_ntp = true;
+#[no_mangle] pub extern "C" fn create(seconds: f64, nth: u32) -> *mut Air {
+    NTH.store(nth as u8, std::sync::atomic::Ordering::Relaxed);
+    let mut net = VirtualNet::new(false); net.set_station_ip(station()); net.epoch_us = Some((seconds * 1e6) as u64); net.local_ntp = true;
     net.set_nat(Some(Nat::with_transport(false, Box::new(Page { own: false }))));
     Box::into_raw(Box::new(Air { net, own: Nat::with_transport(false, Box::new(Page { own: true })) }))
 }

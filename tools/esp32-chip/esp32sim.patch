@@ -214,7 +214,7 @@ index 2a2538d..940b81d 100644
          assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 3, 12, 0x12]);
          cmd(&mut c, 0x7777, &[]);
 diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
-index af81d85..bef498e 100644
+index af81d85..b251da5 100644
 --- a/esp-soc/src/board.rs
 +++ b/esp-soc/src/board.rs
 @@ -80,6 +80,8 @@ pub trait BoardModel {
@@ -226,12 +226,14 @@ index af81d85..bef498e 100644
      /// Pin-aware boards select their devices using these routes and return MISO bytes.
      /// The default preserves the controller-based callback.
      fn spi_transfer_pins(&mut self, host: u8, _pins: SpiPins, tx: &[u8], rx_len: usize) -> Vec<u8> {
-@@ -180,6 +182,10 @@ pub trait BoardModel {
+@@ -180,6 +182,12 @@ pub trait BoardModel {
      fn named_pin(&self, _name: &str) -> Option<u8> { None }
      /// The rotary encoder's (CLK, DT) pins, if there is one.
      fn encoder(&self) -> Option<(u8, u8)> { None }
 +    /// After any write that can change a pad: 0 low, 1 high, 2 nothing, 3 pull-up, 4 pull-down, from 4096 a DAC in millivolts, and its PWM (hertz, duty of 65535).
 +    fn pads_at(&mut self, _cycle: VirtualCycle, _pad: &dyn Fn(u8) -> (u16, Option<(f64, u32)>)) {}
++    /// A frame for another board, not for an access point. True: a board with that address heard it.
++    fn air(&mut self, _frame: &[u8], _cycle: VirtualCycle) -> bool { true }
 +    /// The pins and speed of every UART, after a write that can change them.
 +    fn uarts_at(&mut self, _routes: &[crate::uart::UartRoute]) {}
      /// Lines for the end-of-run report.
@@ -469,6 +471,48 @@ index 288337d..d472281 100644
      /// Host senders new at the `--hostfwd udp:` ports, at most `max`: each one's flow, the guest
      /// address and the guest port. Their datagrams, the first included, come from `udp_recv`, and
      /// `udp_send` answers them from the forwarded port. The NAT asks once every poll, when it knows
+diff --git a/esp-soc/src/wifi.rs b/esp-soc/src/wifi.rs
+index 8a25b76..9d8dcca 100644
+--- a/esp-soc/src/wifi.rs
++++ b/esp-soc/src/wifi.rs
+@@ -605,6 +605,8 @@ pub struct StationLink {
+     eth_tx: Vec<Vec<u8>>,
+     /// Ethernet frames for the station, from the network or the relay
+     eth_rx: Vec<Vec<u8>>,
++    /// Action frames (ESP-NOW) that came in from other boards
++    air_in: std::collections::VecDeque<Vec<u8>>,
+     /// when the last frame went into the receive ring
+     last_rx_us: u64,
+     /// the descriptor that frame went into, 0 before the first one
+@@ -944,6 +946,7 @@ impl StationLink {
+     /// every scheduling round while WiFi is on, before it reads the ring.
+     #[inline]
+     pub fn nothing_due(&self, now_us: u64) -> bool {
++        if !self.air_in.is_empty() { return self.in_rx_gap(now_us); }
+         if let Some(s) = &self.sta {
+             if self.aps.is_empty() { return self.in_rx_gap(now_us) || (s.idle_at(now_us) && self.eth_rx.is_empty()); }
+             if !s.idle_at(now_us) { return self.in_rx_gap(now_us); }
+@@ -965,6 +968,7 @@ impl StationLink {
+     pub fn next_rx(&mut self, now_us: u64, ring_busy: bool) -> Option<Vec<u8>> {
+         if self.in_rx_gap(now_us) { return None; }
+         if ring_busy && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return None; }
++        if let Some(frame) = self.air_in.pop_front() { self.last_rx_us = now_us; return Some(frame); }
+         if self.sta.is_some() && self.aps.is_empty() {
+             let mut due = self.sta.as_mut().map_or(Vec::new(), |s| s.step(now_us));
+             let sent = self.sta.as_mut().map_or(Vec::new(), |s| s.take_sent());
+@@ -1017,6 +1021,12 @@ impl StationLink {
+         Some(first.frame)
+     }
+ 
++    /// An action frame (ESP-NOW) that is not for an access point here, without the last 4 bytes, which only keep the place of the checksum.
++    pub fn for_the_air<'a>(&self, frame: &'a [u8]) -> Option<&'a [u8]> {
++        (frame.len() >= 28 && frame[0] == 0xd0 && !self.aps.iter().any(|a| frame[4..10] == a.cfg.bssid) && !self.for_station(frame)).then(|| &frame[..frame.len() - 4])
++    }
++    /// Another board sent this frame: it waits for the receive ring.
++    pub fn air_receive(&mut self, frame: &[u8]) { if self.air_in.len() < RELAY_QUEUE { self.air_in.push_back(frame.to_vec()); } }
+     /// A frame went into the descriptor at `desc`.
+     pub fn rx_delivered(&mut self, desc: u32) { self.last_rx_desc = desc; self.rx_frames += 1; }
+     /// A frame found no usable descriptor.
 diff --git a/esp32/src/adc.rs b/esp32/src/adc.rs
 index c7aa89e..46135c9 100644
 --- a/esp32/src/adc.rs
@@ -1088,6 +1132,69 @@ index fbc0e27..a3b3b02 100644
      pub(crate) fn idle_levels(&self, transfer: &Transfer) -> (bool, bool) {
          let clock = self.regs.read(0x34) & (1 << 29) != 0;
          let last = transfer.tx.last().copied().unwrap_or(0xff);
+diff --git a/esp32/src/wifi.rs b/esp32/src/wifi.rs
+index 887e6d9..211bdc3 100644
+--- a/esp32/src/wifi.rs
++++ b/esp32/src/wifi.rs
+@@ -14,6 +14,8 @@ use esp_soc::wifi::VirtualAp;
+ const DMA_BASE: u32 = 0x3ff0_0000;
+ const TXQ0: u32 = 0xd20;
+ const EVENT_TX: u32 = 1 << 7;
++/// Nobody confirmed the frame
++const NO_ACK: u32 = 5;
+ 
+ // A received frame raises cause bits 24, 5 and 2 together (inferred, not checked on hardware):
+ // the esp32-open-mac QEMU model sets 0x1000024 on RX (esp32-open-mac/qemu esp-develop 4a5c772a,
+@@ -65,6 +67,14 @@ impl WifiMac {
+         (off <= TXQ0 && (TXQ0 - off).is_multiple_of(8) && (TXQ0 - off) / 8 < 5)
+             .then(|| ((TXQ0 - off) / 8) as u8)
+     }
++    /// Another board sent this frame. The radio hears what is for its own address, or for everybody.
++    pub fn hear(&mut self, frame: &[u8]) {
++        let Some(to) = frame.get(4..10) else { return };
++        if self.clock_enabled && frame.len() >= 24 && (to == [0xff; 6] || self.is_mine(to)) { self.link.air_receive(frame); }
++    }
++    /// Is the radio on, with this address?
++    pub fn answers(&self, to: &[u8]) -> bool { self.clock_enabled && self.is_mine(to) }
++    fn is_mine(&self, to: &[u8]) -> bool { (0..2).any(|i| self.slot_mac(i)[..] == *to) }
+     /// The MAC address software put in address slot `n` (0x040 + 8n, low word first): slot 0 is
+     /// the station's, slot 1 the access point's.
+     fn slot_mac(&self, n: u32) -> [u8; 6] {
+@@ -72,12 +82,13 @@ impl WifiMac {
+         let (l, h) = (lo.to_le_bytes(), hi.to_le_bytes());
+         [l[0], l[1], l[2], l[3], h[0], h[1]]
+     }
+-    pub fn tx_done(&mut self, queue: u8) {
++    /// Bits 12 to 15 of the last register say how it went (libpp, lmacProcessTxComplete). After NO_ACK the library sends again a few times, and then gives up.
++    pub fn tx_done(&mut self, queue: u8, heard: bool) {
+         self.txq_complete |= 1 << queue;
+         self.events |= EVENT_TX;
+         let off = TXQ0 - 8 * queue as u32;
+         self.write_reg(off, self.read_reg(off) & !(3 << 30));
+-        self.write_reg(0x1270 - 60 * queue as u32, 0);
++        self.write_reg(0x1270 - 60 * queue as u32, if heard { 0 } else { NO_ACK << 12 });
+     }
+ 
+     fn rx_filled(&mut self, desc: u32, next: u32) {
+@@ -202,7 +213,8 @@ impl SocBus {
+                     wifi::describe(frame)
+                 );
+             }
+-            self.periph.wifi.tx_done(queue);
++            let heard = self.periph.wifi.link.for_the_air(frame).is_none_or(|f| self.board.air(f, self.cycles) || f[4] & 1 != 0);
++            self.periph.wifi.tx_done(queue, heard);
+             self.irq_dirty = true;
+             self.periph.wifi.link.station_tx(frame, now_us);
+         }
+@@ -557,7 +569,7 @@ mod tests {
+         assert_eq!(w.read(0xd24), 3);
+         w.write(0xd20, 0xc02b_0040);
+         assert_eq!(w.tx_pending, [(0, 0x3ffb_0040)]);
+-        w.tx_done(0);
++        w.tx_done(0, true);
+         assert_eq!(w.read(0xcc8), 1);
+         assert_eq!(w.read(0xc48), EVENT_TX);
+         assert_eq!(w.read(0xd20) >> 30, 0);
 diff --git a/xtensa-lx7/src/block.rs b/xtensa-lx7/src/block.rs
 index cf39923..a6dba88 100644
 --- a/xtensa-lx7/src/block.rs

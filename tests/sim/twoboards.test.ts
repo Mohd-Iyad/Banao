@@ -173,7 +173,7 @@ describe('code of each board', () => {
     expect(again.ok && codeOf(again.project, 'b')).toBe('two'); expect(remove(p, PARTS, ['b']).code.map(f => f.text)).toEqual(['one', '{}'])
     const left = remove(p, PARTS, ['a']); expect(left.code).toEqual([{ name: 'sketch.ino', text: 'two' }, { name: 'Foo.library', text: '{}' }]); expect(codeOf(remove(p, PARTS, ['a', 'b']))).toBe('one')
   })
-  it('two boards may be on the workbench, one of them with Wi-Fi', () => {
-    expect([['uno', 'nano'], ['uno', 'esp32'], ['esp32', 'esp8266'], ['uno', 'uno', 'uno']].map(t => together(t, true))).toEqual([true, true, false, false]); expect(together(['uno', 'nano'], false)).toBe(false); expect(together(['uno'], false)).toBe(true)
+  it('two boards of any kind may be on the workbench', () => {
+    expect([['uno', 'nano'], ['uno', 'esp32'], ['esp32', 'esp8266'], ['uno', 'uno', 'uno']].map(t => together(t, true))).toEqual([true, true, true, false]); expect(together(['uno', 'nano'], false)).toBe(false); expect(together(['uno'], false)).toBe(true)
   })
 })

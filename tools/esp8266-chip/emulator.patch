@@ -150,14 +150,35 @@ index c1d9e95..f0cc5ca 100644
  // cpu.c
  void cpu_reset(void);
 diff --git a/src/net.c b/src/net.c
-index 9c60911..05fb436 100644
+index 9c60911..94a85a6 100644
 --- a/src/net.c
 +++ b/src/net.c
-@@ -29,11 +29,12 @@ static uint32_t symbols[S_COUNT];
+@@ -11,6 +11,7 @@ enum symbol {
+     S_IP_GET, S_IP_SET, S_EVENT_CB, S_DHCPC_START, S_DHCPC_STOP, S_DHCPC_STATUS,
+     S_RSSI, S_MAC_GET, S_CONFIG_GET, S_CONFIG_SET, S_CONFIG_CURRENT, S_CHANNEL,
+     S_MODE_SET, S_MODE_CURRENT, S_MODE_GET,
++    S_NOW_INIT, S_NOW_END, S_NOW_SENT, S_NOW_NO_SENT, S_NOW_GOT, S_NOW_NO_GOT, S_NOW_SEND, S_NOW_ADD, S_NOW_DEL,
+     S_COUNT
+ };
+ static const char *const names[S_COUNT] = {
+@@ -22,18 +23,24 @@ static const char *const names[S_COUNT] = {
+     "wifi_set_event_handler_cb", "wifi_station_dhcpc_start", "wifi_station_dhcpc_stop",
+     "wifi_station_dhcpc_status", "wifi_station_get_rssi", "wifi_get_macaddr",
+     "wifi_station_get_config", "wifi_station_set_config", "wifi_station_set_config_current",
+-    "wifi_get_channel", "wifi_set_opmode", "wifi_set_opmode_current", "wifi_get_opmode"
++    "wifi_get_channel", "wifi_set_opmode", "wifi_set_opmode_current", "wifi_get_opmode",
++    "esp_now_init", "esp_now_deinit", "esp_now_register_send_cb", "esp_now_unregister_send_cb",
++    "esp_now_register_recv_cb", "esp_now_unregister_recv_cb", "esp_now_send", "esp_now_add_peer", "esp_now_del_peer"
+ };
+ static uint32_t symbols[S_COUNT];
+ // Entry-point filter: avoid a linear symbol scan for ordinary instructions.
  static uint8_t entry_bits[8192];
  static net_backend_t backend;
  static bool enabled;
 -typedef struct { uint16_t size; uint8_t data[NET_FRAME_MAX]; } frame_t;
++// ESP-NOW: what the program still has to hear. sent: how sending to this address went, or else a message from there.
++typedef struct { bool sent; uint8_t mac[6], size, data[250]; } now_t;
++#define NOW_MAX 16
 +typedef struct { uint16_t size; bool own; uint8_t data[NET_FRAME_MAX]; } frame_t;
  static struct {
      uint64_t generation;
@@ -168,7 +189,17 @@ index 9c60911..05fb436 100644
      struct { uint32_t pc, sp; } mode_returns[8];
      unsigned mode_return_count;
      uint32_t event_cb, ip, mask, gw, static_ip, static_mask, static_gw;
-@@ -69,6 +70,7 @@ bool net_set_symbol(const char *name, uint32_t address) {
+@@ -44,6 +51,9 @@ static struct {
+     uint8_t events[16][44];
+     unsigned event_head, event_count;
+     net_stats_t stats;
++    bool now_on; uint32_t now_sent, now_got; uint16_t now_seq;
++    uint8_t peers[20][6]; unsigned peer_count, now_head, now_count;
++    now_t now[NOW_MAX];
+ } n;
+ 
+ static unsigned entry_key(uint32_t pc) { return (pc ^ (pc >> 16)) & 65535u; }
+@@ -69,6 +79,7 @@ bool net_set_symbol(const char *name, uint32_t address) {
          symbols[i] = address;
          unsigned bit = entry_key(address);
          entry_bits[bit / 8] |= (uint8_t)(1u << (bit % 8));
@@ -176,7 +207,48 @@ index 9c60911..05fb436 100644
          return true;
      }
      return false;
-@@ -154,19 +156,20 @@ bool net_hook(uint32_t pc) {
+@@ -133,6 +144,40 @@ static void disconnect(void) {
+     n.connected = false;
+     set_ip(0, 0, 0);
+ }
++// An ESP-NOW message is an action frame with an element of the maker of the chip in it, as on the ESP32
++static const uint8_t maker[3] = { 0x18, 0xfe, 0x34 };
++static bool now_put(bool sent, const uint8_t *mac, const uint8_t *d, unsigned size) {
++    if (n.now_count == NOW_MAX) return false;
++    now_t *m = &n.now[(n.now_head + n.now_count++) % NOW_MAX]; m->sent = sent; memcpy(m->mac, mac, 6); m->size = (uint8_t)size; if (size) memcpy(m->data, d, size);
++    return true;
++}
++static void now_send(const uint8_t *to, const uint8_t *d, unsigned size) {
++    uint8_t f[24 + 8 + 7 + 250] = { 0xd0 };
++    memcpy(f + 4, to, 6); soc_mac(f + 10); memset(f + 16, 0xff, 6);
++    f[22] = (uint8_t)(n.now_seq << 4); f[23] = (uint8_t)(n.now_seq++ >> 4);
++    f[24] = 127; memcpy(f + 25, maker, 3); f[28] = f[22]; f[29] = f[23]; f[30] = 0x5a; f[31] = 0xa5;
++    f[32] = 221; f[33] = (uint8_t)(5 + size); memcpy(f + 34, maker, 3); f[37] = 4; f[38] = 1; memcpy(f + 39, d, size);
++    bool heard = backend.air && backend.air(backend.ctx, f, 39 + size);
++    uint8_t failed = !heard && !(to[0] & 1); now_put(true, to, &failed, 1);
++}
++bool net_hears(const uint8_t *mac) { uint8_t own[6]; soc_mac(own); return n.now_on && !memcmp(mac, own, 6); }
++void net_air(const uint8_t *f, size_t size) {
++    static const uint8_t all[6] = { 255, 255, 255, 255, 255, 255 };
++    if (!n.now_on || !n.now_got || size < 39 || (memcmp(f + 4, all, 6) && !net_hears(f + 4))) return;
++    // Only messages of up to 250 bytes, which are one element. A longer one is of a newer kind.
++    if (f[24] != 127 || memcmp(f + 25, maker, 3) || f[32] != 221 || f[33] < 5 || f[37] != 4 || size != 34u + f[33]) return;
++    now_put(false, f + 10, f + 39, f[33] - 5u);
++}
++static void now_tell(void) {
++    for (unsigned left = n.now_count; left-- && n.now_count; ) {
++        now_t m = n.now[n.now_head]; n.now_head = (n.now_head + 1) % NOW_MAX; n.now_count--;
++        uint32_t cb = m.sent ? n.now_sent : n.now_got, sp = C.a[1], low = sp - 320; if (!cb || sp < 320 || !ram(low, 320)) continue;
++        uint8_t kept[320]; hle_read(low, kept, sizeof kept); C.a[1] = low;
++        hle_write(low + 32, m.mac, 6); hle_write(low + 40, m.data, m.size);
++        uint32_t args[3] = { low + 32, m.sent ? m.data[0] : low + 40, m.size }; guest_call(cb, m.sent ? 2 : 3, args);
++        hle_write(low, kept, sizeof kept); C.a[1] = sp;
++    }
++}
+ bool net_hook(uint32_t pc) {
+     if (!enabled) return false;
+     unsigned bit = entry_key(pc);
+@@ -154,19 +199,20 @@ bool net_hook(uint32_t pc) {
          return false; // retain SDK storage/persistence semantics
      case S_TX: {
          uint32_t data = C.a[4], len = C.a[5];
@@ -199,7 +271,7 @@ index 9c60911..05fb436 100644
          return return_value(0);
      }
      case S_IFUPDOWN:
-@@ -181,6 +184,7 @@ bool net_hook(uint32_t pc) {
+@@ -181,6 +227,7 @@ bool net_hook(uint32_t pc) {
          if (a == 0 && n.initialized && !n.updating) return return_value(0);
          return false;
      case S_CONNECT:
@@ -207,7 +279,7 @@ index 9c60911..05fb436 100644
          if (!n.connected) n.start = true;
          return return_value(1);
      case S_DISCONNECT:
-@@ -194,8 +198,9 @@ bool net_hook(uint32_t pc) {
+@@ -194,8 +241,9 @@ bool net_hook(uint32_t pc) {
          n.mode_returns[n.mode_return_count++].sp = C.a[1];
          bit = entry_key(C.a[0]);
          entry_bits[bit / 8] |= (uint8_t)(1u << (bit % 8));
@@ -218,7 +290,34 @@ index 9c60911..05fb436 100644
      case S_IP_GET:
          if (a != 0) return false;
          if (!ram(b, 12)) return return_value(0);
-@@ -226,14 +231,14 @@ bool net_hook(uint32_t pc) {
+@@ -221,19 +269,41 @@ bool net_hook(uint32_t pc) {
+         n.dhcp = false;
+         return return_value(1);
+     case S_DHCPC_STATUS: return return_value(n.dhcp ? 1 : 0);
++    // Starting, and the list of whom to send to, are the library's own work. The message itself goes to the other board from here.
++    case S_NOW_INIT: n.now_on = true; return false;
++    case S_NOW_END: n.now_on = false; n.now_sent = n.now_got = 0; n.peer_count = n.now_count = 0; return false;
++    case S_NOW_SENT: n.now_sent = a; return return_value(0);
++    case S_NOW_NO_SENT: n.now_sent = 0; return return_value(0);
++    case S_NOW_GOT: n.now_got = a; return return_value(0);
++    case S_NOW_NO_GOT: n.now_got = 0; return return_value(0);
++    case S_NOW_ADD: case S_NOW_DEL: {
++        if (!ram(a, 6)) return false;
++        uint8_t mac[6]; hle_read(a, mac, 6); unsigned i = 0; while (i < n.peer_count && memcmp(n.peers[i], mac, 6)) i++;
++        if (s == S_NOW_DEL) { if (i < n.peer_count) memmove(n.peers[i], n.peers[i + 1], 6 * (--n.peer_count - i)); }
++        else if (i == n.peer_count && i < 20) memcpy(n.peers[n.peer_count++], mac, 6);
++        return false;
++    }
++    case S_NOW_SEND: {
++        uint32_t size = C.a[4]; uint8_t to[6], d[250];
++        if (!n.now_on || !size || size > sizeof d) return return_value(1);
++        for (unsigned i = 0; i < size; i++) d[i] = mem_ld8(b + i);
++        if (a) { for (unsigned i = 0; i < 6; i++) to[i] = mem_ld8(a + i); now_send(to, d, size); }
++        else for (unsigned i = 0; i < n.peer_count; i++) now_send(n.peers[i], d, size);
++        return return_value(0);
++    }
+     case S_RSSI: return return_value(n.connected ? (uint32_t)-42 : 31);
+     case S_CHANNEL: if (n.connected) return return_value(1); return false;
      default: return false;
      }
  }
@@ -236,7 +335,7 @@ index 9c60911..05fb436 100644
      memcpy(f->data, frame, size);
      return true;
  }
-@@ -254,7 +259,9 @@ void net_service_guest(void) {
+@@ -254,7 +324,9 @@ void net_service_guest(void) {
      uint32_t zero = 0;
      if (symbols[S_MODE_GET] && !n.mode_return_count && (n.mode_check || n.start)) {
          n.mode_check = false;
@@ -247,7 +346,7 @@ index 9c60911..05fb436 100644
      }
      if (n.dhcp_running && !n.dhcp) {
          call(S_DHCP_STOP, 1, &zero);
-@@ -289,6 +296,7 @@ void net_service_guest(void) {
+@@ -289,6 +361,7 @@ void net_service_guest(void) {
                  uint32_t arg = scratch + 16;
                  if (call(S_CONFIG_GET, 1, &arg)) hle_read(arg, n.ssid, 32);
              }
@@ -255,7 +354,7 @@ index 9c60911..05fb436 100644
              bool first = !n.connected;
              n.connected = true;
              if (first) event(0);
-@@ -308,6 +316,7 @@ void net_service_guest(void) {
+@@ -308,6 +381,7 @@ void net_service_guest(void) {
              } else set_ip(n.static_ip, n.static_mask, n.static_gw);
          }
      }
@@ -263,7 +362,7 @@ index 9c60911..05fb436 100644
      // Drain a bounded snapshot. A callback may produce more work; defer it to
      // the next scheduler visit rather than recursively draining forever.
      unsigned releases = n.release_count;
-@@ -317,7 +326,7 @@ void net_service_guest(void) {
+@@ -317,7 +391,7 @@ void net_service_guest(void) {
          call(S_FREE, 1, &ref); n.stats.tx_released++;
      }
      unsigned receives = n.rx_count < 8 ? n.rx_count : 8;
@@ -272,7 +371,7 @@ index 9c60911..05fb436 100644
          frame_t frame = n.rx[n.rx_head];
          n.rx_head = (n.rx_head + 1) % NET_QUEUE_MAX; n.rx_count--;
          hle_wr32(scratch, 0); hle_wr32(scratch + 4, 0);
-@@ -331,7 +340,7 @@ void net_service_guest(void) {
+@@ -331,10 +405,11 @@ void net_service_guest(void) {
              emu_halt("network: invalid guest receive allocation");
          }
          hle_write(data, frame.data, frame.size);
@@ -281,20 +380,26 @@ index 9c60911..05fb436 100644
          call(S_RX_INPUT, 2, input); // ownership transfers, even when packet is dropped
          n.stats.rx_packets++;
      }
-@@ -350,6 +359,7 @@ net_stats_t net_get_stats(void) {
++    now_tell();
+     unsigned events = n.event_count;
+     while (events-- && n.event_count) {
+         hle_write(scratch, n.events[n.event_head], 44);
+@@ -349,7 +424,8 @@ void net_service_guest(void) {
+ net_stats_t net_get_stats(void) {
      net_stats_t s = n.stats;
      s.ip = n.ip; s.mask = n.mask; s.gateway = n.gw;
-     s.tx_pending = n.release_count; s.rx_pending = n.rx_count;
+-    s.tx_pending = n.release_count; s.rx_pending = n.rx_count;
 -    s.connected = n.connected; s.initialized = n.initialized;
++    s.tx_pending = n.release_count; s.rx_pending = n.rx_count + n.now_count;
 +    s.connected = n.connected; s.initialized = n.initialized; s.own = n.own;
      return s;
  }
 +const char *net_name(int i) { return i >= 0 && i < S_COUNT ? names[i] : ""; }
 diff --git a/src/net.h b/src/net.h
-index 96e56de..6450ebf 100644
+index 96e56de..4dfb6e7 100644
 --- a/src/net.h
 +++ b/src/net.h
-@@ -10,7 +10,8 @@
+@@ -10,18 +10,27 @@
  typedef struct {
      // send must copy/consume before returning; never call guest code. False
      // means no ownership was accepted. poll may call net_receive().
@@ -303,8 +408,19 @@ index 96e56de..6450ebf 100644
 +    bool (*send)(void *ctx, const uint8_t *frame, size_t size, bool own);
      void (*poll)(void *ctx);
      void (*reset)(void *ctx, uint64_t generation);
++    // ESP-NOW: a radio frame for another board. True: a board with that address heard it.
++    bool (*air)(void *ctx, const uint8_t *frame, size_t size);
      void *ctx;
-@@ -21,7 +22,7 @@ typedef struct {
+ } net_backend_t;
++// A radio frame from another board, and: is this the address of this board, while it uses ESP-NOW?
++void net_air(const uint8_t *frame, size_t size);
++bool net_hears(const uint8_t *mac);
++// Which board of the circuit this is: 0, 1. Set before it starts. Its address follows from that.
++extern int soc_nth;
++void soc_mac(uint8_t *mac);
+ 
+ typedef struct {
+     uint64_t tx_packets, rx_packets, tx_rejected, rx_dropped;
      uint64_t tx_released, resets;
      uint32_t ip, mask, gateway; // guest/lwIP byte order
      unsigned tx_pending, rx_pending;
@@ -313,7 +429,7 @@ index 96e56de..6450ebf 100644
  } net_stats_t;
  
  // Call clear/bind/enable for a verified, image-specific symbol profile.
-@@ -44,5 +45,7 @@ void net_poll_host(void);
+@@ -44,5 +53,7 @@ void net_poll_host(void);
  // At the SDK scheduler boundary only, outside interrupts and nested calls.
  void net_service_guest(void);
  // Host backend ingress. Generation must identify the boot that accepted I/O.
@@ -323,7 +439,7 @@ index 96e56de..6450ebf 100644
 +// The host's list of networks: is there one of this name? 32 bytes, filled up with zeros.
 +bool net_knows(const uint8_t *ssid);
 diff --git a/src/soc.c b/src/soc.c
-index f4b7edc..29f011b 100644
+index f4b7edc..f40c59a 100644
 --- a/src/soc.c
 +++ b/src/soc.c
 @@ -30,8 +30,10 @@ typedef struct {
@@ -424,7 +540,7 @@ index f4b7edc..29f011b 100644
      if (pin == 1 && !is_gpio) return 1;                         // U0TXD idles high
      if (ext_level[pin] >= 0) return ext_level[pin];
      if (pin == 15) return 0;                                    // boot strap pull-down on modules
-@@ -453,6 +480,34 @@ void soc_flash_command(uint32_t cmd)
+@@ -453,8 +480,38 @@ void soc_flash_command(uint32_t cmd)
      peri[SPI0] = 0;
  }
  
@@ -458,8 +574,12 @@ index f4b7edc..29f011b 100644
 +
  // ---------------------------------------------------------------- DPORT / eFuse / WDEV
  static uint32_t efuse[4];
++int soc_nth;
++void soc_mac(uint8_t *m) { const uint8_t a[6] = { 0x18, 0xfe, 0x34, (uint8_t)(efuse[1] >> 8), (uint8_t)efuse[1], (uint8_t)(efuse[0] >> 24) }; memcpy(m, a, 6); }
  // SDK 2.2.2-dev wDev_EnableTransmit writes these eight queue-control registers.
-@@ -571,6 +626,8 @@ static void peri_write(uint32_t off, uint32_t v)
+ // Bits 31:30 hand a descriptor to the MAC; bits 26:24 select its ACK policy.
+ // This focused model completes only no-ACK frames (beacons/broadcast), with
+@@ -571,6 +628,8 @@ static void peri_write(uint32_t off, uint32_t v)
      peri[off / 4] = v;
      switch (off) {
      case 0x200: soc_flash_command(v); break;                  // SPI0 CMD
@@ -468,3 +588,12 @@ index f4b7edc..29f011b 100644
      case 0x768: gp16_out = v; gpio_eval(); break;
      case 0x774: gp16_en = v; pins_dirty = 1; gpio_eval(); break;
      case 0x790: gp16_conf = v; break;
+@@ -830,7 +889,7 @@ void soc_reset(bool keep_rtc)
+     // family (else "Firmware ONLY supports ESP8266!!!"), bit 12 clear = default OUI 18:FE:34, so the MAC is
+     // 18:FE:34:EE:B0:01 (NIC bytes made up). Chip identity is independent of
+     // capacity: an ESP8266 can have 1 MiB external flash, and ESP8285H16 has 2 MiB.
+-    efuse[0] = 0x01000000u | (E.chip_profile && E.chip_profile->embedded_flash ? 0x10 : 0);
++    efuse[0] = (uint32_t)(1 + 0x11 * soc_nth) << 24 | (E.chip_profile && E.chip_profile->embedded_flash ? 0x10 : 0);
+     efuse[1] = 0x0000EEB0u;
+     efuse[2] = 0x00008000u;
+     efuse[3] = 0;

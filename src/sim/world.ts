@@ -150,6 +150,7 @@ export class World {
     const host: BoardHost = {
       onPin: (p, d, c) => this.onPin(u, p, d, c), readVolts: (p, c) => this.readVolts(u, p, c), onSerial: b => { if (u.bytes.push(b) > 60_000) u.bytes.splice(0, 40_000); this.lookSoon(u) },
       onCannot: (pin, why) => { u.cannot.set(pin, why) }, bus: this.bus(u), onSound: (pins, rate, b) => this.sound(u, pins, rate, b), onNet: mine ? options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))) : undefined,
+      nth: this.units.filter(x => isEsp(x.spec.type)).indexOf(u), onAir: (frame, c) => { let heard = false; for (const x of this.units) if (x !== u && x.awake && x.board?.air) { heard ||= !!x.board.hears?.(frame.subarray(4, 10)); this.put(x, { at: c + u.lag + this.ahead, do: () => x.board!.air!(frame) }) } return heard },
       onMessage: b => u.messages.hear(new TextDecoder().decode(b)), onPhone: mine ? options.phone : undefined, onSocket: mine ? options.socket : undefined, onFull: () => { u.fullAt = this.t; u.over = true },
     }
     const { app } = program, clock = (this.clock + new Date().getTimezoneOffset() * 60_000) / 1000, hear = (line: number) => u.lines?.put(line), { type } = u.spec
@@ -352,7 +353,7 @@ export class World {
 
   private cannots(u: Unit) {
     if (u.answersAlone && this.units.length > 1) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'This board does not hear the other one on I2C.', explain: 'In Banao an ESP board can ask on I2C, but it cannot answer yet. Let the ESP ask with Wire.begin(), and let the other board answer with Wire.begin(8). Real ESP boards can do both.' }, this.t)
-    if (u.sendsAlone && this.t > 1) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'Nobody hears what this board sends.', explain: 'ESP-NOW goes from one board to another, and there is only one board here. Your program runs, but it says that the message arrived even though nobody was there. Try this one with two real boards.' }, this.t)
+    if (u.sendsAlone && this.t > 1 && !this.units.some(x => x !== u && x.board?.air)) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'Nobody hears what this board sends.', explain: 'ESP-NOW goes from one board to another, and there is only one board here. Your program runs, but it says that the message arrived even though nobody was there. Try this one with two real boards.' }, this.t)
     if (this.t - u.noPage < 3) this.troubles.add(u.part, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then open Instruments, Blocked page, and paste the text of the page there.' }, this.t)
     if (u.heap && !u.over && (u.board?.room(u.heap) ?? Infinity) < SPARE) u.fullAt = this.t
     if (this.t - u.fullAt < 5) this.troubles.add(u.part, { kind: 'memory', level: 'warn', ...(u.over ? { symptom: 'The program ran out of memory.', explain: 'The board now does strange things, or starts again and again. Look for a function that calls itself without end, or for a very large list. A real board does the same.' }

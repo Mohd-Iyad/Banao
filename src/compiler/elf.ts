@@ -152,7 +152,8 @@ export const CALLS_8266 = ['setup', 'delay', '__pinMode', '__analogRead', 'twi_i
   'br_ssl_engine_recvrec_buf', 'br_ssl_engine_recvrec_ack', 'br_ssl_engine_recvapp_buf', 'br_ssl_engine_recvapp_ack', 'malloc', 'realloc', 'system_deep_sleep', 'system_deep_sleep_instant', 'system_deep_sleep_local_2',
   'glue2esp_linkoutput', 'esp2glue_alloc_for_recv', 'esp2glue_ethernet_input', 'esp2glue_pbuf_freed', 'esp2glue_netif_update', 'esp2glue_netif_set_up1down0', 'esp2glue_dhcp_start', 'esp2glue_dhcp_stop', 'glue2esp_ifupdown', 'esp2glue_lwip_init',
   'wifi_station_connect', 'wifi_station_disconnect', 'wifi_station_get_connect_status', 'wifi_get_ip_info', 'wifi_set_ip_info', 'wifi_set_event_handler_cb', 'wifi_station_dhcpc_start', 'wifi_station_dhcpc_stop', 'wifi_station_dhcpc_status',
-  'wifi_station_get_rssi', 'wifi_get_macaddr', 'wifi_station_get_config', 'wifi_station_set_config', 'wifi_station_set_config_current', 'wifi_get_channel', 'wifi_set_opmode', 'wifi_set_opmode_current', 'wifi_get_opmode']
+  'wifi_station_get_rssi', 'wifi_get_macaddr', 'wifi_station_get_config', 'wifi_station_set_config', 'wifi_station_set_config_current', 'wifi_get_channel', 'wifi_set_opmode', 'wifi_set_opmode_current', 'wifi_get_opmode',
+  'esp_now_init', 'esp_now_deinit', 'esp_now_register_send_cb', 'esp_now_unregister_send_cb', 'esp_now_register_recv_cb', 'esp_now_unregister_recv_cb', 'esp_now_send', 'esp_now_add_peer', 'esp_now_del_peer']
 /** For the simulated ESP32 or ESP8266: the lines, and where some functions begin. 0: the program does not have it. */
 export function chipMap(elf: Uint8Array, lineCount: number, names = CALLS): ChipMap {
   const s = readSections(elf), t = s.get('.symtab')!.data, all = s.get('.strtab')!.data, v = new DataView(t.buffer, t.byteOffset, t.byteLength), at = new Map<string, number>(), ble = new Map<string, number>(); let first = 0

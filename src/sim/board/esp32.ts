@@ -29,7 +29,7 @@ const LOST = /stack overflow|Stack canary|Stack smashing/i
 interface Exports extends WebAssembly.Exports {
   memory: WebAssembly.Memory; __indirect_function_table: WebAssembly.Table
   alloc(n: number): number; release(at: number, n: number): void; levels(): number; watch(low: number, high: number): void; stop(): void
-  create(jit: number, seconds: number, cpi: number, round: number): number; delete(c: number): void; load(c: number, kind: number, at: number, n: number): number; load_at(c: number, to: number, at: number, n: number): number
+  create(jit: number, seconds: number, cpi: number, round: number, nth: number): number; air(c: number, at: number, n: number): void; answers(c: number, at: number): number; delete(c: number): void; load(c: number, kind: number, at: number, n: number): number; load_at(c: number, to: number, at: number, n: number): number
   boot(c: number): void; reset(c: number): void; run_until(c: number, cycle: number): number; cycles(c: number): number; pc(c: number, core: number): number
   serial_in(c: number, port: number, at: number, n: number): void; touch(c: number, pin: number, on: number): void; wire(c: number, bus: number): number
   bluetooth(c: number, at: number, n: number): number; ble(c: number, at: number, n: number): number; spp(kind: number, at: number, n: number): void
@@ -78,6 +78,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     ...fastBlocks(() => w),
     host_log(at: number, n: number) { console.warn('ESP32:', words(at, n)) },
     host_reset() { booting = true; radio = false; line = ''; peers.reset(); phone.reset() },
+    host_air(at: number, n: number, c: number) { return +(host.onAir?.(bytes(at, n).slice(), cycle(c)) ?? false) },
     host_ble(at: number, n: number) { phone.hear(words(at, n)) },
     host_spp(kind: number, at: number, n: number) { phone.serial(kind, bytes(at, n)) },
     /** The order is that of CALLS in src/compiler/elf.ts */
@@ -126,7 +127,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
       return 0
     },
     load() {
-      w = new WebAssembly.Instance(files.module, { env }).exports as Exports; chip = w.create(1, clock, CPI, ROUND); booting = true; line = ''
+      w = new WebAssembly.Instance(files.module, { env }).exports as Exports; chip = w.create(1, clock, CPI, ROUND, host.nth ?? 0); booting = true; line = ''
       for (const [kind, b] of [files.rom, files.boot, files.table, app].entries()) if (!give(b, (at, n) => w.load(chip, kind, at, n))) throw new Error(`the simulated ESP32 did not take part ${kind}`)
       give(files.first, (at, n) => w.load_at(chip, 0xe000, at, n))
       for (const [pin, level] of levels) put(pin, level); w.watch(...watched); if (map.ble) give(new Uint8Array(Uint32Array.from(map.ble).buffer), (at, n) => w.bluetooth(chip, at, n / 4)); w.boot(chip)
@@ -136,6 +137,8 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     },
     reset() { w.reset(chip); start() },
     runUntil(c) { w.run_until(chip, Math.ceil(c) * FAST + base); handOver() },
+    hears: address => chip > 0 && give(address, at => w.answers(chip, at)) === 1,
+    air(frame) { if (chip) give(frame, (at, n) => w.air(chip, at, n)) },
     touch(pin, on) { if (chip) w.touch(chip, pin, +on) },
     phone(what) { const said = phone.act(what); if (said) give(said[1], (at, n) => w.spp(said[0], at, n)); handOver() },
     stop() { w?.stop() },

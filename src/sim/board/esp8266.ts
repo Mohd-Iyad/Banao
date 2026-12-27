@@ -23,9 +23,9 @@ const HARMLESS = /romfunc/
 interface Chip extends WebAssembly.Exports {
   memory: WebAssembly.Memory; _initialize(): void; alloc(n: number): number; release(at: number, n: number): void; levels_at(): number; watch(low: number, high: number): void; stop(): void
   create(at: number, n: number): number; places_at(at: number, calls: number, lines: number, ranges: number): void; boot(): void; reset(): void; run_until(tick: number): number; cycles(): number; pc(core: number): number
-  sketch_pc(): number; step_line(on: number): void; is_stepping(): number; line_at(): number; wire(): number; serial_in(port: number, at: number, n: number): void; packet_in(at: number, n: number, own: number): void
+  sketch_pc(): number; step_line(on: number): void; is_stepping(): number; line_at(): number; wire(): number; serial_in(port: number, at: number, n: number): void; packet_in(at: number, n: number, own: number): void; air(at: number, n: number): void; answers(at: number): number; nth(n: number): void
 }
-interface Net extends WebAssembly.Exports { memory: WebAssembly.Memory; alloc(n: number): number; release(at: number, n: number): void; create(seconds: number): number; packet(n: number, at: number, length: number, us: number, own: number): void; poll(n: number, us: number): void; reset(n: number): void }
+interface Net extends WebAssembly.Exports { memory: WebAssembly.Memory; alloc(n: number): number; release(at: number, n: number): void; create(seconds: number, nth: number): number; packet(n: number, at: number, length: number, us: number, own: number): void; poll(n: number, us: number): void; reset(n: number): void }
 
 /** `clock`: seconds since 1970, for programs that ask the internet for the time */
 export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNullable<Program['app']>, host: BoardHost, clock: number, onLine?: (line: number) => void): Esp32 {
@@ -64,6 +64,7 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     host_i2c_write(byte: number) { host.bus?.write(byte); return 1 },
     host_i2c_read: () => host.bus?.read() ?? 255, host_i2c_stop() { host.bus?.end?.() },
     host_packet(at: number, n: number, tick: number, own: number) { const b = bytes(w, at, n).slice(), to = net.alloc(n); bytes(net, to, n).set(b); net.packet(air, to, n, tick / 160, own); net.release(to, n) },
+    host_air(at: number, n: number, tick: number) { return +(host.onAir?.(bytes(w, at, n).slice(), cycle(tick)) ?? false) },
     host_packets(tick: number) { net.poll(air, tick / 160) },
   }
   function put(pin: number, level: number) { const at = w.levels_at(), l = bytes(w, at, PINS + 1); l[pin] = level; l[PINS] = 1 }
@@ -88,8 +89,8 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
       return 0
     },
     load() {
-      net = new WebAssembly.Instance(files.net, { env: tcp }).exports as Net; air = net.create(clock)
-      w = new WebAssembly.Instance(files.chip, { env, wasi_snapshot_preview1: { proc_exit() { throw new Error('the simulated ESP8266 stopped') }, fd_write: () => 0, fd_close: () => 0, fd_seek: () => 0 } }).exports as Chip; w._initialize()
+      net = new WebAssembly.Instance(files.net, { env: tcp }).exports as Net; air = net.create(clock, host.nth ?? 0)
+      w = new WebAssembly.Instance(files.chip, { env, wasi_snapshot_preview1: { proc_exit() { throw new Error('the simulated ESP8266 stopped') }, fd_write: () => 0, fd_close: () => 0, fd_seek: () => 0 } }).exports as Chip; w._initialize(); w.nth(host.nth ?? 0)
       if (!give(app, (at, n) => w.create(at, n))) throw new Error('no room for the simulated ESP8266')
       const starts = lines.filter(([, line]) => line).map(([at]) => at), ranges = lines.filter(([, line], i) => !line !== !(lines[i - 1]?.[1] ?? 0)).map(([at]) => at)
       give(new Uint8Array(Uint32Array.from([...map.calls, ...starts, ...ranges]).buffer), at => w.places_at(at, map.calls.length, starts.length, ranges.length))
@@ -100,6 +101,7 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     stop() { w?.stop() },
     setLevel(id, high) { const pin = ESP8266_GPIO[id]; if (!(pin < PINS)) return; levels.set(pin, +high); if (on) put(pin, +high) },
     serialIn(b) { give(b, (at, n) => w.serial_in(0, at, n)) },
+    hears: address => on && give(address, at => w.answers(at)) === 1, air(frame) { if (on) give(frame, (at, n) => w.air(at, n)) },
     netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith,
     room: () => null, caller: () => 0,
     show(looked, wired) { watched = 0; for (const id of [...looked, ...wired]) { const pin = ESP8266_GPIO[id]; if (pin < PINS) watched |= 1 << pin } if (on) w.watch(watched, 0) },

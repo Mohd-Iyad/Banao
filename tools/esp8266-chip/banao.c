@@ -24,6 +24,8 @@ void HOST(host_i2c_stop)(void);
 // The network (`own`: that of the board itself): packets out, and a chance for packets to come in (`packet_in`)
 void HOST(host_packet)(const uint8_t *data, int len, double tick, int own);
 void HOST(host_packets)(double tick);
+// A radio frame for another board (ESP-NOW). 1: a board with that address heard it.
+int HOST(host_air)(const uint8_t *frame, int len, double tick);
 
 // wasi-libc's jumps need this tag
 __asm__(".tagtype __c_longjmp i32\n.globl __c_longjmp\n__c_longjmp:\n");
@@ -198,7 +200,8 @@ void ctrace_log(uint32_t a, uint32_t b) { (void)a; (void)b; }
 void mtrace_log(int w, uint32_t a, uint32_t v) { (void)w; (void)a; (void)v; }
 
 static bool packet_out(void *x, const uint8_t *d, size_t n, bool own) { (void)x; host_packet(d, (int)n, (double)E.tick, own); return true; }
-static const net_backend_t backend = { packet_out, NULL, NULL, NULL };
+static bool air_out(void *x, const uint8_t *d, size_t n) { (void)x; return host_air(d, (int)n, (double)E.tick); }
+static const net_backend_t backend = { packet_out, NULL, NULL, air_out, NULL };
 bool net_knows(const uint8_t *ssid) { return !memcmp(ssid, "Banao-WiFi\0", 11); }
 /// The answer to a search for networks: a list with one `struct bss_info`
 static void service(void)
@@ -213,6 +216,9 @@ static void service(void)
 }
 /// A program that used up its stack ran over its own notes. The watchdog starts the board again after about 6 seconds.
 void program_lost(void) { if (C.a[1] < 0x3FFFEFD0 && C.a[1] > 0x3FF00000) host_log("memory: stack", 13); if (!lost_at) lost_at = E.tick + 6000000 * US; }
+void SHOW(air)(const uint8_t *d, int n) { net_air(d, (size_t)n); }
+int SHOW(answers)(const uint8_t *mac) { return net_hears(mac); }
+void SHOW(nth)(int n) { soc_nth = n; }
 void SHOW(packet_in)(const uint8_t *d, int n, int own) { net_receive(E.boot_count, d, (size_t)n, own); }
 
 // When the program gets a pause: at the end of a run, and each millisecond

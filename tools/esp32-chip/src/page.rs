@@ -36,8 +36,10 @@ impl NatTransport for Page {
         NAMES.with_borrow_mut(|n| { let id = n.1; n.1 += 1; n.0.push((id, match ip { 0 => Resolve::Failed(3), 1 => Resolve::Addrs(vec![], 60), ip => Resolve::Addrs(vec![ip.to_be_bytes()], 60) })); Some(id) })
     }
     fn resolved(&mut self) -> Option<(u32, Resolve)> { NAMES.with_borrow_mut(|n| n.0.pop()) }
-    fn tcp_accept(&mut self) -> Option<(FlowId, [u8; 4], u16)> { let v = unsafe { host_visit(self.own as u32) }; (v != 0).then_some((v & 0xffff, if self.own { HostFwdSpec::TO_ACCESS_POINT } else { STATION }, (v >> 16) as u16)) }
+    fn tcp_accept(&mut self) -> Option<(FlowId, [u8; 4], u16)> { let v = unsafe { host_visit(self.own as u32) }; (v != 0).then_some((v & 0xffff, if self.own { HostFwdSpec::TO_ACCESS_POINT } else { station() }, (v >> 16) as u16)) }
     fn waits(&self) -> bool { true }
 }
-pub const STATION: [u8; 4] = [192, 168, 1, 50];
+/// Which of the boards in the circuit this is: 0, 1. It gives the last number of its address.
+pub static NTH: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub fn station() -> [u8; 4] { [192, 168, 1, 50 + NTH.load(std::sync::atomic::Ordering::Relaxed)] }
 thread_local! { static NAMES: std::cell::RefCell<(Vec<(u32, Resolve)>, u32)> = const { std::cell::RefCell::new((Vec::new(), 1)) }; }
