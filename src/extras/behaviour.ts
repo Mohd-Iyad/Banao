@@ -132,17 +132,19 @@ function words(lines: string[], i: number, stats: Recording['stats']) {
   }
 }
 
-/** How different this is from the original, in tolerances. Up to 1 is the same. `base` holds the original with different noise. */
-export function difference(base: Recording[], r: Recording): number {
-  let most = 0
+export interface Gap { key: string; by: number; /** More than in the original */ more: boolean }
+/** Everything that differs from the original, in tolerances. Up to 1 is the same. `base` holds the original with different noise. */
+export function gaps(base: Recording[], r: Recording): Gap[] {
+  const out: Gap[] = []
   for (const key of new Set([...base.flatMap(b => Object.keys(b.stats)), ...Object.keys(r.stats)])) {
     const all = base.map(b => b.stats[key]), known = all.filter(x => !!x), mine = r.stats[key], level = key.endsWith(' level')
     if (level && (!known.length || !mine)) continue // it was never on: "ever" and "share" tell that
     const lo = Math.min(...all.map(x => x?.value ?? (level ? Infinity : 0))), hi = Math.max(...all.map(x => x?.value ?? (level ? -Infinity : 0))), v = mine?.value ?? 0
-    most = Math.max(most, Math.max(lo - v, v - hi, 0) / Math.max(mine?.tol ?? 0, ...known.map(x => x.tol)))
+    out.push({ key, more: v > hi, by: Math.max(lo - v, v - hi, 0) / Math.max(mine?.tol ?? 0, ...known.map(x => x.tol)) })
   }
-  return most
+  return out
 }
+export const difference = (base: Recording[], r: Recording) => gaps(base, r).reduce((most, g) => Math.max(most, g.by), 0)
 
 /** Share of the time that two rows disagree, at the best shift in time. Order matters: red, green, yellow is not red, yellow, green. */
 function outOfStep(a: Record<string, boolean[]>, b: Record<string, boolean[]>): number {
@@ -155,7 +157,7 @@ function outOfStep(a: Record<string, boolean[]>, b: Record<string, boolean[]>): 
   }
   return best
 }
-const inStep = (a: Recording, b: Recording) => a.rows.every((r, i) => !b.rows[i] || outOfStep(r, b.rows[i]) < 0.12)
+export const inStep = (a: Recording, b: Recording) => a.rows.every((r, i) => !b.rows[i] || outOfStep(r, b.rows[i]) < 0.12)
 
 export const isSame = (base: Recording[], r: Recording) => !r.danger && difference(base, r) <= 1 && (!base.every(b => inStep(base[0], b)) || inStep(base[0], r))
 export const isPlainlyDifferent = (base: Recording[], r: Recording) => difference(base, r) >= PLAIN_TO_SEE

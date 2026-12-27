@@ -233,7 +233,10 @@ Planning a workshop **is** Banao Pro, not something beside it. Banao Pro is not 
 - A class or a workshop can hold up to 5 circuits of the teacher, beside the lessons of Banao. They stand on the planning page above the lessons, and students get them after the lessons.
 - The teacher picks a project from My projects or a .banao file, gives it a name, and may write a task. A tick decides whether the students make the wires themselves or get the circuit complete.
 - For the student it is a lesson like any other: Build (one task for each wire, with the same pointing), Run, Your task. Six wires at most stand in one Build step. **[Call]**
-- Banao cannot check a task that a teacher wrote. The student clicks "I have done this", which only shows while the circuit runs, and the teacher walks around. The page says so to the teacher. **[Call]**
+- Without more, Banao cannot check a task that a teacher wrote. The student clicks "I have done this", which only shows while the circuit runs, and the teacher walks around. The page says so to the teacher. **[Call]**
+- **Banao checks the task** when the teacher also gives the finished circuit. A hidden copy of the student's circuit has every button and sensor used, and must do the same as the finished one. How it is built does not matter: other pins, other holes and other code are fine. Printed text only counts when the teacher ticks it, or when there is nothing else to see. The student reads what a person would notice ("When you press the push button, the red LED should light up"), never how to repair it. **[Call]**
+- Before the class Banao tries the finished circuit out, and refuses one that has a mistake, does nothing, or does what the starting circuit already does. Circuits with two boards, a program in Python, web pages, messages or typed text cannot be checked yet, and the page says so.
+- The finished circuit travels to the students' browsers with the class, because the check runs there. A programmer could read it. When a check cannot run, the student can click "I have done this" as before. **[Call]**
 - Students work on a copy. When the teacher changes a circuit, a student who is in it finishes the old one undisturbed.
 - The files are checked like every file that is opened. Too large, empty or unknown circuits are refused with the reason.
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { answer, type LivePlan, type World } from '../../server/classes'
 import { memory } from '../../server/memory'
-import { begin, finished, next, pass, say } from '../../src/lessons/engine'
+import { begin, finished, judged, next, pass, say } from '../../src/lessons/engine'
 import { finishedCircuit, wrongWire } from '../../src/lessons/build'
 import { ownLesson, readyForClass } from '../../src/lessons/own'
 import { LESSONS } from '../../src/lessons/data'
@@ -10,7 +10,7 @@ import { buildNets } from '../../src/model/nets'
 import { PARTS } from '../../src/parts'
 import { toFile } from '../../src/save/file'
 import { groupLink, readHash, withOwn } from '../../src/share/link'
-import { chosenOnly, cleanOwn, isOwn, MOST_FILE, MOST_OWN, newOwnId, type OwnCircuit, samePlan } from '../../src/share/own'
+import { chosenOnly, cleanOwn, isOwn, MOST_FILE, MOST_OWN, newOwnId, type OwnCircuit, samePlan, signOf } from '../../src/share/own'
 
 const circuit = finishedCircuit(LESSONS.find(l => l.id === 'first-light')!), ready = readyForClass(toFile(circuit)); if (!ready.ok) throw Error(ready.why)
 const own = (more: Partial<OwnCircuit> = {}): OwnCircuit => ({ id: 'own-abc123', title: 'Traffic light', say: 'Make it blink faster.', build: true, shows: ready.shows, file: ready.file, ...more })
@@ -35,6 +35,19 @@ describe('what a teacher sends', () => {
     await expect(withOwn(r.plan, r.own!.slice(0, 40))).rejects.toThrow(); await expect(withOwn(r.plan)).rejects.toThrow()
     expect(chosenOnly(p).own).toHaveLength(1); expect(chosenOnly({ ...p, ids: ['first-light'] }).own).toBeUndefined()
   })
+})
+
+describe('a task that Banao checks', () => {
+  const checked = own({ check: { v: signOf(ready.file) }, answer: ready.file })
+  it('keeps its answer, and only a clean one', () => {
+    expect(cleanOwn([checked], ['own-abc123'])).toEqual([checked]); expect(cleanOwn([{ ...checked, check: { v: '<b>', text: 1 } }], ['own-abc123'])).toEqual([own()]); expect(cleanOwn([{ ...checked, say: '' }], ['own-abc123'])[0]).not.toHaveProperty('check'); expect(cleanOwn([{ ...own(), answer: 'x' }], ['own-abc123'])).toEqual([own()])
+  })
+  it('does not take the word of the student', () => {
+    const l = ownLesson(checked)!, last = l.steps.length - 1, s = { ...begin(l), step: last, reached: last }; expect(l.steps[last]).toMatchObject({ kind: 'task', goal: { project: { format: 'banao' } } })
+    expect(say(l, s)).toBe(s); expect(judged(l, s, { ok: false, message: 'No' })).toMatchObject({ ok: false, no: 'No' }); expect(judged(l, s, { ok: true }).ok).toBe(true)
+    expect(say(l, judged(l, s, { ok: false, message: 'No', unsure: true })).ok).toBe(true)
+  })
+  it('without its answer the student says it, as before', () => { const l = ownLesson({ ...checked, answer: undefined })!; expect(l.steps.at(-1)).toEqual({ kind: 'task', say: 'Make it blink faster.' }) })
 })
 
 describe('the lesson made from a circuit', () => {
@@ -72,6 +85,13 @@ describe('in a class', () => {
     expect((await ask({ do: 'claim', id, me, name: 'Asha' })).body.error).toBe('notyet'); await ask({ do: 'beat', id, me, name: 'Asha', v: 2, done: plan.ids }); const cert = (await ask({ do: 'claim', id, me, name: 'Asha' })).body.cert
     expect((await ask({ do: 'show', code: cert })).body).toMatchObject({ ids: plan.ids, own: [{ id: 'own-abc123', title: 'Traffic light', shows: ready.shows }] })
     await ask({ do: 'end', token, id }); now += 59 * 86_400_000; expect(files((await ask({ do: 'look', id })).body)).toEqual([ready.file]); now += 2 * 86_400_000; expect((await ask({ do: 'look', id })).status).toBe(404)
+  })
+  it('the finished circuit goes to the students only, and stays when the plan changes', async () => {
+    const c = own({ check: { v: 'abc' }, answer: ready.file }), full = { ...plan, own: [c] }, of = (b: Record<string, unknown>) => (b.plan as LivePlan).own?.map(x => [!!x.answer, x.check?.v])
+    const token = (await ask({ do: 'enter', code: 'p' })).body.token, made = await ask({ do: 'create', token, plan: full }), id = made.body.id; expect(of(made.body)).toEqual([[false, 'abc']])
+    const me = (await ask({ do: 'join', id, name: 'Asha', v: 0 })).body.me; expect(of((await ask({ do: 'look', id })).body)).toEqual([[true, 'abc']])
+    await ask({ do: 'change', token, id, plan: { ...made.body.plan as LivePlan, title: 'New' } }); expect(of((await ask({ do: 'beat', id, me, name: 'Asha', v: 1 })).body)).toEqual([[true, 'abc']])
+    expect((await ask({ do: 'create', token, plan: { ...plan, own: [{ ...c, answer: undefined }] } })).body.error).toBe('circuit')
   })
   it('says so when a circuit did not arrive, and forgets one that was taken away', async () => {
     const token = (await ask({ do: 'enter', code: 'p' })).body.token; expect((await ask({ do: 'create', token, plan: { ...plan, own: [own({ file: undefined })] } })).body.error).toBe('circuit')

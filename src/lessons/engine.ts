@@ -16,10 +16,12 @@ export interface LessonState {
   part: number
   edit: number
   hints: number
+  /** Banao could not check the teacher's task, so the student says when it is done */
+  unsure?: boolean
   /** The last step is over */
   ended: boolean
 }
-const fresh = { ok: false, no: null, picked: null, part: 0, edit: 0, hints: 0 }
+const fresh = { unsure: false, ok: false, no: null, picked: null, part: 0, edit: 0, hints: 0 }
 
 export const STEP_NAMES: Record<Step['kind'], string> = { predict: 'Predict', build: 'Build', run: 'Run', measure: 'Measure', read: 'Read the code', fix: 'Fix', change: 'Change the code', challenge: 'Challenge', task: 'Your task' }
 export const NEXT_NAMES: Record<Step['kind'], string> = { predict: 'make a guess', build: 'build it', run: 'run it', measure: 'measure it', read: 'read the code', fix: 'find the fault', change: 'change the code', challenge: 'challenge', task: 'your task' }
@@ -47,12 +49,13 @@ export function pick(l: Lesson, s: LessonState, choice: number): LessonState {
   const t = { ...s, picked: choice }; return choice === st.quiz.answer ? pass(l, t) : t
 }
 /** The student says that the teacher's task is done */
-export const say = (l: Lesson, s: LessonState): LessonState => l.steps[s.step].kind === 'task' && !s.ok ? pass(l, s) : s
+export const say = (l: Lesson, s: LessonState): LessonState => { const st = l.steps[s.step]; return st.kind === 'task' && (!st.goal || s.unsure) && !s.ok ? pass(l, s) : s }
 export function morePart(l: Lesson, s: LessonState, by: number): LessonState {
   const st = l.steps[s.step]; return st.kind === 'read' ? { ...s, picked: null, part: Math.max(0, Math.min(st.parts.length, s.part + by)) } : s
 }
 export const hint = (s: LessonState): LessonState => ({ ...s, hints: Math.min(3, s.hints + 1) })
-export const judged = (l: Lesson, s: LessonState, r: { ok: true } | { ok: false; message: string }): LessonState => r.ok ? pass(l, s) : s.ok ? s : { ...s, no: r.message }
+export type Judged = { ok: true } | { ok: false; message: string; unsure?: true }
+export const judged = (l: Lesson, s: LessonState, r: Judged): LessonState => r.ok ? pass(l, s) : s.ok ? s : { ...s, no: r.message, unsure: !!r.unsure }
 
 export const tasksDone = (st: Step, c: ExpectContext): boolean[] => st.kind === 'build' ? st.tasks.map(t => test(t.need, c)) : []
 

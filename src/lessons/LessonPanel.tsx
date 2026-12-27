@@ -134,7 +134,8 @@ function Now({ l, s }: { l: Lesson; s: LessonState }) {
   }
   if (st.kind === 'read') return <Read st={st} s={s} l={l} />
   if (st.kind === 'change') return <Change st={st} s={s} l={l} />
-  if (st.kind === 'task') return <><Text>{st.say.replace(/\n+/g, '\n\n')}</Text>{s.ok ? <><Pass>Well done.</Pass><End l={l} /></>
+  if (st.kind === 'task') return <><Text>{st.say.replace(/\n+/g, '\n\n')}</Text>{s.ok ? <><Pass>{st.goal && !s.unsure ? 'Well done. Your circuit does what your teacher asked for.' : 'Well done.'}</Pass><End l={l} /></>
+    : st.goal && !s.unsure ? <><p class="quiet">Click <b>Run</b> when you are ready. Banao tries your circuit out and tells you if it is right.</p><Verdict s={s} /></>
     : running ? <><p class="quiet">Finished? Then tell your teacher about it.</p><div class="choices"><button type="button" class="btn main" onClick={C.finishTask}>I have done this</button></div></>
       : <p class="quiet">When you are ready, click <b>Run</b> to see your work. After that you can say that you have done it.</p>}</>
   if (s.ok) return <><Pass>{st.pass}</Pass>{s.step < l.steps.length - 1 ? <Next>{nextName(l, s)}</Next> : <End l={l} />}</>

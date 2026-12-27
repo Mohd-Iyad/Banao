@@ -62,14 +62,14 @@ export async function answer(input: unknown, from: string, w: World): Promise<Re
   const whole = async (id: string, p: LivePlan): Promise<LivePlan> => {
     if (!p.own) return p
     const [t] = await w.db([['GET', filesKey(id)]]), files = typeof t === 'string' ? JSON.parse(t) as Record<string, string> : {}
-    return { ...p, own: p.own.map(c => ({ ...c, file: files[c.id] })) }
+    return { ...p, own: p.own.map(c => ({ ...c, file: files[c.id], ...(c.check && files[`${c.id}!`] && { answer: files[`${c.id}!`] }) })) }
   }
   /** Takes the files out of a new plan. A circuit that the class had before may come without its file. Null if one is missing. */
   const unpack = async (id: string | null, p: LivePlan): Promise<{ plan: LivePlan; files: Record<string, string> } | null> => {
     if (!p.own) return { plan: p, files: {} }
-    const [t] = id && p.own.some(c => !c.file) ? await w.db([['GET', filesKey(id)]]) : [], old = typeof t === 'string' ? JSON.parse(t) as Record<string, string> : {}, files: Record<string, string> = {}
-    for (const c of p.own) { const f = c.file ?? old[c.id]; if (!f) return null; files[c.id] = f }
-    return { plan: { ...p, own: p.own.map(({ file: _, ...c }) => c) }, files }
+    const [t] = id && p.own.some(c => !c.file || c.check && !c.answer) ? await w.db([['GET', filesKey(id)]]) : [], old = typeof t === 'string' ? JSON.parse(t) as Record<string, string> : {}, files: Record<string, string> = {}
+    for (const c of p.own) { const f = c.file ?? old[c.id]; if (!f) return null; files[c.id] = f; if (c.check) { const a = c.answer ?? old[`${c.id}!`]; if (!a) return null; files[`${c.id}!`] = a } }
+    return { plan: { ...p, own: p.own.map(({ file: _, answer: __, ...c }) => c) }, files }
   }
   const keep = (id: string, k: Klass, files: Record<string, string>): Command => Object.keys(files).length ? ['SET', filesKey(id), JSON.stringify(files), 'EX', seconds(k) + KEEP_DAYS * 86_400] : ['DEL', filesKey(id)]
   const after = (id: string, k: Klass): Command => ['SET', `after:${id}`, JSON.stringify(k.plan), 'EX', seconds(k) + KEEP_DAYS * 86_400]

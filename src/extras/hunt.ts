@@ -11,10 +11,10 @@ import { librariesOf, usedBy } from '../libraries/library'
 import type { Project } from '../model/types'
 import { boardOf } from '../parts/boards'
 import { saveNow } from '../save/store'
-import type { Controls, Recording } from './behaviour'
-import { GOAL, hide, type Original, repaired, type Tools } from './hideFault'
+import type { Controls } from './behaviour'
+import { GOAL, hide, type Original, repaired } from './hideFault'
 import type { Level, Mistake } from './mistakes'
-import type { Answer, Ask } from './worker'
+import { recorder } from './recorder'
 
 export interface Hunt {
   own: Project; controls: Controls; original: Original; mistake: Mistake; level: Level
@@ -26,22 +26,10 @@ export interface Hunt {
 export const hunt = signal<Hunt | null>(null)
 export const hiding = signal(false)
 
-const KEY = 'banao.hunt'
-let ticket = 0, asked = 0, worker: Worker | null = null
+const KEY = 'banao.hunt', { record, stop: stopWorker } = recorder()
+let ticket = 0
 /** The circuit as it was tried last, and the last project seen on the workbench */
 let tried: Project | null = null, last: Project | null = null
-const waiting = new Map<number, (a: Answer) => void>()
-
-function stopWorker() { worker?.terminate(); worker = null; for (const [id, f] of waiting) f({ id, failed: true }); waiting.clear() }
-const record: Tools['record'] = (project, program, phases, seed) => new Promise<Recording>((done, fail) => {
-  if (!worker) {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = (e: MessageEvent<Answer>) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data) }
-    worker.onerror = stopWorker
-  }
-  const id = ++asked; waiting.set(id, a => 'recording' in a ? done(a.recording) : fail(new Error('The hidden copy stopped')))
-  worker.postMessage({ id, project, program, phases, seed } satisfies Ask)
-})
 
 const change = (h: Partial<Hunt>) => { if (hunt.peek()) hunt.value = { ...hunt.peek()!, ...h } }
 const show = (p: Project, c: Controls) => { last = tried = p; goBench(p); controls.value = c }
