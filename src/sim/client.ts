@@ -40,7 +40,9 @@ const pages = () => tell({ do: 'pasted', pages: Object.fromEntries(Object.entrie
 const same = (a: Fault[], b: Fault[]) => a.length === b.length && a.every((f, i) => f.id === b[i].id && f.explain === b[i].explain && f.level === b[i].level)
 const show = (f: Frame) => batch(() => {
   store.frame.value = f
-  if (f.serial) store.serialText.value = (store.serialText.peek() + f.serial).slice(-SERIAL_MAX)
+  const add = (old: string, more: string) => (old + more).slice(-SERIAL_MAX), here = store.board.peek()
+  for (const [id, { serial }] of Object.entries(f.boards ?? {})) if (serial && id !== here) store.otherText[id] = add(store.otherText[id] ?? '', serial)
+  const mine = (f.boards?.[here ?? ''] ?? f).serial; if (mine) store.serialText.value = add(store.serialText.peek(), mine)
   if (!same(store.faults.peek(), f.faults)) store.faults.value = f.faults
 })
 
@@ -64,10 +66,10 @@ function checkAlone<T>(job: Job): Promise<T> {
 }
 
 export const sim: SimApi = {
-  run(project, program, chip) {
-    run++; lines.clear(); batch(() => { store.frame.value = null; store.serialText.value = ''; store.talks.value = []; store.phone.value = null; store.faults.value = []; store.run.value = 'running' })
+  run(project, program, chip, others) {
+    run++; lines.clear(); batch(() => { store.frame.value = null; store.forgetText(); store.talks.value = []; store.phone.value = null; store.faults.value = []; store.run.value = 'running' })
     pages()
-    tell({ do: 'run', id: run, project, program, chip, controls: store.controls.peek(), speed, scope, logic, probe, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
+    tell({ do: 'run', id: run, project, program, chip, others, look: store.board.peek(), controls: store.controls.peek(), speed, scope, logic, probe, meter, hidden: document.hidden, seed: 1 + Math.floor(Math.random() * 1e6), table: store.table.peek() })
   },
   // The page stops at once. Frames still on their way are not shown, and the last picture stays, with any damage.
   stop() { tell({ do: 'stop' }); run++; store.run.value = 'stopped' },
@@ -79,7 +81,7 @@ export const sim: SimApi = {
     if (store.controls.peek()[name] !== value) store.controls.value = { ...store.controls.peek(), [name]: value }
     tell({ do: 'control', part, control, value })
   },
-  serial(text) { tell({ do: 'serial', text }) },
+  serial(text) { tell({ do: 'serial', text, board: store.board.peek() }) },
   message(topic, text, by = 'you') { heard({ do: 'send', topic, text }, by); tell({ do: 'message', topic, text }) },
   phone(what) { tell({ do: 'phone', what }) },
   paste(url, text) { store.shutPages.value = { ...store.shutPages.peek(), [url]: text }; pages() },
@@ -112,6 +114,7 @@ export const sim: SimApi = {
 /** After a change to the circuit, faults that were fixed go away. New ones only appear when the circuit runs. */
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => tell({ do: 'hidden', hidden: document.hidden }))
+  effect(() => { const board = store.board.value; if (board) tell({ do: 'look', board }) })
   let shown: Project | null = null
   effect(() => {
     const p = store.project.value, old = shown; shown = p

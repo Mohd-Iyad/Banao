@@ -31,10 +31,11 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     try {
       const id = m.id; if (m.table !== table) { keep.clear(); table = m.table }
       const mine = world = new World(m.project, m.program, {
-        controls: m.controls, seed: m.seed, keep, chip: m.chip,
+        controls: m.controls, seed: m.seed, keep, chip: m.chip, others: m.others,
         talk: talk => post({ talk, run: id }), phone: phone => post({ phone, run: id }), socket: socket => post({ socket, run: id }),
         net(what, text) { if (what === 2) post({ page: text, run: id }); else { const n = ++asked, still = () => world === mine && n === asked; void fetchPage(text, self.location.protocol === 'https:', still, pages).then(r => { if (!still()) return; mine.page(r.code, r.body); if (r.shut) post({ shut: r.shut, run: id }) }) } },
       })
+      if (m.look) world.lookAt(m.look)
       if (m.meter) world.ammeter(m.meter); if (m.scope) world.watchWith(m.scope); if (m.logic) world.recordWith(m.logic); if (m.probe) world.probeAt(m.probe)
       pace = createPace(world, !!m.program, m.speed, frame => post({ frame, run: id })); if (m.hidden) pace.hidden(true)
     } catch (e) { pace = world = null; post({ failed: String(e), run }) }
@@ -52,7 +53,8 @@ onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
     case 'phone': world.phone(m.what); break
     case 'socket': world.socket(m.what, m.id, m.text, m.port); break
     case 'visit': world.visit(m.text, m.type); break
-    case 'serial': world.serial(m.text); break
+    case 'serial': world.serial(m.text, m.board); break
+    case 'look': world.lookAt(m.board); return
     case 'replace': world.replacePart(m.part); break
     case 'scope': world.watchWith(m.scope); break
     case 'logic': world.recordWith(m.logic); break

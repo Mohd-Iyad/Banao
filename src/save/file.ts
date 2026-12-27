@@ -2,6 +2,7 @@
 import type { Defs } from '../model/geometry'
 import { type CodeFile, emptyProject, LIMITS, type Part, type Project, type PropValue, type Pt, type Ref, type Rot, splitRef, type Wire, type WireColor } from '../model/types'
 import { PARTS } from '../parts'
+import { isBoard } from '../parts/boards'
 
 export type FileResult =
   /** `notes`: what was left out or changed, in plain words. `unknownParts`: types this Banao does not have. */
@@ -38,7 +39,7 @@ export function toFile(p: Project): string {
     format: 'banao', formatVersion: VERSION, meta: ordered(p.meta, ['title', 'author', 'notes', 'goal']),
     parts: p.parts.map(part => ordered({ ...part, leads: part.leads && ordered(part.leads, []), props: part.props && ordered(part.props, []) }, ['id', 'type', 'at', 'rot', 'leads', 'props'])),
     wires: p.wires.map(w => ordered(w, ['id', 'from', 'to', 'color', 'bends'])),
-    code: p.code.map(c => ordered(c, ['name', 'text'])), view: ordered(p.view, ['mode', 'center', 'zoom']), ...(p.blocks && { blocks: p.blocks }),
+    code: p.code.map(c => ordered(c, ['name', 'board', 'text'])), view: ordered(p.view, ['mode', 'center', 'zoom']), ...(p.blocks && { blocks: p.blocks }),
   }, '', true) + '\n'
 }
 
@@ -188,14 +189,16 @@ class Reader {
     return { id, from, to, color: COLORS.includes(color as string) ? color as WireColor : 'black', bends: bends.map(([x, y]: Pt) => [x, y]) }
   }
 
-  code(raw: unknown, i: number, names: Set<string>): CodeFile {
+  code(raw: unknown, i: number, names: Set<string>, boards: Set<string>): CodeFile {
     const called = `Code file ${i + 1}`
     if (!isObject(raw) || typeof raw.name !== 'string' || typeof raw.text !== 'string') return refuse(`${called} needs a name and some text.`)
     const name = raw.name.replace(/[^\p{L}\p{M}\p{N}_ .-]/gu, '_').replace(/^[. ]+/, '').slice(0, 60) || `code-${i + 1}.ino`
     if (name !== raw.name) this.note(`${called} had a name that cannot be used, so it is called ${name} now.`)
     if (names.has(name)) refuse(`${called} has the same name as another one, ${name}.`)
     names.add(name)
-    return { name, text: this.text(raw.text, 'code', LIMITS.bytes) }
+    const text = this.text(raw.text, 'code', LIMITS.bytes), board = raw.board
+    if (typeof board !== 'string' || !boards.delete(board)) return { name, text }
+    return { name, text, board }
   }
 
   list(v: unknown, what: string, most: number): Raw[] {
@@ -209,9 +212,9 @@ class Reader {
     const used = new Set<string>(), names = new Set<string>()
     const title = meta.title === undefined ? fresh.meta.title : this.text(meta.title, 'title', MAX.title, true)
     const parts = this.list(raw.parts, 'parts', LIMITS.parts).map((p, i) => this.part(p, i, used)); this.plug(parts)
-    const byId = new Map(parts.map(p => [p.id, p]))
+    const byId = new Map(parts.map(p => [p.id, p])), boards = new Set(parts.filter(p => isBoard(p.type)).map(p => p.id))
     const wires = this.list(raw.wires ?? [], 'wires', LIMITS.wires).map((w, i) => this.wire(w, i, used, byId)).filter(w => w !== null)
-    const code = raw.code === undefined ? fresh.code : this.list(raw.code, 'code files', LIMITS.files).map((c, i) => this.code(c, i, names))
+    const code = raw.code === undefined ? fresh.code : this.list(raw.code, 'code files', LIMITS.files).map((c, i) => this.code(c, i, names, boards))
     return {
       format: 'banao', formatVersion: VERSION,
       meta: { title, author: this.text(meta.author, 'author', MAX.title, true), notes: this.text(meta.notes, 'notes', MAX.text), ...(meta.goal !== undefined && { goal: this.text(meta.goal, 'goal', MAX.text) }) },

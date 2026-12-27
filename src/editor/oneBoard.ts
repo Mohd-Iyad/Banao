@@ -1,4 +1,4 @@
-// A circuit has one board, because one program runs. With a second one on the table the student says which one stays.
+// On the workbench a circuit may have two boards, each with its own program, and one of them may have Wi-Fi. When there are too many the student says which one stays.
 import { isAvr } from '../compiler/boards'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
 import { PARTS } from '../parts'
@@ -7,6 +7,9 @@ import { addLoose, findRoom, moveParts, onlyOne, remove, taken } from './ops'
 import { boxOf } from './shape'
 
 export const boardsOf = (p: Project): Part[] => p.parts.filter(x => isBoard(x.type))
+const MOST = 2
+/** Can these kinds of board be in one circuit? */
+export const together = (types: string[], bench: boolean) => types.length < 2 || bench && types.length <= MOST && types.filter(t => !isAvr(t)).length < 2
 
 /** Keeps this board and takes the others away. Their wires go to the same pins of this one, where both boards are of the same family. */
 export function keepBoard(p: Project, id: string): { project: Project; /** Wires that had no place any more */ lost: number } {

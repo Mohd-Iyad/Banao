@@ -8,6 +8,8 @@ export const isBoard = (type: string | undefined): type is BoardType => !!type &
 export const isBread = (type: string | undefined): boolean => type === 'breadboard' || type === 'breadboard63'
 /** Only the first board runs the code */
 export const boardOf = (p: Project): Part | undefined => p.parts.find(x => isBoard(x.type))
+/** The kind of this board, or of the first one */
+export const typeOf = (p: Project, id?: string): BoardType => (p.parts.find(x => x.id === id && isBoard(x.type))?.type ?? boardType(p)) as BoardType
 export const boardType = (p: Project): BoardType => (boardOf(p)?.type ?? 'uno') as BoardType
 /** Pins that the code can use */
 export const codePin = (type: string | undefined, pin: string) => isBoard(type) && SPECS[type].pins.includes(pin)

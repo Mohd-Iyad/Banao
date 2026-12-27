@@ -6,6 +6,11 @@
 /* Code or blocks: only on the workbench */
 .code-panel.switched { --code-head: 48px }
 .code-bar:has(> .code-switch) { height: 48px }
+.code-boards { display: flex; height: 40px; border-bottom: 1px solid var(--edge); background: var(--sunken); min-width: 0 }
+.code-boards button { flex: 1 1 0; min-width: 0; padding: 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; font: 600 15px/1.2 var(--ui); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer }
+.code-boards button:hover { color: var(--ink) }
+.code-boards button[aria-pressed=true] { background: var(--panel); color: var(--ink); border-bottom-color: var(--action) }
+.code-boards button:focus-visible { outline-offset: -2px; box-shadow: none }
 .code-switch { margin-right: auto }
 .code-switch button { min-width: 84px }
 .code-ask { position: absolute; z-index: 8; inset: 48px 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 2px solid var(--action); background: var(--panel); box-shadow: 0 8px 18px rgb(20 26 44 / .18) }

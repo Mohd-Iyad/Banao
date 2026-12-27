@@ -1,4 +1,6 @@
 // Everything a person needs to build the circuit on a real table, worked out from the project itself
+import { boardIds, codeOf } from '../model/code'
+import { partName } from '../editor/words'
 import { isAvr } from '../compiler/boards'
 import { buildNets } from '../model/nets'
 import { type Part, type Project, type Ref, splitRef } from '../model/types'
@@ -15,7 +17,7 @@ export interface Joint { n: number; id: string; from: Ref; to: Ref; text: string
 export interface RealBuild {
   title: string; needs: Need[]; places: Placed[]
   joints: { title: string; note: string; list: Joint[] }[]
-  warnings: string[]; code: string | null; upload: string[]; trouble: [see: string, check: string][]
+  warnings: string[]; code: string | null; upload: string[]; /** The boards after the first one */ more: { id: string; name: string; type: string; code: string; upload: string[] }[]; trouble: [see: string, check: string][]
 }
 
 /** These come with wires of their own */
@@ -395,5 +397,5 @@ function trouble(p: Project): RealBuild['trouble'] {
 
 export function realBuild(p: Project): RealBuild {
   const board = boardOf(p), code = board ? p.code[0]?.text ?? '' : null
-  return { title: p.meta.title.trim() || 'Untitled project', needs: needs(p), places: places(p), joints: joints(p), warnings: warnings(p), code, upload: code === null ? [] : upload(code, board!.type), trouble: trouble(p) }
+  return { title: p.meta.title.trim() || 'Untitled project', needs: needs(p), places: places(p), joints: joints(p), warnings: warnings(p), code, upload: code === null ? [] : upload(code, board!.type), more: boardIds(p).slice(1).map(id => { const own = codeOf(p, id), kind = p.parts.find(x => x.id === id)!.type; return { id, name: partName(p, PARTS, id), type: kind, code: own, upload: upload(own, kind) } }), trouble: trouble(p) }
 }

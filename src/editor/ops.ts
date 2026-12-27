@@ -1,4 +1,5 @@
 // Every change the editor can make to a circuit, as plain functions from one project to the next.
+import { tidyCode } from '../model/code'
 import { isBoard } from '../parts/boards'
 import { type Defs, dist, nearestHole, placeOf, refPos, turn } from '../model/geometry'
 import { LIMITS, type Part, type Project, type PropValue, type Pt, type Ref, type Rot, type Wire, type WireColor, partOf, ref, splitRef } from '../model/types'
@@ -228,7 +229,7 @@ export function remove(p: Project, defs: Defs, ids: string[]): Project {
     if (Object.values(x.leads ?? {}).every(left)) return x
     const pl = placeOf(p, defs, x); return loosen(x, [pl.x, pl.y], quarter(pl.deg))
   })
-  return { ...p, parts, wires: p.wires.filter(w => !gone.has(w.id) && left(w.from) && left(w.to)) }
+  return tidyCode({ ...p, parts, wires: p.wires.filter(w => !gone.has(w.id) && left(w.from) && left(w.to)) })
 }
 
 export interface Clip { parts: Part[]; wires: Wire[] }

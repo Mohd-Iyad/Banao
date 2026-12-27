@@ -60,7 +60,7 @@ export function whyNoVolts(a: Ref, b: Ref, name: (t: 'red' | 'black') => string 
   const p = project.value, n = nets.value
   for (const [r, t] of [[a, 'red'], [b, 'black']] as const) {
     const pins = partPins(p, n, r); if (!pins.length) return `${name(t)} is in an empty row. No part or wire end is there.`
-    if (pins.every(q => { const [id, pin] = splitRef(q); return isBoard(p.parts.find(x => x.id === id)?.type) && frame.value?.pins[pin]?.mode === 'input' })) return `${name(t)} is on an input pin, and nothing is joined to that pin.`
+    if (pins.every(q => { const [id, pin] = splitRef(q); return isBoard(p.parts.find(x => x.id === id)?.type) && (frame.value?.boards?.[id] ?? frame.value)?.pins[pin]?.mode === 'input' })) return `${name(t)} is on an input pin, and nothing is joined to that pin.`
   }
   return circuits.value[n.of(a)] === circuits.value[n.of(b)] ? null : 'The two tips are in separate circuits, so there is no voltage between them.'
 }

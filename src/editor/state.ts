@@ -135,9 +135,10 @@ export function commit(next: Project, key?: string) { hand.value = null; edit(()
 export interface PickUp { id?: string; props?: Record<string, PropValue>; /** arrow keys move it */ keys?: boolean; /** the mouse button is down */ held?: boolean }
 /** Puts a new part in the hand. It follows the pointer until it is dropped. */
 /** A board that was picked while another one is on the table: the page asks which one stays */
-export const wanted = signal<string | null>(null)
-export function pickUp(type: string, at: Pt, more: PickUp = {}): boolean {
-  if (isBoard(type) && project.peek().parts.some(x => isBoard(x.type))) { wanted.value = type; return false }
+export const wanted = signal<{ type: string; at: Pt; more: PickUp } | null>(null)
+/** `second`: the student said that both boards stay */
+export function pickUp(type: string, at: Pt, more: PickUp = {}, second = false): boolean {
+  if (!second && isBoard(type) && project.peek().parts.some(x => isBoard(x.type))) { wanted.value = { type, at, more }; return false }
   const made = addLoose(project.peek(), PARTS, type, at, more); if (!made.ok) { tell(made.why); return false }
   selected.value = []; popover.value = null; menu.value = null
   hand.value = { kind: 'carry', base: made.project, ids: [made.id], from: at, by: [0, 0], fresh: true, held: !!more.held, keys: !!more.keys, outside: !more.keys }

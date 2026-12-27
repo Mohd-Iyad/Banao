@@ -1,18 +1,19 @@
 // Run, Stop and Restart. Everything that starts the circuit goes through here.
-import { effect, signal } from '@preact/signals'
-import { type EspBoard, isEsp } from '../compiler/boards'
+import { effect, signal, untracked } from '@preact/signals'
+import { type BoardType, type EspBoard, isEsp } from '../compiler/boards'
 import { compile, preloadCompiler } from '../compiler/client'
 import { forChip, runsOnChip } from '../compiler/realChip'
 import type { AnyChip, CodeProblem, Program } from '../compiler/types'
 import { librariesOf, usedBy } from '../libraries/library'
+import { boardIds, codeOf } from '../model/code'
 import type { Project } from '../model/types'
-import { boardType } from '../parts/boards'
+import { typeOf } from '../parts/boards'
 import { sim } from '../sim/client'
 import type { Speed } from '../sim/protocol'
 import { codeBridge } from './bridge'
 import { chipMb, chipNote, onChip } from './chip'
 import { making, presenter } from './making'
-import { code, compiler, faults, frame, problems, project, redo, run, serialText, speed, undo } from './store'
+import { board, compiler, faults, forgetText, frame, problems, project, redo, run, showBoard, speed, undo } from './store'
 
 /** What is running now, or ran last. `n` goes up with every start. */
 export const started = signal<{ n: number; project: Project; program: Program } | null>(null)
@@ -39,42 +40,50 @@ const ABSENT = /^not in Banao|No such file or directory|^missing library/, PLAIN
 const absent = (all: CodeProblem[]) => all.some(p => ABSENT.test(p.raw) && !p.fix && !p.help.startsWith('Did you mean')) && !all.some(p => p.ours || PLAIN.test(p.raw))
 export const maybeReal = (all: CodeProblem[]) => absent(all) || all.some(p => LIMIT.test(p.raw.replace(/^(fatal )?error: /, ''))) && all.every(p => !p.ours && !p.fix && !p.help.startsWith('Did you mean') && (LIMIT.test(p.raw.replace(/^(fatal )?error: /, '')) || !/^(fatal )?error: (expected|stray|missing|extraneous|unterminated)|^no pin |^not for /.test(p.raw)))
 
+const kinds = (p: Project) => boardIds(p).map(id => `${id} ${typeOf(p, id)}`).join()
 export async function startRun() {
-  const mine = ++ticket, text = code.value, board = boardType(project.value), show = presenter(() => mine === ticket)
+  const mine = ++ticket, p = project.value, was = kinds(p), ids = boardIds(p), made: Made[] = [], show = presenter(() => mine === ticket)
   if (run.value === 'running') sim.stop()
-  run.value = 'compiling'; problems.value = []; faults.value = []; serialText.value = ''; frame.value = null; runNote.value = null; chipNote.value = null
+  run.value = 'compiling'; problems.value = []; faults.value = []; forgetText(); frame.value = null; runNote.value = null; chipNote.value = null
   if (compiler.value.phase === 'failed') preloadCompiler()
+  for (const id of ids.length ? ids : [undefined]) { const m = await build(mine, show, codeOf(p, id), typeOf(p, id), id); if (!m) return; made.push(m) }
+  show.step('start'); await show.shown()
+  if (mine !== ticket) return
+  // The wiring may change meanwhile, but another board needs another program
+  if (kinds(project.value) !== was) return startRun()
+  const [{ program, chip }, ...rest] = made, others = Object.fromEntries(rest.map((m, i) => [ids[i + 1], { program: m.program, chip: m.chip }]))
+  making.value = null; problems.value = made[Math.max(0, ids.indexOf(board.value ?? ''))].warnings
+  started.value = { n: (started.value?.n ?? 0) + 1, project: project.value, program }
+  sim.speed(speed.value); if (rest.length) sim.run(project.value, program, chip, others); else sim.run(project.value, program, chip); run.value = 'running'
+}
+interface Made { program: Program; chip?: AnyChip; warnings: CodeProblem[] }
+/** The program of one board. Null: something is wrong with it, and that is on screen now, or another Run has begun. */
+async function build(mine: number, show: ReturnType<typeof presenter>, text: string, board: BoardType, id?: string): Promise<Made | null> {
   const simulated = isEsp(board) && onChip.value
   // A computer with room builds the real program at the same time as Banao's own compiler looks for mistakes
   if (simulated && ROOMY) void librariesOf(project.value).then(libs => mine === ticket && runsOnChip(text, libs) ? forChip(text, board, undefined, () => mine === ticket, libs) : null).catch(() => {})
   let result: Awaited<ReturnType<typeof compile>> | null = null
   try { result = await compile(text, board, show.step, usedBy(text, await librariesOf(project.value))) } catch { /* said below */ }
   await show.shown()
-  if (mine !== ticket) return
+  if (mine !== ticket) return null
   const onReal = async () => { chipMb.value = 0; show.step('chip'); const r = isEsp(board) ? await onRealChip(text, board, () => mine === ticket) : null; await show.shown(); return r }
   let real: Awaited<ReturnType<typeof onRealChip>> = null
   if (result && !result.ok && simulated && maybeReal(result.problems)) {
-    real = await onReal(); if (mine !== ticket) return
+    real = await onReal(); if (mine !== ticket) return null
     if (real) result = 'app' in real ? { ok: true, program: { bytes: new Uint8Array(), lines: [], flashUsed: real.app.bytes.length, ramUsed: 0 } } : { ok: false, problems: real.problems }
     else chipNote.value = null
   }
   if (!result || !result.ok) {
+    if (id) showBoard(id)
     const ours = result?.problems.find(q => q.ours); run.value = 'stopped'; problems.value = ours ? [] : result?.problems ?? []
     if (problems.value.length) show.wrong(problems.value)
     else runNote.value = compiler.value.phase === 'failed' ? 'The compiler could not be downloaded. Check the internet, then click Run again.' : ours ? `${ours.title} ${ours.help}` : 'The code could not be prepared. Click Run to try again.'
     if (runNote.value) making.value = null
-    return
+    return null
   }
-  if (simulated && !real) { real = await onReal(); if (mine !== ticket) return }
-  if (real && 'problems' in real) { run.value = 'stopped'; problems.value = real.problems; return show.wrong(real.problems) }
-  const program = real ? { ...result.program, app: real.app } : result.program
-  show.step('start'); await show.shown()
-  if (mine !== ticket) return
-  // The wiring may change meanwhile, but another board needs another program
-  if (boardType(project.value) !== board) return startRun()
-  making.value = null; problems.value = result.warnings ?? []
-  started.value = { n: (started.value?.n ?? 0) + 1, project: project.value, program }
-  sim.speed(speed.value); sim.run(project.value, program, real?.chip); run.value = 'running'
+  if (simulated && !real) { real = await onReal(); if (mine !== ticket) return null }
+  if (real && 'problems' in real) { if (id) showBoard(id); run.value = 'stopped'; problems.value = real.problems; show.wrong(real.problems); return null }
+  return { program: real ? { ...result.program, app: real.app } : result.program, chip: real?.chip, warnings: result.warnings ?? [] }
 }
 export function stopRun() {
   ticket++; making.value = null; if (run.value === 'stopped') return
@@ -83,7 +92,7 @@ export function stopRun() {
 }
 export function restart() {
   if (run.value !== 'running') return void startRun()
-  serialText.value = ''; sim.restart()
+  forgetText(); sim.restart()
 }
 export const toggleRun = () => run.value === 'stopped' ? void startRun() : stopRun()
 export const setSpeed = (s: Speed) => { speed.value = s; sim.speed(s) }
@@ -94,6 +103,8 @@ export const stepForward = () => { stopRun(); redo() }
 const CHANGED = 'Code changed: click Run'
 /** Changing the code stops the circuit: what runs is always what is written. The code box takes away only the messages of the changed lines. */
 export function watchCode() {
-  let last = code.peek()
-  return effect(() => { const now = code.value; if (now === last) return; last = now; const told = run.peek() !== 'stopped' || runNote.peek() === CHANGED; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (!codeBridge.peek() && problems.peek().length) problems.value = []; runNote.value = told ? CHANGED : null })
+  // The code of every board: looking at another one is not a change
+  const all = () => { const p = project.value, ids = boardIds(p); return ids.length ? ids.map(id => codeOf(p, id)).join('\0') : codeOf(p) }
+  let last = untracked(all)
+  return effect(() => { const now = all(); if (now === last) return; last = now; const told = run.peek() !== 'stopped' || runNote.peek() === CHANGED; if (run.peek() !== 'stopped') stopRun(); making.value = null; if (!codeBridge.peek() && problems.peek().length) problems.value = []; runNote.value = told ? CHANGED : null })
 }

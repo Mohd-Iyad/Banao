@@ -3,9 +3,10 @@ import type { ComponentType } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { nudge } from '../app/bridge'
 import { making } from '../app/making'
-import { screen } from '../app/store'
+import { board, boards, screen } from '../app/store'
 import { showCode, side, watchSide } from '../blocks/side'
 import './code.css'
+import { BoardTabs } from './BoardTabs'
 import { CodeBox } from './CodeBox'
 import { Divider } from './Divider'
 import { SerialArea, type Volts } from './SerialArea'
@@ -32,14 +33,15 @@ function Blocks({ volts }: { volts?: Volts }) {
 }
 
 export default function CodePanel({ volts, resetTo }: CodePanelProps) {
-  const bench = screen.value === 'bench', blocks = bench && side.value === 'blocks'
+  const bench = screen.value === 'bench', two = bench && boards.value.length > 1, first = board.value === boards.value[0], blocks = bench && first && side.value === 'blocks'
   useEffect(() => bench ? watchSide() : undefined, [bench])
   useEffect(() => { requestAnimationFrame(nudge) }, [blocks])
-  if (blocks) return <div class="code-panel blocks-on"><Blocks volts={volts} /></div>
+  if (blocks) return <div class="code-panel blocks-on">{two && <BoardTabs />}<Blocks volts={volts} /></div>
   const reading = making.value && !making.value.wrong && (making.value.stage === 'check' || making.value.stage === 'build')
-  return <div class={`code-panel${reading ? ' reading' : ''}${bench ? ' switched' : ''}`} style={{ gridTemplateRows: `var(--code-head) minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
-    <CodeBox resetTo={resetTo} head={bench && <Switch />} />
-    <Divider share={share} usual={USUAL} head={bench ? 48 : 40} what="code box" />
+  return <div class={`code-panel${reading ? ' reading' : ''}${bench ? ' switched' : ''}`} style={{ gridTemplateRows: `${two ? '40px ' : ''}var(--code-head) minmax(var(--code-least), ${share.value}fr) 9px minmax(var(--serial-least), ${100 - share.value}fr)` }}>
+    {two && <BoardTabs />}
+    <CodeBox resetTo={resetTo} head={bench && first && <Switch />} />
+    <Divider share={share} usual={USUAL} head={(bench ? 48 : 40) + (two ? 40 : 0)} what="code box" />
     <SerialArea volts={volts} />
     {bench && <Ask />}
   </div>

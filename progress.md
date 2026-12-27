@@ -26,6 +26,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
 - The simulated ESP32 is much lighter while a program waits: for text at the serial port, with `millis()`, with `yield()` or for a pulse. Such programs ran slower than real life on many computers.
+- **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial and SoftwareSerial. Not yet: I2C or SPI between two boards, two ESP boards together, and ESP-NOW between boards.
 
 The last list became version 1.5.3.
 

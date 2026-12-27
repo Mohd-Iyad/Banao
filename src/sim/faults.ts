@@ -210,7 +210,12 @@ export function inspect(p: Project, defs: Defs, nets: Nets = buildNets(p, defs))
     }
   }
   for (const o of supplies) for (const s of supplies) {
-    if (s.x === o.x || isBoard(o.x.type) || (!isBoard(s.x.type) && parts.indexOf(s.x) > parts.indexOf(o.x))) continue
+    const both = isBoard(o.x.type) && isBoard(s.x.type)
+    if (s.x === o.x || isBoard(o.x.type) && !both || ((both || !isBoard(s.x.type)) && parts.indexOf(s.x) > parts.indexOf(o.x))) continue
+    if (both) {
+      if (at(o.x, 'GND.1') !== at(s.x, 'GND.1') && coupled(at(o.x, 'GND.1'), at(s.x, 'GND.1'), legs, at, defs)) add('no-common-ground', 'warn', o.x, 'GND.1', 'The two boards do not understand each other.', 'They have no shared GND, so signals between them mean nothing. Join a GND pin of one board to a GND pin of the other.')
+      continue
+    }
     const mine = at(o.x, '-'), theirs = at(s.x, s.minus)
     if (mine === theirs || !used(o.x, '-') || !used(o.x, '+') || plus.has(mine) || plus.has(theirs)) continue
     if (coupled(mine, theirs, legs, at, defs)) add('no-common-ground', 'warn', o.x, '-', `The ${nameOf(o.x)} and the ${nameOf(s.x)} do not work together.`, `They have no shared GND, so signals between them mean nothing. Connect the - of the ${nameOf(o.x)} to ${isBoard(s.x.type) ? 'GND on the board' : 'the - of the other one'}.`)

@@ -1,7 +1,8 @@
 // Export, open and drop. Opening a file never loses the work on the screen and never runs anything.
 import { signal } from '@preact/signals'
 import { say, tip } from '../app/bridge'
-import { edit, project } from '../app/store'
+import { board, edit, project } from '../app/store'
+import { codeOf } from '../model/code'
 import { putLibrary } from '../libraries/add'
 import { emptyProject, LIMITS } from '../model/types'
 import { fromFile, toFile, TOO_BIG } from './file'
@@ -55,8 +56,9 @@ export async function exportAs(kind: Kind, typed: string, at: Spot, done: () => 
   download(name, bytes, kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); done()
   tell(`Saved as ${name} in your downloads.${drawn ? '' : ' The picture of the circuit could not be drawn, so it is not in the file.'}`, at)
 }
-export function exportSketch(at: Spot, name = exportName(project.value.meta.title, 'ino')) {
-  download(name, project.value.code[0]?.text ?? '', 'text/plain'); tell(`Saved your code as ${name} in your downloads.`, at)
+/** The code of the board on screen, or of this one */
+export function exportSketch(at: Spot, name = exportName(project.value.meta.title, 'ino'), id = board.value) {
+  download(name, codeOf(project.value, id), 'text/plain'); tell(`Saved your code as ${name} in your downloads.`, at)
 }
 
 /** What to tell people about the file that is open now: what was left out, unknown parts, a newer version. Empty when there is nothing to say. */

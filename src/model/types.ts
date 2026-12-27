@@ -19,7 +19,7 @@ export interface Part {
   props?: Record<string, PropValue>
 }
 export interface Wire { id: string; from: Ref; to: Ref; color: WireColor; bends: Pt[] }
-export interface CodeFile { name: string; text: string }
+export interface CodeFile { name: string; text: string; /** The id of the board that it runs on. Left out for the first board. */ board?: string }
 export interface Project {
   format: 'banao'
   formatVersion: 1

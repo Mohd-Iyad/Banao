@@ -2,7 +2,7 @@ import { effect, signal, useSignal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { codeBridge, say } from '../app/bridge'
-import { code, frame, run, shownProblems, speed, undo } from '../app/store'
+import { board, code, frame, run, shownProblems, speed, undo } from '../app/store'
 import { createEditor, replaceCode, type CodeEditor } from './editor'
 import { runningLine } from './runningLine'
 
@@ -15,12 +15,13 @@ export function CodeBox({ resetTo, head }: { resetTo?: string | null; head?: Com
   const speak = (text: string) => { spoken.value = ''; requestAnimationFrame(() => { spoken.value = text }) }
 
   useLayoutEffect(() => {
-    const ed = editor.current = createEditor(host.current!, speak), lines = runningLine(); let last = lines.clear()
+    const ed = editor.current = createEditor(host.current!, speak), lines = runningLine(); let last = lines.clear(), shown = board.peek()
     const stops = [
       effect(() => { void code.value; void shownProblems.value; ed.sync(); ed.problems(shownProblems.value) }),
       effect(() => {
         const f = run.value === 'running' ? frame.value : null, pace = speed.value === 'line' ? 'each' : speed.value < 1 ? 'slow' : 'full'
-        const lit = f ? lines.frame(performance.now(), f.line, f.trail, pace) : lines.clear()
+        const mine = f?.boards?.[board.value ?? ''] ?? f; if (shown !== board.value) { shown = board.value; lines.clear() }
+        const lit = f ? lines.frame(performance.now(), mine!.line, mine!.trail, pace) : lines.clear()
         if (lit !== last) { last = lit; ed.running(lit, pace !== 'full') }
       }),
     ]

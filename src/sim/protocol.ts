@@ -23,6 +23,8 @@ export interface Fault {
 
 export interface PinState { mode: 'input' | 'pullup' | 'pulldown' | 'output'; high: boolean; /** share of time high over the last frame, 0 to 1 */ duty: number }
 
+export type Others = Record<string, { program: Program; chip?: AnyChip }>
+export type BoardFrame = Pick<Frame, 'line' | 'trail' | 'pins' | 'serial'>
 /** Sent about 30 times a second while running */
 export interface Frame {
   /** Simulated seconds since start */
@@ -44,6 +46,8 @@ export interface Frame {
   /** New serial text since the last frame */
   serial: string
   faults: Fault[]
+  /** With more than one board: what belongs to each of them, by its id. `line`, `trail`, `pins` and `serial` above are those of the first one. */
+  boards?: Record<string, BoardFrame>
   scope?: ScopeTrace
   logic?: LogicChunk
   /** Sound for a speaker, since the last frame */
@@ -79,7 +83,8 @@ export interface WebReply { code: number; type: string; to: string | null; body:
 export interface SimApi {
   /** Start from the beginning. Without a program the board just sits there powered. */
   /** `chip`: for a program with an `app` */
-  run(project: Project, program: Program | null, chip?: AnyChip): void
+  /** `others`: the programs of the boards after the first one, by their ids */
+  run(project: Project, program: Program | null, chip?: AnyChip, others?: Others): void
   stop(): void
   /** Press the board's reset button */
   restart(): void
@@ -87,6 +92,7 @@ export interface SimApi {
   /** With speed 'line': go on to the next code line */
   nextLine(): void
   control(part: string, control: string, value: number | boolean): void
+  /** Goes to the board on screen */
   serial(text: string): void
   /** Open a page of an ESP board. Null if it does not answer. */
   /** Sends a message to the board, through the message server. `by`: who sent it. */

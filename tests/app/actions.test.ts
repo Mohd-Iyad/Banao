@@ -3,8 +3,8 @@ import type { Told } from '../../src/compiler/queue'
 import type { ForChip } from '../../src/compiler/realChip'
 import type { ChipFiles, CodeProblem, CompileResult } from '../../src/compiler/types'
 
-let answer: CompileResult, told: Told[] = [], wait: Promise<void> | null = null, asked: string[] = []
-vi.mock('../../src/compiler/client', () => ({ compile: async (_code: string, board: string, onStep: (s: Told) => void) => { asked.push(board); told.forEach(onStep); await wait; return answer }, preloadCompiler: () => {} }))
+let answer: CompileResult, told: Told[] = [], wait: Promise<void> | null = null, asked: string[] = [], wrong = ''
+vi.mock('../../src/compiler/client', () => ({ compile: async (_code: string, board: string, onStep: (s: Told) => void) => { asked.push(board); told.forEach(onStep); await wait; return wrong && _code.includes(wrong) ? { ok: false, problems: [problem()] } : answer }, preloadCompiler: () => {} }))
 let real: ForChip, built: string[] = [], boards: string[] = [], hold: Promise<void> | null = null; const ran: unknown[][] = []
 vi.mock('../../src/compiler/realChip', () => ({ runsOnChip: (code: string) => !code.includes('SdFat.h'), forChip: async (code: string, board: string) => { built.push(code); boards.push(board); await hold; return real } }))
 vi.mock('../../src/sim/client', () => ({ sim: { run: (...a: unknown[]) => { ran.push(a) }, stop: () => {}, speed: () => {}, restart: () => {} } }))
@@ -98,4 +98,21 @@ describe('mistakes that may only be limits of the stand-in chip', () => {
     expect(maybeReal([lib, echo, word])).toBe(true); expect(maybeReal([echo, word])).toBe(false); expect(maybeReal([lib, of("error: stray '@' in program")])).toBe(false); expect(maybeReal([{ ...lib, help: 'Did you mean Wire.h?' }, echo])).toBe(false)
   })
   it('one plain mistake is enough to stop', () => { const l = of("error: 'x' was not declared in this scope"); expect(maybeReal([l, of('error: stray \'@\' in program')])).toBe(false); expect(maybeReal([{ ...l, help: 'Did you mean y?' }])).toBe(false); expect(maybeReal([{ ...l, ours: true }])).toBe(false); expect(maybeReal([])).toBe(false) })
+})
+
+describe('two boards', async () => {
+  const store = await import('../../src/app/store'), { board, code, forgetText, openProject, serialText, showBoard, undo } = store, { circuit } = await import('../sim/kit'), { codeOf } = await import('../../src/model/code')
+  beforeEach(() => { stopRun(); told = []; wait = null; asked = []; wrong = ''; ran.length = 0; answer = { ok: true, program }; openProject({ ...circuit({ a: 'uno', b: 'nano' }, []), code: [{ name: 'sketch.ino', text: 'one' }, { name: 'b.ino', text: 'two', board: 'b' }] }) })
+  it('Run builds the code of each for its own kind of board', async () => {
+    await startRun(); expect(asked).toEqual(['uno', 'nano']); expect(run.value).toBe('running'); expect(Object.keys(ran.at(-1)![3] as object)).toEqual(['b'])
+  })
+  it('a mistake in the second one shows that code, and nothing runs', async () => {
+    wrong = 'two'; await startRun(); expect([run.value, board.value, code.value, problems.value.length]).toEqual(['stopped', 'b', 'two', 1]); expect(ran).toHaveLength(0)
+  })
+  it('looking at another board does not stop the circuit, typing in it does', async () => {
+    const off = watchCode(); await startRun(); showBoard('b'); expect(run.value).toBe('running'); setCode('three'); expect(run.value).toBe('stopped'); off()
+    expect([codeOf(project.value, 'a'), codeOf(project.value, 'b')]).toEqual(['one', 'three'])
+  })
+  it('Undo goes to the board whose code comes back', () => { showBoard('b'); setCode('three'); showBoard('a'); undo(); expect([board.value, code.value]).toEqual(['b', 'two']) })
+  it('keeps the serial text of each', () => { serialText.value = 'from a'; showBoard('b'); expect(serialText.value).toBe(''); serialText.value = 'from b'; showBoard('a'); expect(serialText.value).toBe('from a'); showBoard('b'); expect(serialText.value).toBe('from b'); forgetText(); showBoard('a'); expect(serialText.value).toBe('') })
 })

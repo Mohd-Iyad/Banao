@@ -1,6 +1,7 @@
 // Code or blocks: which of the two the code panel shows. Loaded with the code box, so nothing of Blockly may come in here.
 import { computed, effect, signal, untracked } from '@preact/signals'
-import { code, project, table } from '../app/store'
+import { project, table } from '../app/store'
+import { codeOf } from '../model/code'
 import { type Standing, standing } from './standing'
 
 export const side = signal<'code' | 'blocks'>('code')
@@ -10,7 +11,7 @@ export const asking = signal<Exclude<Standing, 'ready'> | null>(null)
 export const entering = signal<'restore' | 'fresh' | null>(null)
 
 const blocks = computed(() => project.value.blocks)
-const now = computed(() => { const p = { code: [{ name: '', text: code.value }], blocks: blocks.value }; return standing(p) })
+const now = computed(() => { const p = { code: [{ name: '', text: codeOf(project.value) }], blocks: blocks.value }; return standing(p) })
 
 export const showCode = () => { asking.value = null; entering.value = null; side.value = 'code' }
 export function showBlocks() {

@@ -35,7 +35,7 @@ It started from https://learn-arduino-red.vercel.app/ and the request "this but 
 
 - Accounts, marks, or tracking of individual students
 - Wiring in the 3D view
-- Two boards in one circuit, and the camera of the ESP32-CAM
+- More than two boards in one circuit, two ESP boards together, and the camera of the ESP32-CAM
 - Any online storage of projects. Since 0.8.0 there is one small server, only for live classes **[You]**
 - Imported SPICE models, AC analysis, RF (the signal generator and the logic analyser are built)
 - An AI tutor, real-time collaboration, VR/AR
@@ -186,6 +186,15 @@ The footer has the licence on the left, the version in the middle and the develo
 ### One board at a time [You]
 
 One program runs, so a circuit has one board. Picking a second one asks which board to use, before any code is written. The new board takes the place of the old one, and wires move to the same pins where both boards are of the same family. The same question comes for a pasted board or a file with two.
+
+**Two boards on the workbench [waits for the owner's yes].** Built on 27 December 2026, committed only on Salsabeel's computer. If the owner says no, the rule above stays as it is. Lessons keep one board either way.
+
+- Picking a second board asks: keep only the first, add the new one as a second board, or change to it. At most two boards, and at most one of them an ESP.
+- Each board has its own code. Two tabs above the code choose the board; the code, the serial monitor and the marked line all belong to that board. Run starts both, Restart starts both.
+- Blocks belong to the first board only.
+- The boards share one circuit. What one does reaches the other 10 millionths of a second later, always the same, so a run can be repeated.
+- Without a shared GND the pins between them read random values, and a warning says why. Real boards may work by luck then; a student should not learn to count on that.
+- A file keeps the code of the second board with the id of that board. An older Banao opens the file and asks which board stays.
 
 ### Pages with little on them [You]
 

@@ -2,6 +2,7 @@
 import { batch, computed, signal } from '@preact/signals'
 import type { PhoneView } from '../sim/phone'
 import type { CodeProblem, CompilerState } from '../compiler/types'
+import { boardIds, codeOf, withCode } from '../model/code'
 import { buildNets } from '../model/nets'
 import { emptyProject, type Project } from '../model/types'
 import { PARTS } from '../parts'
@@ -15,7 +16,11 @@ export const mode = computed<'workshop' | 'advanced'>(() => screen.value === 'be
 
 export const project = signal<Project>(emptyProject())
 export const nets = computed(() => buildNets(project.value, PARTS))
-export const code = computed(() => project.value.code[0]?.text ?? '')
+const picked = signal<string | null>(null)
+/** The board whose code and serial text are on screen, and the first one. Only the first one can have blocks. */
+export const boards = computed(() => boardIds(project.value))
+export const board = computed(() => boards.value.find(id => id === picked.value) ?? boards.value[0])
+export const code = computed(() => codeOf(project.value, board.value))
 export const view = signal<'2d' | '3d'>('2d')
 /** Ids of selected parts and wires */
 export const selected = signal<string[]>([])
@@ -26,6 +31,9 @@ export const speed = signal<Speed>(1)
 export const frame = signal<Frame | null>(null)
 /** All serial text since Run, newest last, at most 20,000 characters */
 export const serialText = signal('')
+/** The serial text of the boards that are not on screen */
+export const otherText: Record<string, string> = {}
+export const forgetText = () => { for (const id in otherText) delete otherText[id]; serialText.value = '' }
 export const faults = signal<Fault[]>([])
 export const problems = signal<CodeProblem[]>([])
 /** On while someone looks for a hidden fault */
@@ -55,9 +63,16 @@ export function edit(change: (p: Project) => Project, key = '') {
   const now = Date.now(), same = key !== '' && key === lastKey && now - lastTime < 1000; lastKey = key; lastTime = now
   batch(() => { if (!same) past.value = [...past.value.slice(-199), before]; future.value = []; project.value = after })
 }
-export const setCode = (text: string) => edit(p => text === (p.code[0]?.text ?? '') ? p : { ...p, code: [{ name: p.code[0]?.name ?? 'sketch.ino', text }, ...p.code.slice(1)] }, 'code')
-export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); project.value = p; lastKey = '' }) }
-export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); project.value = p; lastKey = '' }) }
+export const setCode = (text: string, key = 'code') => edit(p => withCode(p, text, board.value), key)
+/** Shows the code and the serial text of this board */
+export function showBoard(id: string) {
+  const old = board.peek(); if (id === old || !boards.peek().includes(id)) return
+  batch(() => { if (old) otherText[old] = serialText.peek(); picked.value = id; serialText.value = otherText[id] ?? ''; delete otherText[id]; problems.value = []; lastKey = '' })
+}
+/** An undo in the code of a board that is not on screen shows that board */
+const follow = (was: Project) => { const p = project.peek(), all = boards.peek(), changed = all.filter(id => codeOf(was, id) !== codeOf(p, id)); if (changed.length && !changed.includes(board.peek()!) && was.parts === p.parts) showBoard(changed[0]) }
+export function undo() { const p = past.value.at(-1); if (p) batch(() => { future.value = [project.value, ...future.value]; past.value = past.value.slice(0, -1); const was = project.peek(); project.value = p; lastKey = ''; follow(was) }) }
+export function redo() { const p = future.value[0]; if (p) batch(() => { past.value = [...past.value, project.value]; future.value = future.value.slice(1); const was = project.peek(); project.value = p; lastKey = ''; follow(was) }) }
 /** After this, Undo and Redo cannot bring anything back */
 export function forgetPast() { batch(() => { past.value = []; future.value = []; lastKey = '' }) }
 /** Show another project. Undo history starts again. */
@@ -69,4 +84,4 @@ export const phone = signal<PhoneView | null>(null)
 export const shutPages = signal<Record<string, string | null>>({})
 /** Goes up when another circuit comes on the table */
 export const table = signal(0)
-export function openProject(p: Project) { batch(() => { table.value++; project.value = p; past.value = []; future.value = []; selected.value = []; controls.value = {}; talks.value = []; phone.value = null; shutPages.value = {}; serialText.value = ''; frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }
+export function openProject(p: Project) { batch(() => { table.value++; project.value = p; picked.value = null; past.value = []; future.value = []; selected.value = []; controls.value = {}; talks.value = []; phone.value = null; shutPages.value = {}; forgetText(); frame.value = null; faults.value = []; problems.value = []; view.value = p.view.mode; lastKey = '' }) }

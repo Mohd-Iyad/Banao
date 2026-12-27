@@ -1,13 +1,18 @@
 // The page that an ESP board serves. It runs in a closed frame that cannot reach Banao, and its clicks go to the board.
-import { effect, signal } from '@preact/signals'
+import { computed, effect, signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 import { startRun } from '../app/actions'
-import { code, run, speed } from '../app/store'
+import { project, run, speed } from '../app/store'
 import { sim } from '../sim/client'
 import type { WebReply } from '../sim/protocol'
 import { HOME, OWN_HOME } from '../sim/board/peers'
 import { live, quoted, withFiles } from './live'
 import { ownWifi, servesPages } from './tabs'
+import { codeOf } from '../model/code'
+import { isEsp } from '../compiler/boards'
+
+/** The code of the board with Wi-Fi */
+const code = computed(() => { const p = project.value; return codeOf(p, p.parts.find(x => isEsp(x.type))?.id) })
 
 /** WebSocket and EventSource, for the student's page. A line to another computer is a real one. */
 const LINES = `const where=u=>{const m=/^(?:(?:wss?|https?):)?\\/\\/([^/:?#]*)(?::(\\d*))?(.*)$/i.exec(u);if(!m)return[mine(u),80];return m[1]&&!['${HOME}','${OWN_HOME}','undefined','localhost'].includes(m[1])&&!/\\.local$/.test(m[1])?null:[m[3][0]==='/'?m[3]:'/'+m[3],+m[2]||80]};

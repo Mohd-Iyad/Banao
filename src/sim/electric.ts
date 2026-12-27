@@ -10,6 +10,7 @@ import { createEngine } from './circuit/engine'
 
 type Kind = 'resistor' | 'source' | 'diode' | 'capacitor' | 'inductor' | 'bjt' | 'mosfet' | 'opamp'
 /** Too small a voltage to open a diode */
+const APART = 1e6
 export const PROBE_VOLTS = 0.2, PROBE_OHMS = 1000
 /** Above this a resistor does not count as a connection */
 const NOTHING = 5e6
@@ -62,11 +63,12 @@ export class Circuit {
   constructor(private project: Project, defs: Record<string, PartDef>, readonly nets: Nets, private host: Host, models: Map<string, Model>, private extra?: { probe?: [Ref, Ref]; meter?: [Ref, Ref] | null }) {
     const p = project, types = new Map(p.parts.map(x => [x.id, x.type])), ground = groundRef(p)
     if (ground) this.nodes.set(nets.of(ground), 0)
-    const board = boardOf(p)
-    // The board comes last: it only drives pins that something is connected to
-    const order = [...p.parts.filter(x => !isBoard(x.type)), ...(board ? [board] : [])]
+    // The boards come last: they only drive pins that something is connected to
+    const order = [...p.parts.filter(x => !isBoard(x.type)), ...p.parts.filter(x => isBoard(x.type))]
     const shell = (part: Part) => { const kit = this.kit(part, defs[part.type], types, !!extra?.probe); const model = models.get(part.id)!; this.placed.push({ part, model, kit }); return () => model.build(kit) }
     for (const part of order) if (models.has(part.id)) shell(part)()
+    // A board with a GND of its own: held near 0 V, so weakly that nothing can work through it
+    if (!extra?.probe) for (const x of order) if (isBoard(x.type) && models.has(x.id)) { const n = this.at(ref(x.id, 'GND.1')); if (n) this.engine.resistor(n, 0, APART) }
     if (extra?.meter) { const [a, b] = extra.meter; this.add('resistor', this.engine.resistor(this.at(a), this.at(b), 0.05), this.at(a), this.at(b), 'meter', 'a', 'b', d => this.engine.amps(d)) }
     if (extra?.probe) {
       for (const x of this.paths) if (x.kind === 'source') (x.dev as Source).on = false
@@ -266,12 +268,11 @@ export function groundRef(p: Project): Ref | null {
   const s = p.parts.find(x => x.type === 'battery9v' || x.type === 'supply' || x.type === 'siggen'); return s ? ref(s.id, '-') : null
 }
 
-/** One model for each part that has one. Only the first board runs. */
+/** One model for each part that has one */
 export function makeModels(p: Project, defs: Record<string, PartDef>): Map<string, Model> {
-  const m = new Map<string, Model>(); let board = false
+  const m = new Map<string, Model>()
   for (const part of p.parts) {
-    if (!defs[part.type] || !MODELS[part.type] || (isBoard(part.type) && board)) continue
-    if (isBoard(part.type)) board = true
+    if (!defs[part.type] || !MODELS[part.type]) continue
     m.set(part.id, MODELS[part.type]())
   }
   return m

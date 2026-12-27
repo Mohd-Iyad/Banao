@@ -7,9 +7,9 @@ import { Annotation, EditorState, Prec } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, lineNumbers, type Command } from '@codemirror/view'
 import { batch } from '@preact/signals'
 import { nudge, say } from '../app/bridge'
-import { code, edit, problems, project, redo, shownProblems, undo } from '../app/store'
+import { board, code, problems, project, redo, setCode, shownProblems, undo } from '../app/store'
 import type { CodeProblem } from '../compiler/types'
-import { boardType } from '../parts/boards'
+import { typeOf } from '../parts/boards'
 import { colours } from './colours'
 import { problemBoxes, showProblems } from './problemBoxes'
 import { runningTint, showRunning } from './runningTint'
@@ -21,7 +21,7 @@ import { hasHelp, setHelp, wordHelp } from './wordHelp'
 const fromStore = Annotation.define<boolean>()
 
 /** `key` joins edits into one undo step; without it the edit is a step by itself */
-const write = (text: string, key = '') => edit(p => text === (p.code[0]?.text ?? '') ? p : { ...p, code: [{ name: p.code[0]?.name ?? 'sketch.ino', text }, ...p.code.slice(1)] }, key)
+const write = (text: string, key = '') => setCode(text, key)
 export const replaceCode = (text: string) => write(text)
 const storeText = () => code.value.replace(/\r\n?/g, '\n')
 
@@ -29,7 +29,7 @@ function complete(ctx: CompletionContext) {
   const word = ctx.matchBefore(/[A-Za-z_]\w*(?:\.\w*)?/); if (!word) return null
   const text = ctx.state.doc.toString(), before = text.slice(ctx.state.doc.lineAt(ctx.pos).from, word.from)
   if (/^\s*#include/.test(before) || blank(text, true)[word.from] === ' ') return null
-  const type = naming(before), found = suggest(word.text, ownNames(text), 6, boardType(project.value)).filter(s => !type || (type === 'void' && (s.label === 'setup' || s.label === 'loop')))
+  const type = naming(before), found = suggest(word.text, ownNames(text), 6, typeOf(project.value, board.value)).filter(s => !type || (type === 'void' && (s.label === 'setup' || s.label === 'loop')))
   return found.length ? { from: word.from, options: found.map(s => ({ label: s.label, detail: s.about })), filter: false } : null
 }
 
