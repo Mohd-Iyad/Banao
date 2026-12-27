@@ -33,14 +33,17 @@ function make(c: OwnCircuit): Lesson | null {
   const tasks = wires.map((w): Task => ({ say: `Connect ${named(p, w.from)} to ${named(p, w.to)}.`, need: { joined: [w.from, w.to] }, from: { at: { ref: w.from }, say: 'Click here first' }, to: { at: { ref: w.to }, say: 'Then click here' }, wire: [w.from, w.to] }))
   for (let i = 0; i < tasks.length; i += AT_ONCE) steps.push({ kind: 'build', intro: i ? 'Now the next wires.' : 'The parts are already in their places. You make the wires, one by one.', tasks: tasks.slice(i, i + AT_ONCE) })
   steps.push({ kind: 'run', say: 'Everything is ready. Click **Run** and watch what happens.', then: 'It is running. Watch what happens.', until: { running: true }, point: { at: { el: 'run' }, say: 'Click Run' }, pass: 'It runs. Look closely: what does each part do?' })
-  if (c.say) steps.push({ kind: 'task', say: c.say })
+  const goal = c.check && c.answer ? fromFile(c.answer) : null
+  if (c.say) steps.push({ kind: 'task', say: c.say, ...(goal?.ok && { goal: { project: goal.project, ...(c.check!.text && { text: true as const }) } }) })
   return { id: c.id, kind: 'lesson', n: 99, title: c.title, about: 'A circuit from your teacher', shows: c.shows.filter(t => Object.hasOwn(PARTS, t)), teaches: [], start: { ...p, wires: c.build ? [] : p.wires, meta: { ...p.meta, title: c.title } }, steps }
 }
 const made = new Map<string, Lesson | null>()
 /** The same lesson every time, as long as the circuit does not change */
 export function ownLesson(c: OwnCircuit): Lesson | null {
-  const key = JSON.stringify([c.id, c.title, c.say, !!c.build, c.file?.length ?? 0]); if (!made.has(key)) made.set(key, make(c)); return made.get(key)!
+  const key = JSON.stringify([c.id, c.title, c.say, !!c.build, c.file?.length ?? 0, c.check, !!c.answer]); if (!made.has(key)) made.set(key, make(c)); return made.get(key)!
 }
+/** The code prints something, so the printed text could count in a check */
+export const prints = (p: Project) => /\bSerial\s*\.\s*print/.test(p.code[0]?.text ?? '')
 export type Ready = { ok: true; title: string; file: string; shows: string[]; wires: number; parts: number } | { ok: false; why: string }
 /** Can this file be used in a class? Says why not in plain words. */
 export function readyForClass(text: string): Ready {

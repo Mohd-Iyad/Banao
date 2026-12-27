@@ -56,8 +56,8 @@ export const aim = computed<E.Aim>(() => {
 })
 
 /** Goes up when an answer is tested, or when a test no longer matters */
-let round = 0
-const cancelCheck = () => { round++; if (checking.peek()) sim.cancelCheck(); checking.value = false }
+let round = 0, stopGoal: (() => void) | null = null
+const cancelCheck = () => { round++; if (checking.peek()) { sim.cancelCheck(); stopGoal?.() } checking.value = false }
 
 const set = (s: E.LessonState) => { at.value = s; pointed.value = null }
 /** Prepares the page for the step that starts now */
@@ -118,10 +118,10 @@ export const answer = computed<string | null>(() => { const st = step.value, s =
 
 const checksOf = (st: Step, s: E.LessonState): Check | null => st.kind === 'change' ? st.edits[s.edit].checks : st.kind === 'fix' || st.kind === 'challenge' ? st.checks : null
 async function check() {
-  const st = step.peek(), s = at.peek(), go = started.peek(), checks = st && s && checksOf(st, s); if (!checks || !go) return
+  const st = step.peek(), s = at.peek(), go = started.peek(), goal = st?.kind === 'task' ? st.goal : undefined, checks = st && s && checksOf(st, s); if (!checks && !goal || !go) return
   const mine = ++round; checking.value = true
-  let r: Awaited<ReturnType<typeof sim.check>>
-  try { r = await sim.check(go.project, go.program, checks) } catch { r = { ok: false, message: 'Your answer could not be checked. Click Run to try again.' } }
+  let r: E.Judged
+  try { r = goal ? await (await import('./goalCheck').then(m => { stopGoal = m.stopGoal; return m })).checkGoal(goal, go.project, go.program) : await sim.check(go.project, go.program, checks!) } catch { r = { ok: false, message: 'Your answer could not be checked. Click Run to try again.' } }
   if (mine !== round) return
   checking.value = false
   const now = at.peek(); if (now && step.peek() === st && now.step === s!.step && now.edit === s!.edit) at.value = E.judged(lesson.peek()!, now, r)

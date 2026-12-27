@@ -49,7 +49,10 @@ export type Step =
   /** `pieces` is everything new the student may type here, in the names of this circuit, and what each piece does. `where` says where to type, if not inside `loop`. */
   | { kind: 'challenge'; say: string; pieces: { code: string; does: string }[]; where?: string; checks: Check; hints: [Hint, Hint, Hint]; pass: string; answer: { project?: Project; code: string } }
   /** What a teacher wrote under their own circuit. Nobody but the teacher can say whether it is right, so the student says when it is done. */
-  | { kind: 'task'; say: string }
+  /** With `goal` Banao says it: the student's circuit has to do the same as this finished one. */
+  | { kind: 'task'; say: string; goal?: Goal }
+
+export interface Goal { project: Project; /** The printed text counts too */ text?: true }
 
 export interface Lesson {
   id: string

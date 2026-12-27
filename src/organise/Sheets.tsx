@@ -50,7 +50,7 @@ function answers(l: Lesson): ComponentChildren[] {
       case 'change': return row('Change it', s.edits.map(e => { const a = <div key={e.say}><Text>{e.say}</Text><Lines before={code} after={e.answer} /></div>; code = e.answer; return a }))
       case 'challenge': return row('Challenge', <><Text>{s.say}</Text><p><b>One way to do it.</b> New or changed lines:</p><Lines before={code} after={s.answer.code} /></>)
       case 'build': return isOwn(l.id) ? row('Wires', <ul>{s.tasks.map(t => <li key={t.say}><Rich>{t.say}</Rich></li>)}</ul>) : null
-      case 'task': return row('Your task', <Text>{s.say.replace(/\n+/g, '\n\n')}</Text>)
+      case 'task': return row('Your task', <><Text>{s.say.replace(/\n+/g, '\n\n')}</Text>{s.goal && <><p><b>Banao checks this.</b> One way to do it. New or changed lines:</p><Lines before={code} after={s.goal.project.code[0]?.text ?? ''} /></>}</>)
       default: return null
     }
   }
