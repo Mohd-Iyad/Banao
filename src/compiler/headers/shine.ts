@@ -137,6 +137,9 @@ public:
   void begin() { digitalWrite(SS, HIGH); pinMode(SS, OUTPUT); pinMode(SCK, OUTPUT); pinMode(MOSI, OUTPUT); pinMode(MISO, INPUT); clock(mode & 8); }
 #endif
   void end() {}
+#ifndef BANAO_ESP
+  void attachInterrupt() { SPCR |= _BV(SPIE); } void detachInterrupt() { SPCR &= ~_BV(SPIE); }
+#endif
   void beginTransaction(SPISettings s) { order = s.order; mode = s.mode; clock(mode & 8); }
   void endTransaction() {}
   void setBitOrder(uint8_t o) { order = o; } void setDataMode(uint8_t m) { mode = m; clock(m & 8); } void setClockDivider(uint8_t) {}

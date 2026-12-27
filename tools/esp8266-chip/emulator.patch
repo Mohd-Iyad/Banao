@@ -323,7 +323,7 @@ index 96e56de..6450ebf 100644
 +// The host's list of networks: is there one of this name? 32 bytes, filled up with zeros.
 +bool net_knows(const uint8_t *ssid);
 diff --git a/src/soc.c b/src/soc.c
-index f4b7edc..f50b0a8 100644
+index f4b7edc..29f011b 100644
 --- a/src/soc.c
 +++ b/src/soc.c
 @@ -30,8 +30,10 @@ typedef struct {
@@ -408,7 +408,7 @@ index f4b7edc..f50b0a8 100644
 +    char m = pin_mode(pin);
 +    if (m == 'o') return pin_level(pin);
 +    if (m == 'p') return 3;
-+    if (m == 'u') return pin == 1 || (pin == 2 && pin_func(2) == 2) || (pin == 15 && pin_func(15) == 4) ? 1 : pin == 13 || pin == 14 ? 0 : pin == 3 ? 3 : 2;
++    if (m == 'u') return pin == 1 || (pin == 2 && pin_func(2) == 2) || (pin == 15 && pin_func(15) == 4) ? 1 : pin == 14 ? (int)(peri[0x12C / 4] >> 29 & 1) : pin == 13 ? 0 : pin == 3 ? 3 : 2;
 +    return 2;
 +}
 +
@@ -424,13 +424,13 @@ index f4b7edc..f50b0a8 100644
      if (pin == 1 && !is_gpio) return 1;                         // U0TXD idles high
      if (ext_level[pin] >= 0) return ext_level[pin];
      if (pin == 15) return 0;                                    // boot strap pull-down on modules
-@@ -453,6 +480,32 @@ void soc_flash_command(uint32_t cmd)
+@@ -453,6 +480,34 @@ void soc_flash_command(uint32_t cmd)
      peri[SPI0] = 0;
  }
  
 +// ---------------------------------------------------------------- SPI1, for parts of the circuit
 +#define SPI1 (0x100 / 4)
-+uint8_t spi1_byte(uint8_t out, unsigned bits, uint64_t *at, uint64_t half);   // banao.c
++uint8_t spi1_byte(uint8_t out, unsigned bits, uint64_t *at, uint64_t half, int rest, int late);   // banao.c
 +static void spi1_transfer(void)
 +{
 +    // The bytes of W0..W15 in order, the highest bit first, unless CTRL says lowest first
@@ -439,13 +439,15 @@ index f4b7edc..f50b0a8 100644
 +    unsigned bits = user & 1 ? out_bits : out_bits + in_bits;   // both ways at the same time, or one after the other
 +    if (user & 1) { if (in_bits > bits) bits = in_bits; in_bits = bits; }   // it always listens then
 +    uint64_t div = clock >> 31 ? 1 : (uint64_t)((clock >> 18 & 0x1FFF) + 1) * ((clock >> 12 & 63) + 1);
++    // PIN bit 29: the clock's resting level. It differs from USER bit 7 in modes 1 and 3, which read at the second edge.
++    int rest_level = peri[SPI1 + 11] >> 29 & 1, late = rest_level ^ (int)(user >> 7 & 1);
 +    uint8_t *w = (uint8_t *)&peri[SPI1 + 16], back[64] = {0};
 +    uint64_t at = E.tick, half = div;                       // ticks of 160 MHz: half a bit of an 80 MHz clock / div
 +    for (unsigned i = 0, done = 0; done < bits && i < 128; i++, done += 8) {
 +        unsigned n = bits - done < 8 ? bits - done : 8, in = user & 1 ? i : i - (out_bits + 7) / 8;
 +        uint8_t v = done < out_bits ? w[i & 63] : 0xFF;
 +        if (ctrl >> 26 & 1) v = (uint8_t)(__builtin_bitreverse8(v));
-+        v = spi1_byte(v, n, &at, half);
++        v = spi1_byte(v, n, &at, half, rest_level, late);
 +        if (ctrl >> 25 & 1) v = (uint8_t)(__builtin_bitreverse8(v));
 +        if (in < 64 && in_bits) back[in] = v;
 +    }
@@ -457,11 +459,12 @@ index f4b7edc..f50b0a8 100644
  // ---------------------------------------------------------------- DPORT / eFuse / WDEV
  static uint32_t efuse[4];
  // SDK 2.2.2-dev wDev_EnableTransmit writes these eight queue-control registers.
-@@ -571,6 +624,7 @@ static void peri_write(uint32_t off, uint32_t v)
+@@ -571,6 +626,8 @@ static void peri_write(uint32_t off, uint32_t v)
      peri[off / 4] = v;
      switch (off) {
      case 0x200: soc_flash_command(v); break;                  // SPI0 CMD
 +    case 0x100: if (v & (1u << 18)) spi1_transfer(); break;   // SPI1 CMD: the pins 12 to 15
++    case 0x12C: if (pin_mode(14) == 'u') pin_edge(14, 0, 'u'); break;   // SPI1 PIN: the clock's resting level
      case 0x768: gp16_out = v; gpio_eval(); break;
      case 0x774: gp16_en = v; pins_dirty = 1; gpio_eval(); break;
      case 0x790: gp16_conf = v; break;

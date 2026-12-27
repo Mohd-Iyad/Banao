@@ -195,6 +195,7 @@ One program runs, so a circuit has one board. Picking a second one asks which bo
 - The boards share one circuit. What one does reaches the other 10 millionths of a second later, always the same, so a run can be repeated.
 - Without a shared GND the pins between them read random values, and a warning says why. Real boards may work by luck then; a student should not learn to count on that.
 - On I2C the program of the other board does the answering, in its own time, and the board that asks waits for it. An Uno, Nano or Mega can ask and answer. An ESP board can only ask; when its code wants to answer, a warning says so.
+- On SPI bits move at the moment of the clock, whichever board is a little ahead. An Uno, Nano or Mega can send and answer, in all four modes, with either bit first. An ESP board can only send. While bits come, the boards stay within 1 microsecond of each other, so that an answer is ready for the next byte.
 - A file keeps the code of the second board with the id of that board. An older Banao opens the file and asks which board stays.
 
 ### Pages with little on them [You]

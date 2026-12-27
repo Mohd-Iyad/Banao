@@ -2,11 +2,12 @@
 // timers and serial ports. What differs between the chips is in chips.ts.
 import { callerLine } from './caller'
 import {
-  ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend,
+  ADCMuxInputType, ADCReference, AVRADC, AVREEPROM, AVRIOPort, AVRTWI, AVRWatchdog, CPU, EEPROMMemoryBackend,
   type ADCMuxInput, type AVRClock,
 } from 'avr8js'
 import type { AvrBoard } from '../../compiler/boards'
 import type { Answerer } from './answer'
+import { createSpi, type Spi, type SpiPins } from './spi'
 import { joinBus } from './bus'
 import { CHIPS } from './chips'
 import { createCore, type Core, roomOf } from './core'
@@ -30,7 +31,7 @@ const PULLUP: PinDrive = Object.freeze({ mode: 'pullup', high: true })
 const OUTPUT_LOW: PinDrive = Object.freeze({ mode: 'output', high: false })
 const OUTPUT_HIGH: PinDrive = Object.freeze({ mode: 'output', high: true })
 
-interface Built { cpu: CPU; core: Core; usarts: Usart[]; ports: AVRIOPort[]; report(): void; /** Other pins are looked at */ look(): void }
+interface Built { cpu: CPU; spi: Spi; core: Core; usarts: Usart[]; ports: AVRIOPort[]; report(): void; /** Other pins are looked at */ look(): void }
 
 export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
   const { flashBytes: FLASH_BYTES, eepromBytes: EEPROM_BYTES, ports: PORTS, ...plan } = CHIPS[type], PINS = SPECS[type].pins
@@ -45,6 +46,8 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
   let running = false
   let resetCause = 0
   let dataEnd = 0, stopped = false
+  const SPI_PINS = type === 'mega' ? { ss: '53', mosi: '51', miso: '50', sck: '52' } : { ss: '10', mosi: '11', miso: '12', sck: '13' }
+  const spiAt = (Object.keys(SPI_PINS) as (keyof SpiPins)[]).map(id => { const { port, bit } = PLACES.get(SPI_PINS[id])!; return { name: [port, id] as const, mask: 1 << bit } }), spiPorts = [...new Set(spiAt.map(x => x.name[0]))]
   let answers: Answerer | null = null
   let chip = build(POWER_ON, 0)
 
@@ -74,7 +77,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
     const wires = WIRE.map(id => PLACES.get(id)!), moved = () => new Set(wires.map(w => w.port)).forEach(i => reports[i]())
     answers?.drop()
     answers = joinBus(cpu, new AVRTWI(cpu, plan.twi, HZ), host, { get on() { return twoWire }, set(sda, scl) { lines = twoWire && !(sda && scl) ? [sda, scl] : null; moved() } })
-    new AVRSPI(cpu, plan.spi, HZ)
+    const spi = createSpi(cpu, plan.spi, HZ, SPI_PINS, pin => levels.get(pin) ?? false, () => spiPorts.forEach(i => reports[i]()))
     new AVRWatchdog(cpu, plan.watchdog, { frequency: HZ } as AVRClock)
 
     const reports = ports.map((port, i) => {
@@ -91,6 +94,12 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
         }
         // A wire of the bus is pulled down, or let go so that a resistor pulls it up
         if (lines) wires.forEach(({ port, bit }, k) => { if (port !== i) return; const mask = 1 << bit; if (lines![k]) { output &= ~mask; high |= mask } else { output |= mask; high &= ~mask } })
+        if (spi.role) for (const { name, mask } of spiAt) if (name[0] === i) {
+          const send = spi.role === 'sends', id = name[1]
+          // The hardware makes its inputs listen. What it sends only comes out of pins that the program made outputs.
+          if (send ? id === 'miso' : id !== 'miso' || !spi.chosen) { if (!send || id !== 'ss') output &= ~mask }
+          else if (id !== 'ss') { const up = id === 'sck' ? spi.clock : id === 'mosi' ? spi.sent : spi.answer; if (output & mask) high = up ? high | mask : high & ~mask }
+        }
         const before = told[i], changed = (output ^ before.output) | (high ^ before.high)
         before.output = output
         before.high = high
@@ -106,7 +115,7 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
       PORTS[i].pins.forEach((pin, bit) => { if (pin && levels.get(pin)) port.setPin(bit, true) })
     })
     plan.usarts.forEach(({ rx }, n) => { if (n) usarts[n].hear(levels.get(rx) ?? true) })
-    return { cpu, core: createCore(cpu, plan.firstRam, { end: dataEnd, full: () => host.onFull?.() }), usarts, ports, report: () => reports.forEach(r => r()), look() { if (!bits) sends[0] = true; if (!twoWire) lines = null; reports.forEach(r => r()) } }
+    return { cpu, spi, core: createCore(cpu, plan.firstRam, { end: dataEnd, full: () => host.onFull?.() }), usarts, ports, report: () => reports.forEach(r => r()), look() { if (!bits) sends[0] = true; if (!twoWire) lines = null; reports.forEach(r => r()) } }
   }
 
   function attachAdc(cpu: CPU): void {
@@ -186,6 +195,9 @@ export function createUno(host: BoardHost, type: AvrBoard = 'uno'): Uno {
       plan.usarts.forEach(({ rx }, n) => { if (n && rx === pin) chip.usarts[n].hear(high) })
     },
     get answers() { return answers! },
+    shift: (pin, high) => chip.spi.shift(pin, high),
+    get chosen() { return chip.spi.chosen },
+    get gives() { const { port, bit } = PLACES.get(SPI_PINS.miso)!; return chip.spi.role === 'answers' && chip.cpu.data[PORTS[port].config.DDR] >> bit & 1 ? SPI_PINS.miso : null },
     serialIn(bytes) { chip.usarts[0].receive(bytes) },
     show(looked, wired) { const b = looked.has(SENDER) || wired.has(SENDER), t = WIRE.some(id => looked.has(id)); if (b === bits && t === twoWire) return; bits = b; twoWire = t; chip.look() },
   }

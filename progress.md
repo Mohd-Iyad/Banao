@@ -26,7 +26,8 @@ This file says what is built, what is left and what changed. [design.md](design.
 The owner decides when the version number goes up. Until then updates are committed on the owner's computer, not pushed, and written here in words for users. When the owner asks for the new version, this whole list becomes its entry in `src/app/Versions.tsx`, the number goes up in `package.json` and `package-lock.json`, everything is pushed together, and the list starts empty again.
 
 - The simulated ESP32 is much lighter while a program waits: for text at the serial port, with `millis()`, with `yield()` or for a pulse. Such programs ran slower than real life on many computers.
-- **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial, SoftwareSerial and I2C (`Wire.begin(8)`, `onReceive`, `onRequest`; an ESP board can ask on I2C but not answer yet). Not yet: SPI between two boards, two ESP boards together, and ESP-NOW between boards.
+- The simulated ESP32 and ESP8266 use the SPI mode and bit order that the program sets. Before, they always sent in mode 0, and the ESP32 always with the highest bit first. The clock also rests at the right level before the first byte.
+- **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial, SoftwareSerial and I2C (`Wire.begin(8)`, `onReceive`, `onRequest`; an ESP board can ask on I2C but not answer yet), and SPI (`SPI.transfer` on one board, `SPI.attachInterrupt()` or `SPDR` on the other; an ESP board can send but not answer). Not yet: two ESP boards together, and ESP-NOW between boards.
 
 The last list became version 1.5.3.
 

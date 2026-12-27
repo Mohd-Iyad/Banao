@@ -10,7 +10,7 @@ import type { PartState } from '../parts/def'
 import { boardOf, isBoard } from '../parts/boards'
 import { codeOf } from '../model/code'
 import { joinedPins, strangePins } from './joined'
-import { type BoardModel, hash } from '../parts/models/uno'
+import { type BoardModel, type BoardPin, hash } from '../parts/models/uno'
 import type { OnBus, Trouble } from '../parts/models/types'
 import { isAvr, isEsp } from '../compiler/boards'
 import { createEsp } from './board/esp'
@@ -45,10 +45,14 @@ const WAKE = 65 * 1000 * US
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
 export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** Hears what the board says to a page that keeps a line open */ socket?(says: SocketSays): void; /** What the phone beside an ESP32 shows */ phone?(view: PhoneView): void; /** Without it, an ESP32 is the stand-in chip */ chip?: AnyChip; /** The programs of the other boards, by the id of the board */ others?: Record<string, { program: Program; chip?: AnyChip }>; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
-/** How far one board may run ahead of another, when a wire or a part joins their pins. What a board does reaches the others exactly this much later, so the shape of a signal stays. 10 microseconds. */
 /** How long an ESP waits for another board on the two-wire bus: 25 ms */
 const PATIENCE = 25_000 * US
+/** How far one board may run ahead of another, when a wire or a part joins their pins. What a board does reaches the others exactly this much later, so the shape of a signal stays. 10 microseconds. */
 const AHEAD = 10 * US
+/** The same while they talk over SPI: 1 millionth of a second */
+const CLOSE = US
+/** So long after the last bit on SPI the boards stay close */
+const TALK = 1000 * US
 /** One board on the table, and the program in it */
 class Unit {
   board: Board | null = null
@@ -98,7 +102,16 @@ export class World {
   private net: Unit | null
   /** The board that changes the circuit at this moment, and when */
   private acting: Unit | null = null; private actAt = 0
-  private ahead = TICK; private strange = new Set<string>()
+  private apart = TICK
+  /** How far one board may be before another. SPI needs quick answers, so they stay closer while bits go to a chosen board. */
+  private get ahead() { return this.apart === AHEAD ? this.near : this.apart }
+  private get near() { return this.now < this.talking ? CLOSE : AHEAD }
+  private talking = 0
+  /** The board that answers on SPI at this moment */
+  private shifting: Unit | null = null; private shifted = false
+  private strange = new Set<string>()
+  /** The pins with a wire, and where each one is in the circuit */
+  private ears: { u: Unit; p: BoardPin; n: number; strange: boolean }[] = []
   private events: Later[] = []; private origin = -1
   /** How far the circuit has got, in cycles */
   private at = 0
@@ -124,7 +137,7 @@ export class World {
       const job = part === first ? program && { program, chip: options.chip } : options.others?.[part.id] ?? null, u = new Unit(part, this.models.get(part.id) as BoardModel, job?.program ?? null, talk)
       u.model.seed = (options.seed ?? 1) + this.units.length; u.model.running = !!job; this.units.push(u); if (job) jobs.set(u, { ...job, code: codeOf(project, part.id) })
     }
-    const ids = this.units.map(u => u.part.id); this.focus = this.units[0] ?? null; this.net = this.units.find(u => isEsp(u.spec.type)) ?? this.focus; if (joinedPins(project, this.nets, ids)) this.ahead = AHEAD
+    const ids = this.units.map(u => u.part.id); this.focus = this.units[0] ?? null; this.net = this.units.find(u => isEsp(u.spec.type)) ?? this.focus; if (joinedPins(project, this.nets, ids)) this.apart = AHEAD
     this.strange = strangePins(project, this.nets, ids)
     this.connect()
     if (!this.settle()) return
@@ -161,12 +174,15 @@ export class World {
     this.circuit = new Circuit(p, PARTS, p === this.project ? this.nets : buildNets(p, PARTS), {
       get us() { return self.at / US }, clock: this.clock, keep: this.options.keep, after: (us, what) => this.after(us, what),
       control: (part, id) => +(this.controls[`${part}.${id}`] ?? defaultOf(partOf(this.project, part)!, id)),
-      trouble: (part, t) => { if (this.linked.has(part)) this.troubles.add(partOf(this.project, part)!, t, this.t) },
+      trouble: (part, t) => { if (this.linked.has(part) && !(t.kind === 'floating' && t.pin && this.units.length > 1 && this.givenOn(ref(part, t.pin)))) this.troubles.add(partOf(this.project, part)!, t, this.t) },
     }, this.models, { meter: meter?.between })
+    this.ears = this.units.flatMap(u => u.model.wired.map(p => { const r = ref(u.part.id, p.id); return { u, p, n: this.circuit.nodeOf(this.circuit.nets.of(r))!, strange: this.strange.has(r) } }))
     if (charges) this.circuit.setCharges(charges)
     this.others = this.circuit.placed.some(x => x.model.react && !isBoard(x.part.type))
     this.look(); this.show(); this.logic?.relink(this.lineOf()); if (this.tipAt) this.tip?.relink(this.lineAt(this.tipAt))
   }
+  /** Another board gives its answers on SPI here */
+  private givenOn(r: Ref) { return this.nets.groups[this.nets.of(r)].some(x => { const [id, pin] = splitRef(x), u = this.units.find(u => u.part.id === id); return !!u?.board?.gives && u.board.gives === pin }) }
   /** Pins that listen to the circuit, or parts that react to it, need the circuit to be solved at once */
   private look() { this.quick = this.others || this.units.some(u => u.model.wired.some(p => p.drive.mode !== 'output')) }
 
@@ -183,7 +199,7 @@ export class World {
 
   private settle(): boolean {
     if (!this.circuit.settle()) { this.stuck = true; this.halt(); return false }
-    this.h = FIRST_STEP; this.watch(0); this.levels(); return true
+    this.h = FIRST_STEP; this.watch(0); this.levels(); if (this.shifted) { this.shifted = false; return this.settle() } return true
   }
 
   /** Move the circuit to this moment */
@@ -205,9 +221,9 @@ export class World {
   /** Tell the board what its input pins see. After a time step `dt` helps to guess when a slow voltage will cross. -1 only looks at the noise again. */
   private levels(dt = 0) {
     const c = this.circuit; if (dt >= 0) this.wait = Infinity
-    for (const u of this.units) for (const p of u.model.wired) {
+    for (const { u, p, n, strange } of this.ears) {
       if (p.drive.mode === 'output') continue
-      const n = c.nodeOf(c.nets.of(ref(u.part.id, p.id)))!, loose = p.drive.mode === 'input' && p.id !== u.spec.heard && c.floating(n) || this.strange.has(ref(u.part.id, p.id)), v = loose ? u.model.noise(p.id, this.at / US) : c.v[n]
+      const loose = p.drive.mode === 'input' && p.id !== u.spec.heard && c.floating(n) || strange, v = loose ? u.model.noise(p.id, this.at / US) : c.v[n]
       const edge = p.level ? u.spec.low : u.spec.high, high = p.level ? v >= edge : v > edge
       if (high !== p.level) { p.level = high; this.hand(u, p.id, high) }
       else if (dt > 0) { const rate = (v - c.was(n)) / dt, s = (edge - v) / rate; if (s > 0) this.wait = Math.min(this.wait, Math.max(s, 4e-6)) }
@@ -215,6 +231,10 @@ export class World {
   }
   /** What another board did arrives a moment later, always the same moment */
   private hand(u: Unit, pin: string, high: boolean) {
+    if (u.board?.shift) {
+      this.shifting = u; const byte = u.board.shift(pin, high); this.shifting = null; if (u.board.chosen) this.talking = this.at + TALK
+      if (byte) this.put(u, { at: this.acting && this.acting !== u ? this.actAt + this.near : u.clock, do: byte })
+    }
     const other = this.acting && this.acting !== u, last = u.later.findLast(x => x.pin === pin); if (!other && !last) return this.tell(u, pin, high)
     const at = Math.max(other ? this.actAt + this.ahead : 0, last?.at ?? 0); this.put(u, { at, pin, high })
   }
@@ -229,6 +249,8 @@ export class World {
   // ---- What the board asks for ----
 
   private onPin(u: Unit, pin: string, d: PinDrive, cycle: number) {
+    // The answer on SPI goes out at the moment of the other board's clock, not in this board's own time
+    if (this.shifting === u) { const x = u.pins[pin]; x.drive = d; if (x.high) x.up += Math.max(0, this.at - x.since); x.since = Math.max(x.since, this.at); x.high = d.mode === 'input' ? u.model.pin(pin).level : d.high; u.model.drive(pin, d); this.shifted = true; return }
     const uno = u.model, x = u.pins[pin], c = cycle + u.lag, wired = !!uno.pin(pin).out
     this.acting = u; this.actAt = c
     const seen = this.scope || this.logic || this.tip; if (wired || seen) this.reach(c)

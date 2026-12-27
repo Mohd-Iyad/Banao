@@ -6,6 +6,7 @@ import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { open8266, openChip } from '../../src/compiler/realChip'
 import type { Chip8266Files, ChipFiles, ChipMap, Program } from '../../src/compiler/types'
+import { nodeCompile } from '../../tools/precompile'
 import { circuit, createWorld, kinds, run } from '../sim/kit'
 import { fromZip, type Library } from '../../src/libraries/library'
 import type { PhoneView } from '../../src/sim/phone'
@@ -150,4 +151,14 @@ test('ESP8266: deep sleep, and a wire from D0 to RST wakes it', async () => {
 test.each(['esp32', 'esp8266'] as const)('an added library on the %s, with a part in C', async board => {
   const r = await fromZip(pack(BLINKY)); if (!r.ok) throw new Error(r.why)
   const w = createWorld(circuit({ u: board }, []), await make(SKETCH.replace('9600', '115200'), board, [r.library]), { chip: board === 'esp32' ? chip : small }); run(w, 1); expect(w.frame().serial).toMatch(/41\r\n$/)
+}, 120_000)
+for (const [type, four] of [['esp32', ['5', '23', '19', '18']], ['esp8266', ['D8', 'D7', 'D6', 'D5']]] as const) test(`${type}: SPI with another board, from the first letter on, in the mode and bit order of the program`, async () => {
+  const [ss, r] = type === 'esp32' ? ['5', chip] : ['D8', small], ask = (mode: number, order: string) => `#include <SPI.h>
+void setup() { Serial.begin(115200); pinMode(${ss}, OUTPUT); digitalWrite(${ss}, HIGH); SPI.begin(); delay(50); }
+void loop() { SPI.beginTransaction(SPISettings(1000000, ${order}, SPI_MODE${mode})); digitalWrite(${ss}, LOW); delayMicroseconds(20); for (int i = 70; i < 74; i++) { Serial.print(SPI.transfer(i)); Serial.print(" "); delayMicroseconds(30); } digitalWrite(${ss}, HIGH); SPI.endTransaction(); Serial.println(); delay(20); }`
+  for (const [mode, order] of [[0, 'MSBFIRST'], [3, 'LSBFIRST']] as const) {
+    const uno = await nodeCompile(`#include <SPI.h>\nISR(SPI_STC_vect) { SPDR = SPDR + 129; }\nvoid setup() { pinMode(MISO, OUTPUT); SPCR = _BV(SPE) | ${mode << 2 | (order === 'LSBFIRST' ? 32 : 0)}; SPDR = 135; SPI.attachInterrupt(); } void loop() {}`)
+    if (!uno.ok) throw Error('uno'); const w = createWorld(circuit({ a: type, b: 'uno' }, [...four.map((x, i) => `a:${x} - b:${10 + i}`), 'a:GND.1 - b:GND.1']), await make(ask(mode, order), type), { chip: r, others: { b: { program: uno.program } } })
+    run(w, .6); expect(w.frame().boards!.a.serial.split('\r\n').map(x => x.trim()).filter(x => /^[\d ]+$/.test(x)).slice(0, 2)).toEqual(['135 199 200 201', '202 199 200 201'])
+  }
 }, 120_000)

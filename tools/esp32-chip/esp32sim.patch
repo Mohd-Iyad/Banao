@@ -214,10 +214,19 @@ index 2a2538d..940b81d 100644
          assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 3, 12, 0x12]);
          cmd(&mut c, 0x7777, &[]);
 diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
-index af81d85..f016117 100644
+index af81d85..bef498e 100644
 --- a/esp-soc/src/board.rs
 +++ b/esp-soc/src/board.rs
-@@ -180,6 +180,10 @@ pub trait BoardModel {
+@@ -80,6 +80,8 @@ pub trait BoardModel {
+     }
+     /// Opt in to physical SPI routes. Fixed boards avoid route decoding.
+     fn uses_spi_pins(&self) -> bool { false }
++    /// Before each transfer: the clock's resting level, whether a bit is read at the second edge, and whether the lowest bit goes first (out, in).
++    fn spi_mode(&mut self, _rest: bool, _late: bool, _low_first: (bool, bool)) {}
+     /// Pin-aware boards select their devices using these routes and return MISO bytes.
+     /// The default preserves the controller-based callback.
+     fn spi_transfer_pins(&mut self, host: u8, _pins: SpiPins, tx: &[u8], rx_len: usize) -> Vec<u8> {
+@@ -180,6 +182,10 @@ pub trait BoardModel {
      fn named_pin(&self, _name: &str) -> Option<u8> { None }
      /// The rotary encoder's (CLK, DT) pins, if there is one.
      fn encoder(&self) -> Option<(u8, u8)> { None }
@@ -590,7 +599,7 @@ index c7aa89e..46135c9 100644
      }
  }
 diff --git a/esp32/src/bus.rs b/esp32/src/bus.rs
-index 580f2eb..79637ab 100644
+index 580f2eb..5d75820 100644
 --- a/esp32/src/bus.rs
 +++ b/esp32/src/bus.rs
 @@ -68,13 +68,15 @@ pub struct SocBus {
@@ -638,10 +647,16 @@ index 580f2eb..79637ab 100644
              if cpu == 0 { self.publish_flash_page(n); }
              return;
          }
-@@ -362,6 +363,13 @@ impl SocBus {
+@@ -362,6 +363,19 @@ impl SocBus {
          if matches!(a & !0xfff, 0x3ff4_4000 | 0x3ff4_9000) && self.board.uses_gpio_waveform() {
              self.board.gpio_waveform_at(self.cycles, self.periph.gpio.routes());
          }
++        // The clock rests at its level from the moment the mode is set, not from the first transfer
++        if matches!(a, 0x3ff6_4034 | 0x3ff6_5034) {
++            let index = (a >> 12 & 1) as usize;
++            self.periph.gpio.set_output_signal(crate::spi::signals(index + 2).0, self.periph.spi[index].mode().0, true);
++            self.tell_pads();
++        }
 +        if matches!(a >> 12, 0x3ff44 | 0x3ff48 | 0x3ff49 | 0x3ff59 | 0x3ff5e | 0x3ff6c | 0x3ff00) {
 +            self.tell_pads();
 +        }
@@ -652,7 +667,16 @@ index 580f2eb..79637ab 100644
          // IDF v5.5.4 rtc_cntl_reg.h:247-252,1281-1287: SLEEP_EN and
          // DIG_PWC.DG_WRAP_PD_EN distinguish deep sleep from light sleep.
          if a == 0x3ff4_8018 && v & (1 << 31) != 0 {
-@@ -695,8 +703,6 @@ impl Bus for SocBus {
+@@ -617,6 +631,8 @@ impl SocBus {
+                 miso: gpio.input_pin(miso_signal),
+                 cs: gpio.low_outputs(),
+             };
++            let (rest, late, low_first) = self.periph.spi[index].mode();
++            self.board.spi_mode(rest, late, low_first);
+             self.board.spi_transfer_pins(host as u8, pins, &transfer.tx, transfer.rx_len)
+             } else { self.board.spi_transfer(host as u8, &transfer.tx, transfer.rx_len) };
+             let mut in_eof = 0;
+@@ -695,8 +711,6 @@ impl Bus for SocBus {
      fn block_break(&self) -> bool {
          self.irq_dirty
      }
@@ -661,7 +685,7 @@ index 580f2eb..79637ab 100644
      #[inline(always)]
      fn fast_mem(&mut self) -> Option<xtensa_lx7::bus::FastMem> { Some(self.published()) }
      fn tick(&mut self, cycles: u32) -> u32 {
-@@ -710,7 +716,9 @@ impl Bus for SocBus {
+@@ -710,7 +724,9 @@ impl Bus for SocBus {
          }
          let irq_changed = self.periph.tick(elapsed);
          self.irq_dirty |= irq_changed;
@@ -672,7 +696,7 @@ index 580f2eb..79637ab 100644
          self.i2s_step(elapsed);
          self.flush_rmt();
          self.flush_gpio();
-@@ -720,6 +728,20 @@ impl Bus for SocBus {
+@@ -720,6 +736,20 @@ impl Bus for SocBus {
      }
  }
  
@@ -804,7 +828,7 @@ index f4301c9..3c29bfd 100644
  mod psram;
  pub mod periph;
 diff --git a/esp32/src/periph.rs b/esp32/src/periph.rs
-index e47da53..6d91968 100644
+index e47da53..4ab4c6c 100644
 --- a/esp32/src/periph.rs
 +++ b/esp32/src/periph.rs
 @@ -236,6 +236,8 @@ pub struct ClassicGpio {
@@ -816,7 +840,7 @@ index e47da53..6d91968 100644
      // Derived on pad/configuration changes, never by the IRQ polling path.
      level_pins: u64,
      level_status: u64,
-@@ -262,6 +264,7 @@ impl ClassicGpio {
+@@ -262,12 +264,15 @@ impl ClassicGpio {
              signal_out: [false; 256],
              signal_oe: [false; 256],
              rtc_pads: 0,
@@ -824,7 +848,15 @@ index e47da53..6d91968 100644
              level_pins: 0,
              level_status: 0,
              irq_routes: [0; 4],
-@@ -429,6 +432,10 @@ impl ClassicGpio {
+             #[cfg(test)]
+             level_refreshes: 0,
+         };
++        // The clock and data out of SPI2 and SPI3 drive their pads as soon as they are routed
++        for signal in [8, 10, 63, 65] { gpio.signal_oe[signal] = true; }
+         for pin in 0..40 { gpio.sync_pull(pin); }
+         gpio.gpio.input_changes.clear();   // the levels the pulls settle are not edges
+         gpio
+@@ -429,6 +434,10 @@ impl ClassicGpio {
          self.gpio.release_input(pin);
          self.refresh_level_status();
      }
@@ -835,7 +867,7 @@ index e47da53..6d91968 100644
      pub fn restore_inputs(&mut self, old: &Self) {
          for pin in 0..40 { if old.external & (1 << pin) != 0 { self.set_input(pin, old.gpio.input & (1 << pin) != 0); } }
      }
-@@ -437,6 +444,7 @@ impl ClassicGpio {
+@@ -437,6 +446,7 @@ impl ClassicGpio {
      /// RTC_IO's, not modelled) and on GPIO 34 and up (no pulls).
      fn pull_level(&self, pin: usize) -> Option<bool> {
          if pin >= 34 || self.rtc_pads & (1 << pin) != 0 { return None; }
@@ -843,7 +875,7 @@ index e47da53..6d91968 100644
          let cfg = self.mux(pin);
          if cfg & (1 << 8) != 0 { Some(true) } else if cfg & (1 << 7) != 0 { Some(false) } else { None }
      }
-@@ -877,6 +885,10 @@ pub struct Peripherals {
+@@ -877,6 +887,10 @@ pub struct Peripherals {
      pub spi_exec: bool,
      /// Either MCPWM group has its clock (DPORT PERIP_CLK_EN), so `tick` looks at them.
      mcpwm_on: bool,
@@ -854,7 +886,7 @@ index e47da53..6d91968 100644
      /// Either legacy FRC timer is enabled (`FRC_ENABLE`), so `tick` and `cycles_until_timer` look at `frc`.
      frc_on: bool,
      clock: ClockTree<1>,
-@@ -982,7 +994,7 @@ impl Peripherals {
+@@ -982,7 +996,7 @@ impl Peripherals {
              timg: [ClassicTimer::new(0), ClassicTimer::new(1)],
              i2c: [esp_periph::i2c::I2c::new_classic(), esp_periph::i2c::I2c::new_classic()],
              misc: Misc::new(),
@@ -863,7 +895,7 @@ index e47da53..6d91968 100644
              clock: Self::new_clock(),
              apb_phase: 0,
              aes: ClassicAes::new(),
-@@ -1002,6 +1014,12 @@ impl Peripherals {
+@@ -1002,6 +1016,12 @@ impl Peripherals {
      pub fn uart_route(&self, port: usize) -> esp_soc::uart::UartRoute {
          esp_soc::uart::UartPins::ESP32.route(port, &self.gpio.gpio, &self.gpio.route_mux, self.uart[port].classic_baud())
      }
@@ -876,7 +908,7 @@ index e47da53..6d91968 100644
      pub fn uart_pin_input(&mut self, input: &esp_soc::uart::UartInput) {
          let routes = std::array::from_fn::<_, 3, _>(|port| self.uart_route(port));
          // Same routing as esp_soc::uart::uart_pin_input, through ClassicUart::wire_input so pin-driven bytes are also
-@@ -1070,6 +1088,7 @@ impl Peripherals {
+@@ -1070,6 +1090,7 @@ impl Peripherals {
                  let old = self.gpio.driven_levels();
                  mmio::write32(self, addr, v);
                  self.gpio.rtc_pads = self.adc.rtc_pad_mask();
@@ -884,7 +916,7 @@ index e47da53..6d91968 100644
                  self.gpio.refresh_level_status();
                  self.gpio.note_driven(old);
                  return;
-@@ -1163,6 +1182,8 @@ impl Peripherals {
+@@ -1163,6 +1184,8 @@ impl Peripherals {
      pub fn tick(&mut self, cycles: u64) -> bool {
          let gpio_before = self.gpio.raw_status();
          let mut irq_changed = Dispatch::tick(self, cycles);
@@ -893,7 +925,7 @@ index e47da53..6d91968 100644
          let phase = self.apb_phase + cycles * (6 / self.apb_divider());
          self.apb_phase = phase % 6;
          let ticks = phase / 6;
-@@ -1284,6 +1305,7 @@ impl Peripherals {
+@@ -1284,6 +1307,7 @@ impl Peripherals {
      #[inline]
      fn sync_ledc_outputs(&mut self) {
          let mut dirty = self.ledc.take_signal_updates();
@@ -901,7 +933,7 @@ index e47da53..6d91968 100644
          while dirty != 0 {
              let channel = dirty.trailing_zeros() as usize;
              dirty &= dirty - 1;
-@@ -1304,7 +1326,7 @@ impl Peripherals {
+@@ -1304,7 +1328,7 @@ impl Peripherals {
          }
          let matrix = self.gpio.gpio.func_out_sel[pin];
          let Some(mut pwm) = self.ledc.pwm((matrix & 0x1ff) as usize) else {
@@ -1037,6 +1069,25 @@ index 20cf5fa..4e63337 100644
          self.publish_flash();
          let cap = bytes.trailing_zeros() as u8;
          self.periph.spi0.0.jedec[2] = cap;
+diff --git a/esp32/src/spi.rs b/esp32/src/spi.rs
+index fbc0e27..a3b3b02 100644
+--- a/esp32/src/spi.rs
++++ b/esp32/src/spi.rs
+@@ -174,6 +174,14 @@ impl ClassicGpSpi {
+             .then(|| self.pending.take().unwrap())
+     }
+ 
++    /// The clock's resting level, whether a bit is read at the second edge, and whether the lowest bit goes first (out, in).
++    /// Arduino core 3 esp32-hal-spi.c, spiSetDataMode: CK_IDLE_EDGE and CK_OUT_EDGE differ in modes 1 and 3.
++    pub(crate) fn mode(&self) -> (bool, bool, (bool, bool)) {
++        let (rest, out) = (self.regs.read(0x34) & (1 << 29) != 0, self.regs.read(0x1c) & (1 << 7) != 0);
++        let order = self.regs.read(0x08);
++        (rest, rest != out, (order & (1 << 26) != 0, order & (1 << 25) != 0))
++    }
++
+     pub(crate) fn idle_levels(&self, transfer: &Transfer) -> (bool, bool) {
+         let clock = self.regs.read(0x34) & (1 << 29) != 0;
+         let last = transfer.tx.last().copied().unwrap_or(0xff);
 diff --git a/xtensa-lx7/src/block.rs b/xtensa-lx7/src/block.rs
 index cf39923..a6dba88 100644
 --- a/xtensa-lx7/src/block.rs

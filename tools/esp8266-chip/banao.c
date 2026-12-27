@@ -162,13 +162,14 @@ void inputs_take(void)
         soc_set_input(p, levels[p] > 1 ? -1 : levels[p]);
     }
 }
-uint8_t spi1_byte(uint8_t out, unsigned bits, uint64_t *at, uint64_t half)
+uint8_t spi1_byte(uint8_t out, unsigned bits, uint64_t *at, uint64_t half, int rest_level, int late)
 {
     uint8_t in = 0;
     for (unsigned i = 0; i < bits; i++) {
+        if (late) { *at += half; tell(14, !rest_level, *at); }   // the bit goes out with the first edge
         tell(13, out >> (7 - i) & 1, *at); *at += half;
-        tell(14, 1, *at); in = (uint8_t)(in << 1 | (levels[12] == 1)); *at += half;
-        tell(14, 0, *at);
+        tell(14, rest_level == late, *at); in = (uint8_t)(in << 1 | (levels[12] == 1));
+        if (!late) { *at += half; tell(14, rest_level, *at); }
     }
     return (uint8_t)(in << (8 - bits));
 }

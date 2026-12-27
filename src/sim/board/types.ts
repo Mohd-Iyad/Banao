@@ -64,6 +64,12 @@ export interface Board {
   /** The circuit tells the board what level an input pin sees now */
   setLevel(pin: string, high: boolean): void
   serialIn(bytes: Uint8Array): void
+  /** SPI from another board: a pin changes at this very moment. After the last bit of a byte: what the chip has to do about it, a moment later. */
+  shift?(pin: string, high: boolean): (() => void) | null
+  /** Another board has chosen this one with its SS pin */
+  readonly chosen?: boolean
+  /** The pin that gives answers on SPI, once the program made it an output. It is loose while nobody asks, and that is no mistake. */
+  readonly gives?: string | null
   /** The side of the two-wire bus that answers other boards */
   readonly answers?: Answerer
   /** ESP boards: the page that was asked for (1), a visitor for the board's own page (2), or a message (4) */

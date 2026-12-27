@@ -123,6 +123,46 @@ void setup() { Serial.begin(115200); Wire.begin(); delay(20); for (int i = 1; i 
     run(w, .2); expect(w.frame().boards!.a.serial.trim()).toBe('8 39'); w.reset(); run(w, .2); expect(w.frame().boards!.a.serial.trim()).toBe('8 39')
   })
 })
+const FOUR = (m: string[], s: string[]) => [...m.map((pin, i) => `a:${pin} - b:${s[i]}`), 'a:GND.1 - b:GND.1'], UNO = ['10', '11', '12', '13'], MEGA = ['53', '51', '50', '52']
+const SPI_ANSWERS = (mode = 0, more = '') => `#include <SPI.h>
+volatile byte buf[20], n = 0; volatile bool whole = false;
+ISR(SPI_STC_vect) { byte c = SPDR; if (n < 19) buf[n++] = c; if (c == 10) whole = true; SPDR = c + 1; }
+void setup() { Serial.begin(115200); pinMode(MISO, OUTPUT); SPCR |= _BV(SPE) | ${mode << 2}${more}; SPDR = 7; SPI.attachInterrupt(); }
+void loop() { if (whole) { buf[n - 1] = 0; Serial.println((char *)buf); n = 0; whole = false; } }`
+const SPI_ASKS = (wait = 20, mode = 'SPI_MODE0', order = 'MSBFIRST') => `#include <SPI.h>
+void setup() { Serial.begin(115200); SPI.begin(); delay(20); }
+void loop() { SPI.beginTransaction(SPISettings(1000000, ${order}, ${mode})); digitalWrite(SS, LOW); delayMicroseconds(20); const char *p = "Hello\\n"; while (*p) { Serial.print(SPI.transfer(*p++)); Serial.print(" "); delayMicroseconds(${wait}); } digitalWrite(SS, HIGH); SPI.endTransaction(); Serial.println(); delay(10); }`
+describe('SPI between two boards', () => {
+  const both = async (ask: string, answer: string, wires = FOUR(UNO, UNO), types: ['uno' | 'nano' | 'mega', 'uno' | 'nano' | 'mega'] = ['uno', 'uno']) => { const w = createWorld(circuit({ a: types[0], b: types[1] }, wires), await build(ask, types[0]), { others: { b: { program: await build(answer, types[1]) } } }); run(w, .08); const f = w.frame(); return { a: words(f.boards!.a.serial), b: words(f.boards!.b.serial) } }
+  const GOOD = '73 102 109 109 112'
+  it('the letters arrive, and each answer comes with the next letter', async () => {
+    const r = await both(SPI_ASKS(), SPI_ANSWERS()); expect(r.b.slice(0, 3)).toEqual(['Hello', 'Hello', 'Hello']); expect(r.a[0].trim()).toBe(`7 ${GOOD}`); expect(r.a[1].trim()).toBe(`11 ${GOOD}`)
+  })
+  for (const mode of [1, 2, 3]) it(`in mode ${mode}`, async () => { const r = await both(SPI_ASKS(20, `SPI_MODE${mode}`), SPI_ANSWERS(mode)); expect(r.b[1]).toBe('Hello'); expect(r.a[1].trim()).toBe(`11 ${GOOD}`) })
+  it('with the lowest bit first, and between a Mega and a Nano', async () => {
+    const low = await both(SPI_ASKS(20, 'SPI_MODE0', 'LSBFIRST'), SPI_ANSWERS(0, ' | _BV(DORD)')); expect(low.b[1]).toBe('Hello'); expect(low.a[1].trim()).toBe(`11 ${GOOD}`)
+    const mega = await both(SPI_ASKS(), SPI_ANSWERS(), FOUR(MEGA, UNO), ['mega', 'nano']); expect(mega.b[1]).toBe('Hello'); expect(mega.a[1].trim()).toBe(`11 ${GOOD}`)
+    const back = await both(SPI_ASKS(), SPI_ANSWERS(), FOUR(UNO, MEGA), ['nano', 'mega']); expect(back.b[1]).toBe('Hello'); expect(back.a[1].trim()).toBe(`11 ${GOOD}`)
+  })
+  it("with the chip's own registers on both sides, and no interrupt", async () => {
+    const r = await both(`byte put(byte v) { SPDR = v; while (!(SPSR & _BV(SPIF))); return SPDR; }
+void setup() { Serial.begin(115200); digitalWrite(SS, HIGH); pinMode(SS, OUTPUT); pinMode(MOSI, OUTPUT); pinMode(SCK, OUTPUT); SPCR = _BV(SPE) | _BV(MSTR) | _BV(SPR1); delay(20); digitalWrite(SS, LOW); for (int i = 1; i < 7; i++) { Serial.print(put(i * 10)); Serial.print(" "); delayMicroseconds(50); } digitalWrite(SS, HIGH); } void loop() {}`,
+      `void setup() { Serial.begin(115200); pinMode(MISO, OUTPUT); SPCR = _BV(SPE); SPDR = 99; } void loop() { if (SPSR & _BV(SPIF)) { byte c = SPDR; SPDR = c * 2; Serial.println(c); } }`)
+    expect(r.b).toEqual(['10', '20', '30', '40', '50', '60']); expect(r.a[0].trim()).toBe('99 20 40 60 80 100')
+  })
+  it('a board that is not chosen, or has no shared GND, gives no answer', async () => {
+    const loose = [...FOUR(UNO, UNO).filter(w => !w.includes('a:10')), 'b:10 - b:5V']; expect((await both(SPI_ASKS(), SPI_ANSWERS(), loose)).b).toEqual([''])
+    const apart = await both(SPI_ASKS(), SPI_ANSWERS(), FOUR(UNO, UNO).slice(0, 4)); expect(apart.b.join()).not.toContain('Hello')
+  })
+  it('the answer wire is loose while nobody asks: no mistake, unless pinMode(MISO, OUTPUT) is missing', async () => {
+    const see = async (answer: string) => { const w = createWorld(circuit({ a: 'uno', b: 'uno' }, FOUR(UNO, UNO)), await build(SPI_ASKS()), { others: { b: { program: await build(answer) } } }); run(w, .4); return w.frame().faults.map(f => f.symptom) }
+    expect(await see(SPI_ANSWERS())).toEqual([]); expect(await see(SPI_ANSWERS().replace('pinMode(MISO, OUTPUT); ', ''))).toContain('Pin 12 reads random values.')
+  })
+  it('an ESP32 asks an Uno', async () => {
+    const w = createWorld(circuit({ a: 'esp32', b: 'uno' }, FOUR(['5', '23', '19', '18'], UNO)), await build(SPI_ASKS().replaceAll('SS,', '5,').replace('SPI.begin();', 'pinMode(5, OUTPUT); digitalWrite(5, HIGH); SPI.begin();'), 'esp32'), { others: { b: { program: await build(SPI_ANSWERS()) } } })
+    run(w, .1); const f = w.frame(); expect(words(f.boards!.b.serial)[1]).toBe('Hello'); expect(words(f.boards!.a.serial)[1].trim()).toBe(`11 ${GOOD}`)
+  })
+})
 describe('code of each board', () => {
   it('the first file is that of the first board, as before', () => {
     let p = circuit({ a: 'uno', b: 'nano' }, []); p = { ...p, code: [{ name: 'sketch.ino', text: 'one' }] }; expect(codeOf(p)).toBe('one'); expect(codeOf(p, 'a')).toBe('one'); expect(codeOf(p, 'b')).toContain('void setup()')

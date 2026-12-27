@@ -55,9 +55,11 @@ struct Banao {
     hear: [Hear; 3], heard: Vec<UartInput>, senders: u64,
     /// Bits of the serial ports that still have to go out: when, on which pins, and the level
     say: VecDeque<(u64, u64, bool)>, said: [u64; 3],
+    /// SPI: the clock's resting level, bits are read at the second edge, the lowest bit goes first (out, in)
+    spi: (bool, bool, (bool, bool)),
 }
 impl Banao {
-    fn new() -> Self { Self { now: 0, drive: [2; PINS], seen: [2; PINS], wave: [None; PINS], waves: 0, edges: Vec::new(), free: Vec::new(), hear: Default::default(), heard: Vec::new(), senders: 0, say: VecDeque::new(), said: [0; 3] } }
+    fn new() -> Self { Self { now: 0, drive: [2; PINS], seen: [2; PINS], wave: [None; PINS], waves: 0, edges: Vec::new(), free: Vec::new(), hear: Default::default(), heard: Vec::new(), senders: 0, say: VecDeque::new(), said: [0; 3], spi: Default::default() } }
     fn level(pin: usize) -> u8 { unsafe { std::ptr::read_volatile((LEVELS.0.get() as *const u8).add(pin)) } }
     fn tell(&mut self, pin: usize, drive: u16, cycle: u64) {
         if pin >= PINS || self.drive[pin] == drive { return; }
@@ -121,16 +123,20 @@ impl BoardModel for Banao {
         for pin in 0..PINS { self.tell(pin, 2, cycle); }
         unsafe { host_reset() }
     }
+    fn spi_mode(&mut self, rest: bool, late: bool, low_first: (bool, bool)) { self.spi = (rest, late, low_first); }
     /// Each bit goes to the circuit, so a shift register or a card reader works as with a program that moves the pins itself
     fn spi_transfer_pins(&mut self, _: u8, pins: SpiPins, tx: &[u8], rx_len: usize) -> Vec<u8> {
-        let mut at = self.now; let mut rx = Vec::with_capacity(rx_len);
+        let (rest, late, low) = self.spi; let mut at = self.now; let mut rx = Vec::with_capacity(rx_len);
         for i in 0..tx.len().max(rx_len) {
             let out = tx.get(i).copied().unwrap_or(0xff); let mut back = 0;
-            for bit in (0..8).rev() {
-                self.tell_all(pins.mosi, out >> bit & 1 == 1, at); at += SPI_HALF;
-                self.tell_all(pins.sclk, true, at);
-                back = back << 1 | pins.miso.is_some_and(|p| Self::level(p as usize) == 1) as u8; at += SPI_HALF;
-                self.tell_all(pins.sclk, false, at);
+            for n in 0..8 {
+                let high = out >> (if low.0 { n } else { 7 - n }) & 1 == 1;
+                // Late: the bit goes out with the first edge and is read at the second one
+                if late { at += SPI_HALF; self.tell_all(pins.sclk, !rest, at); }
+                self.tell_all(pins.mosi, high, at); at += SPI_HALF;
+                self.tell_all(pins.sclk, rest == late, at);
+                back |= (pins.miso.is_some_and(|p| Self::level(p as usize) == 1) as u8) << (if low.1 { n } else { 7 - n });
+                if !late { at += SPI_HALF; self.tell_all(pins.sclk, rest, at); }
             }
             if i < rx_len { rx.push(back); }
         }
