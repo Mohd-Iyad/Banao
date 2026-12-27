@@ -91,7 +91,7 @@ describe('I2C between two boards', () => {
 void setup() { Serial.begin(115200); Wire.begin(); delay(20); Wire.beginTransmission(8); for (int i = 0; i < 20; i++) Wire.write(i); unsigned long t = micros(); Wire.endTransmission(); Serial.println(micros() - t); } void loop() {}`); run(w, .1)
     const us = Number(words(w.frame().boards!.a.serial)[0]); expect(us).toBeGreaterThan(1890); expect(us).toBeLessThan(2400)
   })
-  it('an ESP32 asks an Uno, and Banao says that it cannot answer yet', async () => {
+  it('an ESP32 asks an Uno, and Banao says that the stand-in chip cannot answer', async () => {
     const wires = ['a:21 - b:A4', 'a:22 - b:A5', 'a:GND.1 - b:GND.1'], w = createWorld(circuit({ a: 'esp32', b: 'uno' }, wires), await build(ASKS(), 'esp32'), { others: { b: { program: await build(ANSWERS) } } })
     run(w, .2); expect(words(w.frame().boards!.a.serial).slice(0, 3)).toEqual(['0 No 1', '0 No 2', '0 No 3']); expect(kinds(w.frame())).not.toContain('alone')
     const p = circuit({ a: 'esp32', b: 'uno' }, wires), code = 'void hear(int) {} void setup() { Wire.begin(8); Wire.onReceive(hear); }', x = createWorld({ ...p, code: [{ name: 'sketch.ino', text: code }] }, await build('void setup() {} void loop() {}', 'esp32'), { others: { b: { program: await build(ASKS()) } } }); run(x, .3)

@@ -16,7 +16,7 @@ This file says what is built, what is left and what changed. [design.md](design.
 | Lessons | 25, in 4 groups, and 5 challenges |
 | Boards | Uno-compatible, Nano-compatible, Mega-compatible, ESP32, ESP8266 |
 | Parts | 107, counting the boards and the breadboards. 11 of them are in the Digital lab. Each has a drawing and a 3D model |
-| Example circuits | 56 |
+| Example circuits | 58 |
 | Type check and build | Pass, on version 1.5.3 |
 | Tests | All 4,821 pass on version 1.5.3. 49 more are always skipped. On the simulated chips, 10 tests on the ESP32 and 3 on the ESP8266 still differ from the stand-in |
 | Online for students | https://iyadlabs.hubzero.in/projects/banao/live/ |
@@ -27,7 +27,7 @@ The owner decides when the version number goes up. Until then updates are commit
 
 - The simulated ESP32 is much lighter while a program waits: for text at the serial port, with `millis()`, with `yield()` or for a pulse. Such programs ran slower than real life on many computers.
 - The simulated ESP32 and ESP8266 use the SPI mode and bit order that the program sets. Before, they always sent in mode 0, and the ESP32 always with the highest bit first. The clock also rests at the right level before the first byte.
-- **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial, SoftwareSerial and I2C (`Wire.begin(8)`, `onReceive`, `onRequest`; an ESP board can ask on I2C but not answer yet), and SPI (`SPI.transfer` on one board, `SPI.attachInterrupt()` or `SPDR` on the other; an ESP board can send but not answer). Both boards may be an ESP32 or ESP8266, and then ESP-NOW works between them, in both directions.
+- **Needs the owner's yes before it goes out**, because design.md says one board at a time: two boards in one circuit on the workbench, each with its own code, serial monitor and Run line. They can talk over wires with pins, Serial, SoftwareSerial and I2C (`Wire.begin(8)`, `onReceive`, `onRequest`), and SPI (`SPI.transfer` on one board, `SPI.attachInterrupt()` or `SPDR` on the other; an ESP board can send but not answer). Both boards may be an ESP32 or ESP8266, and then ESP-NOW works between them, in both directions. On Wi-Fi the second one is 192.168.1.51: one board can open the web page of the other, and both can talk over MQTT. Two new examples: Two boards talk, and Light without a wire.
 
 The last list became version 1.5.3.
 

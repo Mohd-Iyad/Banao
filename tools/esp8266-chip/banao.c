@@ -21,6 +21,8 @@ int HOST(host_i2c_open)(int bus, uint32_t address, int read);
 int HOST(host_i2c_write)(uint32_t byte);
 int HOST(host_i2c_read)(void);
 void HOST(host_i2c_stop)(void);
+/// The program has dealt with what another board said or asked on the two-wire bus
+void HOST(host_i2c_done)(void);
 // The network (`own`: that of the board itself): packets out, and a chance for packets to come in (`packet_in`)
 void HOST(host_packet)(const uint8_t *data, int len, double tick, int own);
 void HOST(host_packets)(double tick);
@@ -30,9 +32,9 @@ int HOST(host_air)(const uint8_t *frame, int len, double tick);
 // wasi-libc's jumps need this tag
 __asm__(".tagtype __c_longjmp i32\n.globl __c_longjmp\n__c_longjmp:\n");
 enum { AGAIN_SOFT = 3, AGAIN_POWER = 10, AGAIN_BUTTON, AGAIN_WATCHDOG, HALTED, ASLEEP };
-// The order is that of CALLS_8266 in src/compiler/elf.ts. The names of net.c follow.
+// The order is that of CALLS_8266 in src/compiler/elf.ts. The names of net.c follow, and then those from TWI_ADDRESS on.
 enum { SETUP, DELAY, PIN_MODE, ANALOG_READ, TWI_INIT, TWI_WRITE, TWI_READ, ADC, ADC_FAST, DELAY_US, MICROS, MILLIS, DIGITAL_READ, LOOP, SCAN,
-    SAFE_BUFFERS, SAFE_RESET, SAFE_STATE, SAFE_FLUSH, SAY_ROOM, SAY_DONE, SEND_FROM, SEND_DONE, GET_ROOM, GET_DONE, HEAR_FROM, HEAR_DONE, MALLOC, REALLOC, SLEEP, SLEEP_SOON, SLEEP_NOW, OWN };
+    SAFE_BUFFERS, SAFE_RESET, SAFE_STATE, SAFE_FLUSH, SAY_ROOM, SAY_DONE, SEND_FROM, SEND_DONE, GET_ROOM, GET_DONE, HEAR_FROM, HEAR_DONE, MALLOC, REALLOC, SLEEP, SLEEP_SOON, SLEEP_NOW, TWI_ADDRESS, TWI_ON_RX, TWI_ON_TX, TWI_SLAVE, TWI_TRANSMIT, OWN };
 
 #define US 160ull
 #define LOOP_REST (25 * US)
@@ -85,6 +87,33 @@ static bool twi(int read)
     give(answer); return rest(C.pc, bits * 10 * US);   // 100 kHz
 }
 
+// The other side of the bus: another board calls this one. On a real board the core watches both wires. Here whole bytes come, and
+// the functions of the program run where the core runs them: when loop() gives the system a moment. The caller waits until then.
+enum { SAYS = 1, ASKS };
+static struct { uint32_t heard, asked; uint8_t own, on, mode, due, in[128], out[128]; unsigned in_n, out_n, out_at; } bus;
+int SHOW(twi_listens)(int address) { return bus.on && !halted && address == bus.own; }
+/// what: 0 is called to listen, 1 is called to speak, 2 a byte comes, 3 gives a byte, 4 the end. -1: the program is still busy, so ask again after host_i2c_done.
+int SHOW(twi_hear)(int what, int value)
+{
+    if (bus.due) return -1;
+    if (what == 2) { if (bus.mode != SAYS || bus.in_n == sizeof bus.in) return 0; bus.in[bus.in_n++] = (uint8_t)value; return 1; }
+    if (what == 3) return bus.mode == ASKS && bus.out_at < bus.out_n ? bus.out[bus.out_at++] : 0xFF;
+    if (bus.mode == SAYS) { bus.mode = 0; bus.due = SAYS; rom_wake_scheduler(); return what == 4 ? 0 : -1; }
+    if (what == 1 && bus.mode != ASKS) { bus.mode = ASKS; bus.due = ASKS; bus.out_n = bus.out_at = 0; rom_wake_scheduler(); return -1; }
+    if (what == 0) { bus.mode = SAYS; bus.in_n = 0; } else if (what == 4) bus.mode = 0;
+    return 1;
+}
+static void bus_tell(void)
+{
+    uint32_t sp = C.a[1]; if (!bus.due || E.call_depth || C.ps & (PS_INTLEVEL | PS_EXCM) || !guest_ptr(sp - 256, 256)) return;
+    uint32_t f = bus.due == SAYS ? bus.heard : bus.asked, args[2] = { sp - 128, bus.in_n };
+    uint8_t kept[256]; hle_read(sp - 256, kept, 256); C.a[1] = sp - 256; hle_write(sp - 128, bus.in, sizeof bus.in);
+    int waiting = C.waiting; C.waiting = 0; if (f) guest_call(f, bus.due == SAYS ? 2 : 0, args); C.waiting = waiting;
+    hle_write(sp - 256, kept, 256); C.a[1] = sp;
+    if (bus.due == ASKS && !bus.out_n) { bus.out_n = 1; bus.out[0] = 0; }   // as the core does
+    bus.due = 0; host_i2c_done();
+}
+
 // A safe page (https) needs keys and a server with a certificate. Nothing leaves this machine, so the library's words go over
 // the plain connection below: its two buffers are handed on as they are.
 static bool safe_page(int which, uint32_t e, uint32_t b)
@@ -123,6 +152,11 @@ bool place_hook(uint32_t pc)
     case TWI_INIT: sda = a; scl = b; return false;
     case TWI_WRITE: return twi(0);
     case TWI_READ: return twi(1);
+    case TWI_ADDRESS: bus.own = a & 127; return false;
+    case TWI_ON_RX: bus.heard = a; return false;
+    case TWI_ON_TX: bus.asked = a; return false;
+    case TWI_SLAVE: bus.on = 1; return false;
+    case TWI_TRANSMIT: if (b > sizeof bus.out) return give(1); if (bus.due != ASKS) return give(2); hle_read(a, bus.out, b); bus.out_n = b; return give(0);
     case ADC: return give(volts(17));
     case ADC_FAST: { uint32_t v = volts(17); for (uint32_t i = 0; i < b && i < 65536; i++) mem_st16(a + 2 * i, v); return give(0); }
     // Waiting without delay() keeps a real chip busy for nothing. Here the time just passes, and interrupts come all the same.
@@ -206,7 +240,7 @@ bool net_knows(const uint8_t *ssid) { return !memcmp(ssid, "Banao-WiFi\0", 11); 
 /// The answer to a search for networks: a list with one `struct bss_info`
 static void service(void)
 {
-    net_service_guest();
+    net_service_guest(); bus_tell();
     uint32_t sp = C.a[1], done = scan_done; if (!done || E.tick < scan_at || E.call_depth || C.ps & (PS_INTLEVEL | PS_EXCM) || !guest_ptr(sp - 256, 256)) return;
     uint8_t kept[256], one[96] = {0}; hle_read(sp - 256, kept, 256); scan_done = 0;
     memcpy(one + 4, "\2EMU\0\1", 6); memcpy(one + 10, "Banao-WiFi", 10); one[42] = 10; one[43] = 1; one[44] = (uint8_t)-42; one[48] = 3;
@@ -231,7 +265,7 @@ void host_service(void)
         if (s.rx_pending || s.tx_pending) rom_wake_scheduler();
     }
     if (lost_at && E.tick >= lost_at) emu_watchdog_reset();
-    if (scan_done && E.tick >= scan_at) rom_wake_scheduler();
+    if ((scan_done && E.tick >= scan_at) || bus.due) rom_wake_scheduler();
     if (E.tick >= target) E.stop = STOP_QUIT;
     if (E.slice_end > target && E.tick < target) E.slice_end = target;
     if (bit_count && bits[bit_first].at < E.slice_end) E.slice_end = bits[bit_first].at > E.tick ? bits[bit_first].at : E.tick + 1;
@@ -240,7 +274,7 @@ void host_service(void)
 static void start(int why)
 {
     if (why != AGAIN_SOFT) { E.reset_reason = why == AGAIN_POWER ? 1 : why == AGAIN_WATCHDOG ? 4 : 2; soc_reset(why != AGAIN_POWER); E.tick_epoch = E.tick; E.cycles = 0; }
-    E.boot_count++; E.call_depth = 0; E.fault_jmp = NULL; E.boot_cycles = E.cycles; E.rest_until = 0; passed = 0; sketch_at = 0; bit_count = 0; halted = 0; scan_done = 0; lost_at = 0; safe_n = asked_n = 0;
+    E.boot_count++; E.call_depth = 0; E.fault_jmp = NULL; E.boot_cycles = E.cycles; E.rest_until = 0; passed = 0; sketch_at = 0; bit_count = 0; halted = 0; scan_done = 0; lost_at = 0; safe_n = asked_n = 0; memset(&bus, 0, sizeof bus);
     net_reset(E.boot_count); cpu_fetch_invalidate(); cpu_forget(); levels[PINS] = 1; inputs_new = 1; host_reset(); rom_boot();
 }
 void *SHOW(alloc)(int n) { return malloc(n ? (size_t)n : 1); }
@@ -261,8 +295,9 @@ const char *net_name(int i);
 void SHOW(places_at)(const uint32_t *p, int calls, int count, int ranges)
 {
     char why[100];
-    for (int i = 0; i < OWN; i++) { places[i] = p[i]; if (p[i]) mark_place(p[i]); }
-    net_clear_symbols(); for (int i = OWN; i < calls; i++) if (p[i]) net_set_symbol(net_name(i - OWN), p[i]);
+    int nets = 0; while (*net_name(nets)) nets++;
+    for (int i = 0; i < OWN; i++) { int at = i < TWI_ADDRESS ? i : i + nets; places[i] = at < calls ? p[at] : 0; if (places[i]) mark_place(places[i]); }
+    net_clear_symbols(); for (int i = 0; i < nets && TWI_ADDRESS + i < calls; i++) if (p[TWI_ADDRESS + i]) net_set_symbol(net_name(i), p[TWI_ADDRESS + i]);
     if (net_enable(&backend, why, sizeof why)) {}
     E.guest_service = service;
     for (int i = calls; i < calls + count; i++) { int64_t at = place_index(p[i]); if (at >= 0) lines[at >> 3] |= (uint8_t)(1u << (at & 7)); }

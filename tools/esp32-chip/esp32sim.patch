@@ -98,10 +98,37 @@ index 6b331f9..28cbc58 100644
              Some(AnalogSource::RawStream(stream)) => stream.sample(now, self.cpu_hz),
              source => code(self.source_volts(source, now)) as u16,
 diff --git a/esp-periph/src/i2c.rs b/esp-periph/src/i2c.rs
-index efdec51..bb5add4 100644
+index efdec51..686bbd3 100644
 --- a/esp-periph/src/i2c.rs
 +++ b/esp-periph/src/i2c.rs
-@@ -82,6 +82,8 @@ impl I2c<$n> {
+@@ -27,6 +27,8 @@ pub trait I2cDevice {
+     fn stop(&mut self) {}
+ }
+ 
++pub const INT_RX_FULL: u32 = 1;
++pub const INT_TX_LOW: u32 = 1 << 1;
+ pub const INT_END_DETECT: u32 = 1 << 3;
+ pub const INT_TRANS_COMPLETE: u32 = 1 << 7;
+ pub const INT_TIMEOUT: u32 = 1 << 8;
+@@ -55,6 +57,8 @@ pub struct I2c<const N: usize = 8> {
+ 
+ struct Program<const N: usize> {
+     cmd: [u32; N],
++    /// While another board leads the bus: called and not yet let go, called to speak, and the last step of the bus
++    called: bool, speaks: bool, last: u32,
+     /// C6 supplies its PCR divider in the S3/C3 CLK_CONF layout.
+     external_clock_config: Option<u32>,
+ }
+@@ -66,7 +70,7 @@ impl I2c<16> { pub fn new_classic() -> Self { Self::with_slots() } }
+ macro_rules! i2c_impl { ($n:literal) => {
+ impl I2c<$n> {
+     fn with_slots() -> Self {
+-        I2c { regs: RegRam::new(), tx: VecDeque::new(), rx: VecDeque::new(), int_raw: 0, int_ena: 0, program: Box::new(Program { cmd: [0; $n], external_clock_config: None }),
++        I2c { regs: RegRam::new(), tx: VecDeque::new(), rx: VecDeque::new(), int_raw: 0, int_ena: 0, program: Box::new(Program { cmd: [0; $n], called: false, speaks: false, last: 0, external_clock_config: None }),
+               devices: Vec::new(), cur: Vec::new(), remaining: None, pins: None, expect_addr: false, nack: false, log: false, transactions: 0,
+               command_index: 0, byte_index: 0 }
+     }
+@@ -82,6 +86,8 @@ impl I2c<$n> {
      }
      pub fn has_pinned_devices(&self) -> bool { self.devices.iter().any(|(_, d)| d.pins().is_some()) }
      /// Current controller route, supplied by the SoC before starting a command list.
@@ -110,6 +137,50 @@ index efdec51..bb5add4 100644
      pub fn set_pins(&mut self, pins: Option<(u8, u8)>) {
          if self.pins != pins { self.cur.clear(); }
          self.pins = pins;
+@@ -99,6 +105,24 @@ impl I2c<$n> {
+         self.devices.clear();
+     }
+     pub fn has_device(&self, addr: u8) -> bool { self.devices.iter().any(|(attached, _)| *attached == addr) }
++    // The classic controller when another board leads. IDF v5.5.4 components/soc/esp32/register/soc/i2c_reg.h: CTR.MS_MODE bit 4,
++    // SR.SLAVE_RW bit 1, SR.SLAVE_ADDRESSED bit 5, SR.SCL_MAIN_STATE_LAST bits 24 to 26 (6: stop), FIFO_CONF full and empty thresholds.
++    fn follows(&self) -> bool { $n == 16 && self.regs.read(4) & 1 << 4 == 0 }
++    pub fn listens(&self, address: u8) -> bool { address > 0 && self.follows() && self.regs.read(0x10) & 0x7fff == u32::from(address) && self.int_ena & INT_TRANS_COMPLETE != 0 }
++    /// Called to speak or to listen. A call without a stop before it also ends what was there.
++    pub fn called(&mut self, speaks: bool) {
++        self.program.speaks = speaks;
++        if self.program.called { self.program.last = 1; self.int_raw |= INT_TRANS_COMPLETE; }
++        self.program.called = true;
++    }
++    pub fn hear(&mut self, b: u8) {
++        if self.rx.len() < 32 { self.rx.push_back(b); }
++        if self.rx.len() as u32 >= self.regs.read(0x18) & 31 { self.int_raw |= INT_RX_FULL; }
++    }
++    /// The next byte that was made ready. With none left nobody pulls the wire down.
++    pub fn say(&mut self) -> u8 { let b = self.tx.pop_front().unwrap_or(0xff); self.runs_low(); b }
++    pub fn let_go(&mut self) { if self.program.called { self.program.called = false; self.program.last = 6; self.int_raw |= INT_TRANS_COMPLETE; } }
++    fn runs_low(&mut self) { if self.follows() && self.tx.len() as u32 <= self.regs.read(0x18) >> 5 & 31 { self.int_raw |= INT_TX_LOW; } }
+     #[inline(always)]
+     pub fn is_active(&self) -> bool { self.remaining.is_some() }
+     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
+@@ -113,6 +137,7 @@ impl I2c<$n> {
+             // classic ESP32) reports a data NACK when TRANS_COMPLETE is set and RESP_REC is clear. The
+             // model had it inverted, so every esp-hal transaction whose completion the driver looked at
+             // failed. The classic controller keeps its old value: nothing reads it there.
++            0x08 if self.follows() => u32::from(self.program.speaks) << 1 | u32::from(self.program.called) << 5 | (self.rx.len() as u32 & 0x3f) << 8 | (self.tx.len() as u32 & 0x3f) << 18 | self.program.last << 24,
+             0x08 => (if $n == 16 { self.nack } else { !self.nack } as u32) | ((self.is_active() as u32) << 4) | (u32::from($n == 16 && self.int_raw & INT_TIMEOUT != 0) << 2) | ((self.rx.len() as u32 & 0x3f) << 8) | ((self.tx.len() as u32 & 0x3f) << 18),   // SR: resp_rec, bus_busy, rxfifo_cnt, txfifo_cnt
+             0x14 => ((self.rx.len() as u32 & 0x1f) << 5) | ((self.tx.len() as u32 & 0x1f) << 15),                        // FIFO_ST: waddr = count, raddr = 0
+             0x1c => self.rx.pop_front().unwrap_or(0) as u32,
+@@ -144,8 +169,8 @@ impl I2c<$n> {
+             }               // CTR.TRANS_START
+             0x18 => { if v & (1 << 13) != 0 { self.tx.clear(); } if v & (1 << 12) != 0 { self.rx.clear(); } self.regs.write(off, v & !(3 << 12)); }
+             0x1c => { if self.tx.len() < 32 { self.tx.push_back(v as u8); } }
+-            0x24 => self.int_raw &= !v,
+-            0x28 => self.int_ena = v,
++            0x24 => { self.int_raw &= !v; self.runs_low(); }
++            0x28 => { self.int_ena = v; self.runs_low(); }
+             0x58..=0x74 => self.program.cmd[((off - 0x58) / 4) as usize] = v & !(1 << 31),
+             0x78..=0x94 if $n == 16 => self.program.cmd[((off - 0x58) / 4) as usize] = v & !(1 << 31),
+             _ => self.regs.write(off, v),
 diff --git a/esp-periph/src/mcpwm.rs b/esp-periph/src/mcpwm.rs
 index 62a7677..1fa4df1 100644
 --- a/esp-periph/src/mcpwm.rs
@@ -447,7 +518,7 @@ index 5eacad9..be8a581 100644
              c.set_boundaries(self.stub_bloom | self.probe_bloom);
              c.set_block_observation(self.probes.contains(Wants::BLOCK | Wants::TRAP_PC));
 diff --git a/esp-soc/src/nat.rs b/esp-soc/src/nat.rs
-index 2145fa0..6b7971f 100644
+index 2145fa0..04e46e1 100644
 --- a/esp-soc/src/nat.rs
 +++ b/esp-soc/src/nat.rs
 @@ -563,6 +563,7 @@ impl Nat {
@@ -458,13 +529,25 @@ index 2145fa0..6b7971f 100644
          while let Some((id, guest_ip, guest_port)) = self.transport.tcp_accept() {
              self.pending.push(Pending { id, guest_ip, guest_port });
          }
+@@ -583,7 +584,7 @@ impl Nat {
+             let Some(eph) = self.alloc_eph() else { self.pending.push(p); continue; };
+             self.isn = self.isn.wrapping_add(0x10000);
+             let mut c = Tcp { guest_mac: self.sta_mac, guest_ip: self.forward_to(p.guest_ip), guest_port: p.guest_port,
+-                dst_ip: self.gw_ip, dst_port: eph, our_mac: self.gw_mac, inbound: true, state: FlowState::Connected(p.id),
++                dst_ip: self.transport.tcp_from(p.id).unwrap_or(self.gw_ip), dst_port: eph, our_mac: self.gw_mac, inbound: true, state: FlowState::Connected(p.id),
+                 guest_write: GuestWrite::Open, host_closed: false, our_seq: self.isn, guest_seq: 0,
+                 guest_window: WINDOW, to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: now_us };
+             if self.log { eprintln!("[nat] TCP hostfwd SYN {}:{} -> {}:{}", ip(&self.gw_ip), eph, ip(&c.guest_ip), c.guest_port); }
 diff --git a/esp-soc/src/nat/transport.rs b/esp-soc/src/nat/transport.rs
-index 288337d..d472281 100644
+index 288337d..69b693a 100644
 --- a/esp-soc/src/nat/transport.rs
 +++ b/esp-soc/src/nat/transport.rs
-@@ -52,6 +52,8 @@ pub trait NatTransport {
+@@ -51,7 +51,11 @@ pub trait NatTransport {
+     /// A connection from the host side to forward to the guest (`--hostfwd`), already open: its
      /// flow, the guest address and the guest port. The NAT sends the station a SYN from the gateway
      /// once it knows the station's MAC; until the guest's SYN-ACK nothing is read from the flow.
++    /// The address an accepted connection comes from, if it is another board and not the gateway
++    fn tcp_from(&self, _id: FlowId) -> Option<[u8; 4]> { None }
      fn tcp_accept(&mut self) -> Option<(FlowId, [u8; 4], u16)> { None }
 +    /// Ask for no connections before the guest is on this network: another one may have it
 +    fn waits(&self) -> bool { false }
@@ -872,7 +955,7 @@ index f4301c9..3c29bfd 100644
  mod psram;
  pub mod periph;
 diff --git a/esp32/src/periph.rs b/esp32/src/periph.rs
-index e47da53..4ab4c6c 100644
+index e47da53..7f9377d 100644
 --- a/esp32/src/periph.rs
 +++ b/esp32/src/periph.rs
 @@ -236,6 +236,8 @@ pub struct ClassicGpio {
@@ -969,7 +1052,19 @@ index e47da53..4ab4c6c 100644
          let phase = self.apb_phase + cycles * (6 / self.apb_divider());
          self.apb_phase = phase % 6;
          let ticks = phase / 6;
-@@ -1284,6 +1307,7 @@ impl Peripherals {
+@@ -1246,6 +1269,11 @@ impl Peripherals {
+     }
+     /// Cycles (of `tick`) until queued host UART input or a receive timeout is due, so an idle core is not
+     /// fast-forwarded past it.
++    /// The pins of an I2C controller, SDA first, as the program has joined them now
++    pub fn i2c_route(&self, bus: usize) -> Option<(u8, u8)> {
++        let (scl, sda) = I2C_SIGNALS[bus]; let routes = esp_soc::pins::ChipPins::ESP32.routes(&self.gpio.gpio, &self.gpio.route_mux);
++        routes.i2c_pin(sda).zip(routes.i2c_pin(scl))
++    }
+     pub fn uart_input_deadline(&self) -> Option<u64> {
+         if !self.uart.iter().any(|u| u.needs_time()) { return None; }
+         let hz = CPU_HZ;
+@@ -1284,6 +1312,7 @@ impl Peripherals {
      #[inline]
      fn sync_ledc_outputs(&mut self) {
          let mut dirty = self.ledc.take_signal_updates();
@@ -977,7 +1072,7 @@ index e47da53..4ab4c6c 100644
          while dirty != 0 {
              let channel = dirty.trailing_zeros() as usize;
              dirty &= dirty - 1;
-@@ -1304,7 +1328,7 @@ impl Peripherals {
+@@ -1304,7 +1333,7 @@ impl Peripherals {
          }
          let matrix = self.gpio.gpio.func_out_sel[pin];
          let Some(mut pwm) = self.ledc.pwm((matrix & 0x1ff) as usize) else {

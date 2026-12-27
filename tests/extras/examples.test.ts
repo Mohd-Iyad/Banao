@@ -6,14 +6,16 @@ import { refPos } from '../../src/model/geometry'
 import { onlyOne } from '../../src/editor/ops'
 import { PARTS } from '../../src/parts'
 import { fromFile, toFile } from '../../src/save/file'
+import { boardIds } from '../../src/model/code'
 import { boardOf, boardType } from '../../src/parts/boards'
 import { HZ, World } from '../../src/sim/world'
 import { nodeCompile } from '../../tools/precompile'
 
-it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(56); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(56); expect(EXAMPLE_SKETCHES.length).toBe(46) })
+it('every example has its own name, and only programs for the Uno are made ready', () => { expect(EXAMPLES.length).toBe(58); expect(new Set(EXAMPLES.map(e => e.id)).size).toBe(58); expect(EXAMPLE_SKETCHES.length).toBe(48) })
+// Circuits with two boards have their own tests: below, and in tests/compiler/chip.test.ts
 for (const e of EXAMPLES) describe(e.id, () => {
   const p = e.project
-  it('compiles, does something and has no faults', async () => {
+  if (boardIds(p).length < 2) it('compiles, does something and has no faults', async () => {
     const built = await nodeCompile(p.code[0].text, boardType(p)), program = built.ok ? built.program : null; expect(program).not.toBeNull()
     const r = record(p, boardOf(p) ? program : null, script(p)); expect(r.troubles).toEqual([]); expect(r.danger).toBe(false); expect(r.alive).toBe(true)
   })
@@ -27,6 +29,11 @@ for (const e of EXAMPLES) describe(e.id, () => {
 })
 
 describe('the new parts do what the example says', () => {
+  it('two-boards: the knob on one board dims the light on the other', async () => {
+    const p = EXAMPLES.find(e => e.id === 'two-boards')!.project, [a, b] = await Promise.all(p.code.map(f => nodeCompile(f.text, 'uno'))); if (!a.ok || !b.ok) throw Error('no program')
+    const w = new World(p, a.program, { others: { uno2: { program: b.program } } }), light = (turn: number) => { w.control('knob1', 'turn', turn); w.run(w.cycle + HZ / 5); w.frame(); w.run(w.cycle + HZ / 5); const f = w.frame(); expect(f.faults).toEqual([]); return Number(f.parts.led1.bright) }
+    const [dark, half, full] = [0, .5, 1].map(light); expect(dark).toBeLessThan(.02); expect(half).toBeGreaterThan(.1); expect(full).toBeGreaterThan(half * 1.5)
+  })
   const start = async (id: string) => { const p = EXAMPLES.find(e => e.id === id)!.project, r = await nodeCompile(p.code[0].text, boardType(p)); if (!r.ok) throw Error(r.problems[0].title); const w = new World(p, r.program, { seed: 1 }); return { w, after: (s: number) => { w.run(w.cycle + Math.round(s * HZ)); return w.frame() } } }
   const bars = (s: Record<string, unknown>) => [...'abcdefg'].filter(k => Number(s[k]) > 0.05).join('')
   it('hello-screen', async () => { const { after } = await start('hello-screen'); expect(after(2.5).parts.lcd1.text).toBe('Hello!'.padEnd(16) + 'Seconds: 2'.padEnd(16)) })

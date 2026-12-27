@@ -5,6 +5,7 @@ import type { ChipFiles, Program } from '../../compiler/types'
 import { createPhone } from '../phone'
 import { createPeers } from './peers'
 import { espPin, SPECS } from './specs'
+import type { Ask } from './answer'
 import type { Board, BoardHost, PinDrive } from './types'
 
 /** The circuit counts in the clock of an Uno, 15 times slower than the 240 MHz of this chip */
@@ -16,6 +17,8 @@ const REST = 6000
 const DRIVES: PinDrive[] = [{ mode: 'output', high: false }, { mode: 'output', high: true }, { mode: 'input', high: false }, { mode: 'pullup', high: true }, { mode: 'pulldown', high: false }]
 /** From here on a number is a voltage in millivolts */
 const VOLTS = 4096
+/** When another board leads the two-wire bus, the program gets 30 microseconds for each byte */
+const ANSWER = 480
 /** The number behind this name in the programs of an ESP32 */
 const OUTPUT = 3
 /** Longest start of the chip, in its cycles: 3 seconds */
@@ -31,7 +34,7 @@ interface Exports extends WebAssembly.Exports {
   alloc(n: number): number; release(at: number, n: number): void; levels(): number; watch(low: number, high: number): void; stop(): void
   create(jit: number, seconds: number, cpi: number, round: number, nth: number): number; air(c: number, at: number, n: number): void; answers(c: number, at: number): number; delete(c: number): void; load(c: number, kind: number, at: number, n: number): number; load_at(c: number, to: number, at: number, n: number): number
   boot(c: number): void; reset(c: number): void; run_until(c: number, cycle: number): number; cycles(c: number): number; pc(c: number, core: number): number
-  serial_in(c: number, port: number, at: number, n: number): void; touch(c: number, pin: number, on: number): void; wire(c: number, bus: number): number
+  serial_in(c: number, port: number, at: number, n: number): void; touch(c: number, pin: number, on: number): void; wire(c: number, bus: number): number; i2c_listens(c: number, address: number): number; i2c_hear(c: number, bus: number, what: number, value: number): number
   bluetooth(c: number, at: number, n: number): number; ble(c: number, at: number, n: number): number; spp(kind: number, at: number, n: number): void
   places(c: number, loop: number, rest: number, at: number, calls: number, lines: number, ranges: number): void; sketch_pc(c: number): number; step_line(c: number, on: number): void; stepping(c: number): number; line(c: number): number
 }
@@ -64,6 +67,9 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
   let w!: Exports, chip = 0, from = 0, bus = 0, booting = true, line = '', hidden = false, radio = false, base = 0, watched: [number, number] = [0, 0], wires = new Set<number>()
   const bytes = (at: number, n: number) => new Uint8Array(w.memory.buffer, at, n), words = (at: number, n: number) => new TextDecoder().decode(bytes(at, n)), drives = new Map<number, number>(), cycle = (c: number) => Math.max(0, Math.floor((c - base) / FAST)), now = () => cycle(w.cycles(chip))
   const peers = createPeers(host), phone = createPhone(), enc = new TextEncoder(); let toldAt = -Infinity
+  /** What another board on the two-wire bus waits for, and when it gets it. `called`: the controller that it speaks to. */
+  let due: { at: number; a: Ask; do: () => void }[] = [], called = 0
+  const refuse = () => { for (const { a } of due.splice(0)) if (a.do === 'give') a.reply(0xff); else if (a.do !== 'end') a.reply(false) }
   /** The chip may not be asked anything while it runs, so what the phone says goes in afterwards */
   function handOver() {
     for (let order; order = phone.out.shift();) give(enc.encode(order), (at, n) => w.ble(chip, at, n))
@@ -77,7 +83,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
   const env = {
     ...fastBlocks(() => w),
     host_log(at: number, n: number) { console.warn('ESP32:', words(at, n)) },
-    host_reset() { booting = true; radio = false; line = ''; peers.reset(); phone.reset() },
+    host_reset() { booting = true; radio = false; line = ''; peers.reset(); phone.reset(); refuse() },
     host_air(at: number, n: number, c: number) { return +(host.onAir?.(bytes(at, n).slice(), cycle(c)) ?? false) },
     host_ble(at: number, n: number) { phone.hear(words(at, n)) },
     host_spp(kind: number, at: number, n: number) { phone.serial(kind, bytes(at, n)) },
@@ -101,7 +107,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     host_tcp_open: peers.open, host_tcp_state: peers.state,
     host_tcp_read(id: number, at: number, n: number) { const b = peers.read(id, n); if (!b) return -1; bytes(at, b.length).set(b); return b.length },
     host_tcp_write(id: number, at: number, n: number) { peers.write(id, bytes(at, n).slice()); return n },
-    host_tcp_end: peers.end, host_tcp_close: peers.close, host_name: (at: number, n: number) => peers.find(words(at, n)), host_visit: peers.visit,
+    host_tcp_end: peers.end, host_tcp_close: peers.close, host_name: (at: number, n: number) => peers.find(words(at, n)), host_visit: peers.visit, host_from: peers.from,
   }
   const driveOf = (n: number): PinDrive => n < VOLTS ? DRIVES[n] : { mode: 'output', high: n - VOLTS > 1650, volts: (n - VOLTS) / 1000 }
   /** 1 at the end: a program that waits looks again at once. 2: only a loose pin changed, which picks up noise all the time. */
@@ -119,8 +125,10 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     get wire(): [string, string] { const both = w.wire(chip, bus); return [String(both >> 8), String(both & 255)] },
     line() { const at = chip && w.sketch_pc(chip); return at ? lineAt(lines, at) : 0 },
     toLine(end) {
-      const was = from, c = Math.ceil(end)
-      while (now() < c) {
+      const was = from, last = Math.ceil(end)
+      while (now() < last) {
+        while (due.length && due[0].at <= now()) due.shift()!.do()
+        const c = Math.min(last, due[0]?.at ?? last)
         w.step_line(chip, 1); w.run_until(chip, c * FAST + base); if (w.stepping(chip)) { w.step_line(chip, 0); break }
         const at = w.line(chip), line = lineAt(lines, at); if (line !== lineAt(lines, was) || at === was) { from = at; return line }
       }
@@ -136,7 +144,22 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
       start()
     },
     reset() { w.reset(chip); start() },
-    runUntil(c) { w.run_until(chip, Math.ceil(c) * FAST + base); handOver() },
+    runUntil(c) {
+      const to = (at: number) => { w.run_until(chip, Math.ceil(at) * FAST + base) }
+      while (due.length && due[0].at < c) { to(due[0].at); if (now() < due[0].at) return handOver(); due.shift()!.do() }
+      to(c); handOver()
+    },
+    answers: {
+      listens(address) { const n = chip ? w.i2c_listens(chip, address) : 0; if (n) bus = called = n - 1; return n > 0 },
+      hear(a) {
+        const which = called, tell = (what: number, value = 0) => w.i2c_hear(chip, which, what, value), soon = (then: () => void) => { due.push({ at: Math.max(now(), due.at(-1)?.at ?? 0) + ANSWER, a, do: then }) }
+        if (a.do === 'call') { const yes = w.i2c_listens(chip, a.address) > 0; if (yes) tell(+!a.write); soon(() => a.reply(yes)) }
+        else if (a.do === 'byte') { tell(2, a.value); soon(() => a.reply(true)) }
+        else if (a.do === 'give') soon(() => a.reply(tell(3)))
+        else if (!a.again) tell(4)
+      },
+      drop: refuse,
+    },
     hears: address => chip > 0 && give(address, at => w.answers(chip, at)) === 1,
     air(frame) { if (chip) give(frame, (at, n) => w.air(chip, at, n)) },
     touch(pin, on) { if (chip) w.touch(chip, pin, +on) },
@@ -144,7 +167,7 @@ export function createEsp32(files: ChipFiles, { bytes: app, map }: NonNullable<P
     stop() { w?.stop() },
     setLevel(id, high) { levels.set(+id, +high); if (chip) put(+id, +high) },
     serialIn(b) { give(b, (at, n) => w.serial_in(chip, 0, at, n)) },
-    netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith,
+    netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith, called: peers.called,
     room: () => null, caller: () => 0,
     show(looked, wired) { wires = new Set([...wired].map(Number)); const all = [...looked, ...wired].map(Number), of = (from: number) => all.filter(p => p >= from && p < from + 32).reduce((m, p) => (m | 1 << p - from) >>> 0, 0); watched = [of(0), of(32)]; if (chip) w.watch(...watched) },
   }

@@ -3,6 +3,7 @@
 import { lineAt } from '../../compiler/elf'
 import type { Chip8266Files, Program } from '../../compiler/types'
 import type { Esp32 } from './esp32'
+import type { Ask } from './answer'
 import { createPeers } from './peers'
 import { ESP8266_GPIO, espPin } from './specs'
 import type { BoardHost, PinDrive } from './types'
@@ -23,7 +24,7 @@ const HARMLESS = /romfunc/
 interface Chip extends WebAssembly.Exports {
   memory: WebAssembly.Memory; _initialize(): void; alloc(n: number): number; release(at: number, n: number): void; levels_at(): number; watch(low: number, high: number): void; stop(): void
   create(at: number, n: number): number; places_at(at: number, calls: number, lines: number, ranges: number): void; boot(): void; reset(): void; run_until(tick: number): number; cycles(): number; pc(core: number): number
-  sketch_pc(): number; step_line(on: number): void; is_stepping(): number; line_at(): number; wire(): number; serial_in(port: number, at: number, n: number): void; packet_in(at: number, n: number, own: number): void; air(at: number, n: number): void; answers(at: number): number; nth(n: number): void
+  sketch_pc(): number; step_line(on: number): void; is_stepping(): number; line_at(): number; wire(): number; twi_listens(address: number): number; twi_hear(what: number, value: number): number; serial_in(port: number, at: number, n: number): void; packet_in(at: number, n: number, own: number): void; air(at: number, n: number): void; answers(at: number): number; nth(n: number): void
 }
 interface Net extends WebAssembly.Exports { memory: WebAssembly.Memory; alloc(n: number): number; release(at: number, n: number): void; create(seconds: number, nth: number): number; packet(n: number, at: number, length: number, us: number, own: number): void; poll(n: number, us: number): void; reset(n: number): void }
 
@@ -38,12 +39,12 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     host_tcp_open: peers.open, host_tcp_state: peers.state,
     host_tcp_read(id: number, at: number, n: number) { const b = peers.read(id, n); if (!b) return -1; bytes(net, at, b.length).set(b); return b.length },
     host_tcp_write(id: number, at: number, n: number) { peers.write(id, bytes(net, at, n).slice()); return n },
-    host_tcp_end: peers.end, host_tcp_close: peers.close, host_name: (at: number, n: number) => peers.find(words(net, at, n)), host_visit: peers.visit,
+    host_tcp_end: peers.end, host_tcp_close: peers.close, host_name: (at: number, n: number) => peers.find(words(net, at, n)), host_visit: peers.visit, host_from: peers.from,
     host_packet_in(at: number, n: number, own: number) { give(bytes(net, at, n).slice(), (to, n) => w.packet_in(to, n, own)) },
   }
   const env = {
     host_log(at: number, n: number) { const t = words(w, at, n); if (t.startsWith('memory:')) host.onFull?.(); else if (!HARMLESS.test(t)) console.warn('ESP8266:', t) },
-    host_reset() { booting = true; line = ''; peers.reset(); if (net) net.reset(air) },
+    host_reset() { booting = true; line = ''; peers.reset(); refuse(); if (net) net.reset(air) },
     host_call(which: number, a: number, b: number, from: number) {
       if (from) onLine?.(lineAt(lines, from))
       // A part made above setup() may use its pins there already. The core itself only makes them inputs.
@@ -62,10 +63,19 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     },
     host_i2c_open: (_: number, address: number, read: number) => +(host.bus?.open(address, !read) ?? false),
     host_i2c_write(byte: number) { host.bus?.write(byte); return 1 },
-    host_i2c_read: () => host.bus?.read() ?? 255, host_i2c_stop() { host.bus?.end?.() },
+    host_i2c_read: () => host.bus?.read() ?? 255, host_i2c_stop() { host.bus?.end?.() }, host_i2c_done() { hearAll() },
     host_packet(at: number, n: number, tick: number, own: number) { const b = bytes(w, at, n).slice(), to = net.alloc(n); bytes(net, to, n).set(b); net.packet(air, to, n, tick / 160, own); net.release(to, n) },
     host_air(at: number, n: number, tick: number) { return +(host.onAir?.(bytes(w, at, n).slice(), cycle(tick)) ?? false) },
     host_packets(tick: number) { net.poll(air, tick / 160) },
+  }
+  /** What another board says on the two-wire bus, one thing after the other. The chip says when its program is ready for the next. */
+  const asks: Ask[] = []
+  const refuse = () => { for (const a of asks.splice(0)) if (a.do === 'give') a.reply(0xff); else if (a.do !== 'end') a.reply(false) }
+  function hearAll() {
+    while (asks.length) {
+      const a = asks[0], yes = a.do !== 'call' || w.twi_listens(a.address) > 0, r = !yes ? 0 : w.twi_hear(a.do === 'call' ? +!a.write : a.do === 'byte' ? 2 : a.do === 'give' ? 3 : 4, a.do === 'byte' ? a.value : 0)
+      if (r < 0) return; asks.shift(); if (a.do === 'give') a.reply(r); else if (a.do !== 'end') a.reply(yes && r > 0)
+    }
   }
   function put(pin: number, level: number) { const at = w.levels_at(), l = bytes(w, at, PINS + 1); l[pin] = level; l[PINS] = 1 }
   /** A real chip needs a while before setup(). That time does not count, so a program begins at once, as on the other boards. */
@@ -101,8 +111,9 @@ export function createEsp8266(files: Chip8266Files, { bytes: app, map }: NonNull
     stop() { w?.stop() },
     setLevel(id, high) { const pin = ESP8266_GPIO[id]; if (!(pin < PINS)) return; levels.set(pin, +high); if (on) put(pin, +high) },
     serialIn(b) { give(b, (at, n) => w.serial_in(0, at, n)) },
+    answers: { listens: address => on && w.twi_listens(address) > 0, hear(a) { if (a.do === 'end' && a.again) return; asks.push(a); hearAll() }, drop: refuse },
     hears: address => on && give(address, at => w.answers(at)) === 1, air(frame) { if (on) give(frame, (at, n) => w.air(at, n)) },
-    netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith,
+    netIn: peers.netIn, socket: peers.socket, visitWith: peers.visitWith, called: peers.called,
     room: () => null, caller: () => 0,
     show(looked, wired) { watched = 0; for (const id of [...looked, ...wired]) { const pin = ESP8266_GPIO[id]; if (pin < PINS) watched |= 1 << pin } if (on) w.watch(watched, 0) },
   }

@@ -7,7 +7,8 @@ export type Ask =
   | { do: 'call'; address: number; write: boolean; reply(yes: boolean): void }
   | { do: 'byte'; value: number; reply(yes: boolean): void }
   | { do: 'give'; more: boolean; bit: number; reply(byte: number): void }
-  | { do: 'end' }
+  /** `again`: nobody lets the bus go, because the same board is called once more */
+  | { do: 'end'; again?: boolean }
 export interface Answerer {
   /** Is the program ready to be called by this address? */
   listens(address: number): boolean

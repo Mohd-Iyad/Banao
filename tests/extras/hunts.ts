@@ -5,6 +5,7 @@ import { EXAMPLES } from '../../src/extras/examples'
 import { SAY, GOAL, hide, type Original, studyOriginal } from '../../src/extras/hideFault'
 import { apply, type Level, reverse } from '../../src/extras/mistakes'
 import { LESSONS } from '../../src/lessons/data'
+import { boardIds } from '../../src/model/code'
 import { boardOf, boardType } from '../../src/parts/boards'
 import type { Project } from '../../src/model/types'
 import { stages } from '../lessons/walk'
@@ -24,6 +25,7 @@ export function hunts(from: number, of: number) {
     // Waits for typed text: Hide a fault has to say so
     if (name === 'lesson talk') { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.typed }) }); return }
     if (/^example web-/.test(name)) { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.web }) }); return }
+    if (boardIds(p).length > 1) { it('says why it cannot be used', async () => { expect(await studyOriginal(p, {}, tools)).toEqual({ ok: false, why: SAY.two }) }); return }
     const study = async () => { if (!original) { const s = await studyOriginal(p, {}, tools); if (!s.ok) throw new Error(s.why); original = s.original } return original }
     it('works, and is the same as itself', async () => { const o = await study(); expect(isSame(o.base, record(p, await programOf(p), o.phases, 1))).toBe(true) }, 120_000)
     // Tries one hidden copy after another, so a busy computer needs time

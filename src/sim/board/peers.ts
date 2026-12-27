@@ -1,14 +1,14 @@
 // Whom the simulated ESP32 talks to over its Wi-Fi. Nothing leaves the page from here: this file reads the plain web and message (MQTT) language
 // of the board, and hands it on in the short form that src/sim/net.ts and src/sim/mqtt.ts know.
 import { type Line, type SocketDo, createLine, greeting } from '../socket'
-import type { BoardHost } from './types'
+import type { BoardHost, Pipe } from './types'
 
 /** Where the board is on the practice Wi-Fi, and on a Wi-Fi that it makes itself */
-export const HOME = '192.168.1.50', OWN_HOME = '192.168.4.1'
+export const homeOf = (nth = 0) => `192.168.1.${50 + nth}`, HOME = homeOf(), OWN_HOME = '192.168.4.1'
 const MESSAGES = 1883, WEB = 80, SAFE_WEB = 443, MOST_VISITS = 8
 /** Things that every browser or library adds by itself */
 const OWN = /^(host|user-agent|connection|accept-encoding|content-length)$/i
-interface Peer { kind: 'page' | 'messages' | 'visit' | 'line'; to: string; port: number; heard: Uint8Array; say: Uint8Array[]; done: boolean; /** Number of the visit */ who?: string; /** What a visitor says first, which has the address of the board in it */ first?(host: string): Uint8Array[]; line?: Line }
+interface Peer { kind: 'page' | 'messages' | 'visit' | 'line' | 'board'; to: string; port: number; heard: Uint8Array; say: Uint8Array[]; done: boolean; /** Number of the visit */ who?: string; /** What a visitor says first, which has the address of the board in it */ first?(host: string): Uint8Array[]; line?: Line; /** Another board, and if it took the connection */ pipe?: Pipe | null; open?: boolean }
 
 const enc = new TextEncoder(), text = (b: Uint8Array) => new TextDecoder().decode(b), join = (a: Uint8Array, b: Uint8Array) => { const all = new Uint8Array(a.length + b.length); all.set(a); all.set(b, a.length); return all }
 const NONE = new Uint8Array()
@@ -70,26 +70,38 @@ export function createPeers(host: BoardHost) {
     const [who, method, path, ...rest] = words.split('\n'), body = enc.encode(rest.join('\n')), post = method === 'GET' ? '' : `Content-Type: ${type}\r\nContent-Length: ${body.length}\r\n`
     if (visits.length < MOST_VISITS) visits.push(add({ kind: 'visit', to: '', port: WEB, who, first: host => [enc.encode(`${method} ${path || '/'} HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n${post}\r\n`), ...(post && body.length ? [body] : [])] }))
   }
+  /** This end of a connection to another board */
+  const ear = (p: Peer): Pipe => ({ open() { p.open = true }, hear(b) { p.say.push(b) }, end() { p.done = true } })
   return {
     visitWith,
-    reset() { for (const p of all.values()) p.line?.end(); lines.clear(); all.clear(); visits.length = 0; waiting = null },
+    called(port: number, from: Pipe, who: string): Pipe | null {
+      if (visits.length >= MOST_VISITS) { from.end(); return null }
+      const id = add({ kind: 'board', to: who, port, pipe: from }); visits.push(id); return ear(all.get(id)!)
+    },
+    /** The address of the board behind this visit. 0: a person. */
+    from(id: number) { const p = all.get(id); return p?.kind === 'board' ? p.to.split('.').reduce((a, x) => a * 256 + +x, 0) : 0 },
+    reset() { for (const p of all.values()) { p.line?.end(); p.pipe?.end() } lines.clear(); all.clear(); visits.length = 0; waiting = null },
     /** An address for a name. The addresses are ours: 198.18.x.x belongs to nobody. */
     find(name: string) { let ip = names.get(name); if (!ip) names.set(name, ip = 0xc6120001 + names.size); return ip >>> 0 },
-    open(ip: number, port: number) { const a = ip >>> 0, to = [...names].find(([, x]) => x >>> 0 === a)?.[0] ?? [24, 16, 8, 0].map(s => a >>> s & 255).join('.'); return add({ kind: port === MESSAGES ? 'messages' : 'page', to, port }) },
-    state(id: number) { const p = all.get(id); return p && (p.kind === 'messages' ? host.onMessage : host.onNet) ? 1 : 2 },
+    open(ip: number, port: number) { const a = ip >>> 0, to = [...names].find(([, x]) => x >>> 0 === a)?.[0] ?? [24, 16, 8, 0].map(s => a >>> s & 255).join('.'); 
+      const id = add({ kind: port === MESSAGES ? 'messages' : 'page', to, port }), p = all.get(id)!, pipe = host.onReach?.(to, port, ear(p)); if (pipe) { p.kind = 'board'; p.pipe = pipe }
+      return id
+    },
+    state(id: number) { const p = all.get(id); if (p?.kind === 'board') return p.open ? 1 : p.done ? 2 : 0; return p && (p.kind === 'messages' ? host.onMessage : host.onNet) ? 1 : 2 },
     /** Null: nothing yet. Empty: it has ended. */
     read(id: number, most: number): Uint8Array | null {
-      const p = all.get(id); if (!p) return NONE; const b = p.say[0]; if (!b) return p.done ? NONE : null
+      const p = all.get(id); if (!p) return NONE; if (p.pipe && !p.open) { p.open = true; p.pipe.open() } const b = p.say[0]; if (!b) return p.done ? NONE : null
       if (b.length <= most) p.say.shift(); else p.say[0] = b.subarray(most); return b.subarray(0, most)
     },
-    write(id: number, b: Uint8Array) { const p = all.get(id); if (!p) return; p.heard = join(p.heard, b); if (p.kind === 'page') page(p); else if (p.kind === 'messages') messages(p); else if (p.line) { p.heard = NONE; p.line.hear(b) } else answered(p) },
+    write(id: number, b: Uint8Array) { const p = all.get(id); if (!p) return; if (p.pipe) return p.pipe.hear(b); p.heard = join(p.heard, b); if (p.kind === 'page') page(p); else if (p.kind === 'messages') messages(p); else if (p.line) { p.heard = NONE; p.line.hear(b) } else answered(p) },
     /** The board has said everything */
-    end(id: number) { const p = all.get(id); if (p) { p.done = true; if (p.kind === 'visit') answered(p); p.line?.end() } },
-    close(id: number) { const p = all.get(id); if (!p) return; if (p.kind === 'messages' && !p.done) host.onMessage?.(enc.encode('D')); if (waiting === p) waiting = null; p.line?.end(); all.delete(id) },
+    end(id: number) { const p = all.get(id); if (p?.pipe) p.pipe.end(); else if (p) { p.done = true; if (p.kind === 'visit') answered(p); p.line?.end() } },
+    close(id: number) { const p = all.get(id); if (!p) return; if (p.kind === 'messages' && !p.done) host.onMessage?.(enc.encode('D')); if (waiting === p) waiting = null; p.line?.end(); p.pipe?.end(); all.delete(id) },
     /** `own`: over the board's own Wi-Fi */
     visit(own = 0) {
-      const id = visits.shift(), p = id && all.get(id); if (!p) return 0
-      if (p.first) p.say.unshift(...p.first(own ? OWN_HOME : HOME)); return (p.port << 16 | id) >>> 0
+      // Another board comes over the practice Wi-Fi
+      const i = visits.findIndex(x => !own || all.get(x)?.kind !== 'board'), id = i < 0 ? 0 : visits.splice(i, 1)[0], p = id && all.get(id); if (!p) return 0
+      if (p.first) p.say.unshift(...p.first(own ? OWN_HOME : homeOf(host.nth))); return (p.port << 16 | id) >>> 0
     },
     /** A page of the board keeps a line open: a WebSocket or a stream of events. `text`: the path, or what the page says. */
     socket(what: SocketDo, who: number, text: string | Uint8Array = '', port = WEB) {

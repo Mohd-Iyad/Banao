@@ -10,7 +10,7 @@ type Step = [at: number, sda: boolean, scl: boolean]
 
 export function joinBus(cpu: CPU, twi: AVRTWI, host: BoardHost, wires?: BusWires): Answerer {
   const mine = answerer(cpu, twi), { bus } = host; if (!bus) return mine
-  let talk: Talk | null = null, open = false, held = false, drawn = false
+  let talk: Talk | null = null, to = 0, open = false, held = false, drawn = false
   /** One bit on the wire, in cycles */
   const bit = () => cpu.data[0xb8] * 2 + 16
   const later = (after: number, what: () => void) => cpu.addClockEvent(what, Math.round(after))
@@ -23,13 +23,13 @@ export function joinBus(cpu: CPU, twi: AVRTWI, host: BoardHost, wires?: BusWires
   const answer = (yes: () => boolean, done: (yes: boolean) => void) => later(8 * bit(), () => { const y = yes(); if (drawn) pulse(0, !y); later(bit(), () => done(y)) })
   twi.eventHandler = {
     start: () => {
-      const t = bit(), more = held; held = true; talk?.end(); talk = null
+      const t = bit(), more = held; held = true
       if (wires?.on) { if (more && drawn) draw([t / 8, true, false], [t / 2, true, true], [t, false, true], [1.5 * t, false, false]); else draw([0, false, true], [t / 2, false, false]); drawn = true } else drawn = false
       later(more ? 1.5 * t : t, () => twi.completeStart())
     },
     stop: () => { const t = bit(); talk?.end(); talk = null; open = held = false; if (drawn) draw([t / 8, false, false], [t / 2, false, true], [t, true, true]); drawn = false; later(t, () => twi.completeStop()) },
     connectToSlave: (address, write) => {
-      send(address << 1 | +!write); talk = bus.other?.(address) ?? null
+      send(address << 1 | +!write); talk?.end(address === to); to = address; talk = bus.other?.(address) ?? null
       if (talk) return talk.call(address, write, 8 * bit(), y => late(y, yes => twi.completeConnect(yes)))
       answer(() => open = bus.open(address, write), yes => twi.completeConnect(yes))
     },

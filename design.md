@@ -194,9 +194,12 @@ One program runs, so a circuit has one board. Picking a second one asks which bo
 - Blocks belong to the first board only.
 - The boards share one circuit. What one does reaches the other 10 millionths of a second later, always the same, so a run can be repeated.
 - Without a shared GND the pins between them read random values, and a warning says why. Real boards may work by luck then; a student should not learn to count on that.
-- On I2C the program of the other board does the answering, in its own time, and the board that asks waits for it. An Uno, Nano or Mega can ask and answer. An ESP board can only ask; when its code wants to answer, a warning says so.
+- On I2C the program of the other board does the answering, in its own time, and the board that asks waits for it. Every board can ask and answer. An ESP32 cannot let the other board wait, as a real one cannot: it sends what its program made ready before the question. When its code only makes the answer in `onRequest()`, a warning explains `Wire.slaveWrite()`. On the stand-in chip an ESP can only ask, and a warning says so.
 - On SPI bits move at the moment of the clock, whichever board is a little ahead. An Uno, Nano or Mega can send and answer, in all four modes, with either bit first. An ESP board can only send. While bits come, the boards stay within 1 microsecond of each other, so that an answer is ready for the next byte.
 - Two ESP boards hear each other over ESP-NOW, the ESP32 and the ESP8266 too. Each has its own radio address. A message to an address that no board has comes back as not delivered, as on real boards.
+- Two ESP boards are on the same practice Wi-Fi: the first is 192.168.1.50, the second 192.168.1.51. One can open the web pages of the other, or a plain connection to it. Boards that name the same message server hear each other over MQTT. Not yet: one board that joins the Wi-Fi that the other one makes (`softAP`), and UDP between them.
+- The page of a board, the phone and the lines that a page keeps open belong to the board whose tab is open.
+- **Hide a fault** works with one board, and says so for two.
 - A file keeps the code of the second board with the id of that board. An older Banao opens the file and asks which board stays.
 
 ### Pages with little on them [You]

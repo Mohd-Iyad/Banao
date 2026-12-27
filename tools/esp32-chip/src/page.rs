@@ -15,6 +15,8 @@ extern "C" {
     /// Somebody who wants to visit the board: the port in the upper half and the connection in the lower half, or 0.
     /// `own`: over the board's own Wi-Fi.
     fn host_visit(own: u32) -> u32;
+    /// The address of the board that made this visit, or 0 for a person
+    fn host_from(id: u32) -> u32;
 }
 /// The internet of the board is the page: it opens web pages and is the message server. `own`: a visitor on the board's own Wi-Fi.
 pub struct Page { pub own: bool }
@@ -36,6 +38,7 @@ impl NatTransport for Page {
         NAMES.with_borrow_mut(|n| { let id = n.1; n.1 += 1; n.0.push((id, match ip { 0 => Resolve::Failed(3), 1 => Resolve::Addrs(vec![], 60), ip => Resolve::Addrs(vec![ip.to_be_bytes()], 60) })); Some(id) })
     }
     fn resolved(&mut self) -> Option<(u32, Resolve)> { NAMES.with_borrow_mut(|n| n.0.pop()) }
+    fn tcp_from(&self, id: FlowId) -> Option<[u8; 4]> { match unsafe { host_from(id) } { 0 => None, ip => Some(ip.to_be_bytes()) } }
     fn tcp_accept(&mut self) -> Option<(FlowId, [u8; 4], u16)> { let v = unsafe { host_visit(self.own as u32) }; (v != 0).then_some((v & 0xffff, if self.own { HostFwdSpec::TO_ACCESS_POINT } else { station() }, (v >> 16) as u16)) }
     fn waits(&self) -> bool { true }
 }

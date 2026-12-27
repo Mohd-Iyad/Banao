@@ -18,9 +18,10 @@ import { createEsp32, type Esp32 } from './board/esp32'
 import { createEsp8266 } from './board/esp8266'
 import { type BoardSpec, SPECS } from './board/specs'
 import { createUno } from './board/uno'
-import type { Board, BoardHost, Cannot, PinDrive } from './board/types'
+import { homeOf } from './board/peers'
+import type { Board, BoardHost, Cannot, PinDrive, Pipe } from './board/types'
 import { Circuit, makeModels } from './electric'
-import { MessageServer, type Talk } from './mqtt'
+import { MessageServer, type Post, type Talk } from './mqtt'
 import type { PhoneDo, PhoneView } from './phone'
 import { Troubles, cannotSolve, neverRests, inCircuit, inspect } from './faults'
 import { wireFlow } from './flow'
@@ -44,7 +45,7 @@ const WAKE = 65 * 1000 * US
 /** At full speed the running line is looked for after the program does something: at most this often, for this many instructions */
 const LOOK_EVERY = HZ / 1000, LOOK_FOR = 160
 
-export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** Hears what the board says to a page that keeps a line open */ socket?(says: SocketSays): void; /** What the phone beside an ESP32 shows */ phone?(view: PhoneView): void; /** Without it, an ESP32 is the stand-in chip */ chip?: AnyChip; /** The programs of the other boards, by the id of the board */ others?: Record<string, { program: Program; chip?: AnyChip }>; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
+export interface WorldOptions { /** Same seed, same noise */ seed?: number; /** "pot1.turn" -> 0.4 */ controls?: Record<string, number | boolean>; /** The time to start at, in place of the time of the computer */ clock?: number; /** Opens pages of the internet and hears what the board answers to visitors. Without it there is no internet. */ net?(what: 1 | 2, text: string): void; /** Hears what goes through the message server */ talk?(t: Talk): void; /** Hears what the board says to a page that keeps a line open */ socket?(says: SocketSays): void; /** What the phone beside an ESP32 shows */ phone?(view: PhoneView | null): void; /** Without it, an ESP32 is the stand-in chip */ chip?: AnyChip; /** The programs of the other boards, by the id of the board */ others?: Record<string, { program: Program; chip?: AnyChip }>; /** What stays after Stop, such as the files on a card, by the id of the part */ keep?: Map<string, unknown> }
 /** How long an ESP waits for another board on the two-wire bus: 25 ms */
 const PATIENCE = 25_000 * US
 /** How far one board may run ahead of another, when a wire or a part joins their pins. What a board does reaches the others exactly this much later, so the shape of a signal stays. 10 microseconds. */
@@ -70,16 +71,20 @@ class Unit {
   noPage = -Infinity
   /** The program talks to other boards, and there are none */
   sendsAlone = false
-  /** An ESP whose program wants to answer on the two-wire bus */
+  /** A stand-in ESP whose program wants to answer on the two-wire bus */
   answersAlone = false
+  /** An ESP32 that makes its answer only when the question is there, and if another board has asked */
+  answersLate = false; asked = false
   /** When memory last ran out, and if the program ran over its own variables */
   fullAt = -Infinity; over = false; heap = 0
   messages: MessageServer
+  /** What the phone shows when this board is on the screen */
+  view: PhoneView | null = null
   readonly spec: BoardSpec
-  constructor(readonly part: Part, readonly model: BoardModel, program: Program | null, talk: (t: Talk) => void) {
+  constructor(readonly part: Part, readonly model: BoardModel, program: Program | null, talk: (t: Talk) => void, post: Post, toBoard: (u: Unit, b: Uint8Array) => void) {
     this.spec = SPECS[part.type as BoardSpec['type']]; this.lines = program ? new Lines(program.lines) : null
     for (const id of this.spec.pins) this.pins[id] = { drive: { mode: 'input', high: false }, high: false, since: 0, up: 0 }
-    this.messages = new MessageServer(b => this.board?.netIn?.(4, b), talk)
+    this.messages = new MessageServer(b => toBoard(this, b), talk, post)
   }
   get clock() { return this.board!.cycle + this.lag }
   get dead() { return !this.model.powered || this.model.resetHeld || this.model.broken }
@@ -98,8 +103,14 @@ export class World {
   private units: Unit[] = []
   /** The board whose lines are followed, one after the other */
   private focus: Unit | null
-  /** The one that talks to the internet, to visitors and to the phone */
-  private net: Unit | null
+  /** The one that people visit, and that the phone sees: the board on the screen, or else the first with Wi-Fi */
+  private get net(): Unit | null { const f = this.focus; return f && isEsp(f.spec.type) ? f : this.units.find(u => isEsp(u.spec.type)) ?? f }
+  /** The board that waits for a page of the internet, and the ones that ask after it */
+  private asking: Unit | null = null; private asked: { u: Unit; text: string }[] = []
+  /** The board of each line that a page keeps open */
+  private held = new Map<number, Unit>()
+  /** The board that says something to the message server at this moment */
+  private telling: Unit | null = null
   /** The board that changes the circuit at this moment, and when */
   private acting: Unit | null = null; private actAt = 0
   private apart = TICK
@@ -132,12 +143,12 @@ export class World {
     this.wiring = inspect(project, PARTS, this.nets); this.linked = inCircuit(project, PARTS, this.nets); this.flow = wireFlow(project, PARTS)
     this.models = makeModels(project, PARTS)
     const talk = (t: Talk) => { if (this.t - this.toldAt > 0.1) { this.toldAt = this.t; this.told = 0 } if (++this.told <= 10) this.options.talk?.(t) }
-    const first = boardOf(project), jobs = new Map<Unit, { program: Program; chip?: AnyChip; code: string }>()
+    const post: Post = { boards: [], kept: new Map() }, first = boardOf(project), jobs = new Map<Unit, { program: Program; chip?: AnyChip; code: string }>()
     for (const part of project.parts.filter(x => isBoard(x.type) && this.models.has(x.id))) {
-      const job = part === first ? program && { program, chip: options.chip } : options.others?.[part.id] ?? null, u = new Unit(part, this.models.get(part.id) as BoardModel, job?.program ?? null, talk)
+      const job = part === first ? program && { program, chip: options.chip } : options.others?.[part.id] ?? null, u = new Unit(part, this.models.get(part.id) as BoardModel, job?.program ?? null, talk, post, (to, b) => { const from = this.telling, hear = () => to.board?.netIn?.(4, b); if (from && from !== to) this.put(to, { at: from.clock + this.ahead, do: hear }); else hear() })
       u.model.seed = (options.seed ?? 1) + this.units.length; u.model.running = !!job; this.units.push(u); if (job) jobs.set(u, { ...job, code: codeOf(project, part.id) })
     }
-    const ids = this.units.map(u => u.part.id); this.focus = this.units[0] ?? null; this.net = this.units.find(u => isEsp(u.spec.type)) ?? this.focus; if (joinedPins(project, this.nets, ids)) this.apart = AHEAD
+    const ids = this.units.map(u => u.part.id); this.focus = this.units[0] ?? null; if (joinedPins(project, this.nets, ids)) this.apart = AHEAD
     this.strange = strangePins(project, this.nets, ids)
     this.connect()
     if (!this.settle()) return
@@ -146,17 +157,19 @@ export class World {
 
   /** Puts the program into a board, and lets it start */
   private plug(u: Unit, { program, chip, code }: { program: Program; chip?: AnyChip; code: string }) {
-    const { options } = this, mine = u === this.net
+    const { options } = this, nth = (x: Unit) => this.units.filter(y => isEsp(y.spec.type)).indexOf(x)
     const host: BoardHost = {
       onPin: (p, d, c) => this.onPin(u, p, d, c), readVolts: (p, c) => this.readVolts(u, p, c), onSerial: b => { if (u.bytes.push(b) > 60_000) u.bytes.splice(0, 40_000); this.lookSoon(u) },
-      onCannot: (pin, why) => { u.cannot.set(pin, why) }, bus: this.bus(u), onSound: (pins, rate, b) => this.sound(u, pins, rate, b), onNet: mine ? options.net && ((what, b) => options.net!(what, new TextDecoder().decode(b))) : undefined,
-      nth: this.units.filter(x => isEsp(x.spec.type)).indexOf(u), onAir: (frame, c) => { let heard = false; for (const x of this.units) if (x !== u && x.awake && x.board?.air) { heard ||= !!x.board.hears?.(frame.subarray(4, 10)); this.put(x, { at: c + u.lag + this.ahead, do: () => x.board!.air!(frame) }) } return heard },
-      onMessage: b => u.messages.hear(new TextDecoder().decode(b)), onPhone: mine ? options.phone : undefined, onSocket: mine ? options.socket : undefined, onFull: () => { u.fullAt = this.t; u.over = true },
+      onCannot: (pin, why) => { u.cannot.set(pin, why) }, bus: this.bus(u), onSound: (pins, rate, b) => this.sound(u, pins, rate, b), onNet: options.net && ((what, b) => { const text = new TextDecoder().decode(b); if (what === 1) this.ask(u, text); else options.net!(what, text) }),
+      nth: nth(u), onReach: (to, port, me) => { const x = this.units.find(x => x !== u && x.real && homeOf(nth(x)) === to); return x ? this.join(u, x, port, me, homeOf(nth(u))) : null },
+      onAir: (frame, c) => { let heard = false; for (const x of this.units) if (x !== u && x.awake && x.board?.air) { heard ||= !!x.board.hears?.(frame.subarray(4, 10)); this.put(x, { at: c + u.lag + this.ahead, do: () => x.board!.air!(frame) }) } return heard },
+      onMessage: b => { this.telling = u; u.messages.hear(new TextDecoder().decode(b)); this.telling = null }, onPhone: options.phone && (v => { u.view = v; if (u === this.net) options.phone!(v) }), onSocket: options.socket, onFull: () => { u.fullAt = this.t; u.over = true },
     }
     const { app } = program, clock = (this.clock + new Date().getTimezoneOffset() * 60_000) / 1000, hear = (line: number) => u.lines?.put(line), { type } = u.spec
     const real = u.real = !app || !chip ? null : 'net' in chip ? createEsp8266(chip, app, host, clock, hear) : createEsp32(chip, app, host, clock, hear)
-    u.answersAlone = isEsp(type) && /\bWire1?\s*\.\s*on(Receive|Request)\s*\(/.test(code.replace(/\/\*[^]*?\*\/|\/\/.*/g, ''))
-    if (real) { u.lines = new Lines([]); u.sendsAlone = /\besp_now_send\s*\(/.test(code.replace(/\/\*[^]*?\*\/|\/\/.*/g, '')) }
+    const plain = code.replace(/\/\*[^]*?\*\/|\/\/.*/g, ''), wants = (what: RegExp) => isEsp(type) && what.test(plain)
+    u.answersAlone = !real && wants(/\bWire1?\s*\.\s*on(Receive|Request)\s*\(/); u.answersLate = !!real && type === 'esp32' && wants(/\bWire1?\s*\.\s*onRequest\s*\(/) && !wants(/\bslaveWrite\s*\(/)
+    if (real) { u.lines = new Lines([]); u.sendsAlone = wants(/\besp_now_send\s*\(/) }
     const b = u.board = real ? real : isEsp(type) ? createEsp(type, host) : createUno(host, isAvr(type) ? type : 'uno')
     this.idleLevels(); for (const id of u.spec.pins) b.setLevel(id, u.model.pin(id).level)
     this.show(); u.heap = program.memory?.heap ?? 0; b.load(program.bytes, program.memory?.end)
@@ -352,7 +365,8 @@ export class World {
   }
 
   private cannots(u: Unit) {
-    if (u.answersAlone && this.units.length > 1) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'This board does not hear the other one on I2C.', explain: 'In Banao an ESP board can ask on I2C, but it cannot answer yet. Let the ESP ask with Wire.begin(), and let the other board answer with Wire.begin(8). Real ESP boards can do both.' }, this.t)
+    if (u.answersAlone && this.units.length > 1) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'This board does not hear the other one on I2C.', explain: 'It runs on the stand-in chip, which can ask on I2C but cannot answer. The simulated ESP32 and ESP8266 can do both: switch them on under Export, on the page Build it for real. Or let this board ask with Wire.begin(), and let the other one answer with Wire.begin(8).' }, this.t)
+    if (u.answersLate && u.asked) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'The other board gets an old answer.', explain: 'An ESP32 cannot let the other board wait on I2C. It sends what was ready before the question, and onRequest() only makes the next answer ready. Make the first one ready in setup() with Wire.slaveWrite(), and a new one when a value changes. A real ESP32 does the same.' }, this.t)
     if (u.sendsAlone && this.t > 1 && !this.units.some(x => x !== u && x.board?.air)) this.troubles.add(u.part, { kind: 'alone', level: 'warn', symptom: 'Nobody hears what this board sends.', explain: 'ESP-NOW goes from one board to another, and there is only one board here. Your program runs, but it says that the message arrived even though nobody was there. Try this one with two real boards.' }, this.t)
     if (this.t - u.noPage < 3) this.troubles.add(u.part, { kind: 'no-page', level: 'warn', symptom: 'The web page did not open.', explain: 'Check the address and the internet connection. Some sites do not let other pages read them. Then open Instruments, Blocked page, and paste the text of the page there.' }, this.t)
     if (u.heap && !u.over && (u.board?.room(u.heap) ?? Infinity) < SPARE) u.fullAt = this.t
@@ -375,7 +389,7 @@ export class World {
       if (!v) return null
       const ask = (a: Ask, at = 0) => { if (v.awake) this.put(v, { at: u.clock + Math.max(this.ahead, at), do: () => v.board!.answers!.hear(a) }); else if (a.do === 'give') a.reply(0xff); else if (a.do !== 'end') a.reply(false) }
       const back = <T>(reply: (x: T) => void) => (x: T) => { this.put(u, { at: Math.max(u.clock, v.clock + this.ahead), do: () => reply(x) }); u.board!.stop() }
-      return { call: (address, write, at, reply) => ask({ do: 'call', address, write, reply: back(reply) }, at), write: (value, at, reply) => ask({ do: 'byte', value, reply: back(reply) }, at), read: (more, bit, reply) => ask({ do: 'give', more, bit, reply: back(reply) }), end: () => ask({ do: 'end' }) }
+      return { call: (address, write, at, reply) => ask({ do: 'call', address, write, reply: back(reply) }, at), write: (value, at, reply) => ask({ do: 'byte', value, reply: back(reply) }, at), read: (more, bit, reply) => { v.asked = true; ask({ do: 'give', more, bit, reply: back(reply) }) }, end: again => ask({ do: 'end', again }) }
     }
     // The simulated ESP asks and wants the answer at once, so the other board runs on until its program has given it
     const atOnce = <T>(no: T, ask: (reply: (x: T) => void) => Ask): T => {
@@ -383,18 +397,18 @@ export class World {
       b.answers!.hear(ask(x => { got = { x } })); while (!got && b.cycle < last) b.runUntil(b.cycle + 10 * US);
       [this.acting, this.actAt] = was; return got ? (got as { x: T }).x : no
     }
-    const end = () => { far?.board?.answers?.hear({ do: 'end' }); far = null }
+    const end = (again = false) => { far?.board?.answers?.hear({ do: 'end', again }); far = null }
     return {
-      other, end,
+      other, end: () => end(),
       open: (address, write) => {
-        end(); if (u.real && (far = find(address))) { if (atOnce<boolean>(false, reply => ({ do: 'call', address, write, reply }))) return true; far = null }
+        end(!!far && find(address) === far); if (u.real && (far = find(address))) { if (atOnce<boolean>(false, reply => ({ do: 'call', address, write, reply }))) return true; far = null }
         const wire = wires(u), on = (id: string, pin: string, to: string) => !!to && this.nets.joined(ref(id, pin), ref(u.part.id, to))
         this.reach(u.board!.cycle + u.lag)
         now = this.circuit.placed.find(({ part, model: m }) => m.bus && m.bus.address() === address && m.bus.ready() && on(part.id, m.bus.sda, wire[0]) && on(part.id, m.bus.scl, wire[1]))?.model.bus ?? null
         now?.open?.(); return !!now && (write || !!now.read)
       },
       write: b => { if (far) atOnce<boolean>(false, reply => ({ do: 'byte', value: b, reply })); else now?.write(b) },
-      read: () => far ? atOnce(0xff, reply => ({ do: 'give', more: true, bit: 0, reply })) : now?.read?.() ?? 0xff,
+      read: () => far ? (far.asked = true, atOnce(0xff, reply => ({ do: 'give', more: true, bit: 0, reply }))) : now?.read?.() ?? 0xff,
     }
   }
 
@@ -441,13 +455,24 @@ export class World {
   phone(what: PhoneDo) { this.net?.board?.phone?.(what) }
   /** The page that the board asked for: the number of the answer, how long it is, and its words */
   page(code: number, body: Uint8Array) {
-    if (code < 0 && this.net) this.net.noPage = this.t
-    this.net?.board?.netIn?.(1, Uint8Array.from([code & 255, code >> 8 & 255, body.length & 255, body.length >> 8, ...body]))
+    const u = this.asking ?? this.net, next = this.asked.shift(); this.asking = null; if (code < 0 && u) u.noPage = this.t
+    u?.board?.netIn?.(1, Uint8Array.from([code & 255, code >> 8 & 255, body.length & 255, body.length >> 8, ...body])); if (next) this.ask(next.u, next.text)
+  }
+  /** The page opens one at a time. A new wish of the same board takes the place of its old one. */
+  private ask(u: Unit, text: string) {
+    if (this.asking && this.asking !== u) { this.asked = [...this.asked.filter(x => x.u !== u), { u, text }]; return }
+    this.asking = u; this.options.net!(1, text)
+  }
+  /** A connection from one board to another. Everything arrives a moment later, like on the pins. */
+  private join(u: Unit, x: Unit, port: number, me: Pipe, who: string): Pipe {
+    let far: Pipe | null = null
+    const via = (from: Unit, to: Unit, end: () => Pipe | null): Pipe => { const send = (what: (p: Pipe) => void) => this.put(to, { at: from.clock + this.ahead, do: () => { const p = end(); if (p) what(p) } }); return { open: () => send(p => p.open()), hear: b => send(p => p.hear(b)), end: () => send(p => p.end()) } }
+    this.put(x, { at: u.clock + this.ahead, do: () => { far = x.board!.called!(port, via(x, u, () => me), who) } }); return via(u, x, () => far)
   }
   /** Somebody opens a page of the board */
   visit(text: string, type?: string) { if (type && this.net?.board?.visitWith) return this.net?.board.visitWith(text, type); const b = new TextEncoder().encode(text); this.net?.board?.netIn?.(2, Uint8Array.from([b.length & 255, b.length >> 8, ...b])) }
   /** A page of the board opens a WebSocket or a stream of events, says something, or closes it */
-  socket(what: SocketDo, id: number, text?: string | Uint8Array, port?: number) { if (this.net?.board?.socket) this.net?.board.socket(what, id, text, port); else if (what !== 'close') this.options.socket?.({ id, is: 'close' }) }
+  socket(what: SocketDo, id: number, text?: string | Uint8Array, port?: number) { if ((what === 'open' || what === 'stream') && this.net) this.held.set(id, this.net); const u = this.held.get(id) ?? this.net; if (what === 'close') this.held.delete(id); if (u?.board?.socket) u.board.socket(what, id, text, port); else if (what !== 'close') this.options.socket?.({ id, is: 'close' }) }
   /** A sketch can send thousands of messages a second. The page only shows some. */
   private toldAt = 0; private told = 0
   /** Somebody else sends a message */
@@ -455,7 +480,7 @@ export class World {
   /** The reset button of every board */
   reset() { for (const u of this.units) u.board?.reset() }
   /** The board whose code is on the screen: its lines are followed one by one */
-  lookAt(board: string) { this.focus = this.units.find(u => u.part.id === board) ?? this.focus }
+  lookAt(board: string) { const was = this.net; this.focus = this.units.find(u => u.part.id === board) ?? this.focus; if (was !== this.net) this.options.phone?.(this.net?.view ?? null) }
   replacePart(id: string) { this.models.get(id)?.repair?.(); this.troubles.forget(id); this.circuit.dirty = true }
   /** Put an ammeter between two pins. If one wire joins them, the meter takes the place of that wire. */
   ammeter(between: [Ref, Ref] | null) {

@@ -39,4 +39,4 @@ export type ToWorker =
   | { do: 'meter'; between: [Ref, Ref] | null }
   | { do: 'hidden'; hidden: boolean }
   | { do: 'job'; id: number; job: Job }
-export type FromWorker = { page: string; run: number } | { talk: Talk; run: number } | { phone: PhoneView; run: number } | { socket: SocketSays; run: number } | /** This page did not open */ { shut: string; run: number } | { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }
+export type FromWorker = { page: string; run: number } | { talk: Talk; run: number } | { phone: PhoneView | null; run: number } | { socket: SocketSays; run: number } | /** This page did not open */ { shut: string; run: number } | { frame: Frame; run: number } | { job: number; result: unknown } | { job: number; error: string } | { failed: string; run: number }

@@ -6,6 +6,7 @@ import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { open8266, openChip } from '../../src/compiler/realChip'
 import type { Chip8266Files, ChipFiles, ChipMap, Program } from '../../src/compiler/types'
+import { EXAMPLES } from '../../src/extras/examples'
 import { nodeCompile } from '../../tools/precompile'
 import { circuit, createWorld, kinds, run } from '../sim/kit'
 import { fromZip, type Library } from '../../src/libraries/library'
@@ -125,6 +126,45 @@ test.each([['esp32', 'esp32'], ['esp32', 'esp8266'], ['esp8266', 'esp32'], ['esp
   for (let i = 0; i < 26; i++) { run(w, .05); const f = w.frame(); one += f.boards!.a.serial; two += f.boards!.b.serial; expect(f.faults).toEqual([]) }
   expect(one.split('\n').map(l => l.trim()).filter(Boolean)).toEqual([x.mac[0], 'delivered', 'got 10', 'delivered', 'got 20', 'lost']); expect(two.split('\n').map(l => l.trim()).filter(Boolean)).toEqual([there, 'heard 1', 'heard 2'])
 }, 180_000)
+// Two boards on the practice Wi-Fi: the first is 192.168.1.50, the second 192.168.1.51
+const WEB = { esp32: ['#include <WiFi.h>\n#include <HTTPClient.h>\n#include <WebServer.h>\n', 'WebServer'], esp8266: ['#include <ESP8266WiFi.h>\n#include <ESP8266HTTPClient.h>\n#include <ESP8266WebServer.h>\n', 'ESP8266WebServer'] }, JOIN = 'Serial.begin(115200); WiFi.begin("Banao-WiFi", "12345678"); while (WiFi.status() != WL_CONNECTED) delay(20); Serial.println(WiFi.localIP());'
+const pair = async (a: 'esp32' | 'esp8266', b: 'esp32' | 'esp8266', one: string, two: string, seconds: number, more = {}) => {
+  const files = (t: string) => t === 'esp32' ? chip : small, w = createWorld(circuit({ a, b }, []), await make(one, a), { chip: files(a), others: { b: { program: await make(two, b), chip: files(b) } }, ...more }), said = ['', '']
+  const go = (s: number) => { for (let i = 0; i < s * 20; i++) { run(w, .05); const f = w.frame().boards!; said[0] += f.a.serial; said[1] += f.b.serial } return said.map(t => t.split('\n').map(l => l.trim()).filter(l => l && !/^\[ *\d+\]\[E\]/.test(l))) }; return { w, go, said: go(seconds) }
+}
+test.each([['esp32', 'esp8266'], ['esp8266', 'esp32'], ['esp32', 'esp32'], ['esp8266', 'esp8266']] as const)('an %s opens the web page of an %s, and talks to it over a plain connection', async (a, b) => {
+  const net: string[] = [], { w, go, said } = await pair(a, b, `${WEB[a][0]}void ask(int port, const char *path, const char *post) { WiFiClient c; HTTPClient h; h.begin(c, String("http://192.168.1.51:") + port + path); int n = post ? h.POST(post) : h.GET(); Serial.println(n < 0 ? String("refused") : String(n) + " " + h.getString()); h.end(); }
+void setup() { ${JOIN} delay(2500); ask(80, "/?n=you", 0); ask(80, "/", "a lot"); ask(81, "/", 0); ask(80, "/no", 0); WiFiClient c; Serial.println(c.connect("192.168.1.51", 5000)); c.print("ab\\n"); Serial.println(c.readStringUntil('\\n')); c.stop(); }
+void loop() {}`, `${WEB[b][0]}${WEB[b][1]} server(80); WiFiServer plain(5000);
+void setup() { ${JOIN} server.on("/", []() { server.send(200, "text/plain", "Hi " + server.arg("n") + server.arg("plain") + " from " + server.client().remoteIP().toString()); }); server.begin(); plain.begin(); }
+void loop() { server.handleClient(); WiFiClient c = plain.accept(); if (c) { String s = c.readStringUntil('\\n'); Serial.println("heard " + s); c.println(s + s); delay(20); c.stop(); } }`, 6, { net: (what: number, t: string) => { net.push(`${what} ${t}`) } })
+  expect(said[0].slice(0, 4)).toEqual(['192.168.1.50', '200 Hi you from 192.168.1.50', '200 Hi a lot from 192.168.1.50', 'refused']); expect(said[0][4]).toMatch(/^404/); expect(said[0].slice(-2)).toEqual(['1', 'abab']); expect(said[1]).toEqual(['192.168.1.51', 'heard ab'])
+  // A person visits the board whose code is on the screen
+  expect(net).toEqual([]); w.lookAt('b'); w.visit('7\nGET\n/?n=me\n'); go(1); expect(net[0]).toMatch(/^2 7\n200\ntext\/plain\n[^]*Hi me/)
+}, 180_000)
+test('two boards talk over a message server, and one that joins later gets what was kept', async () => {
+  const top = (inc: string, at: string) => `#include <${inc}.h>\n#include <PubSubClient.h>\nWiFiClient net; PubSubClient mqtt(net);\nvoid got(char *t, byte *b, unsigned n) { Serial.print(t); Serial.print("="); Serial.write(b, n); Serial.println(); }\nvoid join() { ${JOIN} mqtt.setServer("${at}", 1883); mqtt.setCallback(got); mqtt.connect("x"); }\n`
+  const talks = async (server: string) => (await pair('esp32', 'esp8266', `${top('WiFi', 'broker.example')}void setup() { join(); mqtt.subscribe("back"); mqtt.publish("lamp", "kept", true); delay(1500); mqtt.publish("lamp", "on"); }\nvoid loop() { mqtt.loop(); }`, `${top('ESP8266WiFi', server)}void setup() { join(); delay(700); mqtt.subscribe("lamp"); }\nvoid loop() { mqtt.loop(); static bool once = false; if (!once && millis() > 3000) { once = true; mqtt.publish("back", "fine"); } }`, 4)).said
+  expect(await talks('broker.example')).toEqual([['192.168.1.50', 'back=fine'], ['192.168.1.51', 'lamp=kept', 'lamp=on']]); expect(await talks('other.example')).toEqual([['192.168.1.50'], ['192.168.1.51']])
+}, 180_000)
+const I2C_PINS = { uno: ['A4', 'A5'], esp32: ['21', '22'], esp8266: ['D2', 'D1'] }
+for (const b of ['esp32', 'esp8266'] as const) test(`an ${b} answers on I2C, and any board can ask`, async () => {
+  const asks = `#include <Arduino.h>\n#include <Wire.h>\nvoid read(int n) { Wire.requestFrom(8, n); while (Wire.available()) { Serial.print(Wire.read()); Serial.print(" "); } }\nvoid setup() { Serial.begin(115200); Wire.begin(); delay(300);
+  for (int v = 1; v < 4; v++) { Wire.beginTransmission(8); Wire.print("n"); Wire.print(v); Serial.print(Wire.endTransmission()); Serial.print(": "); delay(20); read(3); Serial.println(); delay(20); }
+  Wire.beginTransmission(9); Serial.println(Wire.endTransmission()); Wire.beginTransmission(8); for (int i = 0; i < 30; i++) Wire.write('a' + i % 26); Wire.endTransmission(); delay(20); Wire.beginTransmission(8); Wire.write('r'); Wire.endTransmission(false); read(2); Serial.println(); }\nvoid loop() {}`
+  const answers = (ready: string) => `#include <Arduino.h>\n#include <Wire.h>\nvoid hear(int n) { Serial.print(n); Serial.print(" "); while (Wire.available()) Serial.print((char)Wire.read()); Serial.println(); }\nuint8_t made = 0;\nvoid ask() { uint8_t b[3] = { 65, 66, made++ }; Wire.write(b, 3); }\nvoid setup() { Serial.begin(115200); Wire.onReceive(hear); Wire.onRequest(ask); Wire.begin(8); ${ready} }\nvoid loop() { delay(1); }`
+  // An ESP32 sends what was ready before the question
+  const old = b === 'esp32', two = answers(old ? 'uint8_t b[] = { 65, 66, 99 }; Wire.slaveWrite(b, 3);' : ''), program = await make(two, b), files = (t: string) => t === 'esp32' ? chip : t === 'esp8266' ? small : undefined
+  for (const a of ['uno', 'esp32', 'esp8266'] as const) {
+    const uno = a === 'uno' ? await nodeCompile(asks) : null, one = uno ? uno.ok ? uno.program : null : await make(asks, a), c = circuit({ a, b }, [...[0, 1].map(i => `a:${I2C_PINS[a][i]} - b:${I2C_PINS[b][i]}`), 'a:GND.1 - b:GND.1']), see = (text: string, p: Program) => { const w = createWorld({ ...c, code: [...c.code, { name: 'b.ino', text, board: 'b' }] }, one, { chip: files(a), others: { b: { program: p, chip: files(b) } } }); let s = ['', '']; for (let i = 0; i < 16; i++) { run(w, .05); const f = w.frame(); s = [s[0] + f.boards!.a.serial, s[1] + f.boards!.b.serial] } return { said: s.map(t => t.trim().split(/ *\r?\n/)), faults: w.frame().faults.map(f => f.symptom) } }
+    const { said, faults } = see(two, program); expect(faults).toEqual([]); expect(said[0]).toEqual([...(old ? [99, 0, 1] : [0, 1, 2]).map(n => `0: 65 66 ${n}`), '2', '65 66']); expect(said[1]).toEqual(['2 n1', '2 n2', '2 n3', '30 abcdefghijklmnopqrstuvwxyzabcd', '1 r'])
+    if (old && a === 'uno') expect(see(answers(''), await make(answers(''), b)).faults).toEqual(['The other board gets an old answer.'])
+  }
+}, 240_000)
+test('the example with two ESP32 boards: the button on one switches the light on the other', async () => {
+  const p = EXAMPLES.find(e => e.id === 'now-lamp')!.project, [a, b] = [await make(p.code[0].text), await make(p.code[1].text)], w = createWorld(p, a, { chip, others: { esp2: { program: b, chip } } }), lit = (down: boolean) => { w.control('btn1', 'down', down); run(w, .3); w.frame(); run(w, .1); const f = w.frame(); expect(f.faults).toEqual([]); return Number(f.parts.led1.bright) > .05 }
+  run(w, .5); expect([lit(false), lit(true), lit(false)]).toEqual([false, true, false])
+}, 120_000)
 
 test('ESP8266: a light, a button, a knob, and the line that runs', async () => {
   const p = await make('const int LED = D1, BUTTON = D2;\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n}\nvoid loop() {\n  digitalWrite(LED, !digitalRead(BUTTON));\n  Serial.println(analogRead(A0));\n  delay(20);\n}\n', 'esp8266')

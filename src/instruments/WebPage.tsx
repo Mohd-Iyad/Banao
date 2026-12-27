@@ -1,21 +1,17 @@
 // The page that an ESP board serves. It runs in a closed frame that cannot reach Banao, and its clicks go to the board.
-import { computed, effect, signal } from '@preact/signals'
+import { effect, signal, untracked } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 import { startRun } from '../app/actions'
-import { project, run, speed } from '../app/store'
+import { board, code, project, run, speed } from '../app/store'
 import { sim } from '../sim/client'
 import type { WebReply } from '../sim/protocol'
-import { HOME, OWN_HOME } from '../sim/board/peers'
+import { homeOf, OWN_HOME } from '../sim/board/peers'
 import { live, quoted, withFiles } from './live'
 import { ownWifi, servesPages } from './tabs'
-import { codeOf } from '../model/code'
 import { isEsp } from '../compiler/boards'
 
-/** The code of the board with Wi-Fi */
-const code = computed(() => { const p = project.value; return codeOf(p, p.parts.find(x => isEsp(x.type))?.id) })
-
 /** WebSocket and EventSource, for the student's page. A line to another computer is a real one. */
-const LINES = `const where=u=>{const m=/^(?:(?:wss?|https?):)?\\/\\/([^/:?#]*)(?::(\\d*))?(.*)$/i.exec(u);if(!m)return[mine(u),80];return m[1]&&!['${HOME}','${OWN_HOME}','undefined','localhost'].includes(m[1])&&!/\\.local$/.test(m[1])?null:[m[3][0]==='/'?m[3]:'/'+m[3],+m[2]||80]};
+const LINES = `const where=u=>{const m=/^(?:(?:wss?|https?):)?\\/\\/([^/:?#]*)(?::(\\d*))?(.*)$/i.exec(u);if(!m)return[mine(u),80];return m[1]&&![window.bzHost,'${OWN_HOME}','undefined','localhost'].includes(m[1])&&!/\\.local$/.test(m[1])?null:[m[3][0]==='/'?m[3]:'/'+m[3],+m[2]||80]};
 const base=class extends EventTarget{fire(k,e){this.dispatchEvent(e);const f=this['on'+k];if(typeof f==='function')f.call(this,e)}start(p,stream){this.readyState=0;const id=this.id=++n;lines.set(id,s=>{if(this.id!==id)return;if(s.is==='open'){this.readyState=1;this.fire('open',new Event('open'))}else if(s.is==='close'){lines.delete(id);this.gone()}else this.got(s)});parent.postMessage({line:id,open:p[0],port:p[1],stream},'*')}tell(m){parent.postMessage({line:this.id,...m},'*')}};
 const RealSocket=window.WebSocket,states=(c,o)=>{for(const x of[c,c.prototype])for(const k in o)Object.defineProperty(x,k,{value:o[k]})};
 const Socket=class extends base{constructor(u){super();const p=where(String(u));this.url=String(u);this.protocol=this.extensions='';this.binaryType='blob';this.bufferedAmount=0;this.start(p,false)}
@@ -32,7 +28,7 @@ close(){this.readyState=2;lines.delete(this.id);this.tell({shut:true})}};
 states(Events,{CONNECTING:0,OPEN:1,CLOSED:2});
 window.EventSource=new Proxy(Events,{construct:(c,a)=>where(String(a[0]))?new c(...a):new RealEvents(...a)});`
 /** Goes in front of the student's page: links, forms and requests ask Banao, and Banao asks the board */
-const HELPER = `<script>(()=>{const wait=new Map(),lines=new Map();let n=0;const mine=u=>{const s=String(u);if(/^(https?:)?\\/\\//i.test(s)&&!s.includes('${HOME}')&&!s.includes('${OWN_HOME}'))return null;if(/^(#|javascript:|mailto:|tel:|data:)/i.test(s))return null;const p=s.replace(/^(https?:)?\\/\\/[^/]*/i,'');return p[0]==='/'?p:'/'+p};
+const HELPER = `<script>(()=>{const wait=new Map(),lines=new Map();let n=0;const mine=u=>{const s=String(u);if(/^(https?:)?\\/\\//i.test(s)&&!s.includes(window.bzHost)&&!s.includes('${OWN_HOME}'))return null;if(/^(#|javascript:|mailto:|tel:|data:)/i.test(s))return null;const p=s.replace(/^(https?:)?\\/\\/[^/]*/i,'');return p[0]==='/'?p:'/'+p};
 const words=b=>b==null?'':b instanceof FormData?new URLSearchParams(b).toString():b instanceof ArrayBuffer||ArrayBuffer.isView(b)?new TextDecoder().decode(b):String(b);
 const kind=(b,h)=>{const own=h&&new Headers(h).get('Content-Type');return b instanceof FormData||b instanceof URLSearchParams?'':own||(b==null?'':'text/plain;charset=UTF-8')};
 const go=(path,method,body)=>parent.postMessage({go:path,method:method||'GET',body:body||''},'*');
@@ -57,20 +53,22 @@ const pageOf = (r: WebReply, here: string, host: string) => {
   return /html/.test(r.type) ? live(r.body, here).replace(/^\s*(?:<!doctype[^>]*>)?/i, d => d + first) : `${first}<pre style="font:16px monospace;white-space:pre-wrap">${text(r.body)}</pre>`
 }
 
-const hostOf = (text: string) => ownWifi(text) ? OWN_HOME : HOME
+/** The address of the board whose code is on the screen */
+const hostOf = () => ownWifi(code.value) ? OWN_HOME : homeOf(Math.max(0, project.value.parts.filter(x => isEsp(x.type)).findIndex(x => x.id === board.value)))
 /** Most lines that a page keeps open */
 const MOST_LINES = 8
 
 /** They live outside the tab, so the page is still there after a look at the meter */
 const path = signal('/'), page = signal<string | null>(null), say = signal(''), shown = signal(0); let turn = 0
 effect(() => { if (run.value !== 'running') { turn++; page.value = null; say.value = '' } })
+effect(() => { void board.value; turn++; page.value = null; say.value = '' })
 const open = async (to: string, method = 'GET', body = '', hops = 0): Promise<void> => {
   const mine = ++turn; path.value = to; if (speed.value === 'line') { say.value = 'The board stands still at a line. Choose speed 1x, then click Open.'; return }
   say.value = 'Waiting for the board...'; const r = await sim.visit(method, to, body); if (mine !== turn) return
   if (r?.to && r.code >= 300 && r.code < 400 && hops < 5) { const next = r.to.replace(/^https?:\/\/[^/]*/i, ''); return open(next[0] === '/' ? next : `/${next}`, 'GET', '', hops + 1) }
   if (!r) { say.value = !(Number(speed.peek()) >= 1) ? 'The board did not answer in time. Choose speed 1x, then click Open.' : 'The board did not answer. Wait until it has joined the Wi-Fi. Then look in the code for server.begin() in setup, and server.handleClient() in loop.'; return }
   if (/html/.test(r.type)) { r.body = await withFiles(r.body, to, async at => { const f = await sim.visit('GET', at); return f && f.code < 300 && mine === turn ? f.body : null }); if (mine !== turn) return }
-  say.value = r.code >= 400 ? `The board answered with ${r.code}.` : ''; if (r.code !== 204) { page.value = pageOf(r, to, hostOf(code.peek())); shown.value++ }
+  say.value = r.code >= 400 ? `The board answered with ${r.code}.` : ''; if (r.code !== 204) { page.value = pageOf(r, to, untracked(hostOf)); shown.value++ }
 }
 
 export function WebPage() {
@@ -95,7 +93,7 @@ export function WebPage() {
   if (!servesPages(code.value)) return <div class="in-empty"><p>This code does not make a web page. An ESP board can: look at the example <b>Web page switch</b>.</p></div>
   return <div class="in-web">
     <form onSubmit={e => { e.preventDefault(); void open(path.value[0] === '/' ? path.value : `/${path.value}`) }}>
-      <label><span class="in-host">http://{hostOf(code.value)}</span><input value={path.value} aria-label="Page of the board" spellcheck={false} onInput={e => { path.value = e.currentTarget.value }} /></label>
+      <label><span class="in-host">http://{hostOf()}</span><input value={path.value} aria-label="Page of the board" spellcheck={false} onInput={e => { path.value = e.currentTarget.value }} /></label>
       <button class="btn small" disabled={!on}>Open</button>{run.value === 'stopped' && <button type="button" class="btn small" onClick={() => void startRun()}>Run the circuit</button>}
     </form>
     <p role="status">{run.value === 'compiling' ? 'Banao is building your code. Then you can click Open.' : !on ? 'Click Run first. When the board has joined the Wi-Fi, click Open.' : say.value || (page.value === null ? 'Wait until the board has joined the Wi-Fi. Then click Open.' : '')}</p>

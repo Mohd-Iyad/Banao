@@ -146,14 +146,16 @@ const WAITS = ['uartAvailable', 'uartReadBytes', 'yield']
 const BLE = ['esp_bt_controller_init', 'xTaskCreatePinnedToCore', 'vTaskDelay', '_bt_controller_bss_start', '_bt_controller_bss_end', 'esp_bt_controller_enable', 'esp_vhci_host_register_callback', 'esp_vhci_host_check_send_available', 'esp_vhci_host_send_packet', 'esp_bt_controller_get_status',
   'esp_bt_controller_rom_mem_release', 'esp_bt_controller_disable', 'esp_bt_controller_deinit', 'esp_bt_controller_mem_release', 'esp_bt_mem_release', 'esp_ble_tx_power_get', 'esp_ble_tx_power_set']
 /** The same for the ESP8266, in the order of tools/esp8266-chip/banao.c: waiting, pins, the two-wire bus and measuring; searching for networks; a safe page without
- * keys; asking for memory. The rest is where the program hands over to its Wi-Fi: the order of `names` in the emulator's net.c. */
+ * keys; asking for memory. The rest is where the program hands over to its Wi-Fi: the order of `names` in the emulator's net.c.
+ * New names go to the end, so that programs made before still fit. */
 export const CALLS_8266 = ['setup', 'delay', '__pinMode', '__analogRead', 'twi_init', 'twi_writeTo', 'twi_readFrom', 'system_adc_read', 'system_adc_read_fast', 'delayMicroseconds', 'micros', 'millis', '__digitalRead', 'loop', 'wifi_station_scan',
   'br_ssl_engine_set_buffers_bidi', 'br_ssl_client_reset', 'br_ssl_engine_current_state', 'br_ssl_engine_flush', 'br_ssl_engine_sendapp_buf', 'br_ssl_engine_sendapp_ack', 'br_ssl_engine_sendrec_buf', 'br_ssl_engine_sendrec_ack',
   'br_ssl_engine_recvrec_buf', 'br_ssl_engine_recvrec_ack', 'br_ssl_engine_recvapp_buf', 'br_ssl_engine_recvapp_ack', 'malloc', 'realloc', 'system_deep_sleep', 'system_deep_sleep_instant', 'system_deep_sleep_local_2',
   'glue2esp_linkoutput', 'esp2glue_alloc_for_recv', 'esp2glue_ethernet_input', 'esp2glue_pbuf_freed', 'esp2glue_netif_update', 'esp2glue_netif_set_up1down0', 'esp2glue_dhcp_start', 'esp2glue_dhcp_stop', 'glue2esp_ifupdown', 'esp2glue_lwip_init',
   'wifi_station_connect', 'wifi_station_disconnect', 'wifi_station_get_connect_status', 'wifi_get_ip_info', 'wifi_set_ip_info', 'wifi_set_event_handler_cb', 'wifi_station_dhcpc_start', 'wifi_station_dhcpc_stop', 'wifi_station_dhcpc_status',
   'wifi_station_get_rssi', 'wifi_get_macaddr', 'wifi_station_get_config', 'wifi_station_set_config', 'wifi_station_set_config_current', 'wifi_get_channel', 'wifi_set_opmode', 'wifi_set_opmode_current', 'wifi_get_opmode',
-  'esp_now_init', 'esp_now_deinit', 'esp_now_register_send_cb', 'esp_now_unregister_send_cb', 'esp_now_register_recv_cb', 'esp_now_unregister_recv_cb', 'esp_now_send', 'esp_now_add_peer', 'esp_now_del_peer']
+  'esp_now_init', 'esp_now_deinit', 'esp_now_register_send_cb', 'esp_now_unregister_send_cb', 'esp_now_register_recv_cb', 'esp_now_unregister_recv_cb', 'esp_now_send', 'esp_now_add_peer', 'esp_now_del_peer',
+  'twi_setAddress', 'twi_attachSlaveRxEvent', 'twi_attachSlaveTxEvent', 'twi_enableSlaveMode', 'twi_transmit']
 /** For the simulated ESP32 or ESP8266: the lines, and where some functions begin. 0: the program does not have it. */
 export function chipMap(elf: Uint8Array, lineCount: number, names = CALLS): ChipMap {
   const s = readSections(elf), t = s.get('.symtab')!.data, all = s.get('.strtab')!.data, v = new DataView(t.buffer, t.byteOffset, t.byteLength), at = new Map<string, number>(), ble = new Map<string, number>(); let first = 0

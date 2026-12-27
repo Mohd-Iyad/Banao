@@ -62,7 +62,7 @@ export function lessonSketches(lessons: Lesson[]): (Sketch & { mayFail?: boolean
   })
 }
 /** The examples on an Uno, for the same reason */
-export const exampleSketches = (examples: Example[]): Sketch[] => examples.filter(e => e.project.parts.some(p => p.type === 'uno')).map(e => ({ name: `example ${e.id}`, code: e.project.code[0].text }))
+export const exampleSketches = (examples: Example[]): Sketch[] => examples.filter(e => e.project.parts.some(p => p.type === 'uno')).flatMap(e => e.project.code.map(f => ({ name: `example ${e.id}`, code: f.text })))
 /** The board is always the first part of a lesson */
 export const isEspLesson = (l: Lesson) => l.start.parts[0]?.type !== 'uno'
 /** Lesson files import each other without ".ts", as Vite allows and Node does not */

@@ -8,7 +8,7 @@ Banao is an electronics simulator that runs in the browser. You place parts, joi
 - **Parts:** lights, displays, buttons, a keypad, a joystick, a turning knob with clicks, a remote control, a card reader, a clock, sensors, motors, a motor driver, a relay, transistors, a Bluetooth module, a 555 timer, logic gate chips, voltage regulators and more.
 - **Blocks:** beginners can snap blocks together on the workbench and see the real code they make.
 - **For groups:** choose lessons on the organiser page, send one link, and print a plan, the answers and certificates.
-- **Examples:** 56 finished circuits to open, run and change.
+- **Examples:** 58 finished circuits to open, run and change.
 - **Honest faults:** a missing resistor, a short circuit or 5 V on a 3.3 V pin gives a warning in plain words, and can burn a part.
 
 There is no account, and no server for circuits or code. The compiler runs in the browser too, and work is saved on the device, shared as a link that holds the whole project, or exported as a Banao file, a PDF, a Word document or Arduino code.

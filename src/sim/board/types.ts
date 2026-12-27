@@ -23,8 +23,10 @@ export interface Talk {
   call(address: number, write: boolean, at: number, reply: (yes: boolean) => void): void
   write(byte: number, at: number, reply: (yes: boolean) => void): void
   read(more: boolean, bit: number, reply: (byte: number) => void): void
-  end(): void
+  end(again?: boolean): void
 }
+/** One end of a connection between two boards */
+export interface Pipe { /** The other board took it */ open(): void; hear(b: Uint8Array): void; /** The other board has said everything, or said no */ end(): void }
 export interface BoardHost {
   /** The board changed how it drives a pin. Called at the exact cycle, before the program goes on. */
   onPin(pin: string, drive: PinDrive, cycle: number): void
@@ -38,6 +40,8 @@ export interface BoardHost {
   nth?: number
   /** ESP boards: a radio frame for another board (ESP-NOW). True: a board with that address heard it. */
   onAir?(frame: Uint8Array, cycle: number): boolean
+  /** ESP boards: a connection to another board at this address of the practice Wi-Fi. Null: there is no such board. */
+  onReach?(to: string, port: number, me: Pipe): Pipe | null
   /** ESP boards: what the board says to a page that keeps a line open */
   onSocket?(says: SocketSays): void
   /** ESP boards: something for the message server */
@@ -84,6 +88,8 @@ export interface Board {
   socket?(what: SocketDo, id: number, text?: string | Uint8Array, port?: number): void
   /** The real ESP boards: another board sent this radio frame */
   air?(frame: Uint8Array): void
+  /** The real ESP boards: the board at this address makes a connection to this one. Null: it has too many. */
+  called?(port: number, from: Pipe, who: string): Pipe | null
   /** Is this its radio address, with the radio on? */
   hears?(address: Uint8Array): boolean
   /** ESP32: a finger on a touch pin */

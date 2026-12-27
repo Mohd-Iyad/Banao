@@ -521,6 +521,21 @@ unsafe fn tell_ble(c: *mut Chip) { while let Some(line) = (*c).m.bus.ble_log_tak
 #[no_mangle] pub unsafe extern "C" fn air(c: *mut Chip, p: *const u8, len: usize) {
     (*c).m.bus.periph.wifi.hear(std::slice::from_raw_parts(p, len));
 }
+/// Another board calls this address on the two-wire bus. Which controller listens there: 1 or 2, or 0.
+/// # Safety
+/// `c` comes from `create`
+#[no_mangle] pub unsafe extern "C" fn i2c_listens(c: *mut Chip, address: u32) -> u32 {
+    let p = &mut (*c).m.bus.periph; let Some(bus) = p.i2c.iter().position(|x| x.listens(address as u8)) else { return 0 };
+    let pins = p.i2c_route(bus); p.i2c[bus].set_pins(pins); bus as u32 + 1
+}
+/// What that board does: 0 is called to listen, 1 is called to speak, 2 a byte comes, 3 gives a byte, 4 the end
+/// # Safety
+/// `c` comes from `create`
+#[no_mangle] pub unsafe extern "C" fn i2c_hear(c: *mut Chip, bus: u32, what: u32, value: u32) -> u32 {
+    let b = &mut (*c).m.bus; b.irq_dirty = true; let x = &mut b.periph.i2c[bus as usize & 1];
+    match what { 0 | 1 => x.called(what == 1), 2 => x.hear(value as u8), 3 => return x.say() as u32, _ => x.let_go() }
+    0
+}
 /// Is this the address of the board, with its radio on?
 /// # Safety
 /// `c` comes from `create`, `p` from `alloc`: 6 bytes
